@@ -92,6 +92,21 @@ test('winning a level lights it and unlocks the next, and a finished level can b
   await root.verifyJourney(['done', 'next', 'locked'])
 })
 
+test('leaving a level from the pause screen goes to the journey and records nothing', async ({
+  mountApp,
+  page,
+}) => {
+  await stopTheClock(page)
+  await setTestLevels(page, [quickWin, quickWin])
+  const { root } = await mountApp()
+
+  await root.startLevel(1)
+  await root.pause()
+  await root.verifyPauseScreenShown()
+  await root.tapBackToJourney()
+  await root.verifyJourney(['next', 'locked', 'locked'])
+})
+
 test('the result screen goes to the next level, retries, or goes back to the journey', async ({
   mountApp,
   page,
