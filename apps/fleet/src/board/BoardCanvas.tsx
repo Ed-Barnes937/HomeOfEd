@@ -96,7 +96,8 @@ export function BoardCanvas() {
 
     let last: number | null = null
     let frameId = requestAnimationFrame(function frame(now) {
-      if (last !== null && !pausedRef.current) game.step(Math.min(LONGEST_FRAME_SECONDS, (now - last) / 1000))
+      if (last !== null && !pausedRef.current)
+        game.step(Math.min(LONGEST_FRAME_SECONDS, (now - last) / 1000))
       last = now
       const ratio = canvas.width / Math.max(1, canvas.clientWidth)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)

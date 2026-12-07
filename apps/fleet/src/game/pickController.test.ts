@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { foePresets } from './foePresets.ts'
 import { createGame } from './game.ts'
 import type { PlanetId } from './game.ts'
 import { PickController } from './pickController.ts'
@@ -224,7 +225,7 @@ describe('toggle picking', () => {
           { x: 0.2, y: 0.5, radius: 16, owner: 'foe', ships: 40 },
           { x: 0.9, y: 0.5, radius: 16, owner: 'you', ships: 80 },
         ],
-        foe: { thinkInterval: 1000, jitter: 0, fewestShips: 1, share: 1, targeting: 'nearest' },
+        foe: { ...foePresets.gentle, thinkInterval: 1000, jitter: 0, fewestShips: 1, share: 1 },
       },
       1,
     )

@@ -158,7 +158,14 @@ test('hiding the page pauses the game and returning shows the pause screen', asy
   await root.verifyOwner(SMALL, 'you')
 })
 
-const duelFoe = { jitter: 0, fewestShips: 1, share: 1, targeting: 'nearest' } as const
+const duelFoe = {
+  jitter: 0,
+  fewestShips: 1,
+  share: 1,
+  targeting: 'nearest',
+  reinforce: false,
+  justEnough: false,
+} as const
 
 async function playLevel(page: Page, level: Level): Promise<void> {
   await page.evaluate(
