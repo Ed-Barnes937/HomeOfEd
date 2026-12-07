@@ -451,6 +451,90 @@ jobs:
           esac
           echo "smoke OK"
 
+  deploy-fleet:
+    runs-on: ubuntu-latest
+    # Read by record-deploys, to turn a green deploy into the homepage pill.
+    outputs:
+      deployed: ${{ steps.affected.outputs.deploy }}
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      APP_URL: https://hoe-fleet.fly.dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gate on deploy token (inert until Phase 4)
+        id: gate
+        run: |
+          if [ -n "$FLY_API_TOKEN" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::FLY_API_TOKEN not set - deploy workflow is inert until Phase 4 (runbook G4.2)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: pnpm/action-setup@v4
+        if: steps.gate.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+        if: steps.gate.outputs.ready == 'true'
+
+      - name: Is fleet affected by this push?
+        id: affected
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          TURBO_SCM_BASE: ${{ github.event.before }}
+        run: |
+          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "fleet")' > /dev/null; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::fleet not affected by this push - skipping deploy."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: steps.affected.outputs.deploy == 'true'
+
+      - name: Deploy fleet
+        if: steps.affected.outputs.deploy == 'true'
+        # From the repo root: the Dockerfile needs the whole monorepo as its
+        # build context (turbo prune).
+        run: flyctl deploy --config apps/fleet/fly.toml --remote-only
+
+      - name: Post-deploy smoke
+        if: steps.affected.outputs.deploy == 'true'
+        run: |
+          set -euo pipefail
+          echo "/health (process liveness only - fleet has no database, ADR 0008)"
+          curl -fsS --retry 5 --retry-delay 3 "$APP_URL/health"
+          echo "SPA index, or a gated app's redirect to hub's /account"
+          index=$(mktemp)
+          answer=$(curl -sS -o "$index" -w '%{http_code} %{redirect_url}' "$APP_URL/")
+          case "$answer" in
+            "200 "*)
+              grep -q '<div id="root">' "$index"
+              echo "one hashed static asset"
+              asset=$(grep -oE 'assets/[^"]+\.js' "$index" | head -1)
+              test -n "$asset"
+              curl -fsS "$APP_URL/$asset" > /dev/null
+              ;;
+            "302 https://homeofed.com/account?returnTo=https%3A%2F%2F"*)
+              echo "gated: ${answer#302 }"
+              ;;
+            *)
+              echo "::error::unexpected answer from $APP_URL/: $answer"
+              exit 1
+              ;;
+          esac
+          echo "smoke OK"
+
   deploy-armoury:
     runs-on: ubuntu-latest
     # Read by record-deploys, to turn a green deploy into the homepage pill.
@@ -1047,90 +1131,6 @@ jobs:
   # SPROUT_GO_LIVE and neither has a homepage card, so waiting on them would buy
   # nothing. deploy-hub IS in `needs` — not because hub has a card on its own
   # homepage (it doesn't), but so this job's hub deploy cannot race that one.
-  deploy-fleet:
-    runs-on: ubuntu-latest
-    # Read by record-deploys, to turn a green deploy into the homepage pill.
-    outputs:
-      deployed: ${{ steps.affected.outputs.deploy }}
-    env:
-      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-      APP_URL: https://hoe-fleet.fly.dev
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Gate on deploy token (inert until Phase 4)
-        id: gate
-        run: |
-          if [ -n "$FLY_API_TOKEN" ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::FLY_API_TOKEN not set - deploy workflow is inert until Phase 4 (runbook G4.2)."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is fleet affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "fleet")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::fleet not affected by this push - skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
-
-      - name: Deploy fleet
-        if: steps.affected.outputs.deploy == 'true'
-        # From the repo root: the Dockerfile needs the whole monorepo as its
-        # build context (turbo prune).
-        run: flyctl deploy --config apps/fleet/fly.toml --remote-only
-
-      - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
-        run: |
-          set -euo pipefail
-          echo "/health (process liveness only - fleet has no database, ADR 0008)"
-          curl -fsS --retry 5 --retry-delay 3 "$APP_URL/health"
-          echo "SPA index, or a gated app's redirect to hub's /account"
-          index=$(mktemp)
-          answer=$(curl -sS -o "$index" -w '%{http_code} %{redirect_url}' "$APP_URL/")
-          case "$answer" in
-            "200 "*)
-              grep -q '<div id="root">' "$index"
-              echo "one hashed static asset"
-              asset=$(grep -oE 'assets/[^"]+\.js' "$index" | head -1)
-              test -n "$asset"
-              curl -fsS "$APP_URL/$asset" > /dev/null
-              ;;
-            "302 https://homeofed.com/account?returnTo=https%3A%2F%2F"*)
-              echo "gated: ${answer#302 }"
-              ;;
-            *)
-              echo "::error::unexpected answer from $APP_URL/: $answer"
-              exit 1
-              ;;
-          esac
-          echo "smoke OK"
-
   record-deploys:
     runs-on: ubuntu-latest
     needs:
