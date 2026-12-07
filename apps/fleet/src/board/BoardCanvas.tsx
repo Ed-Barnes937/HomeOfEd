@@ -23,11 +23,24 @@ interface BoardCanvasProps {
   sound: Sound
   hasNext: boolean
   onWon: () => void
+  onLost: () => void
   onNext: () => void
+  onRetry?: () => void
   onJourney: () => void
+  onQuit: () => void
 }
 
-export function BoardCanvas({ level, sound, hasNext, onWon, onNext, onJourney }: BoardCanvasProps) {
+export function BoardCanvas({
+  level,
+  sound,
+  hasNext,
+  onWon,
+  onLost,
+  onNext,
+  onRetry,
+  onJourney,
+  onQuit,
+}: BoardCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const newSeed = useContext(SeedContext)
   const [attempt, setAttempt] = useState(0)
@@ -42,7 +55,8 @@ export function BoardCanvas({ level, sound, hasNext, onWon, onNext, onJourney }:
 
   useEffect(() => {
     if (outcome === 'won') onWon()
-  }, [outcome, onWon])
+    if (outcome === 'lost') onLost()
+  }, [outcome, onWon, onLost])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -165,7 +179,7 @@ export function BoardCanvas({ level, sound, hasNext, onWon, onNext, onJourney }:
             type="button"
             className={styles.journeyButton}
             aria-label="journey"
-            onClick={onJourney}
+            onClick={onQuit}
           >
             <JourneyIcon />
           </button>
@@ -176,10 +190,13 @@ export function BoardCanvas({ level, sound, hasNext, onWon, onNext, onJourney }:
           outcome={outcome}
           hasNext={hasNext}
           onNext={onNext}
-          onRetry={() => {
-            setOutcome('playing')
-            setAttempt((n) => n + 1)
-          }}
+          onRetry={
+            onRetry ??
+            (() => {
+              setOutcome('playing')
+              setAttempt((n) => n + 1)
+            })
+          }
           onJourney={onJourney}
         />
       )}

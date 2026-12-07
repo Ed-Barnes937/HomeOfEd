@@ -1,11 +1,17 @@
 import { readFamilySession, reloadOnPlayerChange } from '@hoe/accounts'
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { BoardCanvas } from '../board/BoardCanvas.tsx'
+import { SeedContext } from '../board/seed.ts'
+import type { Level } from '../game/game.ts'
 import { journeyStops } from '../journey/journey.ts'
 import { JourneyCanvas } from '../journey/JourneyCanvas.tsx'
 import { journeyLevels } from '../journey/journeyLevels.ts'
 import { openPlayerStorage, openProgress } from '../journey/progress.ts'
+import type { GameEnd } from '../sandbox/challenge.ts'
+import { sandboxLevel } from '../sandbox/sandboxLevel.ts'
+import { openSandbox, type SandboxSettings } from '../sandbox/sandboxSave.ts'
+import { SandboxScreen } from '../sandbox/SandboxScreen.tsx'
 import { openMute } from '../sound/mute.ts'
 import { MuteButton } from '../sound/MuteButton.tsx'
 import { createSound } from '../sound/sound.ts'
@@ -14,6 +20,7 @@ import { deepSpace } from '../themes/deepSpace.ts'
 import styles from './HomePage.module.scss'
 
 const theme = deepSpace
+const ignore = () => {}
 
 export function HomePage() {
   const [player] = useState(() => readFamilySession()?.sub ?? null)
@@ -26,6 +33,13 @@ export function HomePage() {
   const [finished, setFinished] = useState(() => progress.finished)
   const [playing, setPlaying] = useState<number | null>(null)
   const stops = useMemo(() => journeyStops(levels.length, finished), [levels, finished])
+  const newSeed = useContext(SeedContext)
+  const [sandbox] = useState(() => openSandbox(openPlayerStorage(player)))
+  const [sandboxSettings, setSandboxSettings] = useState(() => sandbox.settings)
+  const [challenge, setChallenge] = useState(() => sandbox.challenge)
+  const [inSandbox, setInSandbox] = useState(false)
+  const [sandboxGame, setSandboxGame] = useState<{ key: number; level: Level } | null>(null)
+  const sandboxGames = useRef(0)
 
   useEffect(() => reloadOnPlayerChange(player), [player])
 
@@ -48,13 +62,64 @@ export function HomePage() {
   const onWon = useCallback(() => {
     if (playing !== null) setFinished(progress.finish(playing))
   }, [progress, playing])
-  const onJourney = useCallback(() => setPlaying(null), [])
+  const onJourney = useCallback(() => {
+    setPlaying(null)
+    setInSandbox(false)
+    setSandboxGame(null)
+  }, [])
+
+  const chooseSandbox = useCallback(
+    (change: Partial<SandboxSettings>) => setSandboxSettings(sandbox.choose(change)),
+    [sandbox],
+  )
+  const playSandbox = useCallback(() => {
+    sandboxGames.current += 1
+    setSandboxGame({ key: sandboxGames.current, level: sandboxLevel(sandbox.settings, newSeed()) })
+  }, [sandbox, newSeed])
+  const endSandboxGame = useCallback(
+    (end: GameEnd) => setChallenge(sandbox.record(sandbox.settings.foe, end)),
+    [sandbox],
+  )
+  const onSandboxWon = useCallback(() => endSandboxGame('won'), [endSandboxGame])
+  const onSandboxLost = useCallback(() => endSandboxGame('lost'), [endSandboxGame])
+  const onSandboxQuit = useCallback(() => {
+    endSandboxGame('quit')
+    onJourney()
+  }, [endSandboxGame, onJourney])
+  const openSandboxScreen = useCallback(() => setInSandbox(true), [])
 
   const level = playing === null ? undefined : levels[playing - 1]
   return (
     <main className={styles.home} style={theme.tokens}>
-      {playing === null || !level ? (
-        <JourneyCanvas theme={theme} stops={stops} onPlay={setPlaying} />
+      {sandboxGame ? (
+        <BoardCanvas
+          key={sandboxGame.key}
+          level={sandboxGame.level}
+          sound={sound}
+          hasNext
+          onWon={onSandboxWon}
+          onLost={onSandboxLost}
+          onNext={playSandbox}
+          onRetry={playSandbox}
+          onJourney={onJourney}
+          onQuit={onSandboxQuit}
+        />
+      ) : inSandbox ? (
+        <SandboxScreen
+          theme={theme}
+          settings={sandboxSettings}
+          challenge={challenge}
+          onChoose={chooseSandbox}
+          onPlay={playSandbox}
+          onJourney={onJourney}
+        />
+      ) : playing === null || !level ? (
+        <JourneyCanvas
+          theme={theme}
+          stops={stops}
+          onPlay={setPlaying}
+          onSandbox={openSandboxScreen}
+        />
       ) : (
         <BoardCanvas
           key={playing}
@@ -62,8 +127,10 @@ export function HomePage() {
           sound={sound}
           hasNext={playing < levels.length}
           onWon={onWon}
+          onLost={ignore}
           onNext={() => setPlaying(playing + 1)}
           onJourney={onJourney}
+          onQuit={onJourney}
         />
       )}
       <MuteButton muted={muted} onToggle={toggleMute} />

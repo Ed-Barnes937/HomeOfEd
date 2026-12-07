@@ -10,6 +10,11 @@ database, no migrations, a shallow `/health`. Copied from `templates/starter`.
 Fleet opens on the journey (`src/journey/`): levels 1 to 9 as one path, then the
 sandbox, which winning level 9 opens. Winning a level lights it and opens the next;
 finished levels replay.
+The sandbox (`src/sandbox/`) plays fresh maps from the generator (`src/game/mapGenerator.ts`,
+mirrored through the middle so both sides are equal) with a chosen cut, readout form, foe
+strength and map size, picked by icons and remembered. Three wins in a row against the
+toughest foe meet the challenge; a loss or a quit from the pause screen against that foe
+resets the streak.
 Progress is kept in browser storage per signed-in player (one shared key when signed
 out) and follows a player change; refused storage just means progress lasts the visit.
 

@@ -23,8 +23,13 @@ src/
                     named by the theme; journey.ts (stop states), journeyLayout.ts (stops across
                     the screen, top to bottom in portrait), journeyLevels.ts (the levels list, and
                     the one test seam that swaps it), progress.ts (finished levels per player)
+  sandbox/          SandboxScreen (icons only: cut, readout form, foe strength, map size, the
+                    toughest-foe streak and the challenge mark, play), challenge.ts (the streak
+                    rule), sandboxSave.ts (`fleet:sandbox`: settings, streak, challenge met),
+                    sandboxLevel.ts (settings plus a generated map; the test map seam)
   game/             pure game core in map units (game.ts), level data, the foe's rule-based
-                    brain (foe.ts), the seeded random source (random.ts), pick controller
+                    brain (foe.ts), the sandbox map generator (mapGenerator.ts), the seeded
+                    random source (random.ts), pick controller
                     (toggle, or count-up on phones), pickMode (short side under 600 px), hit
                     testing; no DOM
   themes/           the Theme interface (ADR 0114) and Deep space (DS-B), the only theme yet
@@ -39,6 +44,7 @@ src/
   cuts.iwft.tsx     eighths, each readout form, refused 0-ship send (shake, reduced-motion flash)
   journey.iwft.tsx  locks, lighting and replay, result actions, progress per player, refused storage
   play.iwft.tsx     real taps on the canvas with a fake clock: pick, send, capture, win, loss, pause
+  sandbox.iwft.tsx  sandbox unlock, settings applied and remembered, streak, challenge met
   phone.iwft.tsx    touch taps and count-up on a phone, the mode across 600 px, portrait layout
 scripts/gpu-shots.mjs  real-GPU screenshots of the journey and board, against `pnpm dev --filter=fleet`
 ```

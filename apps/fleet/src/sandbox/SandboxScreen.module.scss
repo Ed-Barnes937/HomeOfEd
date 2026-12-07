@@ -1,0 +1,176 @@
+.sandbox {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: min(2.4vmin, 16px);
+  padding: 12px;
+  color: var(--fleet-ink);
+  font-family: var(--fleet-font);
+  font-size: min(5vmin, 28px);
+  font-weight: 800;
+}
+
+.streak,
+.row,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(2.4vmin, 16px);
+}
+
+.ships {
+  display: block;
+  height: 1.2em;
+}
+
+.pips {
+  display: flex;
+  gap: 0.3em;
+
+  span {
+    width: 0.8em;
+    height: 0.8em;
+    border: 2px solid var(--fleet-panel-edge);
+    border-radius: 50%;
+    background: var(--fleet-panel);
+  }
+
+  .won {
+    background: var(--fleet-you);
+  }
+}
+
+.mark,
+.met {
+  svg {
+    display: block;
+    width: 1.6em;
+    height: 1.6em;
+  }
+
+  path {
+    stroke: var(--fleet-ink);
+    stroke-width: 6;
+    stroke-linejoin: round;
+  }
+}
+
+.mark path {
+  fill: none;
+  opacity: 0.45;
+}
+
+.met path {
+  fill: var(--fleet-you);
+}
+
+.option {
+  display: grid;
+  place-items: center;
+  min-width: min(13vmin, 76px);
+  height: min(13vmin, 76px);
+  padding: 0 0.4em;
+  border: 3px solid color-mix(in srgb, var(--fleet-ink) 22%, transparent);
+  border-radius: 14px;
+  background: var(--fleet-panel);
+  color: inherit;
+  font: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &[aria-pressed='true'] {
+    border-color: var(--fleet-you);
+    opacity: 1;
+  }
+}
+
+.pie {
+  width: 70%;
+  height: 70%;
+
+  circle {
+    fill: var(--fleet-panel);
+    stroke: var(--fleet-ink);
+    stroke-width: 6;
+  }
+
+  path {
+    stroke: var(--fleet-ink);
+    stroke-width: 5;
+  }
+}
+
+.map {
+  width: 2.6em;
+  height: 1.3em;
+
+  circle {
+    fill: var(--fleet-ink);
+  }
+
+  .you {
+    fill: var(--fleet-you);
+  }
+
+  .foe {
+    fill: var(--fleet-foe);
+  }
+}
+
+.readout {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  white-space: nowrap;
+}
+
+.actions button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+
+  svg {
+    display: block;
+  }
+}
+
+.journey svg {
+  width: min(13vmin, 76px);
+  height: min(13vmin, 76px);
+  border: 2px solid var(--fleet-panel-edge);
+  border-radius: 50%;
+  background: var(--fleet-panel);
+
+  path {
+    fill: none;
+    stroke: var(--fleet-ink);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 2 9;
+  }
+
+  circle {
+    fill: var(--fleet-ink);
+  }
+}
+
+.play svg {
+  width: min(20vmin, 120px);
+  height: min(20vmin, 120px);
+
+  circle {
+    fill: var(--fleet-you);
+    stroke: var(--fleet-panel-edge);
+    stroke-width: 4;
+  }
+
+  path {
+    fill: var(--fleet-ink);
+  }
+}
