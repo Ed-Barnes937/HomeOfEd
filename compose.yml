@@ -88,6 +88,19 @@ services:
     ports:
       - '8088:8080'
 
+  # fleet has no database (ADR 0008) - one service, no depends_on, no migrate
+  # step. Real-time conquest game; the sim runs client-side.
+  fleet:
+    build:
+      context: .
+      dockerfile: apps/fleet/Dockerfile
+    command: node src/server/main.ts
+    environment:
+      FAMILY_ACCOUNT_URL: http://localhost:8080/account
+      FAMILY_TOKEN_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAkIl8hMdW/TAaWD80W/MlWswD1ULu8ykKkM05RS75jsM=\n-----END PUBLIC KEY-----\n'
+    ports:
+      - '8093:8080'
+
   # armoury has no database (ADR 0008) — one service, no depends_on, no migrate
   # step. Design-your-own wand toy; saved wands live in localStorage.
   armoury:
