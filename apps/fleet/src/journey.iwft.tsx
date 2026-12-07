@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import type { Level } from './game/game.ts'
+import type { StopState } from './journey/journey.ts'
 import { level1, level2 } from './game/levels.ts'
 import { setFamilyCookie } from './testing/familySession.ts'
 import type { HomePagePom } from './testing/HomePagePom.ts'
@@ -55,12 +56,12 @@ async function winQuickly(root: HomePagePom, page: Page): Promise<void> {
 
 test.use({ viewport: { width: 1180, height: 820 } })
 
-test('a fresh player opens on the journey with level 1 open and the rest locked', async ({
+test('a fresh player opens on the journey with level 1 of 9 open and the rest locked', async ({
   mountApp,
 }) => {
   const { root } = await mountApp()
   await root.verifyJourneyShown()
-  await root.verifyJourney(['next', 'locked', 'locked'])
+  await root.verifyJourney(['next', ...Array<StopState>(8).fill('locked'), 'locked'])
 
   await root.tapJourneyStop(2)
   await root.tapSandboxStop()
@@ -119,7 +120,7 @@ test('the result screen goes to the next level, retries, or goes back to the jou
   await root.verifyJourney(['done', 'next', 'locked'])
 })
 
-test('winning the last level offers only the way back to the journey', async ({
+test('winning the last level offers only the way back to the journey, where the sandbox stop opens', async ({
   mountApp,
   page,
 }) => {
@@ -132,7 +133,7 @@ test('winning the last level offers only the way back to the journey', async ({
   await root.verifyWinShown()
   await root.verifyNoNextLevel()
   await root.tapBackToJourney()
-  await root.verifyJourney(['done', 'locked'])
+  await root.verifyJourney(['done', 'next'])
 })
 
 test('progress survives a reload, is kept per player, and follows a player change', async ({
@@ -161,6 +162,7 @@ test('progress survives a reload, is kept per player, and follows a player chang
 
   await setFamilyCookie(page, CY)
   await page.reload()
+  await setTestLevels(page, [quickWin, quickWin])
   const cyAgain = await mountApp()
   await cyAgain.root.verifyJourney(['done', 'next', 'locked'])
 })

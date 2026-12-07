@@ -19,7 +19,7 @@ src/
                     layout.ts (map units to CSS px; the map turns a quarter in portrait),
                     drawBoard.ts (draw order through the theme), seed.ts (SeedContext),
                     testHook.ts (board and journey test hooks)
-  journey/          JourneyCanvas - the levels as one path, then the sandbox (locked), drawn and
+  journey/          JourneyCanvas - the levels as one path, then the sandbox (opened by the last level), drawn and
                     named by the theme; journey.ts (stop states), journeyLayout.ts (stops across
                     the screen, top to bottom in portrait), journeyLevels.ts (the levels list, and
                     the one test seam that swaps it), progress.ts (finished levels per player)

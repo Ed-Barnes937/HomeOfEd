@@ -7,14 +7,15 @@ the move is sending a fraction of its ships. Vocabulary in
 Stateless ([ADR 0008](../../docs/adr/0008-apps-without-a-database.md)): no
 database, no migrations, a shallow `/health`. Copied from `templates/starter`.
 
-Fleet opens on the journey (`src/journey/`): levels 1 and 2 as one path, then the
-sandbox, locked. Winning a level lights it and opens the next; finished levels replay.
+Fleet opens on the journey (`src/journey/`): levels 1 to 9 as one path, then the
+sandbox, which winning level 9 opens. Winning a level lights it and opens the next;
+finished levels replay.
 Progress is kept in browser storage per signed-in player (one shared key when signed
 out) and follows a player change; refused storage just means progress lasts the visit.
 
 A level plays on one full-window `<canvas>` (`src/board/BoardCanvas.tsx`) whose
 resolution follows the window, with toggle picking, or count-up on phones. Level 2
-brings a slow, seeded foe. The pure game core (`src/game/`) runs in map units, and the
+brings a slow, seeded foe that sharpens up the ladder to the toughest at level 9. The pure game core (`src/game/`) runs in map units, and the
 board and journey draw through a theme (`src/themes/`, Deep space only so far). A pause
 button and page-hide auto-pause stop the clock; the result screen offers next level or
 retry, and the way back to the journey, with icons only. Read-only test hooks on the

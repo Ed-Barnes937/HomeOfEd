@@ -1,7 +1,7 @@
 export type StopState = 'done' | 'next' | 'locked'
 
 export type JourneyStop =
-  { kind: 'level'; level: number; state: StopState } | { kind: 'sandbox'; state: 'locked' }
+  { kind: 'level'; level: number; state: StopState } | { kind: 'sandbox'; state: 'next' | 'locked' }
 
 export function journeyStops(levelCount: number, finished: ReadonlySet<number>): JourneyStop[] {
   const levels = Array.from({ length: levelCount }, (_, i): JourneyStop => {
@@ -13,5 +13,6 @@ export function journeyStops(levelCount: number, finished: ReadonlySet<number>):
         : 'locked'
     return { kind: 'level', level, state }
   })
-  return [...levels, { kind: 'sandbox', state: 'locked' }]
+  const sandbox = levelCount > 0 && finished.has(levelCount) ? 'next' : 'locked'
+  return [...levels, { kind: 'sandbox', state: sandbox }]
 }

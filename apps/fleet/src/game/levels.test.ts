@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { createGame } from './game.ts'
-import type { Game, PlanetId } from './game.ts'
-import { level1, level2 } from './levels.ts'
+import { foePresets } from './foePresets.ts'
+import { createGame, FLEET_SPEED, GROWTH_PER_RADIUS, MAP_HEIGHT, MAP_WIDTH } from './game.ts'
+import type { Game, Level, Planet, PlanetId } from './game.ts'
+import { level1, level2, levels } from './levels.ts'
 
 function everyPlanetIsYours(game: Game): boolean {
   return game.planets.every((p) => p.owner === 'you')
@@ -126,5 +127,193 @@ describe('level 2', () => {
     game.step(600)
 
     expect(game.outcome).toBe('lost')
+  })
+})
+
+const ladder = [
+  { cut: 2, readout: 'ships' },
+  { cut: 2, readout: 'ships' },
+  { cut: 4, readout: 'ships' },
+  { cut: 4, readout: 'fraction' },
+  { cut: 3, readout: 'fraction' },
+  { cut: 8, readout: 'fraction' },
+  { cut: 8, readout: 'percent' },
+  { cut: 8, readout: 'percent' },
+  { cut: 8, readout: 'percent' },
+]
+
+const levelNumbers = levels.map((_, i) => i + 1)
+const foeLevels = levelNumbers.slice(1)
+const levelAt = (n: number): Level => levels[n - 1]!
+
+describe('the ladder', () => {
+  it('has nine levels with the cut and readout of the spec ladder', () => {
+    expect(levels.map(({ cut, readout }) => ({ cut, readout }))).toEqual(ladder)
+  })
+
+  it.each(levelNumbers)(
+    'level %i keeps every planet inside the map and clear of the others',
+    (n) => {
+      const planets = createGame(levelAt(n), 1).planets
+      for (const p of planets) {
+        expect(p.x - p.radius).toBeGreaterThanOrEqual(0)
+        expect(p.x + p.radius).toBeLessThanOrEqual(MAP_WIDTH)
+        expect(p.y - p.radius).toBeGreaterThanOrEqual(0)
+        expect(p.y + p.radius).toBeLessThanOrEqual(MAP_HEIGHT)
+        for (const q of planets.filter((q) => q.id > p.id)) {
+          expect(distance(p, q)).toBeGreaterThan(p.radius + q.radius)
+        }
+      }
+    },
+  )
+
+  it.each(levelNumbers)(
+    'level %i gives you one home planet, and the foe one if it has a foe',
+    (n) => {
+      const owners = levelAt(n).planets.map((p) => p.owner)
+      expect(owners.filter((o) => o === 'you')).toHaveLength(1)
+      expect(owners.filter((o) => o === 'foe')).toHaveLength(levelAt(n).foe ? 1 : 0)
+    },
+  )
+
+  it('brings in the foe at level 2 and never lets it think slower than the level before', () => {
+    expect(level1.foe).toBeUndefined()
+    const intervals = foeLevels.map((n) => levelAt(n).foe!.thinkInterval)
+    expect([...intervals].sort((a, b) => b - a)).toEqual(intervals)
+    expect(intervals[0]).toBeGreaterThan(intervals.at(-1)!)
+  })
+
+  it.each([2, 3, 4, 5])('level %i leaves time for three taps before the foe first sends', (n) => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const game = createGame(levelAt(n), seed)
+      game.step(5)
+      expect(game.fleets).toEqual([])
+    }
+  })
+
+  it('has level 3 put two neutrals a short hop from home that a half each can take, and a three-quarter pick both', () => {
+    const game = createGame(levelAt(3), 1)
+    const home = game.planets.find((p) => p.owner === 'you')!
+    const inReach = game.planets.filter(
+      (p) =>
+        p.owner === 'neutral' &&
+        distance(home, p) < 3 * FLEET_SPEED &&
+        game.pickValue(home.id, 2) > p.ships,
+    )
+    expect(inReach).toHaveLength(2)
+    expect(game.pickValue(home.id, 3)).toBeGreaterThan(inReach[0]!.ships + inReach[1]!.ships)
+  })
+
+  it('brings in a foe that reinforces and sends just enough at level 8', () => {
+    expect(levelAt(8).foe).toMatchObject({ reinforce: true, justEnough: true })
+    expect(levelAt(7).foe).toMatchObject({ reinforce: false, justEnough: false })
+  })
+
+  it('ends on the biggest map against the toughest foe', () => {
+    expect(levelAt(9).foe).toEqual(foePresets.toughest)
+    const others = levels.slice(0, 8).map((l) => l.planets.length)
+    expect(levelAt(9).planets.length).toBeGreaterThan(Math.max(...others))
+  })
+})
+
+const distance = (a: Planet, b: Planet) => Math.hypot(a.x - b.x, a.y - b.y)
+
+type Player = (game: Game) => boolean
+
+const CHILD_PACE_SECONDS = 2
+const SEEDS = [1, 2, 3, 4, 5]
+
+function playAtChildPace(level: Level, seed: number, player: Player): Game {
+  const game = createGame(level, seed)
+  let seconds = 0
+  let ready = 0
+  while (game.outcome === 'playing' && seconds < 600) {
+    if (seconds >= ready && player(game)) ready = seconds + CHILD_PACE_SECONDS
+    game.step(0.25)
+    seconds += 0.25
+  }
+  return game
+}
+
+function shipsOnArrival(from: Planet, to: Planet): number {
+  if (to.owner !== 'foe') return to.ships
+  const grown = to.ships + to.radius * GROWTH_PER_RADIUS * (distance(from, to) / FLEET_SPEED)
+  return Math.min(to.capacity, grown)
+}
+
+function shipsOnTheWay(game: Game, to: Planet, owner: 'you' | 'foe'): number {
+  return game.fleets
+    .filter((f) => f.owner === owner && f.to === to.id)
+    .reduce((sum, f) => sum + f.ships, 0)
+}
+
+function smallestPick(
+  game: Game,
+  from: Planet,
+  ships: number,
+  most: number = game.cut,
+): number | undefined {
+  for (let k = 1; k <= most; k++) if (game.pickValue(from.id, k) >= ships) return k
+  return undefined
+}
+
+const yours = (game: Game) => game.planets.filter((p) => p.owner === 'you')
+
+function defend(game: Game): boolean {
+  for (const threatened of yours(game)) {
+    const incoming = shipsOnTheWay(game, threatened, 'foe')
+    const short = incoming - threatened.ships - shipsOnTheWay(game, threatened, 'you') + 1
+    if (incoming === 0 || short <= 0) continue
+    const helpers = yours(game)
+      .filter((p) => p.id !== threatened.id)
+      .sort((a, b) => distance(a, threatened) - distance(b, threatened))
+    for (const from of helpers) {
+      const k = smallestPick(game, from, short)
+      if (k !== undefined) return game.send(from.id, threatened.id, k) === 'sent'
+    }
+  }
+  return false
+}
+
+function takeTheNearest(game: Game): boolean {
+  const sends: { from: Planet; to: Planet; slices: number; reach: number }[] = []
+  const gang = yours(game).reduce((sum, p) => sum + game.pickValue(p.id, game.cut - 1), 0)
+  for (const from of yours(game)) {
+    for (const to of game.planets.filter((p) => p.owner !== 'you')) {
+      const needed = shipsOnArrival(from, to) + 1 - shipsOnTheWay(game, to, 'you')
+      if (needed <= 0) continue
+      const slices = smallestPick(game, from, needed, game.cut - 1)
+      if (slices !== undefined) sends.push({ from, to, slices, reach: distance(from, to) })
+      else if (to.owner === 'foe' && gang >= needed && game.pickValue(from.id, game.cut - 1) > 0)
+        sends.push({ from, to, slices: game.cut - 1, reach: MAP_WIDTH + distance(from, to) })
+    }
+  }
+  const send = sends.sort((a, b) => a.reach - b.reach)[0]
+  return send ? game.send(send.from.id, send.to.id, send.slices) === 'sent' : false
+}
+
+const finePicker: Player = (game) => defend(game) || takeTheNearest(game)
+
+const blindWholePies: Player = (game) => {
+  for (const from of yours(game).sort((a, b) => b.ships - a.ships)) {
+    const to = game.planets
+      .filter((p) => p.owner !== 'you')
+      .sort((a, b) => distance(from, a) - distance(from, b))[0]
+    if (to && game.send(from.id, to.id, game.cut) === 'sent') return true
+  }
+  return false
+}
+
+describe.each(foeLevels)('level %i', (n) => {
+  it('is won at a child pace by a player who defends, then sends the smallest pick that takes the nearest planet and never empties one', () => {
+    for (const seed of SEEDS) {
+      expect(playAtChildPace(levelAt(n), seed, finePicker).outcome).toBe('won')
+    }
+  })
+
+  it('is not won at a child pace by a player who sends whole pies at the nearest planet', () => {
+    for (const seed of SEEDS) {
+      expect(playAtChildPace(levelAt(n), seed, blindWholePies).outcome).not.toBe('won')
+    }
   })
 })
