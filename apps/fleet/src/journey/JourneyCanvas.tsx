@@ -10,9 +10,10 @@ interface JourneyCanvasProps {
   theme: Theme
   stops: readonly JourneyStop[]
   onPlay: (level: number) => void
+  onSandbox: () => void
 }
 
-export function JourneyCanvas({ theme, stops, onPlay }: JourneyCanvasProps) {
+export function JourneyCanvas({ theme, stops, onPlay, onSandbox }: JourneyCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -44,6 +45,7 @@ export function JourneyCanvas({ theme, stops, onPlay }: JourneyCanvasProps) {
       const hit = stopAt(discs(), { x: event.clientX - rect.left, y: event.clientY - rect.top })
       const stop = hit === null ? null : stops[hit]
       if (stop?.kind === 'level' && stop.state !== 'locked') onPlay(stop.level)
+      if (stop?.kind === 'sandbox' && stop.state !== 'locked') onSandbox()
     }
     canvas.addEventListener('click', onClick)
 
@@ -56,7 +58,7 @@ export function JourneyCanvas({ theme, stops, onPlay }: JourneyCanvasProps) {
       window.removeEventListener('resize', draw)
       canvas.removeEventListener('click', onClick)
     }
-  }, [theme, stops, onPlay])
+  }, [theme, stops, onPlay, onSandbox])
 
   return (
     <canvas

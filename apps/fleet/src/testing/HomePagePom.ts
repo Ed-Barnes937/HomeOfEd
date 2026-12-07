@@ -14,6 +14,7 @@ import { FAKE_SOUND_KEY } from './IwftApp.tsx'
 import type { StopState } from '../journey/journey.ts'
 import type { PickMode } from '../game/pickMode.ts'
 import type { Outcome, Owner, PlanetId } from '../game/game.ts'
+import type { SandboxSettings } from '../sandbox/sandboxSave.ts'
 
 interface BoardSnapshot {
   planets: { owner: Owner; ships: number }[]
@@ -32,6 +33,8 @@ export class HomePagePom extends BasePage {
   private readonly retry = this.page.getByRole('button', { name: 'retry' })
 
   private readonly muteButton = this.page.getByRole('button', { name: 'mute' })
+  private readonly sandbox = this.page.getByTestId('sandbox-screen')
+  private readonly play = this.page.getByRole('button', { name: 'play', exact: true })
 
   private touch = false
 
@@ -74,6 +77,44 @@ export class HomePagePom extends BasePage {
   async startLevel(level: number): Promise<void> {
     await this.tapJourneyStop(level)
     await this.verifyBoardShown()
+  }
+
+  async verifySandboxShown(): Promise<void> {
+    await expect(this.sandbox).toBeVisible()
+  }
+
+  async verifySandboxHidden(): Promise<void> {
+    await expect(this.sandbox).toBeHidden()
+  }
+
+  async chooseSandboxSettings(settings: Partial<SandboxSettings>): Promise<void> {
+    for (const name of settingButtons(settings)) await this.sandboxButton(name).click()
+  }
+
+  async verifySandboxSettings(settings: SandboxSettings): Promise<void> {
+    for (const name of settingButtons(settings)) {
+      await expect(this.sandboxButton(name)).toHaveAttribute('aria-pressed', 'true')
+    }
+  }
+
+  async playSandbox(): Promise<void> {
+    await this.play.click()
+    await this.verifyBoardShown()
+  }
+
+  async verifyStreak(wins: number): Promise<void> {
+    await expect(
+      this.sandbox.getByRole('img', { name: `streak ${wins}`, exact: true }),
+    ).toBeVisible()
+  }
+
+  async verifyChallengeMet(met: boolean): Promise<void> {
+    const name = met ? 'challenge met' : 'challenge'
+    await expect(this.sandbox.getByRole('img', { name, exact: true })).toBeVisible()
+  }
+
+  private sandboxButton(name: string): Locator {
+    return this.sandbox.getByRole('button', { name, exact: true })
   }
 
   async tapNextLevel(): Promise<void> {
@@ -334,4 +375,13 @@ export class HomePagePom extends BasePage {
     const box = await this.board.boundingBox()
     return { width: Math.round(box?.width ?? 0), height: Math.round(box?.height ?? 0) }
   }
+}
+
+function settingButtons(settings: Partial<SandboxSettings>): string[] {
+  const names: string[] = []
+  if (settings.cut) names.push(`cut ${settings.cut}`)
+  if (settings.readout) names.push(`readout ${settings.readout}`)
+  if (settings.foe) names.push(`foe ${settings.foe}`)
+  if (settings.size) names.push(`map ${settings.size}`)
+  return names
 }
