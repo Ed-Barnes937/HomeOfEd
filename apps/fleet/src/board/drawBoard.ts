@@ -41,8 +41,12 @@ export function drawBoard(
 ): void {
   const unit = view.scale
   theme.drawBackground(ctx, size.width, size.height)
+  const counted = game.outcome === 'playing'
   const planets = drawnPlanets(view, game, picker.selected)
-  for (const p of planets) if (p.id !== picker.selected) theme.drawPlanet(ctx, p, unit)
+  for (const p of planets) {
+    if (p.id !== picker.selected)
+      theme.drawPlanet(ctx, { ...p, ships: counted ? p.ships : null }, unit)
+  }
   for (const f of game.fleets) {
     const from = game.planet(f.from)
     const to = game.planet(f.to)
@@ -52,7 +56,7 @@ export function drawBoard(
         ...toScreen(view, f),
         heading: headingOnScreen(view, from, to),
         owner: f.owner,
-        ships: f.ships,
+        ships: counted ? f.ships : null,
       },
       unit,
     )

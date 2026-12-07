@@ -8,10 +8,11 @@ export interface PlanetLook {
   y: number
   radius: number
   owner: Owner
-  ships: number
+  ships: number | null
 }
 
 export interface SelectedPlanetLook extends PlanetLook {
+  ships: number
   cut: Cut
   pick: readonly number[]
 }
@@ -21,7 +22,7 @@ export interface FleetLook {
   y: number
   heading: number
   owner: Owner
-  ships: number
+  ships: number | null
 }
 
 export interface ReadoutLook {

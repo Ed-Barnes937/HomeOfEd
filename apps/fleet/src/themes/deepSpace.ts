@@ -197,6 +197,12 @@ function journeyStop(ctx: CanvasRenderingContext2D, stop: JourneyStopLook) {
     galaxy(ctx, stop.x, stop.y, stop.radius * 1.5)
     ctx.stroke()
     ctx.restore()
+    if (stop.state === 'locked') {
+      ctx.fillStyle = NAVY
+      ctx.beginPath()
+      ctx.arc(stop.x, stop.y, 13 * k, 0, TAU)
+      ctx.fill()
+    }
   } else if (stop.state === 'done') {
     ctx.save()
     ctx.shadowColor = colours.you
@@ -258,7 +264,7 @@ export const deepSpace: Theme = {
     const s = sizeOf(unit)
     body(ctx, p, p.radius, s)
     outline(ctx, p, p.radius, s)
-    haloText(ctx, String(p.ships), p.x, p.y, Math.max(14, p.radius * 0.55))
+    if (p.ships !== null) haloText(ctx, String(p.ships), p.x, p.y, Math.max(14, p.radius * 0.55))
   },
 
   drawSelectedPlanet(ctx, p, unit) {
@@ -320,6 +326,7 @@ export const deepSpace: Theme = {
       ctx.stroke()
       ctx.restore()
     }
+    if (f.ships === null) return
     haloText(
       ctx,
       String(f.ships),
