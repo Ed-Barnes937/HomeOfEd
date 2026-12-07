@@ -8,7 +8,7 @@ The challenge: win 3 sandbox games in a row against the toughest foe. A loss or 
 
 **Blocked by:** 09
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-07)
 
 - [ ] Unit: generated maps are mirrored and deterministic per seed for each size
 - [ ] iwft: the sandbox is locked until level 9 is won, then opens from the journey
