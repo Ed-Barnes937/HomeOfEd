@@ -107,3 +107,50 @@ test('level 1 played to a win shows the win state', async ({ mountApp, page }) =
   await root.verifyWinShown()
   await root.verifySelection({ selected: null, pick: [] })
 })
+
+test('the pause button freezes growth and fleets, and resume carries on', async ({
+  mountApp,
+  page,
+}) => {
+  await stopTheClock(page)
+  const { root } = await mountApp()
+  await root.tapPlanet(HOME)
+  await root.tapSlice(HOME, 0)
+  await root.tapPlanet(SMALL)
+  await page.clock.runFor(1000)
+
+  await root.pause()
+  await root.verifyPauseScreenShown()
+  const frozen = await root.snapshot()
+  await page.clock.runFor(5000)
+  await root.verifyBoardIs(frozen)
+
+  await root.resume()
+  await root.verifyPauseScreenHidden()
+  await page.clock.runFor(3000)
+  await root.verifyFleets([])
+  await root.verifyOwner(SMALL, 'you')
+})
+
+test('hiding the page pauses the game and returning shows the pause screen', async ({
+  mountApp,
+  page,
+}) => {
+  await stopTheClock(page)
+  const { root } = await mountApp()
+  await root.tapPlanet(HOME)
+  await root.tapSlice(HOME, 0)
+  await root.tapPlanet(SMALL)
+  await page.clock.runFor(1000)
+
+  await root.hidePage()
+  await root.showPage()
+  await root.verifyPauseScreenShown()
+  const frozen = await root.snapshot()
+  await page.clock.runFor(5000)
+  await root.verifyBoardIs(frozen)
+
+  await root.resume()
+  await page.clock.runFor(3000)
+  await root.verifyOwner(SMALL, 'you')
+})

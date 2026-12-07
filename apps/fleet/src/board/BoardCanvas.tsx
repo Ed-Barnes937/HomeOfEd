@@ -18,6 +18,13 @@ export function BoardCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const newSeed = useContext(SeedContext)
   const [outcome, setOutcome] = useState<Outcome>('playing')
+  const [paused, setPaused] = useState(false)
+  const pausedRef = useRef(false)
+
+  const setPause = (on: boolean) => {
+    pausedRef.current = on
+    setPaused(on)
+  }
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -43,6 +50,14 @@ export function BoardCanvas() {
     }
     canvas.addEventListener('pointerdown', onPointerDown)
 
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        pausedRef.current = true
+        setPaused(true)
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
     const hook: FleetTestHook = {
       planets: () => drawnPlanets(view(), game, picker.selected),
       fleets: () => game.fleets.map(({ from, to, owner, ships }) => ({ from, to, owner, ships })),
@@ -56,7 +71,7 @@ export function BoardCanvas() {
 
     let last: number | null = null
     let frameId = requestAnimationFrame(function frame(now) {
-      if (last !== null) game.step(Math.min(LONGEST_FRAME_SECONDS, (now - last) / 1000))
+      if (last !== null && !pausedRef.current) game.step(Math.min(LONGEST_FRAME_SECONDS, (now - last) / 1000))
       last = now
       const ratio = canvas.width / Math.max(1, canvas.clientWidth)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -69,12 +84,40 @@ export function BoardCanvas() {
       cancelAnimationFrame(frameId)
       window.removeEventListener('resize', fitToWindow)
       canvas.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
     }
   }, [newSeed])
 
   return (
     <div className={styles.stage} style={theme.tokens}>
       <canvas ref={canvasRef} className={styles.board} data-testid="board-canvas" />
+      {outcome === 'playing' && !paused && (
+        <button
+          type="button"
+          className={styles.pauseButton}
+          aria-label="pause"
+          onClick={() => setPause(true)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="5" width="4" height="14" rx="1" />
+            <rect x="14" y="5" width="4" height="14" rx="1" />
+          </svg>
+        </button>
+      )}
+      {paused && (
+        <div className={styles.pauseScreen} data-testid="pause-screen">
+          <button
+            type="button"
+            className={styles.resumeButton}
+            aria-label="resume"
+            onClick={() => setPause(false)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5 L19 12 L8 19 Z" />
+            </svg>
+          </button>
+        </div>
+      )}
       {outcome === 'won' && (
         <div className={styles.won} role="img" aria-label="won">
           <svg viewBox="0 0 100 100" aria-hidden="true">
