@@ -1,0 +1,216 @@
+import { describe, expect, it } from 'vitest'
+
+import { createGame } from './game.ts'
+import type { PlanetId } from './game.ts'
+import { PickController } from './pickController.ts'
+import type { Tap, TapResult } from './pickController.ts'
+
+const A = 0
+const B = 1
+const NEUTRAL = 2
+const FOE = 3
+const ONE_SHIP = 4
+
+function board() {
+  return createGame(
+    {
+      cut: 4,
+      readout: 'ships',
+      planets: [
+        { x: 0.1, y: 0.2, radius: 16, owner: 'you', ships: 20 },
+        { x: 0.1, y: 0.8, radius: 16, owner: 'you', ships: 10 },
+        { x: 0.5, y: 0.5, radius: 16, owner: 'neutral', ships: 5 },
+        { x: 0.9, y: 0.5, radius: 16, owner: 'foe', ships: 5 },
+        { x: 0.5, y: 0.1, radius: 16, owner: 'you', ships: 1 },
+      ],
+    },
+    1,
+  )
+}
+
+const planet = (id: PlanetId, slice?: number): Tap =>
+  slice === undefined ? { kind: 'planet', planet: id } : { kind: 'planet', planet: id, slice }
+const space: Tap = { kind: 'space' }
+
+interface Row {
+  does: string
+  taps: Tap[]
+  result: TapResult
+  selected: PlanetId | null
+  pick: number[]
+  fleets?: { from: PlanetId; to: PlanetId; ships: number }[]
+}
+
+const rows: Row[] = [
+  { does: 'selects your planet', taps: [planet(A)], result: 'selected', selected: A, pick: [] },
+  {
+    does: 'ignores a neutral with nothing selected',
+    taps: [planet(NEUTRAL)],
+    result: 'ignored',
+    selected: null,
+    pick: [],
+  },
+  {
+    does: 'ignores the foe with nothing selected',
+    taps: [planet(FOE)],
+    result: 'ignored',
+    selected: null,
+    pick: [],
+  },
+  {
+    does: 'ignores empty space with nothing selected',
+    taps: [space],
+    result: 'ignored',
+    selected: null,
+    pick: [],
+  },
+  {
+    does: 'toggles a slice on',
+    taps: [planet(A), planet(A, 1)],
+    result: 'toggled',
+    selected: A,
+    pick: [1],
+  },
+  {
+    does: 'toggles slices on in any combination',
+    taps: [planet(A), planet(A, 3), planet(A, 1)],
+    result: 'toggled',
+    selected: A,
+    pick: [1, 3],
+  },
+  {
+    does: 'toggles a slice back off',
+    taps: [planet(A), planet(A, 1), planet(A, 2), planet(A, 1)],
+    result: 'toggled',
+    selected: A,
+    pick: [2],
+  },
+  {
+    does: 'sends a pick to a neutral, clears the pick and keeps the planet selected',
+    taps: [planet(A), planet(A, 0), planet(NEUTRAL)],
+    result: 'sent',
+    selected: A,
+    pick: [],
+    fleets: [{ from: A, to: NEUTRAL, ships: 5 }],
+  },
+  {
+    does: 'sends a pick to the foe',
+    taps: [planet(A), planet(A, 0), planet(A, 1), planet(A, 2), planet(FOE)],
+    result: 'sent',
+    selected: A,
+    pick: [],
+    fleets: [{ from: A, to: FOE, ships: 15 }],
+  },
+  {
+    does: 'reinforces your other planet with a non-empty pick',
+    taps: [planet(A), planet(A, 0), planet(A, 2), planet(B)],
+    result: 'sent',
+    selected: A,
+    pick: [],
+    fleets: [{ from: A, to: B, ships: 10 }],
+  },
+  {
+    does: 'switches to your other planet with an empty pick',
+    taps: [planet(A), planet(B)],
+    result: 'switched',
+    selected: B,
+    pick: [],
+  },
+  {
+    does: 'switches after toggling the pick back to empty',
+    taps: [planet(A), planet(A, 0), planet(A, 0), planet(B)],
+    result: 'switched',
+    selected: B,
+    pick: [],
+  },
+  {
+    does: 'ignores a neutral with an empty pick',
+    taps: [planet(A), planet(NEUTRAL)],
+    result: 'ignored',
+    selected: A,
+    pick: [],
+  },
+  {
+    does: 'refuses a pick worth 0 ships and keeps it',
+    taps: [planet(ONE_SHIP), planet(ONE_SHIP, 0), planet(NEUTRAL)],
+    result: 'refused',
+    selected: ONE_SHIP,
+    pick: [0],
+    fleets: [],
+  },
+  {
+    does: 'deselects on empty space',
+    taps: [planet(A), space],
+    result: 'deselected',
+    selected: null,
+    pick: [],
+  },
+  {
+    does: 'deselects on empty space and drops the pick',
+    taps: [planet(A), planet(A, 0), space],
+    result: 'deselected',
+    selected: null,
+    pick: [],
+  },
+  {
+    does: 'starts a fresh pick on a planet selected again',
+    taps: [planet(A), planet(A, 0), space, planet(A)],
+    result: 'selected',
+    selected: A,
+    pick: [],
+  },
+]
+
+describe('toggle picking', () => {
+  it.each(rows)('$does', ({ taps, result, selected, pick, fleets }) => {
+    const game = board()
+    const picker = new PickController(game)
+
+    const results = taps.map((t) => picker.tap(t))
+
+    expect(results.at(-1)).toBe(result)
+    expect(picker.selected).toBe(selected)
+    expect(picker.pick).toEqual(pick)
+    if (fleets) {
+      expect(game.fleets.map(({ from, to, ships }) => ({ from, to, ships }))).toEqual(fleets)
+    }
+  })
+
+  it('values the pick as the same fraction of the planet as it grows', () => {
+    const game = board()
+    const picker = new PickController(game)
+    expect(picker.pickValue).toBe(0)
+
+    picker.tap(planet(A))
+    picker.tap(planet(A, 0))
+    picker.tap(planet(A, 1))
+    expect(picker.pickValue).toBe(10)
+
+    game.step(2)
+    expect(picker.pickValue).toBe(11)
+  })
+
+  it('drops the selection and the pick once the game is won', () => {
+    const game = createGame(
+      {
+        cut: 4,
+        readout: 'ships',
+        planets: [
+          { x: 0.1, y: 0.5, radius: 16, owner: 'you', ships: 40 },
+          { x: 0.2, y: 0.5, radius: 16, owner: 'neutral', ships: 1 },
+        ],
+      },
+      1,
+    )
+    const picker = new PickController(game)
+    picker.tap(planet(0))
+    picker.tap(planet(0, 0))
+    picker.tap(planet(1))
+    picker.tap(planet(0, 2))
+    while (game.outcome === 'playing') game.step(0.1)
+
+    expect(picker.selected).toBeNull()
+    expect(picker.pick).toEqual([])
+    expect(picker.pickValue).toBe(0)
+  })
+})

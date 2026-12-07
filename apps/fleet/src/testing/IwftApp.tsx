@@ -16,6 +16,7 @@ import {
 import { testUserAuth } from '@hoe/test-kit/browser'
 
 import { App } from '../App.tsx'
+import { SeedContext } from '../board/seed.ts'
 import { appRouter } from '../server/router.ts'
 
 exposeDispatcher(
@@ -30,6 +31,13 @@ exposeDispatcher(
   }),
 )
 
+const FIXED_SEED = 1
+const fixedSeed = () => FIXED_SEED
+
 export function IwftApp() {
-  return <App />
+  return (
+    <SeedContext value={fixedSeed}>
+      <App />
+    </SeedContext>
+  )
 }

@@ -1,0 +1,100 @@
+/* global console, document */
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import process from 'node:process'
+
+import { chromium } from '@playwright/test'
+
+const [base, out] = process.argv.slice(2)
+if (!base || !out) {
+  console.error('usage: gpu-shots.mjs <baseUrl> <outDir>')
+  process.exit(2)
+}
+mkdirSync(out, { recursive: true })
+
+const HOME = 0
+const SMALL = 1
+const MIDDLE = 2
+const LARGE = 3
+const views = [
+  { tag: 'tablet', viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2 },
+  { tag: 'desk', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
+]
+
+const browser = await chromium.launch({
+  headless: true,
+  channel: 'chromium',
+  args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
+})
+try {
+  for (const view of views) {
+    const ctx = await browser.newContext({
+      viewport: view.viewport,
+      deviceScaleFactor: view.deviceScaleFactor,
+    })
+    const page = await ctx.newPage()
+    await page.clock.install()
+    await page.goto(base)
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
+
+    const renderer = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2')
+      const info = gl?.getExtension('WEBGL_debug_renderer_info')
+      return info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : 'none'
+    })
+    if (!/ANGLE Metal/.test(renderer)) throw new Error(`not the real GPU: ${renderer}`)
+
+    const board = page.getByTestId('board-canvas')
+    await board.waitFor()
+    const planets = () =>
+      board.evaluate((el) => {
+        const hook = el.__fleetTestHook
+        return { planets: hook.planets(), cut: hook.cut() }
+      })
+    const tapPlanet = async (id) => {
+      const { planets: all } = await planets()
+      const p = all.find((p) => p.id === id)
+      await page.mouse.click(p.x, p.y)
+    }
+    const tapSlice = async (id, slice) => {
+      const { planets: all, cut } = await planets()
+      const p = all.find((p) => p.id === id)
+      const angle = -Math.PI / 2 + ((slice + 0.5) * Math.PI * 2) / cut
+      await page.mouse.click(
+        p.x + Math.cos(angle) * p.radius * 0.6,
+        p.y + Math.sin(angle) * p.radius * 0.6,
+      )
+    }
+    const shot = (what) => page.screenshot({ path: join(out, `${view.tag}-${what}.png`) })
+
+    await page.clock.runFor(100)
+    await tapPlanet(HOME)
+    await tapSlice(HOME, 0)
+    await tapPlanet(SMALL)
+    await page.clock.runFor(4000)
+    await tapSlice(HOME, 0)
+    await tapPlanet(MIDDLE)
+    await page.clock.runFor(1200)
+    await tapSlice(HOME, 1)
+    await page.clock.runFor(50)
+    await shot('pick')
+
+    await tapSlice(HOME, 0)
+    await tapPlanet(LARGE)
+    await page.clock.runFor(14000)
+    for (let i = 0; i < 4; i++) {
+      await tapSlice(HOME, 0)
+      await tapSlice(HOME, 1)
+      await tapPlanet([LARGE, MIDDLE, LARGE, SMALL][i])
+      await page.clock.runFor(8000)
+    }
+    const outcome = await board.evaluate((el) => el.__fleetTestHook.outcome())
+    if (outcome !== 'won') throw new Error(`${view.tag}: level 1 not won by the script`)
+    await page.clock.runFor(600)
+    await shot('won')
+    await ctx.close()
+    console.log(view.tag)
+  }
+} finally {
+  await browser.close()
+}

@@ -1,8 +1,12 @@
 import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
 
+import { TEST_HOOK_KEY, type FleetTestHook, type HookFleet } from '../board/testHook.ts'
+import type { Outcome, Owner, PlanetId } from '../game/game.ts'
+
 export class HomePagePom extends BasePage {
   private readonly board = this.page.getByTestId('board-canvas')
+  private readonly won = this.page.getByRole('img', { name: 'won' })
 
   async verifyIsShown(): Promise<void> {
     await expect(this.board).toBeVisible()
@@ -21,6 +25,92 @@ export class HomePagePom extends BasePage {
         this.board.evaluate((el: HTMLCanvasElement) => ({ width: el.width, height: el.height })),
       )
       .toEqual({ width: Math.round(width * ratio), height: Math.round(height * ratio) })
+  }
+
+  async tapPlanet(id: PlanetId): Promise<void> {
+    const planet = await this.planet(id)
+    await this.tapAt(planet.x, planet.y)
+  }
+
+  async tapSlice(id: PlanetId, slice: number): Promise<void> {
+    const [planet, cut] = await Promise.all([this.planet(id), this.read('cut')])
+    const angle = -Math.PI / 2 + ((slice + 0.5) * Math.PI * 2) / cut
+    await this.tapAt(
+      planet.x + Math.cos(angle) * planet.radius * 0.6,
+      planet.y + Math.sin(angle) * planet.radius * 0.6,
+    )
+  }
+
+  async tapEmptySpace(): Promise<void> {
+    await this.tapAt(12, 12)
+  }
+
+  async verifyPlanets(expected: { owner: Owner; ships: number }[]): Promise<void> {
+    await expect
+      .poll(async () => (await this.read('planets')).map(({ owner, ships }) => ({ owner, ships })))
+      .toEqual(expected)
+  }
+
+  async verifyPlanet(id: PlanetId, expected: { owner: Owner; ships: number }): Promise<void> {
+    await expect
+      .poll(async () => {
+        const { owner, ships } = await this.planet(id)
+        return { owner, ships }
+      })
+      .toEqual(expected)
+  }
+
+  async verifyOwner(id: PlanetId, owner: Owner): Promise<void> {
+    await expect.poll(async () => (await this.planet(id)).owner).toBe(owner)
+  }
+
+  async verifySelection(expected: { selected: PlanetId | null; pick: number[] }): Promise<void> {
+    await expect
+      .poll(async () => ({ selected: await this.read('selected'), pick: await this.read('pick') }))
+      .toEqual(expected)
+  }
+
+  async verifyReadout(ships: number | null): Promise<void> {
+    await expect.poll(async () => (await this.read('readout'))?.ships ?? null).toBe(ships)
+  }
+
+  async verifyFleets(expected: HookFleet[]): Promise<void> {
+    await expect.poll(() => this.read('fleets')).toEqual(expected)
+  }
+
+  async verifyOutcome(outcome: Outcome): Promise<void> {
+    await expect.poll(() => this.read('outcome')).toBe(outcome)
+  }
+
+  async verifyWinShown(): Promise<void> {
+    await expect(this.won).toBeVisible()
+  }
+
+  async verifyWinNotShown(): Promise<void> {
+    await expect(this.won).toBeHidden()
+  }
+
+  private async planet(id: PlanetId) {
+    const planet = (await this.read('planets')).find((p) => p.id === id)
+    if (!planet) throw new Error(`no planet ${id} on the board`)
+    return planet
+  }
+
+  private async tapAt(x: number, y: number): Promise<void> {
+    const box = await this.board.boundingBox()
+    if (!box) throw new Error('the board is not on screen')
+    await this.page.mouse.click(box.x + x, box.y + y)
+  }
+
+  private read<K extends keyof FleetTestHook>(name: K): Promise<ReturnType<FleetTestHook[K]>> {
+    return this.board.evaluate(
+      (el, { key, name }) => {
+        const hook = (el as unknown as Record<string, FleetTestHook | undefined>)[key]
+        if (!hook) throw new Error('the board has no test hook')
+        return hook[name]() as ReturnType<FleetTestHook[K]>
+      },
+      { key: TEST_HOOK_KEY, name },
+    )
   }
 
   private async boardSize(): Promise<{ width: number; height: number }> {
