@@ -18,6 +18,9 @@ then `node apps/fleet/scripts/gpu-shots.mjs http://localhost:3013/ <outDir>`. It
 `<view>-pick.png` (a planet selected, a slice picked, a fleet in flight) and `<view>-won.png`
 on the real GPU (ANGLE Metal); the `phone` view (390x844, touch, count-up) shoots `phone-pick.png`
 and `phone-sent.png`.
+`scripts/gpu-shots-readout.mjs` (same usage) shoots eighths on the smallest planet in each readout
+form plus the refused-send shake and its reduced-motion colour flash; it picks the level through
+`window.__fleetTestLevel`, set before load.
 
 | Mode          | Command                                   | Backend                                     |
 | ------------- | ----------------------------------------- | ------------------------------------------- |

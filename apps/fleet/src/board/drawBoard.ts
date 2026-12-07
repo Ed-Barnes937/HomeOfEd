@@ -1,15 +1,21 @@
 import type { Game } from '../game/game.ts'
 import { SELECTED_SCALE } from '../game/hitTest.ts'
 import type { PickController } from '../game/pickController.ts'
+import { readoutText, type ReadoutText } from '../game/readout.ts'
 import type { Theme } from '../themes/theme.ts'
 import { headingOnScreen, screenDiscs, toScreen, type BoardView } from './layout.ts'
 
 const READOUT_GAP = 22
-const READOUT_ROOM = 130
+const READOUT_ROOM = { ships: 130, fraction: 170, percent: 240 }
 
-export function readoutOf(picker: PickController): { ships: number } | null {
+export function readoutOf(game: Game, picker: PickController): ReadoutText | null {
   if (picker.selected === null || picker.pick.length === 0) return null
-  return { ships: picker.pickValue }
+  return readoutText(game.readout, game.cut, picker.pick.length, picker.pickValue)
+}
+
+export interface Refusal {
+  progress: number
+  reducedMotion: boolean
 }
 
 export function drawnPlanets(view: BoardView, game: Game, selected: number | null) {
@@ -31,6 +37,7 @@ export function drawBoard(
   size: { width: number; height: number },
   game: Game,
   picker: PickController,
+  refusal: Refusal | null,
 ): void {
   const unit = view.scale
   theme.drawBackground(ctx, size.width, size.height)
@@ -53,11 +60,13 @@ export function drawBoard(
   const selected = planets.find((p) => p.id === picker.selected)
   if (!selected) return
   theme.drawSelectedPlanet(ctx, { ...selected, cut: game.cut, pick: picker.pick }, unit)
-  const readout = readoutOf(picker)
+  const readout = readoutOf(game, picker)
   if (!readout) return
   const reach = selected.radius + READOUT_GAP * Math.max(0.7, unit)
   const side =
-    selected.x + reach + READOUT_ROOM * Math.max(0.7, unit) > size.width ? 'left' : 'right'
+    selected.x + reach + READOUT_ROOM[game.readout] * Math.max(0.7, unit) > size.width
+      ? 'left'
+      : 'right'
   theme.drawReadout(
     ctx,
     {
@@ -65,6 +74,7 @@ export function drawBoard(
       y: selected.y,
       side,
       ...readout,
+      refusal,
     },
     unit,
   )

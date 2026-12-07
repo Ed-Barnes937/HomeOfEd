@@ -26,6 +26,7 @@ src/
   pages/            HomePage - the one route
   testing/          IwftApp harness (pins the seed), iwft fixture, HomePagePom
   board.iwft.tsx    whole-frontend tests: canvas fills and follows the window
+  cuts.iwft.tsx     eighths, each readout form, refused 0-ship send (shake, reduced-motion flash)
   play.iwft.tsx     real taps on the canvas with a fake clock: pick, send, capture, win
   phone.iwft.tsx    touch taps and count-up on a phone, the mode across 600 px, portrait layout
 scripts/gpu-shots.mjs  real-GPU screenshots of the board, against `pnpm dev --filter=fleet`

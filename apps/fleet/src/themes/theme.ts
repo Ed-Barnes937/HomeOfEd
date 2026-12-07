@@ -28,6 +28,9 @@ export interface ReadoutLook {
   y: number
   side: 'left' | 'right'
   ships: number
+  fraction: { numerator: number; denominator: number } | null
+  percent: number | null
+  refusal: { progress: number; reducedMotion: boolean } | null
 }
 
 export interface Theme {

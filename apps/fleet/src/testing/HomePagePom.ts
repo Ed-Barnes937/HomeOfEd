@@ -105,6 +105,25 @@ export class HomePagePom extends BasePage {
     }
   }
 
+  async verifyReadoutShows(expected: {
+    ships: number
+    fraction: { numerator: number; denominator: number } | null
+    percent: number | null
+  }): Promise<void> {
+    await expect
+      .poll(async () => {
+        const readout = await this.read('readout')
+        return (
+          readout && { ships: readout.ships, fraction: readout.fraction, percent: readout.percent }
+        )
+      })
+      .toEqual(expected)
+  }
+
+  async verifyRefusalSign(expected: 'shake' | 'flash' | null): Promise<void> {
+    await expect.poll(async () => (await this.read('readout'))?.refusal ?? null).toBe(expected)
+  }
+
   async verifyFleets(expected: HookFleet[]): Promise<void> {
     await expect.poll(() => this.read('fleets')).toEqual(expected)
   }
