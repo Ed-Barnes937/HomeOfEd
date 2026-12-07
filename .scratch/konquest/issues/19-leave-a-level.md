@@ -6,7 +6,7 @@ Also fixes the epic branch's typecheck: tickets 09 and 10 merged side by side, a
 
 **Blocked by:** 06, 08
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-07)
 
 - [ ] Fleet typecheck green on the epic branch again
 - [ ] iwft: pause mid-level, tap the journey icon, land on the journey; the level is not lit and progress is unchanged
