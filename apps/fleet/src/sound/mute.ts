@@ -18,7 +18,7 @@ export function openMute(storage: StorageLike | null): Mute {
       try {
         storage?.setItem(MUTE_KEY, JSON.stringify(next))
       } catch {
-        // Refused or full storage: the session keeps its choice in memory.
+        return
       }
     },
   }

@@ -6,7 +6,7 @@ export class FakeSoundDriver implements SoundDriver {
   readonly played: { name: SoundName; recipe: SoundRecipe }[] = []
 
   unlock(): void {
-    this.unlocks += 1
+    this.unlocks = 1
   }
 
   play(name: SoundName, recipe: SoundRecipe): void {

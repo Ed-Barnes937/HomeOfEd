@@ -45,7 +45,6 @@ export interface JourneyStopLook {
 
 export type SoundName = 'launch' | 'arrival' | 'capture'
 
-/** One synthesised note: a sweep from `from` to `to` Hz, starting `start` seconds in. */
 export interface Tone {
   wave: 'sine' | 'triangle'
   from: number
@@ -57,12 +56,10 @@ export interface Tone {
 
 export type SoundRecipe = readonly Tone[]
 
-/** The most a recipe's tone gains may add up to, so even stacked tones stay far from clipping. */
 export const SOUND_GAIN_BUDGET = 0.5
 
 export interface Theme {
   readonly name: string
-  /** What this theme's journey is (a galaxy, an archipelago): the journey's accessible name. */
   readonly journeyName: string
   readonly outlines: Readonly<Record<Owner, OutlineStyle>>
   readonly colours: Readonly<Record<Owner, string>>

@@ -18,7 +18,7 @@ describe('the sound layer', () => {
     expect(driver.unlocks).toBe(0)
   })
 
-  it('unlocks the driver once, on the first tap, then plays the theme sound asked for', () => {
+  it('unlocks the driver on the first tap, then plays the theme sound asked for', () => {
     const { driver, sound } = setup()
     sound.unlock()
     sound.unlock()

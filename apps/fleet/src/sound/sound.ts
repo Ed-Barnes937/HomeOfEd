@@ -1,9 +1,7 @@
 import type { GameEvent } from '../game/game.ts'
 import type { SoundName, SoundRecipe, Theme } from '../themes/theme.ts'
 
-/** The audio seam: production plays through Web Audio, tests swap in a fake that records. */
 export interface SoundDriver {
-  /** Called once, inside the first tap, so the browser lets sound start. */
   unlock(): void
   play(name: SoundName, recipe: SoundRecipe): void
 }
@@ -18,7 +16,6 @@ export function createSound(driver: SoundDriver, theme: Theme, muted: boolean): 
   let unlocked = false
   return {
     unlock() {
-      if (unlocked) return
       unlocked = true
       driver.unlock()
     },

@@ -32,7 +32,11 @@ export function HomePage() {
   useEffect(() => {
     const unlock = () => sound.unlock()
     document.addEventListener('pointerdown', unlock, { capture: true })
-    return () => document.removeEventListener('pointerdown', unlock, { capture: true })
+    document.addEventListener('pointerup', unlock, { capture: true })
+    return () => {
+      document.removeEventListener('pointerdown', unlock, { capture: true })
+      document.removeEventListener('pointerup', unlock, { capture: true })
+    }
   }, [sound])
 
   const toggleMute = useCallback(() => {
