@@ -20,7 +20,8 @@ describe('the journey', () => {
     expect(states(3, [1, 2])).toEqual(['done', 'done', 'next', 'locked'])
   })
 
-  it('keeps every level lit once all are finished', () => {
-    expect(states(2, [1, 2])).toEqual(['done', 'done', 'locked'])
+  it('keeps every level lit and opens the sandbox once all are finished', () => {
+    expect(states(2, [1])).toEqual(['done', 'next', 'locked'])
+    expect(states(2, [1, 2])).toEqual(['done', 'done', 'next'])
   })
 })
