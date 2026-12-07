@@ -250,6 +250,7 @@ export const deepSpace: Theme = {
     '--fleet-ink': INK,
     '--fleet-panel': PANEL,
     '--fleet-panel-edge': rings.you,
+    '--fleet-font': 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif',
   },
 
   drawBackground(ctx, width, height) {
