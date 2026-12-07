@@ -88,7 +88,7 @@ services:
     ports:
       - '8088:8080'
 
-  # fleet has no database (ADR 0008) — one service, no depends_on, no migrate
+  # fleet has no database (ADR 0008) - one service, no depends_on, no migrate
   # step. Real-time conquest game; the sim runs client-side.
   fleet:
     build:
