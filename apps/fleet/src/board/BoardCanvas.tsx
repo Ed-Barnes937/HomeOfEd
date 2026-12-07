@@ -5,6 +5,7 @@ import { refusalProgress } from '../game/readout.ts'
 import { hitTest } from '../game/hitTest.ts'
 import { pickModeFor } from '../game/pickMode.ts'
 import { PickController } from '../game/pickController.ts'
+import { soundFor, type Sound } from '../sound/sound.ts'
 import { deepSpace } from '../themes/deepSpace.ts'
 import styles from './BoardCanvas.module.scss'
 import { drawBoard, drawnPlanets, readoutOf } from './drawBoard.ts'
@@ -18,13 +19,14 @@ const theme = deepSpace
 
 interface BoardCanvasProps {
   level: Level
+  sound: Sound
   hasNext: boolean
   onWon: () => void
   onNext: () => void
   onJourney: () => void
 }
 
-export function BoardCanvas({ level, hasNext, onWon, onNext, onJourney }: BoardCanvasProps) {
+export function BoardCanvas({ level, sound, hasNext, onWon, onNext, onJourney }: BoardCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const newSeed = useContext(SeedContext)
   const [attempt, setAttempt] = useState(0)
@@ -53,6 +55,12 @@ export function BoardCanvas({ level, hasNext, onWon, onNext, onJourney }: BoardC
       const progress = refusalProgress(refusedAt, now)
       return progress === null ? null : { progress, reducedMotion: refusedReduced }
     }
+    const playEvents = () => {
+      for (const event of game.takeEvents()) {
+        const name = soundFor(event)
+        if (name) sound.play(name)
+      }
+    }
     const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight })
     const view = () => fitBoard(canvas.clientWidth, canvas.clientHeight)
 
@@ -71,6 +79,7 @@ export function BoardCanvas({ level, hasNext, onWon, onNext, onJourney }: BoardC
       const result = picker.tap(
         hitTest(screenDiscs(view(), game.planets), point, picker.selected, game.cut),
       )
+      playEvents()
       if (result === 'refused') {
         refusedAt = performance.now()
         refusedReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -106,6 +115,7 @@ export function BoardCanvas({ level, hasNext, onWon, onNext, onJourney }: BoardC
     let frameId = requestAnimationFrame(function frame(now) {
       if (last !== null && !pausedRef.current)
         game.step(Math.min(LONGEST_FRAME_SECONDS, (now - last) / 1000))
+      playEvents()
       last = now
       const ratio = canvas.width / Math.max(1, canvas.clientWidth)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -120,7 +130,7 @@ export function BoardCanvas({ level, hasNext, onWon, onNext, onJourney }: BoardC
       canvas.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [newSeed, level, attempt, setPause])
+  }, [newSeed, level, sound, attempt, setPause])
 
   return (
     <div className={styles.stage} style={theme.tokens}>

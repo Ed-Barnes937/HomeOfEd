@@ -193,3 +193,37 @@ describe('fleets and combat', () => {
     expect(shipsOn(game, 0)).toBe(44)
   })
 })
+
+describe('events', () => {
+  const duel: LevelPlanet[] = [
+    { x: 0.2, y: 0.5, radius: 40, owner: 'you', ships: 30 },
+    { x: 0.8, y: 0.5, radius: 24, owner: 'neutral', ships: 4 },
+  ]
+
+  it('reports a launch when a fleet is sent, then an arrival and a capture when it takes a planet', () => {
+    const game = createGame(level(duel), 1)
+    game.send(0, 1, 1)
+    expect(game.takeEvents()).toEqual([{ kind: 'launch', owner: 'you' }])
+
+    game.step(8)
+    expect(game.takeEvents()).toEqual([
+      { kind: 'arrival', owner: 'you' },
+      { kind: 'capture', owner: 'you' },
+    ])
+  })
+
+  it('reports an arrival without a capture when the fleet falls short', () => {
+    const game = createGame(level([duel[0]!, { ...duel[1]!, ships: 90 }]), 1)
+    game.send(0, 1, 1)
+    game.takeEvents()
+    game.step(8)
+    expect(game.takeEvents()).toEqual([{ kind: 'arrival', owner: 'you' }])
+  })
+
+  it('hands each event over once', () => {
+    const game = createGame(level(duel), 1)
+    game.send(0, 1, 1)
+    game.takeEvents()
+    expect(game.takeEvents()).toEqual([])
+  })
+})

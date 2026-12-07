@@ -234,6 +234,15 @@ export const deepSpace: Theme = {
   journeyName: 'galaxy',
   outlines: { you: 'solid', foe: 'dashed', neutral: 'none' },
   colours,
+  sounds: {
+    launch: [{ wave: 'sine', from: 320, to: 720, start: 0, duration: 0.22, gain: 0.3 }],
+    arrival: [{ wave: 'sine', from: 660, to: 520, start: 0, duration: 0.18, gain: 0.25 }],
+    capture: [
+      { wave: 'triangle', from: 523, to: 523, start: 0, duration: 0.14, gain: 0.15 },
+      { wave: 'triangle', from: 659, to: 659, start: 0.08, duration: 0.14, gain: 0.15 },
+      { wave: 'triangle', from: 784, to: 784, start: 0.16, duration: 0.24, gain: 0.15 },
+    ],
+  },
   tokens: {
     '--fleet-background': NAVY,
     '--fleet-you': colours.you,

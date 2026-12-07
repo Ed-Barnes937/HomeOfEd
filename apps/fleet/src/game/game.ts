@@ -43,6 +43,10 @@ export interface Fleet {
 
 export type SendResult = 'sent' | 'refused'
 export type Outcome = 'playing' | 'won' | 'lost'
+export interface GameEvent {
+  kind: 'launch' | 'arrival' | 'capture'
+  owner: Owner
+}
 
 export const MAP_WIDTH = 1000
 export const MAP_HEIGHT = 600
@@ -78,6 +82,7 @@ export class Game {
   readonly seed: number
   #planets: PlanetState[]
   #fleets: FleetState[] = []
+  #events: GameEvent[] = []
   #pendingTicks = 0
   #foe: FoeSettings | undefined
   #random: () => number
@@ -140,6 +145,10 @@ export class Game {
     })
   }
 
+  takeEvents(): GameEvent[] {
+    return this.#events.splice(0)
+  }
+
   pickValue(from: PlanetId, slices: number): number {
     return Math.round((slices * Math.floor(this.#planetState(from).ships)) / this.cut)
   }
@@ -150,6 +159,7 @@ export class Game {
     const ships = this.pickValue(from, slices)
     if (ships < 1) return 'refused'
     source.ships -= ships
+    this.#events.push({ kind: 'launch', owner: source.owner })
     this.#fleets.push({
       from,
       to,
@@ -207,6 +217,7 @@ export class Game {
 
   #land(fleet: FleetState): void {
     const p = this.#planetState(fleet.to)
+    this.#events.push({ kind: 'arrival', owner: fleet.owner })
     if (p.owner === fleet.owner) {
       p.ships += fleet.ships
       return
@@ -215,6 +226,7 @@ export class Game {
     if (p.ships < 0) {
       p.owner = fleet.owner
       p.ships = -p.ships
+      this.#events.push({ kind: 'capture', owner: fleet.owner })
     }
   }
 }

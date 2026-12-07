@@ -1,7 +1,9 @@
 import { profileStorage, type ProfileKeys, type StorageLike } from '@hoe/accounts'
 
+import { MUTE_KEY } from '../sound/mute.ts'
+
 export const PROGRESS_KEY = 'fleet:progress'
-export const PROFILE_KEYS: ProfileKeys = { keys: [PROGRESS_KEY] }
+export const PROFILE_KEYS: ProfileKeys = { keys: [PROGRESS_KEY, MUTE_KEY] }
 
 export interface Progress {
   readonly finished: ReadonlySet<number>
