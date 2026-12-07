@@ -14,7 +14,9 @@ theme (`src/themes/`, Deep space only so far). A read-only test hook on the
 canvas lets the `.iwft` tests read the board while they tap it.
 
 Real-GPU screenshots for judging the look by eye: run `pnpm dev --filter=fleet`,
-then `node apps/fleet/scripts/gpu-shots.mjs http://localhost:3013/ <outDir>`.
+then `node apps/fleet/scripts/gpu-shots.mjs http://localhost:3013/ <outDir>`. It shoots
+`<view>-pick.png` (a planet selected, a slice picked, a fleet in flight) and `<view>-won.png`
+on the real GPU (ANGLE Metal).
 
 | Mode          | Command                                   | Backend                                     |
 | ------------- | ----------------------------------------- | ------------------------------------------- |

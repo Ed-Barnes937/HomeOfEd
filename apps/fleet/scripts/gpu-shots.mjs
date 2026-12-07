@@ -1,6 +1,3 @@
-// Screenshots of the level 1 board on the real GPU (ANGLE Metal), for judging by eye.
-// node apps/fleet/scripts/gpu-shots.mjs <baseUrl> <outDir>   (with `pnpm dev --filter=fleet` running)
-// Shoots <view>-pick (a planet selected, a slice picked, a fleet in flight) and <view>-won.
 /* global console, document */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
