@@ -56,6 +56,18 @@ describe('the sandbox save', () => {
     expect(sandbox.challenge).toEqual({ streak: 0, met: false })
   })
 
+  it('reads a stored streak outside 0 to the challenge length as the nearest end', () => {
+    const storage = memoryStorage()
+    const storeStreak = (streak: number) =>
+      storage.setItem(SANDBOX_KEY, JSON.stringify({ challenge: { streak, met: false } }))
+
+    storeStreak(99)
+    expect(openSandbox(storage).challenge.streak).toBe(3)
+
+    storeStreak(-3)
+    expect(openSandbox(storage).challenge.streak).toBe(0)
+  })
+
   it('keeps playing with refused storage: choices and the streak are held for the session', () => {
     const sandbox = openSandbox(refusedStorage())
 

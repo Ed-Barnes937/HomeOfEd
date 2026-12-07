@@ -3,7 +3,7 @@ import type { StorageLike } from '@hoe/accounts'
 import { foeStrengths, type FoeStrength } from '../game/foePresets.ts'
 import type { Cut, ReadoutForm } from '../game/game.ts'
 import { mapSizes, type MapSize } from '../game/mapGenerator.ts'
-import { recordGame, type Challenge, type GameEnd } from './challenge.ts'
+import { CHALLENGE_WINS, recordGame, type Challenge, type GameEnd } from './challenge.ts'
 
 export const SANDBOX_KEY = 'fleet:sandbox'
 
@@ -73,7 +73,8 @@ function read(storage: StorageLike | null): { settings: SandboxSettings; challen
   }
   const s = stored?.settings ?? {}
   const c = stored?.challenge ?? {}
-  const streak = Number.isInteger(c.streak) ? (c.streak as number) : 0
+  const storedStreak = Number.isInteger(c.streak) ? (c.streak as number) : 0
+  const streak = Math.min(CHALLENGE_WINS, Math.max(0, storedStreak))
   return {
     settings: {
       cut: oneOf(cuts, s.cut, defaultSettings.cut),
