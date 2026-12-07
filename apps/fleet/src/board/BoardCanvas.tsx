@@ -2,11 +2,11 @@ import { useContext, useEffect, useRef, useState } from 'react'
 
 import { createGame, type Outcome } from '../game/game.ts'
 import { hitTest } from '../game/hitTest.ts'
-import { level1 } from '../game/levels.ts'
 import { PickController } from '../game/pickController.ts'
 import { deepSpace } from '../themes/deepSpace.ts'
 import styles from './BoardCanvas.module.scss'
 import { drawBoard, drawnPlanets, readoutOf } from './drawBoard.ts'
+import { LevelContext } from './level.ts'
 import { fitBoard, screenDiscs } from './layout.ts'
 import { SeedContext } from './seed.ts'
 import { TEST_HOOK_KEY, type FleetTestHook } from './testHook.ts'
@@ -17,6 +17,8 @@ const theme = deepSpace
 export function BoardCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const newSeed = useContext(SeedContext)
+  const level = useContext(LevelContext)
+  const [attempt, setAttempt] = useState(0)
   const [outcome, setOutcome] = useState<Outcome>('playing')
   const [paused, setPaused] = useState(false)
   const pausedRef = useRef(false)
@@ -30,7 +32,7 @@ export function BoardCanvas() {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const game = createGame(level1, newSeed())
+    const game = createGame(level, newSeed())
     const picker = new PickController(game)
     const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight })
     const view = () => fitBoard(canvas.clientWidth, canvas.clientHeight)
@@ -86,7 +88,7 @@ export function BoardCanvas() {
       canvas.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [newSeed])
+  }, [newSeed, level, attempt])
 
   return (
     <div className={styles.stage} style={theme.tokens}>
@@ -124,6 +126,24 @@ export function BoardCanvas() {
             <circle cx="50" cy="50" r="44" />
             <path d="M28 52 L44 67 L73 35" />
           </svg>
+        </div>
+      )}
+      {outcome === 'lost' && (
+        <div className={styles.lost}>
+          <button
+            type="button"
+            aria-label="retry"
+            onClick={() => {
+              setOutcome('playing')
+              setAttempt((n) => n + 1)
+            }}
+          >
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="44" />
+              <path d="M72 38 A26 26 0 1 0 76 56" />
+              <path d="M74 20 L74 40 L54 40" />
+            </svg>
+          </button>
         </div>
       )}
     </div>

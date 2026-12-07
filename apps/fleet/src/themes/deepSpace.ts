@@ -122,6 +122,7 @@ export const deepSpace: Theme = {
   tokens: {
     '--fleet-background': NAVY,
     '--fleet-you': colours.you,
+    '--fleet-foe': colours.foe,
     '--fleet-ink': INK,
     '--fleet-panel': PANEL,
     '--fleet-panel-edge': rings.you,

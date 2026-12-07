@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test'
 
+import { LEVEL_KEY } from './board/level.ts'
+import type { Level } from './game/game.ts'
+import { level2 } from './game/levels.ts'
 import { test } from './testing/iwftTest.tsx'
 
 const HOME = 0
@@ -153,4 +156,89 @@ test('hiding the page pauses the game and returning shows the pause screen', asy
   await root.resume()
   await page.clock.runFor(3000)
   await root.verifyOwner(SMALL, 'you')
+})
+
+const duelFoe = { jitter: 0, fewestShips: 1, share: 1, targeting: 'nearest' } as const
+
+async function playLevel(page: Page, level: Level): Promise<void> {
+  await page.evaluate(
+    ({ key, chosen }) => {
+      ;(globalThis as unknown as Record<string, unknown>)[key] = chosen
+    },
+    { key: LEVEL_KEY, chosen: level },
+  )
+}
+
+const quickLoss: Level = {
+  cut: 2,
+  readout: 'ships',
+  planets: [
+    { x: 0.2, y: 0.5, radius: 40, owner: 'you', ships: 4 },
+    { x: 0.8, y: 0.5, radius: 40, owner: 'foe', ships: 40 },
+  ],
+  foe: { ...duelFoe, thinkInterval: 1 },
+}
+
+const quickWin: Level = {
+  cut: 2,
+  readout: 'ships',
+  planets: [
+    { x: 0.2, y: 0.5, radius: 40, owner: 'you', ships: 30 },
+    { x: 0.8, y: 0.5, radius: 24, owner: 'foe', ships: 4 },
+  ],
+  foe: { ...duelFoe, thinkInterval: 1000 },
+}
+
+test('level 2 starts with the foe on the far side and no result showing', async ({
+  mountApp,
+  page,
+}) => {
+  await stopTheClock(page)
+  await playLevel(page, level2)
+  const { root } = await mountApp()
+
+  await root.verifyPlanets(level2.planets.map(({ owner, ships }) => ({ owner, ships })))
+  await root.verifyLostNotShown()
+  await root.verifyWinNotShown()
+})
+
+test('a loss shows the result screen and one tap on retry restarts the level', async ({
+  mountApp,
+  page,
+}) => {
+  await stopTheClock(page)
+  await playLevel(page, quickLoss)
+  const { root } = await mountApp()
+  await root.verifyLostNotShown()
+
+  await page.clock.runFor(8000)
+  await root.verifyOutcome('lost')
+  await root.verifyLostShown()
+  await root.verifyWinNotShown()
+
+  await root.tapRetry()
+  await root.verifyOutcome('playing')
+  await root.verifyLostNotShown()
+  await root.verifyPlanets([
+    { owner: 'you', ships: 4 },
+    { owner: 'foe', ships: 40 },
+  ])
+  await root.verifyFleets([])
+})
+
+test('taking the foe last planet wins against the foe', async ({ mountApp, page }) => {
+  await stopTheClock(page)
+  await playLevel(page, quickWin)
+  const { root } = await mountApp()
+
+  await root.tapPlanet(0)
+  await root.tapSlice(0, 0)
+  await root.tapSlice(0, 1)
+  await root.tapPlanet(1)
+  await page.clock.runFor(8000)
+
+  await root.verifyOwner(1, 'you')
+  await root.verifyOutcome('won')
+  await root.verifyWinShown()
+  await root.verifyLostNotShown()
 })

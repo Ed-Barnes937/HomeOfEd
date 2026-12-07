@@ -15,6 +15,7 @@ export class HomePagePom extends BasePage {
   private readonly resumeButton = this.page.getByRole('button', { name: 'resume' })
   private readonly pauseScreen = this.page.getByTestId('pause-screen')
   private readonly won = this.page.getByRole('img', { name: 'won' })
+  private readonly retry = this.page.getByRole('button', { name: 'retry' })
 
   async verifyIsShown(): Promise<void> {
     await expect(this.board).toBeVisible()
@@ -142,6 +143,18 @@ export class HomePagePom extends BasePage {
       })
       document.dispatchEvent(new Event('visibilitychange'))
     }, state)
+  }
+
+  async verifyLostShown(): Promise<void> {
+    await expect(this.retry).toBeVisible()
+  }
+
+  async verifyLostNotShown(): Promise<void> {
+    await expect(this.retry).toBeHidden()
+  }
+
+  async tapRetry(): Promise<void> {
+    await this.retry.click()
   }
 
   private async planet(id: PlanetId) {

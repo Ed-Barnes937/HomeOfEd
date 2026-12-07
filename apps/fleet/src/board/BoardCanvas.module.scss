@@ -39,8 +39,46 @@
   }
 }
 
+.lost {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+
+  button {
+    pointer-events: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  svg {
+    display: block;
+    width: min(36vmin, 240px);
+    height: min(36vmin, 240px);
+  }
+
+  circle {
+    fill: var(--fleet-foe);
+    stroke: var(--fleet-panel-edge);
+    stroke-width: 4;
+  }
+
+  path {
+    fill: none;
+    stroke: var(--fleet-ink);
+    stroke-width: 9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .won svg {
+  .won svg,
+  .lost svg {
     animation: arrive 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 }
