@@ -47,3 +47,32 @@ test('real taps select a planet, pick a slice, send it and capture a neutral', a
   await root.verifyFleets([])
   await root.verifyPlanet(SMALL, { owner: 'you', ships: 5 })
 })
+
+test('an empty pick switches to another of your planets, a pick reinforces it, and empty space deselects', async ({
+  mountApp,
+  page,
+}) => {
+  await stopTheClock(page)
+  const { root } = await mountApp()
+  await root.tapPlanet(HOME)
+  await root.tapSlice(HOME, 0)
+  await root.tapPlanet(SMALL)
+  await page.clock.runFor(3000)
+  await root.verifyPlanet(SMALL, { owner: 'you', ships: 5 })
+  await root.verifySelection({ selected: HOME, pick: [] })
+
+  await root.tapPlanet(SMALL)
+  await root.verifySelection({ selected: SMALL, pick: [] })
+
+  await root.tapSlice(SMALL, 0)
+  await root.tapSlice(SMALL, 1)
+  await root.verifyReadout(5)
+  await root.tapPlanet(HOME)
+  await root.verifySelection({ selected: SMALL, pick: [] })
+  await root.verifyPlanet(SMALL, { owner: 'you', ships: 0 })
+  await root.verifyFleets([{ from: SMALL, to: HOME, owner: 'you', ships: 5 }])
+
+  await root.tapEmptySpace()
+  await root.verifySelection({ selected: null, pick: [] })
+  await root.verifyReadout(null)
+})
