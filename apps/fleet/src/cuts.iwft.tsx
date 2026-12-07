@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test'
 import type { Level, ReadoutForm } from './game/game.ts'
 import type { HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
-import { setTestLevel } from './testing/testLevel.ts'
+import { setTestLevels } from './testing/testLevels.ts'
 
 const HOME = 0
 
@@ -27,8 +27,9 @@ async function selectedEighths(
 ) {
   await page.clock.install()
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
-  await setTestLevel(page, eighths(readout, ships))
+  await setTestLevels(page, [eighths(readout, ships)])
   const { root } = await mountApp()
+  await root.startLevel(1)
   await root.tapPlanet(HOME)
   return root
 }

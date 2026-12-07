@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test'
 
-import { LEVEL_KEY } from './board/level.ts'
 import type { Level } from './game/game.ts'
 import { level2 } from './game/levels.ts'
 import { test } from './testing/iwftTest.tsx'
+import { setTestLevels } from './testing/testLevels.ts'
 
 const HOME = 0
 const SMALL = 1
@@ -23,6 +23,7 @@ test('real taps select a planet, pick a slice, send it and capture a neutral', a
 }) => {
   await stopTheClock(page)
   const { root } = await mountApp()
+  await root.startLevel(1)
   await root.verifyPlanets([
     { owner: 'you', ships: 20 },
     { owner: 'neutral', ships: 5 },
@@ -59,6 +60,7 @@ test('an empty pick switches to another of your planets, a pick reinforces it, a
 }) => {
   await stopTheClock(page)
   const { root } = await mountApp()
+  await root.startLevel(1)
   await root.tapPlanet(HOME)
   await root.tapSlice(HOME, 0)
   await root.tapPlanet(SMALL)
@@ -85,6 +87,7 @@ test('an empty pick switches to another of your planets, a pick reinforces it, a
 test('level 1 played to a win shows the win state', async ({ mountApp, page }) => {
   await stopTheClock(page)
   const { root } = await mountApp()
+  await root.startLevel(1)
   await root.verifyWinNotShown()
 
   await root.tapPlanet(HOME)
@@ -117,6 +120,7 @@ test('the pause button freezes growth and fleets, and resume carries on', async 
 }) => {
   await stopTheClock(page)
   const { root } = await mountApp()
+  await root.startLevel(1)
   await root.tapPlanet(HOME)
   await root.tapSlice(HOME, 0)
   await root.tapPlanet(SMALL)
@@ -141,6 +145,7 @@ test('hiding the page pauses the game and returning shows the pause screen', asy
 }) => {
   await stopTheClock(page)
   const { root } = await mountApp()
+  await root.startLevel(1)
   await root.tapPlanet(HOME)
   await root.tapSlice(HOME, 0)
   await root.tapPlanet(SMALL)
@@ -168,12 +173,7 @@ const duelFoe = {
 } as const
 
 async function playLevel(page: Page, level: Level): Promise<void> {
-  await page.evaluate(
-    ({ key, chosen }) => {
-      ;(globalThis as unknown as Record<string, unknown>)[key] = chosen
-    },
-    { key: LEVEL_KEY, chosen: level },
-  )
+  await setTestLevels(page, [level])
 }
 
 const quickLoss: Level = {
@@ -203,6 +203,7 @@ test('level 2 starts with the foe on the far side and no result showing', async 
   await stopTheClock(page)
   await playLevel(page, level2)
   const { root } = await mountApp()
+  await root.startLevel(1)
 
   await root.verifyPlanets(level2.planets.map(({ owner, ships }) => ({ owner, ships })))
   await root.verifyLostNotShown()
@@ -216,6 +217,7 @@ test('a loss shows the result screen and one tap on retry restarts the level', a
   await stopTheClock(page)
   await playLevel(page, quickLoss)
   const { root } = await mountApp()
+  await root.startLevel(1)
   await root.verifyLostNotShown()
 
   await page.clock.runFor(8000)
@@ -237,6 +239,7 @@ test('taking the foe last planet wins against the foe', async ({ mountApp, page 
   await stopTheClock(page)
   await playLevel(page, quickWin)
   const { root } = await mountApp()
+  await root.startLevel(1)
 
   await root.tapPlanet(0)
   await root.tapSlice(0, 0)
@@ -248,4 +251,25 @@ test('taking the foe last planet wins against the foe', async ({ mountApp, page 
   await root.verifyOutcome('won')
   await root.verifyWinShown()
   await root.verifyLostNotShown()
+})
+
+test('hiding the page after a win keeps the result screen and shows no pause screen', async ({
+  mountApp,
+  page,
+}) => {
+  await stopTheClock(page)
+  await playLevel(page, quickWin)
+  const { root } = await mountApp()
+  await root.startLevel(1)
+  await root.tapPlanet(0)
+  await root.tapSlice(0, 0)
+  await root.tapSlice(0, 1)
+  await root.tapPlanet(1)
+  await page.clock.runFor(8000)
+  await root.verifyOutcome('won')
+
+  await root.hidePage()
+  await root.showPage()
+  await root.verifyPauseScreenHidden()
+  await root.verifyWinShown()
 })

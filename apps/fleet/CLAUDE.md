@@ -13,23 +13,31 @@ base was `templates/starter`. No `schema.ts`, `store.ts`, migrations or `@hoe/db
 src/
   server/           backend: handlers, router.ts (createTRPC<void>), simulator.ts, main.ts
                     (createAppServer, shallow /health, the estate gate), main.test.ts
-  board/            BoardCanvas - the full-window canvas running the level from LevelContext
-                    (level 1 by default): game loop, taps, win badge, lost retry
-                    button; layout.ts (map units to CSS px; the map turns a quarter in
-                    portrait), drawBoard.ts (draw order through the theme), seed.ts
-                    (SeedContext), level.ts (LevelContext), testHook.ts
+  board/            BoardCanvas - the full-window canvas playing the level it is given: game
+                    loop, taps, pause (button, and auto-pause when the page hides mid-game),
+                    ResultScreen (icons only: next level or retry, and back to the journey);
+                    layout.ts (map units to CSS px; the map turns a quarter in portrait),
+                    drawBoard.ts (draw order through the theme), seed.ts (SeedContext),
+                    testHook.ts (board and journey test hooks)
+  journey/          JourneyCanvas - the levels as one path, then the sandbox (locked), drawn and
+                    named by the theme; journey.ts (stop states), journeyLayout.ts (stops across
+                    the screen, top to bottom in portrait), journeyLevels.ts (the levels list, and
+                    the one test seam that swaps it), progress.ts (finished levels per player)
   game/             pure game core in map units (game.ts), level data, the foe's rule-based
                     brain (foe.ts), the seeded random source (random.ts), pick controller
                     (toggle, or count-up on phones), pickMode (short side under 600 px), hit
                     testing; no DOM
   themes/           the Theme interface (ADR 0114) and Deep space (DS-B), the only theme yet
-  pages/            HomePage - the one route
-  testing/          IwftApp harness (pins the seed), iwft fixture, HomePagePom
+  pages/            HomePage - the one route: reads the player, opens their progress, and shows
+                    the journey or the level being played
+  testing/          IwftApp harness (pins the seed), iwft fixture, HomePagePom, setTestLevels,
+                    setFamilyCookie (the signed-in player)
   board.iwft.tsx    whole-frontend tests: canvas fills and follows the window
   cuts.iwft.tsx     eighths, each readout form, refused 0-ship send (shake, reduced-motion flash)
-  play.iwft.tsx     real taps on the canvas with a fake clock: pick, send, capture, win
+  journey.iwft.tsx  locks, lighting and replay, result actions, progress per player, refused storage
+  play.iwft.tsx     real taps on the canvas with a fake clock: pick, send, capture, win, loss, pause
   phone.iwft.tsx    touch taps and count-up on a phone, the mode across 600 px, portrait layout
-scripts/gpu-shots.mjs  real-GPU screenshots of the board, against `pnpm dev --filter=fleet`
+scripts/gpu-shots.mjs  real-GPU screenshots of the journey and board, against `pnpm dev --filter=fleet`
 ```
 
 ## Commands
@@ -48,7 +56,12 @@ scripts/gpu-shots.mjs  real-GPU screenshots of the board, against `pnpm dev --fi
   gates documents exactly when `FAMILY_ACCOUNT_URL` is set; fleet is in `ESTATE_APPS`.
 - No player-facing text is needed to play; use icons, numbers and fractions.
 - Everything the player sees is drawn by the theme; board code never picks a colour or shape.
-  The exception is the win badge and the lost retry button, drawn by `BoardCanvas` in
-  theme-token colours: stand-ins until ticket 08's result screen.
+  DOM screens (pause, result) are styled only from the theme's `--fleet-*` tokens.
+- Levels start in one way: from the journey, by number, out of `journeyLevels()`. Tests swap the
+  whole list with `setTestLevels` (`window.__fleetTestLevels`) before mounting, then tap a stop.
+- Progress lives under `fleet:progress`, scoped to the signed-in player with `profileStorage`
+  ([ADR 0094](../../docs/adr/0094-per-profile-local-saves.md)); the page reloads on a player
+  change. Refused storage falls back to memory and never stops play.
 - Tests read the board through the read-only hook on the canvas (`TEST_HOOK_KEY`): planets
-  (owner, ships, drawn position and radius), fleets, cut, selection, pick, readout, outcome.
+  (owner, ships, drawn position and radius), fleets, cut, selection, pick, readout, outcome. The
+  journey canvas has its own (`JOURNEY_HOOK_KEY`): each stop's level, state and position.

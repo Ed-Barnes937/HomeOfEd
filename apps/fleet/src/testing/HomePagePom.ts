@@ -1,7 +1,16 @@
 import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
+import type { Locator } from '@playwright/test'
 
-import { TEST_HOOK_KEY, type FleetTestHook, type HookFleet } from '../board/testHook.ts'
+import {
+  JOURNEY_HOOK_KEY,
+  TEST_HOOK_KEY,
+  type FleetTestHook,
+  type HookFleet,
+  type HookStop,
+  type JourneyTestHook,
+} from '../board/testHook.ts'
+import type { StopState } from '../journey/journey.ts'
 import type { PickMode } from '../game/pickMode.ts'
 import type { Outcome, Owner, PlanetId } from '../game/game.ts'
 
@@ -12,6 +21,9 @@ interface BoardSnapshot {
 
 export class HomePagePom extends BasePage {
   private readonly board = this.page.getByTestId('board-canvas')
+  private readonly journey = this.page.getByTestId('journey-canvas')
+  private readonly nextLevel = this.page.getByRole('button', { name: 'next level' })
+  private readonly backToJourney = this.page.getByRole('button', { name: 'journey' })
   private readonly pauseButton = this.page.getByRole('button', { name: 'pause' })
   private readonly resumeButton = this.page.getByRole('button', { name: 'resume' })
   private readonly pauseScreen = this.page.getByTestId('pause-screen')
@@ -25,7 +37,52 @@ export class HomePagePom extends BasePage {
   }
 
   async verifyIsShown(): Promise<void> {
+    await expect(this.journey).toBeVisible()
+  }
+
+  async verifyBoardShown(): Promise<void> {
     await expect(this.board).toBeVisible()
+  }
+
+  async verifyJourneyShown(): Promise<void> {
+    await expect(this.journey).toBeVisible()
+    await expect(this.board).toBeHidden()
+  }
+
+  /** The journey's stops in order: each level, then the sandbox. */
+  async verifyJourney(expected: StopState[]): Promise<void> {
+    await expect
+      .poll(async () => (await this.readJourney()).map((stop) => stop.state))
+      .toEqual(expected)
+  }
+
+  async tapJourneyStop(level: number): Promise<void> {
+    const stop = (await this.readJourney()).find((s) => s.kind === 'level' && s.level === level)
+    if (!stop) throw new Error(`no stop for level ${level} on the journey`)
+    await this.tapOn(this.journey, stop.x, stop.y)
+  }
+
+  async tapSandboxStop(): Promise<void> {
+    const stop = (await this.readJourney()).find((s) => s.kind === 'sandbox')
+    if (!stop) throw new Error('no sandbox stop on the journey')
+    await this.tapOn(this.journey, stop.x, stop.y)
+  }
+
+  async startLevel(level: number): Promise<void> {
+    await this.tapJourneyStop(level)
+    await this.verifyBoardShown()
+  }
+
+  async tapNextLevel(): Promise<void> {
+    await this.nextLevel.click()
+  }
+
+  async verifyNoNextLevel(): Promise<void> {
+    await expect(this.nextLevel).toBeHidden()
+  }
+
+  async tapBackToJourney(): Promise<void> {
+    await this.backToJourney.click()
   }
 
   async verifyBoardFillsWindow(): Promise<void> {
@@ -213,8 +270,12 @@ export class HomePagePom extends BasePage {
   }
 
   private async tapAt(x: number, y: number): Promise<void> {
-    const box = await this.board.boundingBox()
-    if (!box) throw new Error('the board is not on screen')
+    await this.tapOn(this.board, x, y)
+  }
+
+  private async tapOn(target: Locator, x: number, y: number): Promise<void> {
+    const box = await target.boundingBox()
+    if (!box) throw new Error('the canvas is not on screen')
     if (this.touch) await this.page.touchscreen.tap(box.x + x, box.y + y)
     else await this.page.mouse.click(box.x + x, box.y + y)
   }
@@ -228,6 +289,14 @@ export class HomePagePom extends BasePage {
       },
       { key: TEST_HOOK_KEY, name },
     )
+  }
+
+  private readJourney(): Promise<HookStop[]> {
+    return this.journey.evaluate((el, key) => {
+      const hook = (el as unknown as Record<string, JourneyTestHook | undefined>)[key]
+      if (!hook) throw new Error('the journey has no test hook')
+      return hook.stops()
+    }, JOURNEY_HOOK_KEY)
   }
 
   private async boardSize(): Promise<{ width: number; height: number }> {

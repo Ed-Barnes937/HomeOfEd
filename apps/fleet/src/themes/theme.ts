@@ -1,4 +1,5 @@
 import type { Cut, Owner } from '../game/game.ts'
+import type { StopState } from '../journey/journey.ts'
 
 export type OutlineStyle = 'solid' | 'dashed' | 'none'
 
@@ -7,10 +8,11 @@ export interface PlanetLook {
   y: number
   radius: number
   owner: Owner
-  ships: number
+  ships: number | null
 }
 
 export interface SelectedPlanetLook extends PlanetLook {
+  ships: number
   cut: Cut
   pick: readonly number[]
 }
@@ -20,7 +22,7 @@ export interface FleetLook {
   y: number
   heading: number
   owner: Owner
-  ships: number
+  ships: number | null
 }
 
 export interface ReadoutLook {
@@ -33,8 +35,18 @@ export interface ReadoutLook {
   refusal: { progress: number; reducedMotion: boolean } | null
 }
 
+export interface JourneyStopLook {
+  x: number
+  y: number
+  radius: number
+  state: StopState
+  sandbox: boolean
+}
+
 export interface Theme {
   readonly name: string
+  /** What this theme's journey is (a galaxy, an archipelago): the journey's accessible name. */
+  readonly journeyName: string
   readonly outlines: Readonly<Record<Owner, OutlineStyle>>
   readonly colours: Readonly<Record<Owner, string>>
   readonly tokens: Readonly<Record<`--${string}`, string>>
@@ -43,6 +55,7 @@ export interface Theme {
   drawSelectedPlanet(ctx: CanvasRenderingContext2D, planet: SelectedPlanetLook, unit: number): void
   drawFleet(ctx: CanvasRenderingContext2D, fleet: FleetLook, unit: number): void
   drawReadout(ctx: CanvasRenderingContext2D, readout: ReadoutLook, unit: number): void
+  drawJourney(ctx: CanvasRenderingContext2D, stops: readonly JourneyStopLook[]): void
   drawShipIcon(
     ctx: CanvasRenderingContext2D,
     x: number,
