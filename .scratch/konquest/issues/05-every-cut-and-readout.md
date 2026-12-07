@@ -6,7 +6,7 @@ The fraction is the unsimplified k/n of the cut (2/4, 4/8 kept). The percent is 
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-07)
 
 - [ ] Unit: pick values and send sizes for each cut
 - [ ] Unit: readout text for each form, unsimplified fractions, whole-number percents (1/3 shows 33%)

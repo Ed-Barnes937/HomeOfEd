@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-07)
 
 - [ ] iwft: the pause button stops growth and fleets (the hook's counts don't change while the clock runs) and resume continues
 - [ ] iwft: hiding the page pauses, and returning shows the pause screen

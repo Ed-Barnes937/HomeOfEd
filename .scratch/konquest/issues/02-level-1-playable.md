@@ -14,7 +14,7 @@ The send-gesture prototype (variant E, the game loop, hit testing) is gitignored
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-07)
 
 - [ ] Unit: growth and capacity, arrivals above capacity pause growth, neutrals never grow
 - [ ] Unit: rounding of shown ships and sends, whole-pie send leaves the planet yours at 0, 0-ship send refused

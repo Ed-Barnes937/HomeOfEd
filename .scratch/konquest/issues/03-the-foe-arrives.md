@@ -6,7 +6,7 @@ The foe is a rule-based brain inside the core, configured by foe settings: think
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-07)
 
 - [ ] Unit: the foe acts on its interval and only from planets with at least its fewest ships
 - [ ] Unit: won and lost conditions, including fleets still in flight keeping a side alive

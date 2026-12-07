@@ -6,7 +6,7 @@ Count-up picking: first tap on your planet selects it and picks 1 slice; further
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-07)
 
 - [ ] Unit: the count-up pick controller as a tap table, including wrap to an empty pick
 - [ ] Unit: mode choice by viewport short side

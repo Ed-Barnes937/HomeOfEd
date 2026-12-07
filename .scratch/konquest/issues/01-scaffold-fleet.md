@@ -6,7 +6,7 @@ Follow the adding-an-app how-to. Fleet is stateless (ADR 0008): no database, sha
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-07)
 
 - [ ] `apps/fleet` exists, copied from the starter, package named for Fleet, at the `fleet` subdomain
 - [ ] Dev and CT ports taken from the next free row of the port registry, and the registry updated
