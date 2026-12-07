@@ -1,3 +1,4 @@
+import { FLEET_SPEED, GROWTH_PER_RADIUS } from './game.ts'
 import type { Cut, Fleet, Planet, PlanetId } from './game.ts'
 
 export type FoeTargeting = 'nearest' | 'weakest' | 'takeable'
@@ -10,6 +11,7 @@ export interface FoeSettings {
   targeting: FoeTargeting
   reinforce: boolean
   justEnough: boolean
+  keepsASlice: boolean
 }
 
 export interface FoeSend {
@@ -26,21 +28,36 @@ function pickShips(from: Planet, slices: number, cut: Cut): number {
   return Math.round((slices * from.ships) / cut)
 }
 
-function sliceOptions(cut: Cut): number[] {
-  return Array.from({ length: cut }, (_, i) => i + 1)
+function mostSlices(cut: Cut, settings: FoeSettings): number {
+  return settings.keepsASlice ? cut - 1 : cut
+}
+
+function shareSlices(cut: Cut, settings: FoeSettings): number {
+  return Math.min(foeSlices(settings.share, cut), mostSlices(cut, settings))
+}
+
+function sliceOptions(cut: Cut, settings: FoeSettings): number[] {
+  return Array.from({ length: mostSlices(cut, settings) }, (_, i) => i + 1)
+}
+
+function shipsOnArrival(from: Planet, target: Planet): number {
+  if (target.owner === 'neutral' || target.ships >= target.capacity) return target.ships
+  const flight = Math.hypot(target.x - from.x, target.y - from.y) / FLEET_SPEED
+  return Math.min(target.capacity, target.ships + target.radius * GROWTH_PER_RADIUS * flight)
 }
 
 function slicesToBeat(
   from: Planet,
-  ships: number,
+  target: Planet,
   cut: Cut,
   settings: FoeSettings,
 ): number | undefined {
   if (settings.justEnough) {
-    return sliceOptions(cut).find((k) => pickShips(from, k, cut) > ships)
+    const ships = shipsOnArrival(from, target)
+    return sliceOptions(cut, settings).find((k) => pickShips(from, k, cut) > ships)
   }
-  const slices = foeSlices(settings.share, cut)
-  return pickShips(from, slices, cut) > ships ? slices : undefined
+  const slices = shareSlices(cut, settings)
+  return pickShips(from, slices, cut) > target.ships ? slices : undefined
 }
 
 export function foeSends(
@@ -66,8 +83,8 @@ export function foeSends(
       .sort((a, b) => b.ships - a.ships)[0]
     if (!donor) continue
     const slices = settings.justEnough
-      ? sliceOptions(cut).find((k) => pickShips(donor, k, cut) >= shortfall)
-      : foeSlices(settings.share, cut)
+      ? sliceOptions(cut, settings).find((k) => pickShips(donor, k, cut) >= shortfall)
+      : shareSlices(cut, settings)
     if (slices === undefined) continue
     sends.push({ from: donor.id, to: endangered.id, slices })
     busy.add(donor.id)
@@ -110,13 +127,13 @@ function attack(
   const candidates = planets.filter((p) => p.owner !== 'foe')
   const reachable =
     settings.targeting === 'takeable'
-      ? candidates.filter((c) => slicesToBeat(from, c.ships, cut, settings) !== undefined)
+      ? candidates.filter((c) => slicesToBeat(from, c, cut, settings) !== undefined)
       : candidates
   const target = choose(from, reachable, settings.targeting)
   if (!target) return undefined
   const slices = settings.justEnough
-    ? slicesToBeat(from, target.ships, cut, settings)
-    : foeSlices(settings.share, cut)
+    ? slicesToBeat(from, target, cut, settings)
+    : shareSlices(cut, settings)
   return slices === undefined ? undefined : { from: from.id, to: target.id, slices }
 }
 

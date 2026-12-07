@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { foeSends, foeSlices } from './foe.ts'
 import type { FoeSettings } from './foe.ts'
 import { foePresets, foeStrengths } from './foePresets.ts'
-import { createGame } from './game.ts'
+import { createGame, FLEET_SPEED } from './game.ts'
 import { level2 } from './levels.ts'
 import type { Cut, Fleet, Game, Level, LevelPlanet, Owner, Planet } from './game.ts'
 
@@ -15,6 +15,7 @@ const eager: FoeSettings = {
   targeting: 'nearest',
   reinforce: false,
   justEnough: false,
+  keepsASlice: false,
 }
 
 const you: LevelPlanet = { x: 0.1, y: 0.5, radius: 16, owner: 'you', ships: 20 }
@@ -330,6 +331,38 @@ describe('a just-enough foe', () => {
     const planets = board(['foe', 0, 20], ['neutral', 100, 30])
     expect(foeSends(planets, [], 4, settings)).toEqual([])
   })
+
+  it('counts what your planet grows while its fleet flies there', () => {
+    const twoSecondsAway = 2 * FLEET_SPEED
+    const planets = board(['foe', 0, 40], ['you', twoSecondsAway, 14])
+    expect(foeSends(planets, [], 8, settings)).toEqual([{ from: 0, to: 1, slices: 4 }])
+  })
+
+  it('counts that growth only up to the capacity of your planet', () => {
+    const twoSecondsAway = 2 * FLEET_SPEED
+    const planets = board(['foe', 0, 40], ['you', twoSecondsAway, 23])
+    expect(foeSends(planets, [], 8, settings)).toEqual([{ from: 0, to: 1, slices: 5 }])
+  })
+})
+
+describe('a foe that keeps a slice', () => {
+  it('never sends a whole planet to take a target', () => {
+    const settings: FoeSettings = { ...eager, justEnough: true, keepsASlice: true }
+    const planets = board(['foe', 0, 40], ['neutral', 100, 35])
+    expect(foeSends(planets, [], 4, settings)).toEqual([])
+  })
+
+  it('sends a share of the whole as one slice short of the whole', () => {
+    const settings: FoeSettings = { ...eager, share: 1, keepsASlice: true }
+    const planets = board(['foe', 0, 40], ['neutral', 100, 5])
+    expect(foeSends(planets, [], 4, settings)).toEqual([{ from: 0, to: 1, slices: 3 }])
+  })
+
+  it('never sends a whole planet to save another', () => {
+    const settings: FoeSettings = { ...eager, reinforce: true, justEnough: true, keepsASlice: true }
+    const planets = board(['you', 500, 20], ['foe', 0, 10], ['foe', 100, 20])
+    expect(foeSends(planets, [incoming(1, 28)], 2, settings)).toEqual([])
+  })
 })
 
 describe('a reinforcing foe', () => {
@@ -391,5 +424,10 @@ describe('foe strength presets', () => {
       justEnough: true,
       targeting: 'takeable',
     })
+  })
+
+  it('keeps a slice at home from sharp on, and not before', () => {
+    const keeps = foeStrengths.filter((s) => foePresets[s].keepsASlice)
+    expect(keeps).toEqual(['sharp', 'toughest'])
   })
 })

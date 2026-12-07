@@ -170,6 +170,7 @@ const duelFoe = {
   targeting: 'nearest',
   reinforce: false,
   justEnough: false,
+  keepsASlice: false,
 } as const
 
 async function playLevel(page: Page, level: Level): Promise<void> {

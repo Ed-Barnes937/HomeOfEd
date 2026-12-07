@@ -18,6 +18,7 @@ const duelFoe = {
   targeting: 'nearest',
   reinforce: false,
   justEnough: false,
+  keepsASlice: false,
 } as const
 
 const quickWin: Level = {

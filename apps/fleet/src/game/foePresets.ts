@@ -12,6 +12,7 @@ export const foePresets: Record<FoeStrength, FoeSettings> = {
     targeting: 'nearest',
     reinforce: false,
     justEnough: false,
+    keepsASlice: false,
   },
   steady: {
     thinkInterval: 7,
@@ -21,6 +22,7 @@ export const foePresets: Record<FoeStrength, FoeSettings> = {
     targeting: 'weakest',
     reinforce: false,
     justEnough: false,
+    keepsASlice: false,
   },
   sharp: {
     thinkInterval: 5,
@@ -30,6 +32,7 @@ export const foePresets: Record<FoeStrength, FoeSettings> = {
     targeting: 'takeable',
     reinforce: false,
     justEnough: false,
+    keepsASlice: true,
   },
   toughest: {
     thinkInterval: 3,
@@ -39,5 +42,6 @@ export const foePresets: Record<FoeStrength, FoeSettings> = {
     targeting: 'takeable',
     reinforce: true,
     justEnough: true,
+    keepsASlice: true,
   },
 }
