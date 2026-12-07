@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 05
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-07)
 
 - [ ] Unit: a simple foe's share is rounded to the nearest pick the cut allows (thirds included)
 - [ ] Unit: each targeting rule picks the expected planet on a fixed board

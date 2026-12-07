@@ -6,7 +6,7 @@ Uses levels 1 and 2; the sandbox stop is shown locked at the end of the path.
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-07)
 
 - [ ] iwft: a fresh player sees level 1 open and the rest locked
 - [ ] iwft: winning a level lights it and unlocks the next; replay of a finished level works
