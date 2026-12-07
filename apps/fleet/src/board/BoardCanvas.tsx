@@ -19,6 +19,7 @@ export function BoardCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const newSeed = useContext(SeedContext)
   const level = useLevel()
+  const [attempt, setAttempt] = useState(0)
   const [outcome, setOutcome] = useState<Outcome>('playing')
 
   useEffect(() => {
@@ -90,7 +91,7 @@ export function BoardCanvas() {
       window.removeEventListener('resize', fitToWindow)
       canvas.removeEventListener('pointerdown', onPointerDown)
     }
-  }, [newSeed, level])
+  }, [newSeed, level, attempt])
 
   return (
     <div className={styles.stage} style={theme.tokens}>
@@ -101,6 +102,24 @@ export function BoardCanvas() {
             <circle cx="50" cy="50" r="44" />
             <path d="M28 52 L44 67 L73 35" />
           </svg>
+        </div>
+      )}
+      {outcome === 'lost' && (
+        <div className={styles.lost}>
+          <button
+            type="button"
+            aria-label="retry"
+            onClick={() => {
+              setOutcome('playing')
+              setAttempt((n) => n + 1)
+            }}
+          >
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="44" />
+              <path d="M72 38 A26 26 0 1 0 76 56" />
+              <path d="M74 20 L74 40 L54 40" />
+            </svg>
+          </button>
         </div>
       )}
     </div>

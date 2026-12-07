@@ -13,10 +13,12 @@ base was `templates/starter`. No `schema.ts`, `store.ts`, migrations or `@hoe/db
 src/
   server/           backend: handlers, router.ts (createTRPC<void>), simulator.ts, main.ts
                     (createAppServer, shallow /health, the estate gate), main.test.ts
-  board/            BoardCanvas - the full-window canvas running level 1: game loop, taps,
-                    win badge; layout.ts (map units to CSS px), drawBoard.ts (draw order
-                    through the theme), seed.ts (SeedContext), testHook.ts
-  game/             pure game core in map units (game.ts), level data, toggle pick
+  board/            BoardCanvas - the full-window canvas running the level from LevelContext
+                    (level 1 by default): game loop, taps, win badge, lost retry
+                    button; layout.ts (map units to CSS px), drawBoard.ts (draw order
+                    through the theme), seed.ts (SeedContext), level.ts (LevelContext), testHook.ts
+  game/             pure game core in map units (game.ts), level data, the foe's rule-based
+                    brain (foe.ts), the seeded random source (random.ts), toggle pick
                     controller, hit testing; no DOM
   themes/           the Theme interface (ADR 0114) and Deep space (DS-B), the only theme yet
   pages/            HomePage - the one route
@@ -43,7 +45,7 @@ scripts/gpu-shots.mjs  real-GPU screenshots of the board, against `pnpm dev --fi
   gates documents exactly when `FAMILY_ACCOUNT_URL` is set; fleet is in `ESTATE_APPS`.
 - No player-facing text is needed to play; use icons, numbers and fractions.
 - Everything the player sees is drawn by the theme; board code never picks a colour or shape.
-  The one exception is the win badge, drawn by `BoardCanvas` in theme-token colours: a
-  stand-in until ticket 08's result screen.
+  The exception is the win badge and the lost retry button, drawn by `BoardCanvas` in
+  theme-token colours: stand-ins until ticket 08's result screen.
 - Tests read the board through the read-only hook on the canvas (`TEST_HOOK_KEY`): planets
   (owner, ships, drawn position and radius), fleets, cut, selection, pick, readout, outcome.
