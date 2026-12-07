@@ -17,6 +17,8 @@ import { testUserAuth } from '@hoe/test-kit/browser'
 
 import { App } from '../App.tsx'
 import { SeedContext } from '../board/seed.ts'
+import { FakeSoundDriver } from '../sound/fakeSoundDriver.ts'
+import { SoundDriverContext } from '../sound/SoundContext.ts'
 import { appRouter } from '../server/router.ts'
 
 exposeDispatcher(
@@ -34,10 +36,20 @@ exposeDispatcher(
 const FIXED_SEED = 1
 const fixedSeed = () => FIXED_SEED
 
+export const FAKE_SOUND_KEY = '__fleetFakeSound'
+
+function newFakeSound() {
+  const driver = new FakeSoundDriver()
+  ;(globalThis as unknown as Record<string, FakeSoundDriver>)[FAKE_SOUND_KEY] = driver
+  return driver
+}
+
 export function IwftApp() {
   return (
     <SeedContext value={fixedSeed}>
-      <App />
+      <SoundDriverContext value={newFakeSound}>
+        <App />
+      </SoundDriverContext>
     </SeedContext>
   )
 }

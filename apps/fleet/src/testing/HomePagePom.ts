@@ -10,6 +10,7 @@ import {
   type HookStop,
   type JourneyTestHook,
 } from '../board/testHook.ts'
+import { FAKE_SOUND_KEY } from './IwftApp.tsx'
 import type { StopState } from '../journey/journey.ts'
 import type { PickMode } from '../game/pickMode.ts'
 import type { Outcome, Owner, PlanetId } from '../game/game.ts'
@@ -29,6 +30,8 @@ export class HomePagePom extends BasePage {
   private readonly pauseScreen = this.page.getByTestId('pause-screen')
   private readonly won = this.page.getByRole('img', { name: 'won' })
   private readonly retry = this.page.getByRole('button', { name: 'retry' })
+
+  private readonly muteButton = this.page.getByRole('button', { name: 'mute' })
 
   private touch = false
 
@@ -227,6 +230,34 @@ export class HomePagePom extends BasePage {
 
   async verifyPauseScreenHidden(): Promise<void> {
     await expect(this.pauseScreen).toBeHidden()
+  }
+
+  async toggleMute(): Promise<void> {
+    await this.muteButton.click()
+  }
+
+  async verifyMuted(muted: boolean): Promise<void> {
+    await expect(this.muteButton).toHaveAttribute('aria-pressed', String(muted))
+  }
+
+  async verifySoundsPlayed(expected: string[]): Promise<void> {
+    await expect.poll(() => this.soundLog().then((log) => log.played)).toEqual(expected)
+  }
+
+  async verifySoundUnlocks(expected: number): Promise<void> {
+    await expect.poll(() => this.soundLog().then((log) => log.unlocks)).toBe(expected)
+  }
+
+  private soundLog(): Promise<{ unlocks: number; played: string[] }> {
+    return this.page.evaluate((key) => {
+      const driver = (
+        globalThis as unknown as Record<
+          string,
+          { unlocks: number; played: { name: string }[] } | undefined
+        >
+      )[key]
+      return { unlocks: driver?.unlocks ?? 0, played: (driver?.played ?? []).map((p) => p.name) }
+    }, FAKE_SOUND_KEY)
   }
 
   async snapshot(): Promise<BoardSnapshot> {

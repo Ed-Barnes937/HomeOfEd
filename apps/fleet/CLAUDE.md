@@ -28,6 +28,9 @@ src/
                     (toggle, or count-up on phones), pickMode (short side under 600 px), hit
                     testing; no DOM
   themes/           the Theme interface (ADR 0114) and Deep space (DS-B), the only theme yet
+  sound/            Sound layer: createSound (nothing plays before the first tap, mute), the
+                    SoundDriver seam (Web Audio in prod, FakeSoundDriver in iwft), MuteButton, mute
+                    storage (`fleet:mute`); themes bring their own sound recipes (tones)
   pages/            HomePage - the one route: reads the player, opens their progress, and shows
                     the journey or the level being played
   testing/          IwftApp harness (pins the seed), iwft fixture, HomePagePom, setTestLevels,

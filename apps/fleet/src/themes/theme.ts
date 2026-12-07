@@ -43,12 +43,27 @@ export interface JourneyStopLook {
   sandbox: boolean
 }
 
+export type SoundName = 'launch' | 'arrival' | 'capture'
+
+export interface Tone {
+  wave: 'sine' | 'triangle'
+  from: number
+  to: number
+  start: number
+  duration: number
+  gain: number
+}
+
+export type SoundRecipe = readonly Tone[]
+
+export const SOUND_GAIN_BUDGET = 0.5
+
 export interface Theme {
   readonly name: string
-  /** What this theme's journey is (a galaxy, an archipelago): the journey's accessible name. */
   readonly journeyName: string
   readonly outlines: Readonly<Record<Owner, OutlineStyle>>
   readonly colours: Readonly<Record<Owner, string>>
+  readonly sounds: Readonly<Record<SoundName, SoundRecipe>>
   readonly tokens: Readonly<Record<`--${string}`, string>>
   drawBackground(ctx: CanvasRenderingContext2D, width: number, height: number): void
   drawPlanet(ctx: CanvasRenderingContext2D, planet: PlanetLook, unit: number): void
