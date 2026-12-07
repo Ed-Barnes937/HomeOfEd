@@ -178,7 +178,7 @@ export class Game {
   }
 
   #foeThink(foe: FoeSettings): void {
-    for (const { from, to, slices } of foeSends(this.planets, this.cut, foe)) {
+    for (const { from, to, slices } of foeSends(this.planets, this.fleets, this.cut, foe)) {
       this.send(from, to, slices)
     }
     this.#nextFoeThink = this.#clock + this.#foeThinkDelay(foe)

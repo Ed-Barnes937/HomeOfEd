@@ -1,4 +1,5 @@
 import type { Level } from './game.ts'
+import { foePresets } from './foePresets.ts'
 
 export const level1: Level = {
   cut: 2,
@@ -22,7 +23,7 @@ export const level2: Level = {
     { x: 0.64, y: 0.25, radius: 30, owner: 'neutral', ships: 10 },
     { x: 0.64, y: 0.75, radius: 30, owner: 'neutral', ships: 10 },
   ],
-  foe: { thinkInterval: 10, jitter: 0.3, fewestShips: 12, share: 0.5, targeting: 'nearest' },
+  foe: foePresets.gentle,
 }
 
 export const levels: readonly Level[] = [level1, level2]
