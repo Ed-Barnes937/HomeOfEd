@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
+import { foeSends, foeSlices } from './foe.ts'
 import type { FoeSettings } from './foe.ts'
+import { foePresets, foeStrengths } from './foePresets.ts'
 import { createGame } from './game.ts'
-import type { Cut, Game, Level, LevelPlanet } from './game.ts'
+import { level2 } from './levels.ts'
+import type { Cut, Fleet, Game, Level, LevelPlanet, Owner, Planet } from './game.ts'
 
 const eager: FoeSettings = {
   thinkInterval: 4,
@@ -10,6 +13,8 @@ const eager: FoeSettings = {
   fewestShips: 10,
   share: 0.5,
   targeting: 'nearest',
+  reinforce: false,
+  justEnough: false,
 }
 
 const you: LevelPlanet = { x: 0.1, y: 0.5, radius: 16, owner: 'you', ships: 20 }
@@ -242,5 +247,149 @@ describe('arrival order', () => {
 
     expect(game.fleets).toEqual([])
     expect(game.planet(2)).toMatchObject({ owner: 'foe', ships: 2 })
+  })
+})
+
+function board(...specs: [Owner, number, number, number?][]): Planet[] {
+  return specs.map(([owner, x, ships, y], id) => ({
+    id,
+    x,
+    y: y ?? 0,
+    radius: 16,
+    owner,
+    ships,
+    capacity: 24,
+  }))
+}
+
+function incoming(to: number, ships: number): Fleet {
+  return { from: 0, to, owner: 'you', ships, x: 0, y: 0, progress: 0.5 }
+}
+
+describe('a simple foe rounds its share to the nearest allowed pick', () => {
+  it.each([
+    [3, 0.4, 1],
+    [3, 0.6, 2],
+    [3, 0.9, 3],
+    [8, 0.45, 4],
+    [4, 0.1, 1],
+  ] as const)(
+    'with thirds and finer cuts: cut %i, share %f sends %i slices',
+    (cut, share, slices) => {
+      expect(foeSlices(share, cut)).toBe(slices)
+    },
+  )
+})
+
+describe('each targeting rule', () => {
+  const planets = board(
+    ['foe', 0, 40],
+    ['neutral', 100, 30],
+    ['neutral', 200, 4],
+    ['you', 300, 12],
+    ['neutral', 150, 8],
+  )
+
+  it("nearest picks the closest planet that is not the foe's", () => {
+    const [send] = foeSends(planets, [], 2, { ...eager, targeting: 'nearest' })
+    expect(send?.to).toBe(1)
+  })
+
+  it('weakest picks the planet with the fewest ships', () => {
+    const [send] = foeSends(planets, [], 2, { ...eager, targeting: 'weakest' })
+    expect(send?.to).toBe(2)
+  })
+
+  it('takeable picks the nearest planet its send would take', () => {
+    const [send] = foeSends(planets, [], 2, { ...eager, targeting: 'takeable' })
+    expect(send?.to).toBe(4)
+  })
+
+  it('takeable holds back when nothing can be taken', () => {
+    const strong = board(['foe', 0, 20], ['you', 100, 50])
+    expect(foeSends(strong, [], 2, { ...eager, targeting: 'takeable' })).toEqual([])
+  })
+})
+
+describe('a just-enough foe', () => {
+  const settings: FoeSettings = { ...eager, justEnough: true, share: 1 }
+
+  it('sends the smallest pick that takes the target', () => {
+    const planets = board(['foe', 0, 40], ['neutral', 100, 12])
+    expect(foeSends(planets, [], 8, settings)).toEqual([{ from: 0, to: 1, slices: 3 }])
+  })
+
+  it('needs more than the target holds, not merely as many', () => {
+    const planets = board(['foe', 0, 40], ['neutral', 100, 20])
+    expect(foeSends(planets, [], 2, settings)).toEqual([{ from: 0, to: 1, slices: 2 }])
+    const weaker = board(['foe', 0, 40], ['neutral', 100, 19])
+    expect(foeSends(weaker, [], 2, settings)).toEqual([{ from: 0, to: 1, slices: 1 }])
+  })
+
+  it('sends nothing when even the whole planet would not take it', () => {
+    const planets = board(['foe', 0, 20], ['neutral', 100, 30])
+    expect(foeSends(planets, [], 4, settings)).toEqual([])
+  })
+})
+
+describe('a reinforcing foe', () => {
+  const settings: FoeSettings = { ...eager, reinforce: true }
+
+  it('moves ships to a planet with an incoming fleet that would take it', () => {
+    const planets = board(['you', 500, 20], ['foe', 0, 10], ['foe', 100, 40], ['neutral', 300, 5])
+    const sends = foeSends(planets, [incoming(1, 15)], 2, settings)
+    expect(sends).toEqual([{ from: 2, to: 1, slices: 1 }])
+  })
+
+  it('leaves a planet alone when the incoming fleet would not take it', () => {
+    const planets = board(['you', 500, 20], ['foe', 0, 30], ['foe', 100, 40])
+    const sends = foeSends(planets, [incoming(1, 15)], 2, settings)
+    expect(sends.every((s) => s.to !== 1)).toBe(true)
+  })
+
+  it('does nothing of the kind when it does not reinforce', () => {
+    const planets = board(['you', 500, 20], ['foe', 0, 10], ['foe', 100, 40])
+    const sends = foeSends(planets, [incoming(1, 15)], 2, { ...eager, reinforce: false })
+    expect(sends.every((s) => s.to !== 1)).toBe(true)
+  })
+
+  it('a just-enough reinforcer sends the smallest pick that saves the planet', () => {
+    const planets = board(['you', 500, 20], ['foe', 0, 10], ['foe', 100, 40])
+    const sends = foeSends(planets, [incoming(1, 15)], 8, { ...settings, justEnough: true })
+    expect(sends).toEqual([{ from: 2, to: 1, slices: 1 }])
+  })
+
+  it('does not reinforce a planet its own fleet in flight already covers', () => {
+    const planets = board(['you', 500, 20], ['foe', 0, 10], ['foe', 100, 40])
+    const covering: Fleet = { ...incoming(1, 5), owner: 'foe', from: 2 }
+    const sends = foeSends(planets, [incoming(1, 15), covering], 2, settings)
+    expect(sends.every((s) => s.to !== 1)).toBe(true)
+  })
+})
+
+describe('foe strength presets', () => {
+  it('level 2 gets its own copy of the gentle preset', () => {
+    const copy = level2.foe!
+    expect(copy).toEqual(foePresets.gentle)
+    expect(copy).not.toBe(foePresets.gentle)
+  })
+
+  it('run gentle through toughest, each quicker than the last', () => {
+    expect(foeStrengths).toEqual(['gentle', 'steady', 'sharp', 'toughest'])
+    const intervals = foeStrengths.map((s) => foePresets[s].thinkInterval)
+    expect([...intervals].sort((a, b) => b - a)).toEqual(intervals)
+  })
+
+  it('gentle is the early foe and toughest reinforces, sends just enough and targets the takeable', () => {
+    expect(foePresets.gentle).toMatchObject({
+      reinforce: false,
+      justEnough: false,
+      targeting: 'nearest',
+    })
+    expect(foePresets.toughest).toMatchObject({
+      reinforce: true,
+      justEnough: true,
+      targeting: 'takeable',
+    })
   })
 })
