@@ -1,21 +1,74 @@
-import { useEffect, useRef } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 
+import { createGame } from '../game/game.ts'
+import { hitTest } from '../game/hitTest.ts'
+import { level1 } from '../game/levels.ts'
+import { PickController } from '../game/pickController.ts'
+import { deepSpace } from '../themes/deepSpace.ts'
 import styles from './BoardCanvas.module.scss'
+import { drawBoard, drawnPlanets, readoutOf } from './drawBoard.ts'
+import { fitBoard, screenDiscs } from './layout.ts'
+import { SeedContext } from './seed.ts'
+import { TEST_HOOK_KEY, type FleetTestHook } from './testHook.ts'
+
+const LONGEST_FRAME_SECONDS = 0.1
+const theme = deepSpace
 
 export function BoardCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const newSeed = useContext(SeedContext)
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    const game = createGame(level1, newSeed())
+    const picker = new PickController(game)
+    const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight })
+    const view = () => fitBoard(canvas.clientWidth, canvas.clientHeight)
+
     const fitToWindow = () => {
       canvas.width = Math.round(canvas.clientWidth * window.devicePixelRatio)
       canvas.height = Math.round(canvas.clientHeight * window.devicePixelRatio)
     }
     fitToWindow()
     window.addEventListener('resize', fitToWindow)
-    return () => window.removeEventListener('resize', fitToWindow)
-  }, [])
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (game.outcome !== 'playing') return
+      const rect = canvas.getBoundingClientRect()
+      const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+      picker.tap(hitTest(screenDiscs(view(), game.planets), point, picker.selected, game.cut))
+    }
+    canvas.addEventListener('pointerdown', onPointerDown)
+
+    const hook: FleetTestHook = {
+      planets: () => drawnPlanets(view(), game, picker.selected),
+      fleets: () => game.fleets.map(({ from, to, owner, ships }) => ({ from, to, owner, ships })),
+      cut: () => game.cut,
+      selected: () => picker.selected,
+      pick: () => picker.pick,
+      readout: () => readoutOf(picker),
+      outcome: () => game.outcome,
+    }
+    ;(canvas as unknown as Record<string, FleetTestHook>)[TEST_HOOK_KEY] = hook
+
+    let last: number | null = null
+    let frameId = requestAnimationFrame(function frame(now) {
+      if (last !== null) game.step(Math.min(LONGEST_FRAME_SECONDS, (now - last) / 1000))
+      last = now
+      const ratio = canvas.width / Math.max(1, canvas.clientWidth)
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+      drawBoard(ctx, theme, view(), size(), game, picker)
+      frameId = requestAnimationFrame(frame)
+    })
+
+    return () => {
+      cancelAnimationFrame(frameId)
+      window.removeEventListener('resize', fitToWindow)
+      canvas.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [newSeed])
 
   return <canvas ref={canvasRef} className={styles.board} data-testid="board-canvas" />
 }
