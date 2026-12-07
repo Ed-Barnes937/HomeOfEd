@@ -46,6 +46,11 @@ try {
     })
     if (!/ANGLE Metal/.test(renderer)) throw new Error(`not the real GPU: ${renderer}`)
 
+    const journey = page.getByTestId('journey-canvas')
+    await journey.waitFor()
+    await page.screenshot({ path: join(out, `${view.tag}-journey.png`) })
+    const first = await journey.evaluate((el) => el.__fleetJourneyHook.stops()[0])
+    await page.mouse.click(first.x, first.y)
     const board = page.getByTestId('board-canvas')
     await board.waitFor()
     const planets = () =>

@@ -183,6 +183,13 @@ function journeyStop(ctx: CanvasRenderingContext2D, stop: JourneyStopLook) {
   const k = stop.radius / JOURNEY_STOP
   const disc = (owner: Owner) =>
     body(ctx, { x: stop.x, y: stop.y, radius: stop.radius, owner, ships: 0 }, stop.radius, k)
+  const clearing = stop.sandbox
+    ? 1.5 * stop.radius
+    : stop.radius + (stop.state === 'next' ? 14 * k : 0)
+  ctx.fillStyle = NAVY
+  ctx.beginPath()
+  ctx.arc(stop.x, stop.y, clearing, 0, TAU)
+  ctx.fill()
   if (stop.sandbox) {
     ctx.save()
     ctx.strokeStyle = GALAXY

@@ -38,7 +38,7 @@ async function session({ readout, ships, reducedMotion }, run) {
   const page = await ctx.newPage()
   await page.addInitScript(
     (level) => {
-      globalThis.__fleetTestLevel = level
+      globalThis.__fleetTestLevels = [level]
     },
     levelWith(readout, ships),
   )
@@ -51,6 +51,10 @@ async function session({ readout, ships, reducedMotion }, run) {
     return info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : 'none'
   })
   if (!/ANGLE Metal/.test(renderer)) throw new Error(`not the real GPU: ${renderer}`)
+  const journey = page.getByTestId('journey-canvas')
+  await journey.waitFor()
+  const first = await journey.evaluate((el) => el.__fleetJourneyHook.stops()[0])
+  await page.mouse.click(first.x, first.y)
   const board = page.getByTestId('board-canvas')
   await board.waitFor()
   const planet = (id) =>
