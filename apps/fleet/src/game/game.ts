@@ -38,6 +38,7 @@ export interface Fleet {
 }
 
 export type SendResult = 'sent' | 'refused'
+export type Outcome = 'playing' | 'won'
 
 export const MAP_WIDTH = 1000
 export const MAP_HEIGHT = 600
@@ -101,6 +102,14 @@ export class Game {
     }
   }
 
+  get planets(): Planet[] {
+    return this.#planets.map((_, id) => this.planet(id))
+  }
+
+  get outcome(): Outcome {
+    return this.#planets.every((p) => p.owner === 'you') ? 'won' : 'playing'
+  }
+
   get fleets(): Fleet[] {
     return this.#fleets.map((f) => {
       const from = this.#planetState(f.from)
@@ -141,7 +150,7 @@ export class Game {
 
   step(seconds: number): void {
     this.#pendingTicks += seconds * TICKS_PER_SECOND
-    while (this.#pendingTicks >= 1) {
+    while (this.#pendingTicks >= 1 && this.outcome === 'playing') {
       this.#pendingTicks -= 1
       this.#tick()
     }

@@ -7,6 +7,8 @@ function level(planets: LevelPlanet[], cut: Cut = 2): Level {
   return { cut, readout: 'ships', planets }
 }
 
+const unclaimedNeutral: LevelPlanet = { x: 0.5, y: 0.1, radius: 16, owner: 'neutral', ships: 99 }
+
 function shipsOn(game: ReturnType<typeof createGame>, id: number): number {
   return game.planet(id).ships
 }
@@ -17,6 +19,7 @@ describe('growth and capacity', () => {
       level([
         { x: 0.1, y: 0.5, radius: 16, owner: 'you', ships: 0 },
         { x: 0.9, y: 0.5, radius: 32, owner: 'you', ships: 0 },
+        unclaimedNeutral,
       ]),
       1,
     )
@@ -32,6 +35,7 @@ describe('growth and capacity', () => {
       level([
         { x: 0.1, y: 0.5, radius: 16, owner: 'you', ships: 20 },
         { x: 0.9, y: 0.5, radius: 32, owner: 'you', ships: 40 },
+        unclaimedNeutral,
       ]),
       1,
     )
@@ -155,6 +159,7 @@ describe('fleets and combat', () => {
       level([
         { x: 0.1, y: 0.5, radius: 16, owner: 'you', ships: 10 },
         { x: 0.9, y: 0.5, radius: 16, owner: 'you', ships: 10 },
+        unclaimedNeutral,
       ]),
       1,
     )
@@ -173,6 +178,7 @@ describe('fleets and combat', () => {
       level([
         { x: 0.1, y: 0.5, radius: 16, owner: 'you', ships: 24 },
         { x: 0.9, y: 0.5, radius: 16, owner: 'you', ships: 20 },
+        unclaimedNeutral,
       ]),
       1,
     )
