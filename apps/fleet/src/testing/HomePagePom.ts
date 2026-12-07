@@ -5,8 +5,16 @@ import { TEST_HOOK_KEY, type FleetTestHook, type HookFleet } from '../board/test
 import type { PickMode } from '../game/pickMode.ts'
 import type { Outcome, Owner, PlanetId } from '../game/game.ts'
 
+interface BoardSnapshot {
+  planets: { owner: Owner; ships: number }[]
+  fleets: HookFleet[]
+}
+
 export class HomePagePom extends BasePage {
   private readonly board = this.page.getByTestId('board-canvas')
+  private readonly pauseButton = this.page.getByRole('button', { name: 'pause' })
+  private readonly resumeButton = this.page.getByRole('button', { name: 'resume' })
+  private readonly pauseScreen = this.page.getByTestId('pause-screen')
   private readonly won = this.page.getByRole('img', { name: 'won' })
   private readonly retry = this.page.getByRole('button', { name: 'retry' })
 
@@ -138,6 +146,52 @@ export class HomePagePom extends BasePage {
 
   async verifyWinNotShown(): Promise<void> {
     await expect(this.won).toBeHidden()
+  }
+
+  async pause(): Promise<void> {
+    await this.pauseButton.click()
+  }
+
+  async resume(): Promise<void> {
+    await this.resumeButton.click()
+  }
+
+  async hidePage(): Promise<void> {
+    await this.setPageVisibility('hidden')
+  }
+
+  async showPage(): Promise<void> {
+    await this.setPageVisibility('visible')
+  }
+
+  async verifyPauseScreenShown(): Promise<void> {
+    await expect(this.pauseScreen).toBeVisible()
+  }
+
+  async verifyPauseScreenHidden(): Promise<void> {
+    await expect(this.pauseScreen).toBeHidden()
+  }
+
+  async snapshot(): Promise<BoardSnapshot> {
+    const planets = await this.read('planets')
+    return {
+      planets: planets.map(({ owner, ships }) => ({ owner, ships })),
+      fleets: await this.read('fleets'),
+    }
+  }
+
+  async verifyBoardIs(expected: BoardSnapshot): Promise<void> {
+    expect(await this.snapshot()).toEqual(expected)
+  }
+
+  private async setPageVisibility(state: 'hidden' | 'visible'): Promise<void> {
+    await this.page.evaluate((visibilityState) => {
+      Object.defineProperty(document, 'visibilityState', {
+        value: visibilityState,
+        configurable: true,
+      })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, state)
   }
 
   async verifyLostShown(): Promise<void> {
