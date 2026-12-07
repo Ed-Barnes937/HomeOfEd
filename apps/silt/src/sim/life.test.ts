@@ -682,7 +682,7 @@ describe('the seed bank', () => {
     for (let t = 0; t < 6000; t++) {
       sim.tick()
       expect(ledger()).toBe(opening)
-      peak = Math.max(peak, count(sim, BURIED))
+      peak = Math.max(peak, countIn(sim, POOL, BURIED))
     }
 
     // Not vacuous at either end: seeds really banked, and the bank really spent
