@@ -15,10 +15,12 @@ export class PickController {
   }
 
   get selected(): PlanetId | null {
+    this.#dropLostSelection()
     return this.#over ? null : this.#selected
   }
 
   get pick(): number[] {
+    this.#dropLostSelection()
     return this.#over ? [] : [...this.#pick].sort((a, b) => a - b)
   }
 
@@ -32,7 +34,15 @@ export class PickController {
     return this.#game.outcome !== 'playing'
   }
 
+  #dropLostSelection(): void {
+    if (this.#selected !== null && this.#game.planet(this.#selected).owner !== 'you') {
+      this.#selected = null
+      this.#pick = new Set()
+    }
+  }
+
   tap(tap: Tap): TapResult {
+    this.#dropLostSelection()
     if (tap.kind === 'space') return this.#deselect()
     const yours = this.#game.planet(tap.planet).owner === 'you'
     if (this.#selected === null) return yours ? this.#select(tap.planet, 'selected') : 'ignored'
