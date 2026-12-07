@@ -13,12 +13,17 @@ base was `templates/starter`. No `schema.ts`, `store.ts`, migrations or `@hoe/db
 src/
   server/           backend: handlers, router.ts (createTRPC<void>), simulator.ts, main.ts
                     (createAppServer, shallow /health, the estate gate), main.test.ts
-  board/            BoardCanvas - the full-window canvas, resolution follows the window
+  board/            BoardCanvas - the full-window canvas running level 1: game loop, taps,
+                    win badge; layout.ts (map units to CSS px), drawBoard.ts (draw order
+                    through the theme), seed.ts (SeedContext), testHook.ts
   game/             pure game core in map units (game.ts), level data, toggle pick
                     controller, hit testing; no DOM
+  themes/           the Theme interface (ADR 0114) and Deep space (DS-B), the only theme yet
   pages/            HomePage - the one route
-  testing/          IwftApp harness, iwft fixture, HomePagePom
+  testing/          IwftApp harness (pins the seed), iwft fixture, HomePagePom
   board.iwft.tsx    whole-frontend tests: canvas fills and follows the window
+  play.iwft.tsx     real taps on the canvas with a fake clock: pick, send, capture, win
+scripts/gpu-shots.mjs  real-GPU screenshots of the board, against `pnpm dev --filter=fleet`
 ```
 
 ## Commands
@@ -36,3 +41,6 @@ src/
 - Gated by the estate gate ([ADR 0093](../../docs/adr/0093-estate-gate.md)): `main.ts`
   gates documents exactly when `FAMILY_ACCOUNT_URL` is set; fleet is in `ESTATE_APPS`.
 - No player-facing text is needed to play; use icons, numbers and fractions.
+- Everything the player sees is drawn by the theme; board code never picks a colour or shape.
+- Tests read the board through the read-only hook on the canvas (`TEST_HOOK_KEY`): planets
+  (owner, ships, drawn position and radius), fleets, cut, selection, pick, readout, outcome.

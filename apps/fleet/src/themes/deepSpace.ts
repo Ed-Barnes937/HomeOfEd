@@ -95,17 +95,18 @@ function outline(ctx: CanvasRenderingContext2D, p: PlanetLook, r: number, s: num
   ctx.restore()
 }
 
-function sliceLine(
+function sliceLines(
   ctx: CanvasRenderingContext2D,
   p: PlanetLook,
-  r: number,
-  angle: number,
+  angles: readonly number[],
   s: number,
 ) {
   ctx.lineCap = 'round'
   ctx.beginPath()
-  ctx.moveTo(p.x, p.y)
-  ctx.lineTo(p.x + Math.cos(angle) * r, p.y + Math.sin(angle) * r)
+  for (const angle of angles) {
+    ctx.moveTo(p.x, p.y)
+    ctx.lineTo(p.x + Math.cos(angle) * p.radius, p.y + Math.sin(angle) * p.radius)
+  }
   ctx.strokeStyle = SLICE_HALO
   ctx.lineWidth = 4 * s
   ctx.stroke()
@@ -165,10 +166,10 @@ export const deepSpace: Theme = {
       body(ctx, p, p.radius, s)
       ctx.restore()
     }
-    for (let i = 0; i < p.cut; i++) {
-      if (picked.has(i) && picked.has((i + p.cut - 1) % p.cut)) continue
-      sliceLine(ctx, p, p.radius, TOP + i * span, s)
-    }
+    const lines = Array.from({ length: p.cut }, (_, i) => i)
+      .filter((i) => !(picked.has(i) && picked.has((i + p.cut - 1) % p.cut)))
+      .map((i) => TOP + i * span)
+    sliceLines(ctx, p, lines, s)
     for (const i of picked) {
       const { dx, dy } = offset(i)
       ctx.save()

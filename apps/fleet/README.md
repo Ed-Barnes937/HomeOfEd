@@ -8,8 +8,13 @@ Stateless ([ADR 0008](../../docs/adr/0008-apps-without-a-database.md)): no
 database, no migrations, a shallow `/health`. Copied from `templates/starter`.
 
 The page is one full-window `<canvas>` (`src/board/BoardCanvas.tsx`) whose
-resolution follows the window. The game core (`src/game/`) is pure and
-not drawn yet.
+resolution follows the window. It plays level 1 with toggle picking: the pure
+game core (`src/game/`) runs in map units, and the board draws it through a
+theme (`src/themes/`, Deep space only so far). A read-only test hook on the
+canvas lets the `.iwft` tests read the board while they tap it.
+
+Real-GPU screenshots for judging the look by eye: run `pnpm dev --filter=fleet`,
+then `node apps/fleet/scripts/gpu-shots.mjs http://localhost:3013/ <outDir>`.
 
 | Mode          | Command                                   | Backend                                     |
 | ------------- | ----------------------------------------- | ------------------------------------------- |
