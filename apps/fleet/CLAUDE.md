@@ -14,15 +14,16 @@ src/
   server/           backend: handlers, router.ts (createTRPC<void>), simulator.ts, main.ts
                     (createAppServer, shallow /health, the estate gate), main.test.ts
   board/            BoardCanvas - the full-window canvas running level 1: game loop, taps,
-                    win badge; layout.ts (map units to CSS px), drawBoard.ts (draw order
+                    win badge; layout.ts (map units to CSS px; the map turns a quarter in portrait), drawBoard.ts (draw order
                     through the theme), seed.ts (SeedContext), testHook.ts
-  game/             pure game core in map units (game.ts), level data, toggle pick
-                    controller, hit testing; no DOM
+  game/             pure game core in map units (game.ts), level data, pick controller (toggle, or
+                    count-up on phones), pickMode (short side under 600 px), hit testing; no DOM
   themes/           the Theme interface (ADR 0114) and Deep space (DS-B), the only theme yet
   pages/            HomePage - the one route
   testing/          IwftApp harness (pins the seed), iwft fixture, HomePagePom
   board.iwft.tsx    whole-frontend tests: canvas fills and follows the window
   play.iwft.tsx     real taps on the canvas with a fake clock: pick, send, capture, win
+  phone.iwft.tsx    touch taps and count-up on a phone, the mode across 600 px, portrait layout
 scripts/gpu-shots.mjs  real-GPU screenshots of the board, against `pnpm dev --filter=fleet`
 ```
 

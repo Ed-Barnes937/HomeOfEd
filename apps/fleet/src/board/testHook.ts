@@ -1,3 +1,4 @@
+import type { PickMode } from '../game/pickMode.ts'
 import type { Cut, Outcome, Owner, PlanetId } from '../game/game.ts'
 
 export const TEST_HOOK_KEY = '__fleetTestHook'
@@ -26,4 +27,6 @@ export interface FleetTestHook {
   pick(): number[]
   readout(): { ships: number } | null
   outcome(): Outcome
+  mode(): PickMode
+  turned(): boolean
 }

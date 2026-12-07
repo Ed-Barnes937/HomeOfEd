@@ -16,7 +16,8 @@ canvas lets the `.iwft` tests read the board while they tap it.
 Real-GPU screenshots for judging the look by eye: run `pnpm dev --filter=fleet`,
 then `node apps/fleet/scripts/gpu-shots.mjs http://localhost:3013/ <outDir>`. It shoots
 `<view>-pick.png` (a planet selected, a slice picked, a fleet in flight) and `<view>-won.png`
-on the real GPU (ANGLE Metal).
+on the real GPU (ANGLE Metal); the `phone` view (390x844, touch, count-up) shoots `phone-pick.png`
+and `phone-sent.png`.
 
 | Mode          | Command                                   | Backend                                     |
 | ------------- | ----------------------------------------- | ------------------------------------------- |
