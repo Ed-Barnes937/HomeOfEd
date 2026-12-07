@@ -1,3 +1,4 @@
+import { JourneyIcon } from './JourneyIcon.tsx'
 import styles from './ResultScreen.module.scss'
 
 interface ResultScreenProps {
@@ -21,12 +22,7 @@ export function ResultScreen({ outcome, hasNext, onNext, onRetry, onJourney }: R
       )}
       <div className={styles.actions}>
         <button type="button" className={styles.journey} aria-label="journey" onClick={onJourney}>
-          <svg viewBox="0 0 100 100" aria-hidden="true">
-            <path d="M22 66 Q36 34 50 50 T78 34" />
-            <circle cx="22" cy="66" r="9" />
-            <circle cx="50" cy="50" r="9" />
-            <circle cx="78" cy="34" r="9" />
-          </svg>
+          <JourneyIcon />
         </button>
         {outcome === 'won' && hasNext && (
           <button type="button" className={styles.next} aria-label="next level" onClick={onNext}>

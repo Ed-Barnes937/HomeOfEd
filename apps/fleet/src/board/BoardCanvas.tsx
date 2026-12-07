@@ -10,6 +10,7 @@ import { deepSpace } from '../themes/deepSpace.ts'
 import styles from './BoardCanvas.module.scss'
 import { drawBoard, drawnPlanets, readoutOf } from './drawBoard.ts'
 import { fitBoard, screenDiscs } from './layout.ts'
+import { JourneyIcon } from './JourneyIcon.tsx'
 import { ResultScreen } from './ResultScreen.tsx'
 import { SeedContext } from './seed.ts'
 import { TEST_HOOK_KEY, type FleetTestHook } from './testHook.ts'
@@ -159,6 +160,14 @@ export function BoardCanvas({ level, sound, hasNext, onWon, onNext, onJourney }:
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 5 L19 12 L8 19 Z" />
             </svg>
+          </button>
+          <button
+            type="button"
+            className={styles.journeyButton}
+            aria-label="journey"
+            onClick={onJourney}
+          >
+            <JourneyIcon />
           </button>
         </div>
       )}
