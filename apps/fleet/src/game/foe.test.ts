@@ -4,6 +4,7 @@ import { foeSends, foeSlices } from './foe.ts'
 import type { FoeSettings } from './foe.ts'
 import { foePresets, foeStrengths } from './foePresets.ts'
 import { createGame } from './game.ts'
+import { level2 } from './levels.ts'
 import type { Cut, Fleet, Game, Level, LevelPlanet, Owner, Planet } from './game.ts'
 
 const eager: FoeSettings = {
@@ -355,11 +356,24 @@ describe('a reinforcing foe', () => {
   it('a just-enough reinforcer sends the smallest pick that saves the planet', () => {
     const planets = board(['you', 500, 20], ['foe', 0, 10], ['foe', 100, 40])
     const sends = foeSends(planets, [incoming(1, 15)], 8, { ...settings, justEnough: true })
-    expect(sends).toEqual([{ from: 2, to: 1, slices: 2 }])
+    expect(sends).toEqual([{ from: 2, to: 1, slices: 1 }])
+  })
+
+  it('does not reinforce a planet its own fleet in flight already covers', () => {
+    const planets = board(['you', 500, 20], ['foe', 0, 10], ['foe', 100, 40])
+    const covering: Fleet = { ...incoming(1, 5), owner: 'foe', from: 2 }
+    const sends = foeSends(planets, [incoming(1, 15), covering], 2, settings)
+    expect(sends.every((s) => s.to !== 1)).toBe(true)
   })
 })
 
 describe('foe strength presets', () => {
+  it('level 2 gets its own copy of the gentle preset', () => {
+    const copy = level2.foe!
+    expect(copy).toEqual(foePresets.gentle)
+    expect(copy).not.toBe(foePresets.gentle)
+  })
+
   it('run gentle through toughest, each quicker than the last', () => {
     expect(foeStrengths).toEqual(['gentle', 'steady', 'sharp', 'toughest'])
     const intervals = foeStrengths.map((s) => foePresets[s].thinkInterval)

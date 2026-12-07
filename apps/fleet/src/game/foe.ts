@@ -66,7 +66,7 @@ export function foeSends(
       .sort((a, b) => b.ships - a.ships)[0]
     if (!donor) continue
     const slices = settings.justEnough
-      ? sliceOptions(cut).find((k) => pickShips(donor, k, cut) > shortfall)
+      ? sliceOptions(cut).find((k) => pickShips(donor, k, cut) >= shortfall)
       : foeSlices(settings.share, cut)
     if (slices === undefined) continue
     sends.push({ from: donor.id, to: endangered.id, slices })
@@ -92,7 +92,11 @@ function threatenedPlanets(
     const incoming = fleets
       .filter((f) => f.owner === 'you' && f.to === planet.id)
       .reduce((sum, f) => sum + f.ships, 0)
-    if (incoming > planet.ships) threatened.push({ planet, shortfall: incoming - planet.ships })
+    const reinforcing = fleets
+      .filter((f) => f.owner === 'foe' && f.to === planet.id)
+      .reduce((sum, f) => sum + f.ships, 0)
+    const shortfall = incoming - planet.ships - reinforcing
+    if (shortfall > 0) threatened.push({ planet, shortfall })
   }
   return threatened
 }
