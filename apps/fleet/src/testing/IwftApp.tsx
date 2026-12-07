@@ -16,10 +16,7 @@ import {
 import { testUserAuth } from '@hoe/test-kit/browser'
 
 import { App } from '../App.tsx'
-import { LEVEL_KEY, LevelContext } from '../board/level.ts'
 import { SeedContext } from '../board/seed.ts'
-import type { Level } from '../game/game.ts'
-import { level1 } from '../game/levels.ts'
 import { appRouter } from '../server/router.ts'
 
 exposeDispatcher(
@@ -38,12 +35,9 @@ const FIXED_SEED = 1
 const fixedSeed = () => FIXED_SEED
 
 export function IwftApp() {
-  const chosen = (globalThis as unknown as Record<string, Level | undefined>)[LEVEL_KEY]
   return (
     <SeedContext value={fixedSeed}>
-      <LevelContext value={chosen ?? level1}>
-        <App />
-      </LevelContext>
+      <App />
     </SeedContext>
   )
 }

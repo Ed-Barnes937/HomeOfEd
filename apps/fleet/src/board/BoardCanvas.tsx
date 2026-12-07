@@ -1,6 +1,6 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 
-import { createGame, type Outcome } from '../game/game.ts'
+import { createGame, type Level, type Outcome } from '../game/game.ts'
 import { refusalProgress } from '../game/readout.ts'
 import { hitTest } from '../game/hitTest.ts'
 import { pickModeFor } from '../game/pickMode.ts'
@@ -9,26 +9,37 @@ import { deepSpace } from '../themes/deepSpace.ts'
 import styles from './BoardCanvas.module.scss'
 import { drawBoard, drawnPlanets, readoutOf } from './drawBoard.ts'
 import { fitBoard, screenDiscs } from './layout.ts'
-import { useLevel } from './level.ts'
+import { ResultScreen } from './ResultScreen.tsx'
 import { SeedContext } from './seed.ts'
 import { TEST_HOOK_KEY, type FleetTestHook } from './testHook.ts'
 
 const LONGEST_FRAME_SECONDS = 0.1
 const theme = deepSpace
 
-export function BoardCanvas() {
+interface BoardCanvasProps {
+  level: Level
+  hasNext: boolean
+  onWon: () => void
+  onNext: () => void
+  onJourney: () => void
+}
+
+export function BoardCanvas({ level, hasNext, onWon, onNext, onJourney }: BoardCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const newSeed = useContext(SeedContext)
-  const level = useLevel()
   const [attempt, setAttempt] = useState(0)
   const [outcome, setOutcome] = useState<Outcome>('playing')
   const [paused, setPaused] = useState(false)
   const pausedRef = useRef(false)
 
-  const setPause = (on: boolean) => {
+  const setPause = useCallback((on: boolean) => {
     pausedRef.current = on
     setPaused(on)
-  }
+  }, [])
+
+  useEffect(() => {
+    if (outcome === 'won') onWon()
+  }, [outcome, onWon])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -68,10 +79,7 @@ export function BoardCanvas() {
     canvas.addEventListener('pointerdown', onPointerDown)
 
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        pausedRef.current = true
-        setPaused(true)
-      }
+      if (document.visibilityState === 'hidden' && game.outcome === 'playing') setPause(true)
     }
     document.addEventListener('visibilitychange', onVisibilityChange)
 
@@ -96,7 +104,8 @@ export function BoardCanvas() {
 
     let last: number | null = null
     let frameId = requestAnimationFrame(function frame(now) {
-      if (last !== null && !pausedRef.current) game.step(Math.min(LONGEST_FRAME_SECONDS, (now - last) / 1000))
+      if (last !== null && !pausedRef.current)
+        game.step(Math.min(LONGEST_FRAME_SECONDS, (now - last) / 1000))
       last = now
       const ratio = canvas.width / Math.max(1, canvas.clientWidth)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
@@ -111,7 +120,7 @@ export function BoardCanvas() {
       canvas.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [newSeed, level, attempt])
+  }, [newSeed, level, attempt, setPause])
 
   return (
     <div className={styles.stage} style={theme.tokens}>
@@ -143,31 +152,17 @@ export function BoardCanvas() {
           </button>
         </div>
       )}
-      {outcome === 'won' && (
-        <div className={styles.won} role="img" aria-label="won">
-          <svg viewBox="0 0 100 100" aria-hidden="true">
-            <circle cx="50" cy="50" r="44" />
-            <path d="M28 52 L44 67 L73 35" />
-          </svg>
-        </div>
-      )}
-      {outcome === 'lost' && (
-        <div className={styles.lost}>
-          <button
-            type="button"
-            aria-label="retry"
-            onClick={() => {
-              setOutcome('playing')
-              setAttempt((n) => n + 1)
-            }}
-          >
-            <svg viewBox="0 0 100 100" aria-hidden="true">
-              <circle cx="50" cy="50" r="44" />
-              <path d="M72 38 A26 26 0 1 0 76 56" />
-              <path d="M74 20 L74 40 L54 40" />
-            </svg>
-          </button>
-        </div>
+      {outcome !== 'playing' && (
+        <ResultScreen
+          outcome={outcome}
+          hasNext={hasNext}
+          onNext={onNext}
+          onRetry={() => {
+            setOutcome('playing')
+            setAttempt((n) => n + 1)
+          }}
+          onJourney={onJourney}
+        />
       )}
     </div>
   )

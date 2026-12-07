@@ -1,5 +1,5 @@
 import type { Owner } from '../game/game.ts'
-import type { PlanetLook, ReadoutLook, Theme } from './theme.ts'
+import type { JourneyStopLook, PlanetLook, ReadoutLook, Theme } from './theme.ts'
 
 const TAU = Math.PI * 2
 const TOP = -Math.PI / 2
@@ -115,8 +115,110 @@ function sliceLines(
   ctx.stroke()
 }
 
+const JOURNEY_STOP = 17
+const LOCKED_FILL = 'rgba(70, 76, 96, 0.9)'
+const LOCK_INK = 'rgba(220, 226, 240, 0.85)'
+const GALAXY = 'rgba(200, 190, 255, 0.35)'
+
+function journeyPath(ctx: CanvasRenderingContext2D, stops: readonly JourneyStopLook[]) {
+  ctx.save()
+  ctx.lineCap = 'round'
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i]!
+    const b = stops[i + 1]!
+    const k = a.radius / JOURNEY_STOP
+    const done = a.state === 'done'
+    const bend = (i % 2 ? 14 : -14) * k
+    const across = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI / 2
+    ctx.strokeStyle = done ? rings.you : 'rgba(255, 255, 255, 0.28)'
+    ctx.lineWidth = (done ? 3 : 2) * k
+    ctx.setLineDash(done ? [] : [2 * k, 7 * k])
+    ctx.beginPath()
+    ctx.moveTo(a.x, a.y)
+    ctx.quadraticCurveTo(
+      (a.x + b.x) / 2 + Math.cos(across) * bend,
+      (a.y + b.y) / 2 + Math.sin(across) * bend,
+      b.x,
+      b.y,
+    )
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+function galaxy(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.beginPath()
+  for (let arm = 0; arm < 2; arm++) {
+    for (let i = 0; i <= 50; i++) {
+      const t = i / 50
+      const a = arm * Math.PI + t * TAU * 1.1
+      const rr = r * (0.12 + 0.88 * t)
+      const px = x + Math.cos(a) * rr
+      const py = y + Math.sin(a) * rr * 0.75
+      if (i) ctx.lineTo(px, py)
+      else ctx.moveTo(px, py)
+    }
+  }
+}
+
+function padlock(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, k: number) {
+  ctx.save()
+  ctx.strokeStyle = LOCK_INK
+  ctx.fillStyle = LOCK_INK
+  ctx.lineWidth = 2.2 * k
+  ctx.beginPath()
+  ctx.arc(x, y - size * 0.15, size * 0.32, Math.PI, 0)
+  ctx.moveTo(x - size * 0.32, y - size * 0.15)
+  ctx.lineTo(x - size * 0.32, y + 0.05 * size)
+  ctx.moveTo(x + size * 0.32, y - size * 0.15)
+  ctx.lineTo(x + size * 0.32, y + 0.05 * size)
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.roundRect(x - size * 0.48, y, size * 0.96, size * 0.7, size * 0.12)
+  ctx.fill()
+  ctx.restore()
+}
+
+function journeyStop(ctx: CanvasRenderingContext2D, stop: JourneyStopLook) {
+  const k = stop.radius / JOURNEY_STOP
+  const disc = (owner: Owner) =>
+    body(ctx, { x: stop.x, y: stop.y, radius: stop.radius, owner, ships: 0 }, stop.radius, k)
+  if (stop.sandbox) {
+    ctx.save()
+    ctx.strokeStyle = GALAXY
+    ctx.lineWidth = 3 * k
+    galaxy(ctx, stop.x, stop.y, stop.radius * 1.5)
+    ctx.stroke()
+    ctx.restore()
+  } else if (stop.state === 'done') {
+    ctx.save()
+    ctx.shadowColor = colours.you
+    ctx.shadowBlur = 16 * k
+    disc('you')
+    ctx.restore()
+  } else if (stop.state === 'next') {
+    disc('neutral')
+    ctx.lineWidth = 3 * k
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)'
+    ctx.beginPath()
+    ctx.arc(stop.x, stop.y, stop.radius + 7 * k, 0, TAU)
+    ctx.stroke()
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'
+    ctx.beginPath()
+    ctx.arc(stop.x, stop.y, stop.radius + 14 * k, 0, TAU)
+    ctx.stroke()
+  } else {
+    ctx.fillStyle = LOCKED_FILL
+    ctx.beginPath()
+    ctx.arc(stop.x, stop.y, stop.radius, 0, TAU)
+    ctx.fill()
+  }
+  if (stop.state === 'locked') padlock(ctx, stop.x, stop.y - 2 * k, 15 * k, k)
+}
+
 export const deepSpace: Theme = {
   name: 'Deep space',
+  journeyName: 'galaxy',
   outlines: { you: 'solid', foe: 'dashed', neutral: 'none' },
   colours,
   tokens: {
@@ -138,6 +240,11 @@ export const deepSpace: Theme = {
       ctx.arc(star.x * width, star.y * height, star.radius, 0, TAU)
       ctx.fill()
     }
+  },
+
+  drawJourney(ctx, stops) {
+    journeyPath(ctx, stops)
+    for (const stop of stops) journeyStop(ctx, stop)
   },
 
   drawPlanet(ctx, p, unit) {

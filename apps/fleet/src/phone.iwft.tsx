@@ -20,6 +20,7 @@ test.describe('a phone', () => {
   test('taps select, count up, send and capture', async ({ mountApp, page }) => {
     await stopTheClock(page)
     const { root } = await mountApp()
+    await root.startLevel(1)
     root.useTouchTaps()
     await root.verifyPickMode('count-up')
 
@@ -45,6 +46,7 @@ test.describe('a phone', () => {
     mountApp,
   }) => {
     const { root } = await mountApp()
+    await root.startLevel(1)
     await root.verifyMapTurned(true)
     await root.verifyBoardFitsWithoutScrolling()
     await root.tapPlanet(HOME)
@@ -60,6 +62,7 @@ test.describe('the mode follows the window', () => {
     page,
   }) => {
     const { root } = await mountApp()
+    await root.startLevel(1)
     await root.verifyPickMode('toggle')
     await root.verifyMapTurned(false)
 
@@ -81,6 +84,7 @@ test.describe('a tablet in portrait', () => {
 
   test('keeps toggle picking on a turned map', async ({ mountApp }) => {
     const { root } = await mountApp()
+    await root.startLevel(1)
     await root.verifyPickMode('toggle')
     await root.verifyMapTurned(true)
 
