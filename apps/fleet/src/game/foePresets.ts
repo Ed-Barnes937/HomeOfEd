@@ -37,7 +37,7 @@ export const foePresets: Record<FoeStrength, FoeSettings> = {
   toughest: {
     thinkInterval: 3,
     jitter: 0.15,
-    fewestShips: 6,
+    fewestShips: 8,
     share: 0.5,
     targeting: 'takeable',
     reinforce: true,

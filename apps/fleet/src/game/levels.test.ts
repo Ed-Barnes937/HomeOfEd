@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { foePresets } from './foePresets.ts'
 import { createGame, FLEET_SPEED, GROWTH_PER_RADIUS, MAP_HEIGHT, MAP_WIDTH } from './game.ts'
-import type { Game, Level, Planet, PlanetId } from './game.ts'
+import type { Game, Level, Outcome, Planet, PlanetId } from './game.ts'
 import { level1, level2, levels } from './levels.ts'
 
 function everyPlanetIsYours(game: Game): boolean {
@@ -223,7 +223,11 @@ type Player = (game: Game) => boolean
 const CHILD_PACE_SECONDS = 2
 const SEEDS = [1, 2, 3, 4, 5]
 
-function playAtChildPace(level: Level, seed: number, player: Player): Game {
+function playAtChildPace(
+  level: Level,
+  seed: number,
+  player: Player,
+): { outcome: Outcome; seconds: number } {
   const game = createGame(level, seed)
   let seconds = 0
   let ready = 0
@@ -232,7 +236,7 @@ function playAtChildPace(level: Level, seed: number, player: Player): Game {
     game.step(0.25)
     seconds += 0.25
   }
-  return game
+  return { outcome: game.outcome, seconds }
 }
 
 function shipsOnArrival(from: Planet, to: Planet): number {
@@ -316,4 +320,12 @@ describe.each(foeLevels)('level %i', (n) => {
       expect(playAtChildPace(levelAt(n), seed, blindWholePies).outcome).not.toBe('won')
     }
   })
+})
+
+it('makes levels 8 and 9 longer fights for the fine picker than levels 6 and 7', () => {
+  const meanSecondsToWin = (n: number) =>
+    SEEDS.reduce((sum, seed) => sum + playAtChildPace(levelAt(n), seed, finePicker).seconds, 0) /
+    SEEDS.length
+  const [six, seven, eight, nine] = [6, 7, 8, 9].map(meanSecondsToWin)
+  expect(Math.min(eight!, nine!)).toBeGreaterThan(Math.max(six!, seven!))
 })
