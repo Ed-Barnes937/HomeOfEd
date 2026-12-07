@@ -10,7 +10,14 @@ import { setTestLevels } from './testing/testLevels.ts'
 const CY = { sub: 'child-cy', role: 'child', parentId: 'parent-1', name: 'Cy' } as const
 const BO = { sub: 'child-bo', role: 'child', parentId: 'parent-1', name: 'Bo' } as const
 
-const duelFoe = { jitter: 0, fewestShips: 1, share: 1, targeting: 'nearest' } as const
+const duelFoe = {
+  jitter: 0,
+  fewestShips: 1,
+  share: 1,
+  targeting: 'nearest',
+  reinforce: false,
+  justEnough: false,
+} as const
 
 const quickWin: Level = {
   cut: 2,
