@@ -1,13 +1,14 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 
 import { createGame, type Outcome } from '../game/game.ts'
+import { refusalProgress } from '../game/readout.ts'
 import { hitTest } from '../game/hitTest.ts'
-import { level1 } from '../game/levels.ts'
 import { PickController } from '../game/pickController.ts'
 import { deepSpace } from '../themes/deepSpace.ts'
 import styles from './BoardCanvas.module.scss'
 import { drawBoard, drawnPlanets, readoutOf } from './drawBoard.ts'
 import { fitBoard, screenDiscs } from './layout.ts'
+import { useLevel } from './level.ts'
 import { SeedContext } from './seed.ts'
 import { TEST_HOOK_KEY, type FleetTestHook } from './testHook.ts'
 
@@ -17,14 +18,21 @@ const theme = deepSpace
 export function BoardCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const newSeed = useContext(SeedContext)
+  const level = useLevel()
   const [outcome, setOutcome] = useState<Outcome>('playing')
 
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const game = createGame(level1, newSeed())
+    const game = createGame(level, newSeed())
     const picker = new PickController(game)
+    let refusedAt: number | null = null
+    let refusedReduced = false
+    const refusal = (now: number) => {
+      const progress = refusalProgress(refusedAt, now)
+      return progress === null ? null : { progress, reducedMotion: refusedReduced }
+    }
     const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight })
     const view = () => fitBoard(canvas.clientWidth, canvas.clientHeight)
 
@@ -39,7 +47,13 @@ export function BoardCanvas() {
       if (game.outcome !== 'playing') return
       const rect = canvas.getBoundingClientRect()
       const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }
-      picker.tap(hitTest(screenDiscs(view(), game.planets), point, picker.selected, game.cut))
+      const result = picker.tap(
+        hitTest(screenDiscs(view(), game.planets), point, picker.selected, game.cut),
+      )
+      if (result === 'refused') {
+        refusedAt = performance.now()
+        refusedReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      }
     }
     canvas.addEventListener('pointerdown', onPointerDown)
 
@@ -49,7 +63,13 @@ export function BoardCanvas() {
       cut: () => game.cut,
       selected: () => picker.selected,
       pick: () => picker.pick,
-      readout: () => readoutOf(picker),
+      readout: () => {
+        const readout = readoutOf(game, picker)
+        const active = refusal(performance.now())
+        if (!readout) return null
+        const sign = active ? (active.reducedMotion ? 'flash' : 'shake') : null
+        return { ...readout, refusal: sign }
+      },
       outcome: () => game.outcome,
     }
     ;(canvas as unknown as Record<string, FleetTestHook>)[TEST_HOOK_KEY] = hook
@@ -60,7 +80,7 @@ export function BoardCanvas() {
       last = now
       const ratio = canvas.width / Math.max(1, canvas.clientWidth)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-      drawBoard(ctx, theme, view(), size(), game, picker)
+      drawBoard(ctx, theme, view(), size(), game, picker, refusal(now))
       setOutcome(game.outcome)
       frameId = requestAnimationFrame(frame)
     })
@@ -70,7 +90,7 @@ export function BoardCanvas() {
       window.removeEventListener('resize', fitToWindow)
       canvas.removeEventListener('pointerdown', onPointerDown)
     }
-  }, [newSeed])
+  }, [newSeed, level])
 
   return (
     <div className={styles.stage} style={theme.tokens}>

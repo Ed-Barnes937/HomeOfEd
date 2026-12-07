@@ -221,23 +221,95 @@ export const deepSpace: Theme = {
     const gap = 4 * s
     const padX = px * 0.65
     const height = px * 2.2
+    const small = px * 0.62
+    const dot = px * 0.5
+    const refusal = r.refusal
+    const shake =
+      refusal && !refusal.reducedMotion
+        ? Math.sin(refusal.progress * Math.PI * 7) * (1 - refusal.progress) * px * 0.5
+        : 0
+    const flash = refusal?.reducedMotion ? 1 - refusal.progress : 0
+
+    const parts: { width: number; draw: (x: number) => void }[] = []
+    if (r.fraction) {
+      const { numerator, denominator } = r.fraction
+      ctx.font = font(small)
+      const width =
+        Math.max(
+          ctx.measureText(String(numerator)).width,
+          ctx.measureText(String(denominator)).width,
+        ) + gap
+      parts.push({
+        width,
+        draw: (x) => {
+          ctx.font = font(small)
+          ctx.fillStyle = INK
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText(String(numerator), x + width / 2, r.y - small * 0.55)
+          ctx.fillText(String(denominator), x + width / 2, r.y + small * 0.6)
+          ctx.fillRect(x, r.y - 1 * s, width, 2 * s)
+        },
+      })
+    }
+    if (r.percent !== null) {
+      ctx.font = font(px)
+      const text = `${r.percent}%`
+      parts.push({
+        width: ctx.measureText(text).width,
+        draw: (x) => {
+          ctx.font = font(px)
+          ctx.fillStyle = INK
+          ctx.textAlign = 'left'
+          ctx.textBaseline = 'middle'
+          ctx.fillText(text, x, r.y)
+        },
+      })
+    }
     ctx.font = font(px)
-    const text = String(r.ships)
-    const textWidth = ctx.measureText(text).width
-    const width = padX * 2 + textWidth + gap + icon * 2
-    const left = r.side === 'right' ? r.x : r.x - width
+    const shipsText = String(r.ships)
+    const shipsWidth = ctx.measureText(shipsText).width
+    parts.push({
+      width: shipsWidth + gap + icon * 2,
+      draw: (x) => {
+        ctx.font = font(px)
+        ctx.fillStyle = INK
+        ctx.textAlign = 'left'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(shipsText, x, r.y)
+        this.drawShipIcon(ctx, x + shipsWidth + gap + icon, r.y, icon, INK)
+      },
+    })
+
+    const inner = parts.reduce((sum, part) => sum + part.width, 0) + dot * (parts.length - 1)
+    const width = padX * 2 + inner
+    const left = (r.side === 'right' ? r.x : r.x - width) + shake
     ctx.fillStyle = PANEL
     ctx.beginPath()
     ctx.roundRect(left, r.y - height / 2, width, height, height / 2)
     ctx.fill()
-    ctx.strokeStyle = rings.you
+    if (flash > 0) {
+      ctx.save()
+      ctx.globalAlpha = flash * 0.85
+      ctx.fillStyle = colours.foe
+      ctx.fill()
+      ctx.restore()
+    }
+    ctx.strokeStyle = flash > 0 ? colours.foe : rings.you
     ctx.lineWidth = 2 * s
     ctx.stroke()
-    ctx.fillStyle = INK
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(text, left + padX + textWidth / 2, r.y)
-    this.drawShipIcon(ctx, left + padX + textWidth + gap + icon, r.y, icon, INK)
+    let x = left + padX
+    parts.forEach((part, i) => {
+      if (i > 0) {
+        ctx.fillStyle = INK
+        ctx.beginPath()
+        ctx.arc(x + dot / 2, r.y, 1.8 * s, 0, TAU)
+        ctx.fill()
+        x += dot
+      }
+      part.draw(x)
+      x += part.width
+    })
   },
 
   drawShipIcon(ctx, x, y, size, colour) {

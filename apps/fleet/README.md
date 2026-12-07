@@ -17,6 +17,9 @@ Real-GPU screenshots for judging the look by eye: run `pnpm dev --filter=fleet`,
 then `node apps/fleet/scripts/gpu-shots.mjs http://localhost:3013/ <outDir>`. It shoots
 `<view>-pick.png` (a planet selected, a slice picked, a fleet in flight) and `<view>-won.png`
 on the real GPU (ANGLE Metal).
+`scripts/gpu-shots-readout.mjs` (same usage) shoots eighths on the smallest planet in each readout
+form plus the refused-send shake and its reduced-motion colour flash; it picks the level through
+`window.__fleetTestLevel`, set before load.
 
 | Mode          | Command                                   | Backend                                     |
 | ------------- | ----------------------------------------- | ------------------------------------------- |
