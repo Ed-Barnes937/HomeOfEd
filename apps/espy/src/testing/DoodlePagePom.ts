@@ -75,10 +75,8 @@ export class DoodlePagePom extends BasePage {
   }
 
   /**
-   * The intro definition splash shows on load and then unmounts. One atomic
-   * assertion (toContainText waits for the element too): the splash lives
-   * ~1.5s, and on a starved CI runner it can unmount in the gap between two
-   * separate awaits.
+   * The intro definition splash shows on load and then unmounts after ~1.8s of
+   * page time, so only a test that has paused the page's clock can rely on it.
    */
   async verifyIntroShown(): Promise<void> {
     await expect(this.intro).toContainText('espy')
