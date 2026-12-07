@@ -189,4 +189,28 @@ describe('toggle picking', () => {
     game.step(2)
     expect(picker.pickValue).toBe(11)
   })
+
+  it('drops the selection and the pick once the game is won', () => {
+    const game = createGame(
+      {
+        cut: 4,
+        readout: 'ships',
+        planets: [
+          { x: 0.1, y: 0.5, radius: 16, owner: 'you', ships: 40 },
+          { x: 0.2, y: 0.5, radius: 16, owner: 'neutral', ships: 1 },
+        ],
+      },
+      1,
+    )
+    const picker = new PickController(game)
+    picker.tap(planet(0))
+    picker.tap(planet(0, 0))
+    picker.tap(planet(1))
+    picker.tap(planet(0, 2))
+    while (game.outcome === 'playing') game.step(0.1)
+
+    expect(picker.selected).toBeNull()
+    expect(picker.pick).toEqual([])
+    expect(picker.pickValue).toBe(0)
+  })
 })

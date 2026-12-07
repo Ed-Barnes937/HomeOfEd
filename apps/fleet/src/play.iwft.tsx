@@ -105,4 +105,5 @@ test('level 1 played to a win shows the win state', async ({ mountApp, page }) =
   await root.verifyOwner(LARGE, 'you')
   await root.verifyOutcome('won')
   await root.verifyWinShown()
+  await root.verifySelection({ selected: null, pick: [] })
 })

@@ -15,16 +15,21 @@ export class PickController {
   }
 
   get selected(): PlanetId | null {
-    return this.#selected
+    return this.#over ? null : this.#selected
   }
 
   get pick(): number[] {
-    return [...this.#pick].sort((a, b) => a - b)
+    return this.#over ? [] : [...this.#pick].sort((a, b) => a - b)
   }
 
   get pickValue(): number {
-    if (this.#selected === null) return 0
-    return this.#game.pickValue(this.#selected, this.#pick.size)
+    const selected = this.selected
+    if (selected === null) return 0
+    return this.#game.pickValue(selected, this.#pick.size)
+  }
+
+  get #over(): boolean {
+    return this.#game.outcome !== 'playing'
   }
 
   tap(tap: Tap): TapResult {
