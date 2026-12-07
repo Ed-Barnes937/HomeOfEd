@@ -18,6 +18,7 @@ const MIDDLE = 2
 const LARGE = 3
 const views = [
   { tag: 'tablet', viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2 },
+  { tag: 'phone', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, touch: true },
   { tag: 'desk', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
 ]
 
@@ -31,6 +32,7 @@ try {
     const ctx = await browser.newContext({
       viewport: view.viewport,
       deviceScaleFactor: view.deviceScaleFactor,
+      hasTouch: view.touch === true,
     })
     const page = await ctx.newPage()
     await page.clock.install()
@@ -54,7 +56,7 @@ try {
     const tapPlanet = async (id) => {
       const { planets: all } = await planets()
       const p = all.find((p) => p.id === id)
-      await page.mouse.click(p.x, p.y)
+      await (view.touch ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y))
     }
     const tapSlice = async (id, slice) => {
       const { planets: all, cut } = await planets()
@@ -68,6 +70,18 @@ try {
     const shot = (what) => page.screenshot({ path: join(out, `${view.tag}-${what}.png`) })
 
     await page.clock.runFor(100)
+    if (view.touch) {
+      await tapPlanet(HOME)
+      await page.clock.runFor(50)
+      await shot('pick')
+      await tapPlanet(HOME)
+      await tapPlanet(SMALL)
+      await page.clock.runFor(1500)
+      await shot('sent')
+      await ctx.close()
+      console.log(view.tag)
+      continue
+    }
     await tapPlanet(HOME)
     await tapSlice(HOME, 0)
     await tapPlanet(SMALL)

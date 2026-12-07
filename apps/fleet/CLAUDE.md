@@ -15,17 +15,20 @@ src/
                     (createAppServer, shallow /health, the estate gate), main.test.ts
   board/            BoardCanvas - the full-window canvas running the level from LevelContext
                     (level 1 by default): game loop, taps, win badge, lost retry
-                    button; layout.ts (map units to CSS px), drawBoard.ts (draw order
-                    through the theme), seed.ts (SeedContext), level.ts (LevelContext), testHook.ts
+                    button; layout.ts (map units to CSS px; the map turns a quarter in
+                    portrait), drawBoard.ts (draw order through the theme), seed.ts
+                    (SeedContext), level.ts (LevelContext), testHook.ts
   game/             pure game core in map units (game.ts), level data, the foe's rule-based
-                    brain (foe.ts), the seeded random source (random.ts), toggle pick
-                    controller, hit testing; no DOM
+                    brain (foe.ts), the seeded random source (random.ts), pick controller
+                    (toggle, or count-up on phones), pickMode (short side under 600 px), hit
+                    testing; no DOM
   themes/           the Theme interface (ADR 0114) and Deep space (DS-B), the only theme yet
   pages/            HomePage - the one route
   testing/          IwftApp harness (pins the seed), iwft fixture, HomePagePom
   board.iwft.tsx    whole-frontend tests: canvas fills and follows the window
   cuts.iwft.tsx     eighths, each readout form, refused 0-ship send (shake, reduced-motion flash)
   play.iwft.tsx     real taps on the canvas with a fake clock: pick, send, capture, win
+  phone.iwft.tsx    touch taps and count-up on a phone, the mode across 600 px, portrait layout
 scripts/gpu-shots.mjs  real-GPU screenshots of the board, against `pnpm dev --filter=fleet`
 ```
 

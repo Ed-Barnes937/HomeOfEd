@@ -2,12 +2,19 @@ import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
 
 import { TEST_HOOK_KEY, type FleetTestHook, type HookFleet } from '../board/testHook.ts'
+import type { PickMode } from '../game/pickMode.ts'
 import type { Outcome, Owner, PlanetId } from '../game/game.ts'
 
 export class HomePagePom extends BasePage {
   private readonly board = this.page.getByTestId('board-canvas')
   private readonly won = this.page.getByRole('img', { name: 'won' })
   private readonly retry = this.page.getByRole('button', { name: 'retry' })
+
+  private touch = false
+
+  useTouchTaps(): void {
+    this.touch = true
+  }
 
   async verifyIsShown(): Promise<void> {
     await expect(this.board).toBeVisible()
@@ -75,6 +82,29 @@ export class HomePagePom extends BasePage {
     await expect.poll(async () => (await this.read('readout'))?.ships ?? null).toBe(ships)
   }
 
+  async verifyPickMode(mode: PickMode): Promise<void> {
+    await expect.poll(() => this.read('mode')).toBe(mode)
+  }
+
+  async verifyMapTurned(turned: boolean): Promise<void> {
+    await expect.poll(() => this.read('turned')).toBe(turned)
+  }
+
+  async verifyBoardFitsWithoutScrolling(): Promise<void> {
+    const { width, height } = this.page.viewportSize() ?? { width: 0, height: 0 }
+    const scrolls = await this.page.evaluate(() => {
+      const page = document.documentElement
+      return page.scrollWidth > page.clientWidth || page.scrollHeight > page.clientHeight
+    })
+    expect(scrolls).toBe(false)
+    for (const { x, y, radius } of await this.read('planets')) {
+      expect(x - radius).toBeGreaterThanOrEqual(0)
+      expect(x + radius).toBeLessThanOrEqual(width)
+      expect(y - radius).toBeGreaterThanOrEqual(0)
+      expect(y + radius).toBeLessThanOrEqual(height)
+    }
+  }
+
   async verifyReadoutShows(expected: {
     ships: number
     fraction: { numerator: number; denominator: number } | null
@@ -131,7 +161,8 @@ export class HomePagePom extends BasePage {
   private async tapAt(x: number, y: number): Promise<void> {
     const box = await this.board.boundingBox()
     if (!box) throw new Error('the board is not on screen')
-    await this.page.mouse.click(box.x + x, box.y + y)
+    if (this.touch) await this.page.touchscreen.tap(box.x + x, box.y + y)
+    else await this.page.mouse.click(box.x + x, box.y + y)
   }
 
   private read<K extends keyof FleetTestHook>(name: K): Promise<ReturnType<FleetTestHook[K]>> {
