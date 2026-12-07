@@ -8,7 +8,8 @@ Stateless ([ADR 0008](../../docs/adr/0008-apps-without-a-database.md)): no
 database, no migrations, a shallow `/health`. Copied from `templates/starter`.
 
 The page is one full-window `<canvas>` (`src/board/BoardCanvas.tsx`) whose
-resolution follows the window. No game yet.
+resolution follows the window. The game core (`src/game/`) is pure and
+not drawn yet.
 
 | Mode          | Command                                   | Backend                                     |
 | ------------- | ----------------------------------------- | ------------------------------------------- |

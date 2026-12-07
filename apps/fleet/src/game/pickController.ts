@@ -3,13 +3,7 @@ import type { Game, PlanetId } from './game.ts'
 export type Tap = { kind: 'planet'; planet: PlanetId; slice?: number } | { kind: 'space' }
 
 export type TapResult =
-  | 'selected'
-  | 'toggled'
-  | 'sent'
-  | 'refused'
-  | 'switched'
-  | 'deselected'
-  | 'ignored'
+  'selected' | 'toggled' | 'sent' | 'refused' | 'switched' | 'deselected' | 'ignored'
 
 export class PickController {
   readonly #game: Game

@@ -85,7 +85,9 @@ describe('shown ships and sends', () => {
     expect(game.send(0, 1, 1)).toBe('sent')
 
     expect(shipsOn(game, 0)).toBe(2)
-    expect(game.fleets).toEqual([expect.objectContaining({ from: 0, to: 1, owner: 'you', ships: 3 })])
+    expect(game.fleets).toEqual([
+      expect.objectContaining({ from: 0, to: 1, owner: 'you', ships: 3 }),
+    ])
   })
 
   it('sends every shown ship for the whole pie and leaves the planet yours at 0', () => {

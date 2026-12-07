@@ -14,6 +14,8 @@ src/
   server/           backend: handlers, router.ts (createTRPC<void>), simulator.ts, main.ts
                     (createAppServer, shallow /health, the estate gate), main.test.ts
   board/            BoardCanvas - the full-window canvas, resolution follows the window
+  game/             pure game core in map units (game.ts), level data, toggle pick
+                    controller, hit testing; no DOM
   pages/            HomePage - the one route
   testing/          IwftApp harness, iwft fixture, HomePagePom
   board.iwft.tsx    whole-frontend tests: canvas fills and follows the window
