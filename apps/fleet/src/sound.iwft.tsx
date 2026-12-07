@@ -20,6 +20,7 @@ const quickWin: Level = {
     targeting: 'nearest',
     reinforce: false,
     justEnough: false,
+    keepsASlice: false,
     thinkInterval: 1000,
   },
 }
