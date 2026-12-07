@@ -4,7 +4,7 @@
 
 **Blocked by:** 08
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-07)
 
 - [ ] Sounds are part of the theme interface, so other themes bring their own
 - [ ] iwft: the mute toggle on the board and the journey, remembered across a reload

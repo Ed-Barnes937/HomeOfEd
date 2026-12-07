@@ -4,7 +4,7 @@
 
 **Blocked by:** 05, 07, 08
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-07)
 
 - [ ] Unit: every level's data is valid (planets inside the map, a home planet each side where there is a foe, cut and readout as in the ladder)
 - [ ] Unit: each level from 2 to 9 is winnable by a simple scripted player and not won by sending whole pies blindly, run on the core at fixed seeds
