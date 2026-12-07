@@ -60,6 +60,10 @@ export class HomePagePom extends BasePage {
       .toEqual(expected)
   }
 
+  async verifyOwner(id: PlanetId, owner: Owner): Promise<void> {
+    await expect.poll(async () => (await this.planet(id)).owner).toBe(owner)
+  }
+
   async verifySelection(expected: { selected: PlanetId | null; pick: number[] }): Promise<void> {
     await expect
       .poll(async () => ({ selected: await this.read('selected'), pick: await this.read('pick') }))

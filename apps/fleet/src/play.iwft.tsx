@@ -4,6 +4,8 @@ import { test } from './testing/iwftTest.tsx'
 
 const HOME = 0
 const SMALL = 1
+const MIDDLE = 2
+const LARGE = 3
 
 async function stopTheClock(page: Page): Promise<void> {
   await page.clock.install()
@@ -75,4 +77,32 @@ test('an empty pick switches to another of your planets, a pick reinforces it, a
   await root.tapEmptySpace()
   await root.verifySelection({ selected: null, pick: [] })
   await root.verifyReadout(null)
+})
+
+test('level 1 played to a win shows the win state', async ({ mountApp, page }) => {
+  await stopTheClock(page)
+  const { root } = await mountApp()
+  await root.verifyWinNotShown()
+
+  await root.tapPlanet(HOME)
+  await root.tapSlice(HOME, 0)
+  await root.tapPlanet(SMALL)
+  await page.clock.runFor(8000)
+  await root.verifyOwner(SMALL, 'you')
+
+  await root.tapSlice(HOME, 0)
+  await root.tapSlice(HOME, 1)
+  await root.tapPlanet(MIDDLE)
+  await page.clock.runFor(12000)
+  await root.verifyOwner(MIDDLE, 'you')
+  await root.verifyOutcome('playing')
+  await root.verifyWinNotShown()
+
+  await root.tapSlice(HOME, 0)
+  await root.tapSlice(HOME, 1)
+  await root.tapPlanet(LARGE)
+  await page.clock.runFor(6000)
+  await root.verifyOwner(LARGE, 'you')
+  await root.verifyOutcome('won')
+  await root.verifyWinShown()
 })

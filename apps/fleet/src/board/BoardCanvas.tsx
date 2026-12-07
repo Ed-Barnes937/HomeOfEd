@@ -1,6 +1,6 @@
-import { useContext, useEffect, useRef } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 
-import { createGame } from '../game/game.ts'
+import { createGame, type Outcome } from '../game/game.ts'
 import { hitTest } from '../game/hitTest.ts'
 import { level1 } from '../game/levels.ts'
 import { PickController } from '../game/pickController.ts'
@@ -17,6 +17,7 @@ const theme = deepSpace
 export function BoardCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const newSeed = useContext(SeedContext)
+  const [outcome, setOutcome] = useState<Outcome>('playing')
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -60,6 +61,7 @@ export function BoardCanvas() {
       const ratio = canvas.width / Math.max(1, canvas.clientWidth)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
       drawBoard(ctx, theme, view(), size(), game, picker)
+      setOutcome(game.outcome)
       frameId = requestAnimationFrame(frame)
     })
 
@@ -70,5 +72,17 @@ export function BoardCanvas() {
     }
   }, [newSeed])
 
-  return <canvas ref={canvasRef} className={styles.board} data-testid="board-canvas" />
+  return (
+    <div className={styles.stage} style={theme.tokens}>
+      <canvas ref={canvasRef} className={styles.board} data-testid="board-canvas" />
+      {outcome === 'won' && (
+        <div className={styles.won} role="img" aria-label="won">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="44" />
+            <path d="M28 52 L44 67 L73 35" />
+          </svg>
+        </div>
+      )}
+    </div>
+  )
 }
