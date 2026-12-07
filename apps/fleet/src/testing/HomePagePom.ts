@@ -8,6 +8,7 @@ import type { Outcome, Owner, PlanetId } from '../game/game.ts'
 export class HomePagePom extends BasePage {
   private readonly board = this.page.getByTestId('board-canvas')
   private readonly won = this.page.getByRole('img', { name: 'won' })
+  private readonly retry = this.page.getByRole('button', { name: 'retry' })
 
   private touch = false
 
@@ -118,6 +119,18 @@ export class HomePagePom extends BasePage {
 
   async verifyWinNotShown(): Promise<void> {
     await expect(this.won).toBeHidden()
+  }
+
+  async verifyLostShown(): Promise<void> {
+    await expect(this.retry).toBeVisible()
+  }
+
+  async verifyLostNotShown(): Promise<void> {
+    await expect(this.retry).toBeHidden()
+  }
+
+  async tapRetry(): Promise<void> {
+    await this.retry.click()
   }
 
   private async planet(id: PlanetId) {

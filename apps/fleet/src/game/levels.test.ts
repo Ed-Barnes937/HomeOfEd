@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createGame } from './game.ts'
 import type { Game, PlanetId } from './game.ts'
-import { level1 } from './levels.ts'
+import { level1, level2 } from './levels.ts'
 
 function everyPlanetIsYours(game: Game): boolean {
   return game.planets.every((p) => p.owner === 'you')
@@ -76,5 +76,55 @@ describe('level 1', () => {
 
     expect(game.outcome).toBe('won')
     expect(game.planet(0).ships).toBe(10)
+  })
+})
+
+function sendHalvesAtTheNearestEnemy(game: Game): void {
+  for (const source of game.planets.filter((p) => p.owner === 'you')) {
+    const ships = game.pickValue(source.id, 1)
+    const targets = game.planets
+      .filter((p) => p.owner !== 'you' && p.ships < ships)
+      .sort(
+        (a, b) =>
+          Math.hypot(a.x - source.x, a.y - source.y) - Math.hypot(b.x - source.x, b.y - source.y),
+      )
+    if (targets[0]) game.send(source.id, targets[0].id, 1)
+  }
+}
+
+describe('level 2', () => {
+  it('uses halves and the ships readout with one planet each for you and a foe, and neutrals between', () => {
+    expect(level2.cut).toBe(2)
+    expect(level2.readout).toBe('ships')
+    const owners = level2.planets.map((p) => p.owner)
+    expect(owners.filter((o) => o === 'you')).toHaveLength(1)
+    expect(owners.filter((o) => o === 'foe')).toHaveLength(1)
+    expect(owners.filter((o) => o === 'neutral').length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('has a slow foe that thinks no faster than every 8 seconds', () => {
+    expect(level2.foe).toMatchObject({ targeting: 'nearest' })
+    expect(level2.foe?.thinkInterval).toBeGreaterThanOrEqual(8)
+  })
+
+  it('can be won by a player who keeps sending halves at the nearest planet they can beat', () => {
+    const game = createGame(level2, 1)
+    let seconds = 0
+
+    while (game.outcome === 'playing' && seconds < 300) {
+      sendHalvesAtTheNearestEnemy(game)
+      game.step(0.5)
+      seconds += 0.5
+    }
+
+    expect(game.outcome).toBe('won')
+  })
+
+  it('is lost by a player who never sends anything', () => {
+    const game = createGame(level2, 1)
+
+    game.step(600)
+
+    expect(game.outcome).toBe('lost')
   })
 })
