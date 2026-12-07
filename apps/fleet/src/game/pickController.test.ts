@@ -213,4 +213,36 @@ describe('toggle picking', () => {
     expect(picker.pick).toEqual([])
     expect(picker.pickValue).toBe(0)
   })
+
+  it('drops the selection and the pick when the selected planet is captured, and stays dropped', () => {
+    const game = createGame(
+      {
+        cut: 4,
+        readout: 'ships',
+        planets: [
+          { x: 0.1, y: 0.5, radius: 16, owner: 'you', ships: 8 },
+          { x: 0.2, y: 0.5, radius: 16, owner: 'foe', ships: 40 },
+          { x: 0.9, y: 0.5, radius: 16, owner: 'you', ships: 80 },
+        ],
+        foe: { thinkInterval: 1000, jitter: 0, fewestShips: 1, share: 1, targeting: 'nearest' },
+      },
+      1,
+    )
+    const picker = new PickController(game)
+    picker.tap(planet(0))
+    picker.tap(planet(0, 0))
+    game.send(1, 0, 4)
+    expect(picker.selected).toBe(0)
+
+    game.step(2)
+    expect(game.planet(0).owner).toBe('foe')
+    expect(picker.selected).toBeNull()
+    expect(picker.pick).toEqual([])
+    expect(picker.pickValue).toBe(0)
+
+    game.send(2, 0, 4)
+    game.step(9)
+    expect(game.planet(0).owner).toBe('you')
+    expect(picker.selected).toBeNull()
+  })
 })
