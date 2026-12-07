@@ -14,8 +14,10 @@ src/
   server/           backend: handlers, router.ts (createTRPC<void>), simulator.ts, main.ts
                     (createAppServer, shallow /health, the estate gate), main.test.ts
   board/            BoardCanvas - the full-window canvas running level 1: game loop, taps,
-                    win badge; layout.ts (map units to CSS px; the map turns a quarter in portrait), drawBoard.ts (draw order
-                    through the theme), seed.ts (SeedContext), testHook.ts
+                    win badge.
+                    layout.ts: map units to CSS px; the map turns a quarter in portrait.
+                    drawBoard.ts: draw order through the theme.
+                    seed.ts (SeedContext), testHook.ts
   game/             pure game core in map units (game.ts), level data, pick controller (toggle, or
                     count-up on phones), pickMode (short side under 600 px), hit testing; no DOM
   themes/           the Theme interface (ADR 0114) and Deep space (DS-B), the only theme yet
