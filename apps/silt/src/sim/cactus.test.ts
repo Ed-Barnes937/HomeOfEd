@@ -338,6 +338,9 @@ describe('the desert loop', () => {
   it('climbs a tall, slow column and finishes it with one draw', () => {
     const heights = new Set<number>()
     let crowned = 0
+    // Room for the tallest column (18) and its crown; the whole-grid check below
+    // still catches an apex that ever left it.
+    const plot = { x0: 140, x1: 160, y0: FLOOR - 30, y1: FLOOR }
 
     for (const seed of RNG_SEEDS) {
       const sim = new Sim({ seed })
@@ -346,7 +349,11 @@ describe('the desert loop', () => {
 
       // p 0.08 over a dozen-odd cells: measured, every one of these seeds is
       // finished inside 600 ticks, where a meadow stalk at p 0.3 takes 30.
-      runUntil(sim, (world) => count(world, APEX) === 0 && count(world, CACTUS) > 0, 600)
+      runUntil(
+        sim,
+        (world) => countIn(world, plot, APEX) === 0 && countIn(world, plot, CACTUS) > 0,
+        600,
+      )
       expect(count(sim, APEX)).toBe(0)
 
       const column = columnAt(sim, 150)
