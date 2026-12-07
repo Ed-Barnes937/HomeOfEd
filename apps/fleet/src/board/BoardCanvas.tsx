@@ -3,6 +3,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { createGame, type Outcome } from '../game/game.ts'
 import { refusalProgress } from '../game/readout.ts'
 import { hitTest } from '../game/hitTest.ts'
+import { pickModeFor } from '../game/pickMode.ts'
 import { PickController } from '../game/pickController.ts'
 import { deepSpace } from '../themes/deepSpace.ts'
 import styles from './BoardCanvas.module.scss'
@@ -34,7 +35,7 @@ export function BoardCanvas() {
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
     const game = createGame(level, newSeed())
-    const picker = new PickController(game)
+    const picker = new PickController(game, pickModeFor(canvas.clientWidth, canvas.clientHeight))
     let refusedAt: number | null = null
     let refusedReduced = false
     const refusal = (now: number) => {
@@ -47,6 +48,7 @@ export function BoardCanvas() {
     const fitToWindow = () => {
       canvas.width = Math.round(canvas.clientWidth * window.devicePixelRatio)
       canvas.height = Math.round(canvas.clientHeight * window.devicePixelRatio)
+      picker.setMode(pickModeFor(canvas.clientWidth, canvas.clientHeight))
     }
     fitToWindow()
     window.addEventListener('resize', fitToWindow)
@@ -87,6 +89,8 @@ export function BoardCanvas() {
         return { ...readout, refusal: sign }
       },
       outcome: () => game.outcome,
+      mode: () => picker.mode,
+      turned: () => view().turned,
     }
     ;(canvas as unknown as Record<string, FleetTestHook>)[TEST_HOOK_KEY] = hook
 

@@ -1,4 +1,5 @@
 import type { Game, PlanetId } from './game.ts'
+import type { PickMode } from './pickMode.ts'
 
 export type Tap = { kind: 'planet'; planet: PlanetId; slice?: number } | { kind: 'space' }
 
@@ -10,8 +11,21 @@ export class PickController {
   #selected: PlanetId | null = null
   #pick = new Set<number>()
 
-  constructor(game: Game) {
+  #mode: PickMode
+
+  constructor(game: Game, mode: PickMode = 'toggle') {
     this.#game = game
+    this.#mode = mode
+  }
+
+  get mode(): PickMode {
+    return this.#mode
+  }
+
+  setMode(mode: PickMode): void {
+    if (mode === this.#mode) return
+    this.#mode = mode
+    this.#pick = new Set()
   }
 
   get selected(): PlanetId | null {
@@ -46,14 +60,15 @@ export class PickController {
     if (tap.kind === 'space') return this.#deselect()
     const yours = this.#game.planet(tap.planet).owner === 'you'
     if (this.#selected === null) return yours ? this.#select(tap.planet, 'selected') : 'ignored'
-    if (tap.planet === this.#selected) return this.#toggle(tap.slice)
+    if (tap.planet === this.#selected)
+      return this.#mode === 'count-up' ? this.#countUp() : this.#toggle(tap.slice)
     if (this.#pick.size > 0) return this.#send(this.#selected, tap.planet)
     return yours ? this.#select(tap.planet, 'switched') : 'ignored'
   }
 
   #select(planet: PlanetId, result: 'selected' | 'switched'): TapResult {
     this.#selected = planet
-    this.#pick = new Set()
+    this.#pick = new Set(this.#mode === 'count-up' ? [0] : [])
     return result
   }
 
@@ -62,6 +77,12 @@ export class PickController {
     this.#selected = null
     this.#pick = new Set()
     return 'deselected'
+  }
+
+  #countUp(): TapResult {
+    const next = this.#pick.size + 1
+    this.#pick = new Set(next > this.#game.cut ? [] : Array.from({ length: next }, (_, i) => i))
+    return 'toggled'
   }
 
   #toggle(slice: number | undefined): TapResult {

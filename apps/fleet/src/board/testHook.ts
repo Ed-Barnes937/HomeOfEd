@@ -1,3 +1,4 @@
+import type { PickMode } from '../game/pickMode.ts'
 import type { ReadoutText } from '../game/readout.ts'
 import type { Cut, Outcome, Owner, PlanetId } from '../game/game.ts'
 
@@ -27,4 +28,6 @@ export interface FleetTestHook {
   pick(): number[]
   readout(): (ReadoutText & { refusal: 'shake' | 'flash' | null }) | null
   outcome(): Outcome
+  mode(): PickMode
+  turned(): boolean
 }

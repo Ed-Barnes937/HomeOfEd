@@ -3,7 +3,7 @@ import { SELECTED_SCALE } from '../game/hitTest.ts'
 import type { PickController } from '../game/pickController.ts'
 import { readoutText, type ReadoutText } from '../game/readout.ts'
 import type { Theme } from '../themes/theme.ts'
-import { screenDiscs, toScreen, type BoardView } from './layout.ts'
+import { headingOnScreen, screenDiscs, toScreen, type BoardView } from './layout.ts'
 
 const READOUT_GAP = 22
 const READOUT_ROOM = { ships: 130, fraction: 170, percent: 240 }
@@ -50,7 +50,7 @@ export function drawBoard(
       ctx,
       {
         ...toScreen(view, f),
-        heading: Math.atan2(to.y - from.y, to.x - from.x),
+        heading: headingOnScreen(view, from, to),
         owner: f.owner,
         ships: f.ships,
       },

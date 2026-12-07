@@ -246,3 +246,141 @@ describe('toggle picking', () => {
     expect(picker.selected).toBeNull()
   })
 })
+
+describe('count-up picking', () => {
+  const countUp = (game = board()) => new PickController(game, 'count-up')
+
+  interface CountRow {
+    does: string
+    taps: Tap[]
+    result: TapResult
+    selected: PlanetId | null
+    pick: number[]
+    fleets?: { from: PlanetId; to: PlanetId; ships: number }[]
+  }
+  const rows: CountRow[] = [
+    {
+      does: 'the first tap selects and picks one slice',
+      taps: [planet(A)],
+      result: 'selected',
+      selected: A,
+      pick: [0],
+    },
+    {
+      does: 'a second tap adds the next slice clockwise from the top',
+      taps: [planet(A), planet(A, 2)],
+      result: 'toggled',
+      selected: A,
+      pick: [0, 1],
+    },
+    {
+      does: 'the slice tapped does not matter',
+      taps: [planet(A), planet(A, 3), planet(A, 0)],
+      result: 'toggled',
+      selected: A,
+      pick: [0, 1, 2],
+    },
+    {
+      does: 'the whole pie is four taps on a quarters planet',
+      taps: [planet(A), planet(A), planet(A), planet(A)],
+      result: 'toggled',
+      selected: A,
+      pick: [0, 1, 2, 3],
+    },
+    {
+      does: 'a tap past the whole empties the pick but keeps the selection',
+      taps: [planet(A), planet(A), planet(A), planet(A), planet(A)],
+      result: 'toggled',
+      selected: A,
+      pick: [],
+    },
+    {
+      does: 'counting starts again after the wrap',
+      taps: [planet(A), planet(A), planet(A), planet(A), planet(A), planet(A)],
+      result: 'toggled',
+      selected: A,
+      pick: [0],
+    },
+    {
+      does: 'a tap on another planet sends the pick',
+      taps: [planet(A), planet(A), planet(NEUTRAL)],
+      result: 'sent',
+      selected: A,
+      pick: [],
+      fleets: [{ from: A, to: NEUTRAL, ships: 10 }],
+    },
+    {
+      does: 'a tap on another own planet reinforces it with a non-empty pick',
+      taps: [planet(A), planet(B)],
+      result: 'sent',
+      selected: A,
+      pick: [],
+      fleets: [{ from: A, to: B, ships: 5 }],
+    },
+    {
+      does: 'a tap on another own planet switches when the pick is empty',
+      taps: [planet(A), planet(A), planet(A), planet(A), planet(A), planet(B)],
+      result: 'switched',
+      selected: B,
+      pick: [0],
+    },
+    {
+      does: 'a tap on a neutral with an empty pick does nothing',
+      taps: [planet(A), planet(A), planet(A), planet(A), planet(A), planet(NEUTRAL)],
+      result: 'ignored',
+      selected: A,
+      pick: [],
+    },
+    {
+      does: 'a tap on empty space deselects',
+      taps: [planet(A), planet(A), space],
+      result: 'deselected',
+      selected: null,
+      pick: [],
+    },
+    {
+      does: 'a tap on a neutral with nothing selected is ignored',
+      taps: [planet(NEUTRAL)],
+      result: 'ignored',
+      selected: null,
+      pick: [],
+    },
+  ]
+
+  it.each(rows)('$does', ({ taps, result, selected, pick, fleets }) => {
+    const game = board()
+    const picker = countUp(game)
+
+    const results = taps.map((t) => picker.tap(t))
+
+    expect(results.at(-1)).toBe(result)
+    expect(picker.selected).toBe(selected)
+    expect(picker.pick).toEqual(pick)
+    if (fleets) {
+      expect(game.fleets.map(({ from, to, ships }) => ({ from, to, ships }))).toEqual(fleets)
+    }
+  })
+
+  it('a switch picks one slice of the new planet on its first tap', () => {
+    const picker = countUp()
+    picker.tap(planet(A))
+    picker.tap(planet(A))
+    picker.tap(planet(A))
+    picker.tap(planet(A))
+    picker.tap(planet(A))
+    picker.tap(planet(B))
+    picker.tap(planet(B))
+    expect(picker.pick).toEqual([0, 1])
+  })
+
+  it('changing mode keeps the selection and clears the pick', () => {
+    const picker = countUp()
+    picker.tap(planet(A))
+    picker.setMode('toggle')
+    expect(picker.mode).toBe('toggle')
+    expect(picker.selected).toBe(A)
+    expect(picker.pick).toEqual([])
+    expect(picker.tap(planet(A, 1))).toBe('toggled')
+    expect(picker.pick).toEqual([1])
+  })
+})
