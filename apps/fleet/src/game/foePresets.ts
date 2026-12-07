@@ -35,9 +35,9 @@ export const foePresets: Record<FoeStrength, FoeSettings> = {
     keepsASlice: true,
   },
   toughest: {
-    thinkInterval: 3,
-    jitter: 0.15,
-    fewestShips: 8,
+    thinkInterval: 4,
+    jitter: 0.1,
+    fewestShips: 10,
     share: 0.5,
     targeting: 'takeable',
     reinforce: true,

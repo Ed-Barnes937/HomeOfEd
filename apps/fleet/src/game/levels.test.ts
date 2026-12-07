@@ -183,7 +183,7 @@ describe('the ladder', () => {
     expect(intervals[0]).toBeGreaterThan(intervals.at(-1)!)
   })
 
-  it.each([2, 3, 4, 5])('level %i leaves time for three taps before the foe first sends', (n) => {
+  it.each([2, 3, 4, 5, 6])('level %i leaves time for three taps before the foe first sends', (n) => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const game = createGame(levelAt(n), seed)
       game.step(5)
@@ -221,18 +221,20 @@ const distance = (a: Planet, b: Planet) => Math.hypot(a.x - b.x, a.y - b.y)
 type Player = (game: Game) => boolean
 
 const CHILD_PACE_SECONDS = 2
+const SLOWER_CHILD_PACE_SECONDS = 3
 const SEEDS = [1, 2, 3, 4, 5]
 
 function playAtChildPace(
   level: Level,
   seed: number,
   player: Player,
+  pace: number = CHILD_PACE_SECONDS,
 ): { outcome: Outcome; seconds: number } {
   const game = createGame(level, seed)
   let seconds = 0
   let ready = 0
   while (game.outcome === 'playing' && seconds < 600) {
-    if (seconds >= ready && player(game)) ready = seconds + CHILD_PACE_SECONDS
+    if (seconds >= ready && player(game)) ready = seconds + pace
     game.step(0.25)
     seconds += 0.25
   }
@@ -312,6 +314,14 @@ describe.each(foeLevels)('level %i', (n) => {
   it('is won at a child pace by a player who defends, then sends the smallest pick that takes the nearest planet and never empties one', () => {
     for (const seed of SEEDS) {
       expect(playAtChildPace(levelAt(n), seed, finePicker).outcome).toBe('won')
+    }
+  })
+
+  it('is won by the same player at a slower child pace', () => {
+    for (const seed of SEEDS) {
+      expect(
+        playAtChildPace(levelAt(n), seed, finePicker, SLOWER_CHILD_PACE_SECONDS).outcome,
+      ).toBe('won')
     }
   })
 
