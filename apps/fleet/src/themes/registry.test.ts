@@ -26,7 +26,7 @@ describe('the theme registry', () => {
   })
 
   it('lists only the themes that are built, so an unbuilt theme can never be shown', () => {
-    expect(builtThemes.map((entry) => entry.id)).toEqual(['deep-space'])
+    expect(builtThemes.map((entry) => entry.id)).toEqual(['deep-space', 'pencil'])
     for (const entry of builtThemes) expect(entry.theme).not.toBeNull()
   })
 })
