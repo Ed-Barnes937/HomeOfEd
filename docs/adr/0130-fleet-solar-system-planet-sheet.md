@@ -20,7 +20,9 @@ the theme rules (ADR 0128) must hold for a theme whose planets are pictures with
 
 - One square image, `apps/fleet/src/themes/art/planets-sheet.webp`, 1024 x 1024, WebP at
   quality 85 (about 55 KB for the placeholder; Ed's 2048+ px PNG would be several MB).
-  Swap: `cwebp -q 85 -resize 1024 1024 planets-sheet.png -o <that path>`.
+  Swap in Ed's sheet (gitignored, at `.scratch/konquest/look/planets-sheet.png`), from the repo root:
+  `cwebp -q 85 -resize 1024 1024 .scratch/konquest/look/planets-sheet.png -o apps/fleet/src/themes/art/planets-sheet.webp`;
+  then run `apps/fleet/src/solarSystem.iwft.tsx` and re-shoot `.scratch/konquest/look/14`.
 - 4 x 4 equal cells read like a book, one round, face-on, evenly lit disc centred in each
   (about 78-80 percent of the cell), on flat black. No blue or teal: blue means "you".
 - `planetSheet.ts` cuts it **at load**, in the browser: a pixel is lit when a channel is

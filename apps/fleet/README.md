@@ -47,7 +47,10 @@ with the hint hand retired so the eighths show.
 
 Solar system's planets are cut at load from one 4x4 sheet, `src/themes/art/planets-sheet.webp`
 (placeholder until Ed's art lands; contract in [ADR 0130](../../docs/adr/0130-fleet-solar-system-planet-sheet.md)).
-To swap in new art: `cwebp -q 85 -resize 1024 1024 planets-sheet.png -o apps/fleet/src/themes/art/planets-sheet.webp`.
+To swap in Ed's sheet (gitignored, at `.scratch/konquest/look/planets-sheet.png`), from the repo root:
+`cwebp -q 85 -resize 1024 1024 .scratch/konquest/look/planets-sheet.png -o apps/fleet/src/themes/art/planets-sheet.webp`;
+then run `src/solarSystem.iwft.tsx` and re-shoot `.scratch/konquest/look/14` with `gpu-shots.mjs` and
+`gpu-shots-picks.mjs` and the `solar-system` argument.
 
 | Mode          | Command                                   | Backend                                     |
 | ------------- | ----------------------------------------- | ------------------------------------------- |

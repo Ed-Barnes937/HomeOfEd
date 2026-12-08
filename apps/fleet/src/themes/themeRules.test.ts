@@ -54,13 +54,22 @@ describe.each(builtThemes)('$id keeps the theme rules', ({ theme }) => {
   })
 
   it('draws you outlined solid, the foe dashed and neutrals not at all, on every planet look', () => {
-    const outside = (owner: Owner) =>
+    const ownerColours = Object.values(theme.colours)
+    const fillOf = (paint: Paint) => paint.style.split('fillStyle=')[1]?.split(';')[0] ?? ''
+    const ownerFill = (paint: Paint) =>
+      paint.kind === 'fill' && ownerColours.some((colour) => fillOf(paint).startsWith(colour))
+    const outsideDisc = (owner: Owner) =>
       PLANET_IDS.flatMap((id) => {
         const p = { id, x: 400, y: 300, radius: 40, owner, ships: 12 }
         return recordDrawing((ctx) => theme.drawPlanet(ctx, p, UNIT)).filter(
-          (paint) => paint.kind === 'stroke' && !within(paint.points, p, p.radius),
+          (paint) => !within(paint.points, p, p.radius),
         )
       })
+    const outside = (owner: Owner) => {
+      const paints = outsideDisc(owner)
+      expect(paints.filter(ownerFill)).toEqual([])
+      return paints.filter((paint) => paint.kind === 'stroke')
+    }
     const dashOf = (paint: Paint) => paint.style.split('dash=')[1]
 
     const you = outside('you')
