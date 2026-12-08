@@ -17,12 +17,13 @@ const colours: Record<Owner, string> = { you: CHALK, foe: '#e8e2d0', neutral: '#
 const planetColours: PlanetColours = {
   background: SLATE,
   fill: { you: '#86938d', foe: '#6d7c6b', neutral: SLATE },
-  pick: '#1f1a5c',
+  pick: '#46338b',
   sliceLine: { core: CHALK, halo: SLATE },
 }
 
 const SCRIBBLE = { spacing: 4.2, width: 1.9, angle: -0.5 }
 const HATCH = { spacing: 6, width: 1.4, angle: 0.75 }
+const PICK = { under: '#25145e', chalk: '#6043b9', spacing: 3, width: 1.8, angle: 0.6 }
 const EDGE_IN = 1.2
 const RING_GAP = 7
 
@@ -333,13 +334,19 @@ export const chalkboard: Theme = {
     const s = sizeOf(unit)
     const span = TAU / p.cut
     body(ctx, p, s)
-    ctx.fillStyle = planetColours.pick
-    for (const i of p.pick) {
+    if (p.pick.length) {
+      ctx.save()
       ctx.beginPath()
-      ctx.moveTo(p.x, p.y)
-      ctx.arc(p.x, p.y, p.radius, TOP + i * span, TOP + (i + 1) * span)
-      ctx.closePath()
-      ctx.fill()
+      for (const i of p.pick) {
+        ctx.moveTo(p.x, p.y)
+        ctx.arc(p.x, p.y, p.radius, TOP + i * span, TOP + (i + 1) * span)
+        ctx.closePath()
+      }
+      chalkFill(ctx, PICK.under)
+      ctx.clip()
+      scribble(ctx, p.x, p.y, p.radius, PICK.angle, PICK.spacing * s, planetSeed(p) + 11)
+      chalkStroke(ctx, PICK.chalk, PICK.width * s)
+      ctx.restore()
     }
     sliceLines(ctx, p, p.cut, s)
     edge(ctx, p, s)
