@@ -28,7 +28,6 @@ export function openHints(storage: StorageLike | null): HintsSave {
           }),
         )
       } catch {
-        // Refused or full storage: the session keeps its hints in memory.
       }
     },
   }

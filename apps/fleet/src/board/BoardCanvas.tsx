@@ -92,7 +92,7 @@ export function BoardCanvas({
     const view = () => fitBoard(canvas.clientWidth, canvas.clientHeight)
     const guide = hints ? new HintGuide(hints.save, hints.modes) : null
     const hintAt = (seconds: number): HookHint | null => {
-      if (!guide || game.outcome !== 'playing') return null
+      if (!guide || game.outcome !== 'playing' || pausedRef.current) return null
       const step = guide.observe(picker.mode, picker.selected, picker.pick.length)
       if (step === null) return null
       const path = handPath(step, picker.mode, game, picker.selected, view())
@@ -170,7 +170,7 @@ export function BoardCanvas({
       canvas.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [newSeed, level, sound, attempt, setPause])
+  }, [newSeed, level, sound, attempt, setPause, hints])
 
   return (
     <div className={styles.stage} style={theme.tokens}>
