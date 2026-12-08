@@ -87,6 +87,7 @@ test('choosing a theme restyles the journey, the menus, the board and the sounds
   await root.verifyBackground('journey', DAY_BACKGROUND)
   await root.verifyJourneyLabel(fixtureDay.journeyName)
   await root.verifyMenuToken('picker', '--fleet-panel', DAY_PANEL)
+  await root.pressEscape()
 
   await root.startLevel(1)
   await page.clock.runFor(100)
@@ -110,6 +111,7 @@ test('a locked theme cannot be chosen, and the button is only on the journey', a
   await root.openThemePicker()
   await root.verifyLockedThemeCannotBeChosen(fixtureSlate.name)
   await root.verifyBackground('journey', SPACE_BACKGROUND)
+  await root.pressEscape()
 
   await root.startLevel(1)
   await root.verifyThemeButtonHidden()
@@ -167,4 +169,35 @@ test('the chosen theme survives a reload and is kept per player', async ({ mount
   await prepare(page)
   const cyAgain = await mountApp()
   await cyAgain.root.verifyBackground('journey', DAY_BACKGROUND)
+})
+
+test('an open picker closes on a tap outside it and on Escape, leaving the theme as it was', async ({
+  mountApp,
+  page,
+}) => {
+  await prepare(page)
+  const { root } = await mountApp()
+  await root.openThemePicker()
+  await root.tapOutsideThemePicker()
+  await root.verifyThemePickerClosed()
+
+  await root.openThemePicker()
+  await root.verifyThemeChosen(deepSpace.name)
+  await root.pressEscape()
+  await root.verifyThemePickerClosed()
+  await root.verifyBackground('journey', SPACE_BACKGROUND)
+  await root.openThemePicker()
+  await root.verifyThemeChosen(deepSpace.name)
+})
+
+test('a tap outside that closes the picker does not start the level under it', async ({
+  mountApp,
+  page,
+}) => {
+  await prepare(page)
+  const { root } = await mountApp()
+  await root.openThemePicker()
+  await root.tapJourneyStopUnderThemePicker(1)
+  await root.verifyThemePickerClosed()
+  await root.verifyJourneyShown()
 })

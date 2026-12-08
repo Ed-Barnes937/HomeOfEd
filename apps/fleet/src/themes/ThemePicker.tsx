@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { ThemeChoice } from './choice.ts'
 import type { BuiltTheme, ThemeId } from './registry.ts'
@@ -14,6 +14,14 @@ interface ThemePickerProps {
 
 export function ThemePicker({ entries, choices, activeId, onChoose }: ThemePickerProps) {
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [open])
   return (
     <>
       <button
@@ -33,6 +41,7 @@ export function ThemePicker({ entries, choices, activeId, onChoose }: ThemePicke
           <circle className={styles.dab} cx="16.5" cy="9" r="1.5" />
         </svg>
       </button>
+      {open && <div className={styles.backdrop} onClick={() => setOpen(false)} />}
       {open && (
         <div className={styles.picker} data-testid="theme-picker">
           {choices.map((choice) => {

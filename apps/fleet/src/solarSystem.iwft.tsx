@@ -36,6 +36,7 @@ test('the board draws its planets from the art once it arrives', async ({ mountA
   const { root } = await mountApp()
   await root.openThemePicker()
   await root.chooseTheme('Solar system')
+  await root.pressEscape()
   await root.startLevel(1)
   const before = await root.planetColour(1)
 

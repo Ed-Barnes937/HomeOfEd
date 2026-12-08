@@ -394,6 +394,18 @@ export class HomePagePom extends BasePage {
     await expect(this.themePicker).toBeHidden()
   }
 
+  async pressEscape(): Promise<void> {
+    await this.page.keyboard.press('Escape')
+  }
+
+  async tapOutsideThemePicker(): Promise<void> {
+    await this.page.mouse.click(12, this.page.viewportSize()!.height - 12)
+  }
+
+  async tapJourneyStopUnderThemePicker(level: number): Promise<void> {
+    await this.tapJourneyStop(level)
+  }
+
   async verifyThemeButtonHidden(): Promise<void> {
     await expect(this.themeButton).toBeHidden()
   }
