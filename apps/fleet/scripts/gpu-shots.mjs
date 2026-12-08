@@ -73,12 +73,20 @@ try {
       )
     }
     const shot = (what) => page.screenshot({ path: join(out, `${view.tag}-${what}.png`) })
+    const shootPause = async () => {
+      await page.getByRole('button', { name: 'pause' }).click()
+      await page.getByTestId('pause-screen').waitFor()
+      await shot('pause')
+      await page.getByRole('button', { name: 'resume' }).click()
+      await page.clock.runFor(50)
+    }
 
     await page.clock.runFor(100)
     if (view.touch) {
       await tapPlanet(HOME)
       await page.clock.runFor(50)
       await shot('pick')
+      await shootPause()
       await tapPlanet(HOME)
       await tapPlanet(SMALL)
       await page.clock.runFor(1500)
@@ -97,6 +105,7 @@ try {
     await tapSlice(HOME, 1)
     await page.clock.runFor(50)
     await shot('pick')
+    await shootPause()
 
     await tapSlice(HOME, 0)
     await tapPlanet(LARGE)
@@ -111,6 +120,9 @@ try {
     if (outcome !== 'won') throw new Error(`${view.tag}: level 1 not won by the script`)
     await page.clock.runFor(600)
     await shot('won')
+    await page.getByRole('button', { name: 'journey' }).click()
+    await journey.waitFor()
+    await shot('journey-won')
     await ctx.close()
     console.log(view.tag)
   }

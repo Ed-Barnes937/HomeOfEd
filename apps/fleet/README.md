@@ -29,7 +29,8 @@ canvases let the `.iwft` tests read the board and journey while they tap them.
 
 Real-GPU screenshots for judging the look by eye: run `pnpm dev --filter=fleet`,
 then `node apps/fleet/scripts/gpu-shots.mjs http://localhost:3013/ <outDir>`. It shoots
-`<view>-journey.png` (the journey on a fresh start), `<view>-pick.png` (a planet selected, a slice picked, a fleet in flight) and `<view>-won.png`
+`<view>-journey.png` (the journey on a fresh start), `<view>-pick.png` (a planet selected, a slice picked, a fleet in flight),
+`<view>-pause.png`, `<view>-won.png` and `<view>-journey-won.png` (the journey after level 1)
 on the real GPU (ANGLE Metal); the `phone` view (390x844, touch, count-up) shoots `phone-pick.png`
 and `phone-sent.png`.
 `scripts/gpu-shots-readout.mjs` (same usage) shoots eighths on the smallest planet in each readout
