@@ -31,9 +31,7 @@ function over(below: string, above: string, alpha: number) {
 }
 
 const tinted = (owner: Owner) =>
-  owner === 'neutral'
-    ? BRIGHTEST_SURFACE
-    : over(BRIGHTEST_SURFACE, colours[owner], RIM_TINT.mean)
+  owner === 'neutral' ? BRIGHTEST_SURFACE : over(BRIGHTEST_SURFACE, colours[owner], RIM_TINT.mean)
 
 const planetColours: PlanetColours = {
   background: SPACE,

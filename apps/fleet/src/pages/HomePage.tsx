@@ -17,16 +17,16 @@ import { openMute } from '../sound/mute.ts'
 import { MuteButton } from '../sound/MuteButton.tsx'
 import { createSound } from '../sound/sound.ts'
 import { SoundDriverContext } from '../sound/SoundContext.ts'
-import { defaultTheme } from '../themes/registry.ts'
+import { startingTheme } from '../themes/startingTheme.ts'
 import styles from './HomePage.module.scss'
 
-const theme = defaultTheme.theme
 const ignore = () => {}
 const BOTH_MODES = ['toggle', 'count-up'] as const
 const PHONE_MODES = ['count-up'] as const
 
 export function HomePage() {
   const [player] = useState(() => readFamilySession()?.sub ?? null)
+  const [theme] = useState(startingTheme)
   const [progress] = useState(() => openProgress(openPlayerStorage(player)))
   const newDriver = useContext(SoundDriverContext)
   const [mute] = useState(() => openMute(openPlayerStorage(player)))

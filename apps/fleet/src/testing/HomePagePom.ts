@@ -398,6 +398,33 @@ export class HomePagePom extends BasePage {
     )
   }
 
+  /** The colour drawn just inside a planet's disc on the board, as [r, g, b, a]. */
+  async planetColour(id: PlanetId): Promise<number[]> {
+    const planet = await this.planet(id)
+    return this.pixel(this.board, planet.x - planet.radius * 0.4, planet.y + planet.radius * 0.4)
+  }
+
+  /** The colour drawn just inside a stop's disc, as [r, g, b, a]. */
+  async journeyStopColour(level: number): Promise<number[]> {
+    const stop = (await this.readJourney()).find((s) => s.kind === 'level' && s.level === level)
+    if (!stop) throw new Error(`no stop for level ${level} on the journey`)
+    return this.pixel(this.journey, stop.x - stop.radius * 0.4, stop.y + stop.radius * 0.4)
+  }
+
+  private pixel(canvas: Locator, x: number, y: number): Promise<number[]> {
+    return canvas.evaluate(
+      (el, at) => {
+        const canvas = el as HTMLCanvasElement
+        const ratio = canvas.width / canvas.clientWidth
+        const pixel = canvas
+          .getContext('2d')!
+          .getImageData(Math.round(at.x * ratio), Math.round(at.y * ratio), 1, 1).data
+        return [...pixel]
+      },
+      { x, y },
+    )
+  }
+
   private readJourney(): Promise<HookStop[]> {
     return this.journey.evaluate((el, key) => {
       const hook = (el as unknown as Record<string, JourneyTestHook | undefined>)[key]
