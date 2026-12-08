@@ -56,6 +56,7 @@ export function wobbleLine(
   y2: number,
   seed: number,
   amp: number,
+  join = false,
 ): void {
   const next = random(seed)
   const length = Math.hypot(x2 - x1, y2 - y1) || 1
@@ -69,7 +70,7 @@ export function wobbleLine(
     const off = Math.sin(Math.PI * t) * (bow + amp * 0.35 * Math.sin(t * 9 + phase))
     const px = x1 + (x2 - x1) * t + nx * off
     const py = y1 + (y2 - y1) * t + ny * off
-    if (i) ctx.lineTo(px, py)
+    if (i || join) ctx.lineTo(px, py)
     else ctx.moveTo(px, py)
   }
 }

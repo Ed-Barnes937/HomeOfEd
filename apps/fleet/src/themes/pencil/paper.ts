@@ -2,8 +2,8 @@ import { random } from './wobble.ts'
 
 export const PAPER = '#f4f0e6'
 
-const TILE = 256
-const LATTICE = 16
+const TILE = 512
+const LATTICE = 64
 
 let tile: CanvasImageSource | null | undefined
 
@@ -42,7 +42,7 @@ function drawnPaperTile(): HTMLCanvasElement | null {
     for (let x = 0; x < TILE; x++) {
       const cloud = 0.6 * noise(x / cell, y / cell) + 0.4 * noise((x * 4) / cell, (y * 4) / cell)
       const tooth = next()
-      const alpha = Math.max(0, (cloud - 0.45) * 0.14) + (tooth < 0.1 ? 0.05 : 0)
+      const alpha = Math.max(0, (cloud - 0.5) * 0.06) + (tooth < 0.12 ? 0.04 : 0)
       const i = (y * TILE + x) * 4
       image.data[i] = 120
       image.data[i + 1] = 108

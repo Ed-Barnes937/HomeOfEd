@@ -132,17 +132,18 @@ function pencilText(
   y: number,
   px: number,
   halo: boolean,
+  onDark = false,
 ) {
   ctx.font = pencilFont(px)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   if (halo) {
     ctx.lineJoin = 'round'
-    ctx.strokeStyle = PAPER
+    ctx.strokeStyle = onDark ? INK : PAPER
     ctx.lineWidth = 4
     ctx.strokeText(text, x, y)
   }
-  ctx.fillStyle = INK
+  ctx.fillStyle = onDark ? PAPER : INK
   ctx.fillText(text, x, y)
 }
 
@@ -331,7 +332,7 @@ function readoutBox(
     ctx.beginPath()
     wobbleLine(ctx, left + r, top, left + width - r, top, 11, wobble)
     ctx.arc(left + width - r, top + r, r, -Math.PI / 2, Math.PI / 2)
-    wobbleLine(ctx, left + width - r, top + height, left + r, top + height, 13, wobble)
+    wobbleLine(ctx, left + width - r, top + height, left + r, top + height, 13, wobble, true)
     ctx.arc(left + r, top + r, r, Math.PI / 2, (3 * Math.PI) / 2)
     ctx.closePath()
   }
@@ -389,7 +390,15 @@ export const pencil: Theme = {
     body(ctx, p, p.owner, s)
     outline(ctx, p, s)
     if (p.ships !== null)
-      pencilText(ctx, String(p.ships), p.x, p.y, Math.max(16, p.radius * 0.7), true)
+      pencilText(
+        ctx,
+        String(p.ships),
+        p.x,
+        p.y,
+        Math.max(14, p.radius * 0.62),
+        true,
+        p.owner === 'you',
+      )
   },
 
   drawSelectedPlanet(ctx, p, unit) {
@@ -442,7 +451,7 @@ export const pencil: Theme = {
     const s = sizeOf(unit)
     const px = 26 * s
     const icon = px * 0.5
-    const gap = 4 * s
+    const gap = 9 * s
     const padX = px * 0.55
     const height = px * 1.9
     const small = px * 0.68
