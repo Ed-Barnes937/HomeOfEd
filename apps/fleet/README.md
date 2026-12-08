@@ -22,7 +22,7 @@ A level plays on one full-window `<canvas>` (`src/board/BoardCanvas.tsx`) whose
 resolution follows the window, with toggle picking, or count-up on phones. Level 2
 brings a slow, seeded foe that sharpens up the ladder to the toughest at level 9. The pure game core (`src/game/`) runs in map units, and the
 board, journey and menus draw through the active theme (`src/themes/`; the registry lists all
-seven themes with their unlock rules, Deep space is the only one built so far). A pause
+seven themes with their unlock rules; Deep space and Solar system are built). A pause
 button and page-hide auto-pause stop the clock; the result screen offers next level or
 retry, and the way back to the journey, with icons only. Read-only test hooks on the
 canvases let the `.iwft` tests read the board and journey while they tap them.
@@ -39,7 +39,18 @@ form plus the refused-send shake and its reduced-motion colour flash; it swaps t
 `scripts/gpu-shots-picks.mjs` (same usage, same level swap) shoots a selected planet of yours beside a
 foe with 1, half and all of its eighths picked, in landscape (toggle) and phone portrait (count-up):
 `<landscape|portrait>-pick-<1|half|all>.png`, plus `landscape-board-sent.png`: two unselected planets
-of yours, a neutral and a foe, with your fleet and the foe's in flight.
+of yours, a neutral and a foe, with your fleet and the foe's in flight, and
+`<view>-smallest-<1|3|half|all>.png` with a `-crop` close-up: your planet at the smallest radius (19),
+with the hint hand retired so the eighths show.
+`gpu-shots.mjs` and `gpu-shots-picks.mjs` take an optional third argument, a built theme id (e.g.
+`solar-system`), stored as the chosen theme (`fleet:theme`) before load; without it they shoot the default.
+
+Solar system's planets are cut at load from one 4x4 sheet, `src/themes/art/planets-sheet.webp`
+(placeholder until Ed's art lands; contract in [ADR 0130](../../docs/adr/0130-fleet-solar-system-planet-sheet.md)).
+To swap in Ed's sheet (gitignored, at `.scratch/konquest/look/planets-sheet.png`), from the repo root:
+`cwebp -q 85 -resize 1024 1024 .scratch/konquest/look/planets-sheet.png -o apps/fleet/src/themes/art/planets-sheet.webp`;
+then run `src/solarSystem.iwft.tsx` and re-shoot `.scratch/konquest/look/14` with `gpu-shots.mjs` and
+`gpu-shots-picks.mjs` and the `solar-system` argument.
 
 | Mode          | Command                                   | Backend                                     |
 | ------------- | ----------------------------------------- | ------------------------------------------- |
