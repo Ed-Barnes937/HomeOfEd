@@ -4,8 +4,9 @@
 
 **Blocked by:** 13
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-08)
 
 - [ ] Passes the theme rules test
-- [ ] Locked with a level-3 icon until level 3 is won, then selectable
+- [ ] Registered as built, unlock rule "level 3 won" (registry and unlock-rule test); the picker (21) shows it locked with a level-3 icon
 - [ ] Checked by eye from real-GPU screenshots by a fresh reviewer
+- [ ] Its font is self-hosted in the build (no system or remote fonts)

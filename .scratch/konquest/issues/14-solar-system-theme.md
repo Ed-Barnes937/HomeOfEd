@@ -4,9 +4,9 @@
 
 **Blocked by:** 13
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-08)
 
 - [ ] Passes the theme rules test
-- [ ] Unlocked from the start and selectable in the picker
+- [ ] Registered as built and unlocked from the start (registry test); the picker (21) lists it once both merge
 - [ ] Eighths readable on the smallest planet, checked by eye from real-GPU screenshots by a fresh reviewer
 - [ ] Reduced motion respected

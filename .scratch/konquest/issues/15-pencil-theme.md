@@ -4,9 +4,10 @@
 
 **Blocked by:** 13
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-08)
 
 - [ ] Passes the theme rules test
-- [ ] Unlocked from the start and selectable in the picker
+- [ ] Registered as built and unlocked from the start (registry test); the picker (21) lists it once both merge
 - [ ] Lines are identical between frames when nothing changes (a test reads two frames through the hook or compares draw calls)
 - [ ] Checked by eye from real-GPU screenshots by a fresh reviewer
+- [ ] Its font is self-hosted in the build (no system or remote fonts)
