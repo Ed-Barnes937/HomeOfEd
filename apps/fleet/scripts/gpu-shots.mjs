@@ -5,9 +5,9 @@ import process from 'node:process'
 
 import { chromium } from '@playwright/test'
 
-const [base, out] = process.argv.slice(2)
+const [base, out, theme] = process.argv.slice(2)
 if (!base || !out) {
-  console.error('usage: gpu-shots.mjs <baseUrl> <outDir>')
+  console.error('usage: gpu-shots.mjs <baseUrl> <outDir> [themeId]')
   process.exit(2)
 }
 mkdirSync(out, { recursive: true })
@@ -35,6 +35,7 @@ try {
       hasTouch: view.touch === true,
     })
     const page = await ctx.newPage()
+    if (theme) await page.addInitScript((id) => (globalThis.__fleetTestTheme = id), theme)
     await page.clock.install()
     await page.goto(base)
     await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
@@ -48,6 +49,7 @@ try {
 
     const journey = page.getByTestId('journey-canvas')
     await journey.waitFor()
+    await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: join(out, `${view.tag}-journey.png`) })
     const first = await journey.evaluate((el) => el.__fleetJourneyHook.stops()[0])
     await page.mouse.click(first.x, first.y)

@@ -5,9 +5,9 @@ import process from 'node:process'
 
 import { chromium } from '@playwright/test'
 
-const [base, out] = process.argv.slice(2)
+const [base, out, theme] = process.argv.slice(2)
 if (!base || !out) {
-  console.error('usage: gpu-shots-readout.mjs <baseUrl> <outDir>')
+  console.error('usage: gpu-shots-readout.mjs <baseUrl> <outDir> [themeId]')
   process.exit(2)
 }
 mkdirSync(out, { recursive: true })
@@ -36,6 +36,7 @@ async function session({ readout, ships, reducedMotion }, run) {
     reducedMotion: reducedMotion ? 'reduce' : 'no-preference',
   })
   const page = await ctx.newPage()
+  if (theme) await page.addInitScript((id) => (globalThis.__fleetTestTheme = id), theme)
   await page.addInitScript(
     (level) => {
       globalThis.__fleetTestLevels = [level]
@@ -53,6 +54,7 @@ async function session({ readout, ships, reducedMotion }, run) {
   if (!/ANGLE Metal/.test(renderer)) throw new Error(`not the real GPU: ${renderer}`)
   const journey = page.getByTestId('journey-canvas')
   await journey.waitFor()
+  await page.evaluate(() => document.fonts.ready)
   const first = await journey.evaluate((el) => el.__fleetJourneyHook.stops()[0])
   await page.mouse.click(first.x, first.y)
   const board = page.getByTestId('board-canvas')

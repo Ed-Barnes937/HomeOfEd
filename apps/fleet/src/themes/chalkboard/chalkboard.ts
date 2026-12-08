@@ -16,13 +16,13 @@ const colours: Record<Owner, string> = { you: CHALK, foe: '#e8e2d0', neutral: '#
 
 const planetColours: PlanetColours = {
   background: SLATE,
-  fill: { you: '#76877c', foe: '#526555', neutral: SLATE },
+  fill: { you: '#86938d', foe: '#6d7c6b', neutral: SLATE },
   pick: '#1f1a5c',
   sliceLine: { core: CHALK, halo: SLATE },
 }
 
-const SCRIBBLE = { spacing: 4.2, width: 2.1, angle: -0.5 }
-const HATCH = { spacing: 6, width: 1.6, angle: 0.75 }
+const SCRIBBLE = { spacing: 4.2, width: 1.9, angle: -0.5 }
+const HATCH = { spacing: 6, width: 1.4, angle: 0.75 }
 const EDGE_IN = 1.2
 const RING_GAP = 7
 
@@ -81,7 +81,7 @@ function chalkText(ctx: CanvasRenderingContext2D, text: string, x: number, y: nu
   ctx.textBaseline = 'middle'
   ctx.lineJoin = 'round'
   ctx.strokeStyle = SLATE
-  ctx.lineWidth = px * 0.3
+  ctx.lineWidth = px * 0.5
   ctx.strokeText(text, x, y)
   ctx.fillStyle = CHALK
   ctx.fillText(text, x, y)
