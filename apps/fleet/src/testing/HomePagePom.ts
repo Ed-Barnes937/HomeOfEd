@@ -11,6 +11,7 @@ import {
   type HookStop,
   type JourneyTestHook,
 } from '../board/testHook.ts'
+import { BOARD_TEXT_KEY } from './fontWatch.ts'
 import { FAKE_SOUND_KEY } from './IwftApp.tsx'
 import type { StopState } from '../journey/journey.ts'
 import type { PickMode } from '../game/pickMode.ts'
@@ -73,6 +74,27 @@ export class HomePagePom extends BasePage {
     )
     expect(fonts.length).toBeGreaterThan(0)
     for (const url of fonts) expect(new URL(url).origin).toBe(new URL(this.page.url()).origin)
+  }
+
+  async verifyFontStillLoading(family: string): Promise<void> {
+    const loaded = await this.page.evaluate(
+      (family) =>
+        [...document.fonts].some(
+          (face) => face.family.replace(/"/g, '') === family && face.status === 'loaded',
+        ),
+      family,
+    )
+    expect(loaded).toBe(false)
+  }
+
+  async verifyBoardTextOnlyDrawnOnceFontLoaded(): Promise<void> {
+    const drawn = () =>
+      this.page.evaluate(
+        (key) => (globalThis as unknown as Record<string, boolean[]>)[key] ?? [],
+        BOARD_TEXT_KEY,
+      )
+    await expect.poll(async () => (await drawn()).length).toBeGreaterThan(0)
+    expect(await drawn()).not.toContain(false)
   }
 
   async verifyJourneyShown(): Promise<void> {
@@ -398,6 +420,12 @@ export class HomePagePom extends BasePage {
       'aria-pressed',
       'true',
     )
+  }
+
+  async verifyThemeLockedUntilLevel(name: string, level: number): Promise<void> {
+    const option = this.themePicker.getByRole('button', { name: `${name} locked`, exact: true })
+    await expect(option).toHaveAttribute('data-locked', String(level))
+    await expect(option).toHaveText(String(level))
   }
 
   async verifyLockedThemeCannotBeChosen(name: string): Promise<void> {

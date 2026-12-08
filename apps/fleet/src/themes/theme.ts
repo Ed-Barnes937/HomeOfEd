@@ -74,6 +74,7 @@ export interface Theme {
   readonly planetColours: PlanetColours
   readonly sounds: Readonly<Record<SoundName, SoundRecipe>>
   readonly tokens: Readonly<Record<`--${string}`, string>>
+  readonly ready?: Promise<void>
   drawBackground(ctx: CanvasRenderingContext2D, width: number, height: number): void
   drawPlanet(ctx: CanvasRenderingContext2D, planet: PlanetLook, unit: number): void
   drawSelectedPlanet(ctx: CanvasRenderingContext2D, planet: SelectedPlanetLook, unit: number): void

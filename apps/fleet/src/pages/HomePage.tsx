@@ -64,6 +64,7 @@ export function HomePage() {
 
   useEffect(() => reloadOnPlayerChange(player), [player])
   useEffect(() => sound.setTheme(theme), [sound, theme])
+  useEffect(() => void theme.ready, [theme])
 
   useEffect(() => {
     const unlock = () => sound.unlock()

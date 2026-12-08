@@ -304,8 +304,11 @@ export const chalkboard: Theme = {
     '--fleet-font': `"${CHALK_FONT}", ui-rounded, system-ui, sans-serif`,
   },
 
+  get ready() {
+    return loadChalkFont()
+  },
+
   drawBackground(ctx, width, height) {
-    loadChalkFont()
     drawSlate(ctx, width, height)
   },
 

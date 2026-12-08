@@ -150,7 +150,9 @@ export function BoardCanvas({
     ;(canvas as unknown as Record<string, FleetTestHook>)[TEST_HOOK_KEY] = hook
 
     let last: number | null = null
-    let frameId = requestAnimationFrame(function frame(now) {
+    let shown = true
+    let frameId: number | null = null
+    const frame = (now: number) => {
       if (last !== null && !pausedRef.current)
         game.step(Math.min(LONGEST_FRAME_SECONDS, (now - last) / 1000))
       playEvents()
@@ -162,10 +164,16 @@ export function BoardCanvas({
       if (hint) theme.drawHint(ctx, hint.hand)
       setOutcome(game.outcome)
       frameId = requestAnimationFrame(frame)
-    })
+    }
+    const start = () => {
+      if (shown) frameId = requestAnimationFrame(frame)
+    }
+    if (theme.ready) void theme.ready.then(start)
+    else start()
 
     return () => {
-      cancelAnimationFrame(frameId)
+      shown = false
+      if (frameId !== null) cancelAnimationFrame(frameId)
       window.removeEventListener('resize', fitToWindow)
       canvas.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('visibilitychange', onVisibilityChange)
