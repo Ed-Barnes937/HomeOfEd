@@ -25,8 +25,13 @@ describe('the theme registry', () => {
     expect(isUnlocked(defaultTheme.unlock, fresh)).toBe(true)
   })
 
+  it('opens Solar system to a brand new player', () => {
+    const solar = builtThemes.find((entry) => entry.id === 'solar-system')
+    expect(solar && isUnlocked(solar.unlock, fresh)).toBe(true)
+  })
+
   it('lists only the themes that are built, so an unbuilt theme can never be shown', () => {
-    expect(builtThemes.map((entry) => entry.id)).toEqual(['deep-space'])
+    expect(builtThemes.map((entry) => entry.id)).toEqual(['deep-space', 'solar-system'])
     for (const entry of builtThemes) expect(entry.theme).not.toBeNull()
   })
 })

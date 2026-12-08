@@ -1,4 +1,5 @@
 import { deepSpace } from './deepSpace.ts'
+import { solarSystem } from './solarSystem.ts'
 import type { Theme } from './theme.ts'
 import type { UnlockRule } from './unlock.ts'
 
@@ -17,7 +18,7 @@ export interface BuiltTheme extends ThemeEntry {
 
 export const themeRegistry: readonly ThemeEntry[] = [
   { id: 'deep-space', unlock: { kind: 'start' }, theme: deepSpace },
-  { id: 'solar-system', unlock: { kind: 'start' }, theme: null },
+  { id: 'solar-system', unlock: { kind: 'start' }, theme: solarSystem },
   { id: 'pencil', unlock: { kind: 'start' }, theme: null },
   { id: 'chalkboard', unlock: { kind: 'level', level: 3 }, theme: null },
   { id: 'neon', unlock: { kind: 'level', level: 6 }, theme: null },

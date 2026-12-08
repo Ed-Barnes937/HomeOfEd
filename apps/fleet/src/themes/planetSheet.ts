@@ -86,3 +86,21 @@ export function cutSheet(sheet: SheetPixels): SheetDisc[] {
     ),
   )
 }
+
+export interface PlanetArt {
+  image: CanvasImageSource
+  discs: readonly SheetDisc[]
+}
+
+export async function loadPlanetArt(url: string): Promise<PlanetArt> {
+  const image = new Image()
+  image.src = url
+  await image.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = image.naturalWidth
+  canvas.height = image.naturalHeight
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) throw new Error('no 2d canvas to read the planet sheet')
+  ctx.drawImage(image, 0, 0)
+  return { image, discs: cutSheet(ctx.getImageData(0, 0, canvas.width, canvas.height)) }
+}
