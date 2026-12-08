@@ -41,7 +41,7 @@ src/
                     rule, the package or null while unbuilt; `builtThemes`, `defaultTheme`, ADR 0128);
                     unlock.ts (rules against a player's progress); built: Deep space (DS-B) and
                     pencil/ (PC-B: seeded wobble, code-drawn paper behind paperTile(), the
-                    self-hosted Patrick Hand font, ADR 0131); themeRules/themeContrast tests run
+                    self-hosted Playpen Sans font, ADR 0131); themeRules/themeContrast tests run
                     over every built theme
   sound/            Sound layer: createSound (nothing plays before the first tap, mute), the
                     SoundDriver seam (Web Audio in prod, FakeSoundDriver in iwft), MuteButton, mute

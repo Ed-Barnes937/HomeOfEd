@@ -11,11 +11,11 @@ const GRAPHITE = '#3b3d45'
 const INK = '#26272e'
 const CARD = '#fbf8f0'
 
-const colours: Record<Owner, string> = { you: '#3a7be0', foe: '#c8402c', neutral: '#6b6d76' }
+const colours: Record<Owner, string> = { you: '#142260', foe: '#c8402c', neutral: '#6b6d76' }
 
 const planetColours: PlanetColours = {
   background: PAPER,
-  fill: { you: '#16245e', foe: '#f2c7bb', neutral: '#e7e3d9' },
+  fill: { you: '#5a7dc8', foe: '#f2c7bb', neutral: '#e7e3d9' },
   pick: '#fde997',
   sliceLine: { core: INK, halo: PAPER },
 }
@@ -30,10 +30,10 @@ interface Layer {
 
 const FILLS: Record<Owner, { wash: string; layers: Layer[] }> = {
   you: {
-    wash: planetColours.fill.you,
+    wash: '#6a90e0',
     layers: [
-      { colour: '#2b3f94', angle: 0.8, spacing: 3, width: 1.3, alpha: 0.7 },
-      { colour: '#0c1640', angle: -0.7, spacing: 4.2, width: 1.1, alpha: 0.6 },
+      { colour: '#2c5ac4', angle: 0.8, spacing: 3, width: 1.5, alpha: 0.85 },
+      { colour: '#1d46a8', angle: -0.7, spacing: 4.6, width: 1.2, alpha: 0.6 },
     ],
   },
   foe: {
@@ -132,18 +132,17 @@ function pencilText(
   y: number,
   px: number,
   halo: boolean,
-  onDark = false,
 ) {
   ctx.font = pencilFont(px)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
   if (halo) {
-    ctx.lineJoin = 'round'
-    ctx.strokeStyle = onDark ? INK : PAPER
-    ctx.lineWidth = 4
+    ctx.strokeStyle = PAPER
+    ctx.lineWidth = Math.max(4, px * 0.24)
     ctx.strokeText(text, x, y)
   }
-  ctx.fillStyle = onDark ? PAPER : INK
+  ctx.fillStyle = INK
   ctx.fillText(text, x, y)
 }
 
@@ -289,7 +288,7 @@ function journeyStop(ctx: CanvasRenderingContext2D, stop: JourneyStopLook) {
       stop.x,
       stop.y,
       stop.radius,
-      { colour: '#2453a8', angle: 0.8, spacing: 3, width: 1.2, alpha: 0.6 },
+      { colour: '#3a5ab8', angle: 0.8, spacing: 3, width: 1.2, alpha: 0.6 },
       seed,
       k,
     )
@@ -364,6 +363,7 @@ export const pencil: Theme = {
   tokens: {
     '--fleet-background': PAPER,
     '--fleet-you': colours.you,
+    '--fleet-on-you': PAPER,
     '--fleet-foe': colours.foe,
     '--fleet-ink': INK,
     '--fleet-panel': 'rgba(251, 248, 240, 0.94)',
@@ -390,15 +390,7 @@ export const pencil: Theme = {
     body(ctx, p, p.owner, s)
     outline(ctx, p, s)
     if (p.ships !== null)
-      pencilText(
-        ctx,
-        String(p.ships),
-        p.x,
-        p.y,
-        Math.max(14, p.radius * 0.62),
-        true,
-        p.owner === 'you',
-      )
+      pencilText(ctx, String(p.ships), p.x, p.y, Math.max(16, p.radius * 0.66), true)
   },
 
   drawSelectedPlanet(ctx, p, unit) {
@@ -455,7 +447,7 @@ export const pencil: Theme = {
     const padX = px * 0.55
     const height = px * 1.9
     const small = px * 0.68
-    const dot = px * 0.45
+    const dot = px * 0.75
     const refusal = r.refusal
     const shake =
       refusal && !refusal.reducedMotion
@@ -475,8 +467,8 @@ export const pencil: Theme = {
       parts.push({
         width,
         draw: (x) => {
-          pencilText(ctx, String(numerator), x + width / 2, r.y - small * 0.55, small, false)
-          pencilText(ctx, String(denominator), x + width / 2, r.y + small * 0.6, small, false)
+          pencilText(ctx, String(numerator), x + width / 2, r.y - small * 0.6, small, false)
+          pencilText(ctx, String(denominator), x + width / 2, r.y + small * 0.66, small, false)
           pencilLine(ctx, INK, 1.8 * s)
           ctx.beginPath()
           wobbleLine(ctx, x, r.y, x + width, r.y, 77, 0.5 * s)

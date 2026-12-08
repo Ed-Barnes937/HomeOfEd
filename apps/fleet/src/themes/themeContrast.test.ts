@@ -41,4 +41,9 @@ describe.each(builtThemes)('$id: what a child reads on a selected planet', ({ th
     )
     expect(best).toBeGreaterThanOrEqual(BAR)
   })
+
+  it('marks the menu buttons filled in your colour in a colour that reads on it', () => {
+    const on = theme.tokens['--fleet-on-you'] ?? theme.tokens['--fleet-ink']!
+    expect(contrastRatio(on, theme.tokens['--fleet-you']!)).toBeGreaterThanOrEqual(BAR)
+  })
 })

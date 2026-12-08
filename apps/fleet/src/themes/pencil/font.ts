@@ -1,4 +1,4 @@
-import fontUrl from './fonts/patrick-hand-latin.woff2'
+import fontUrl from './fonts/playpen-sans-semibold-latin.woff2'
 
 export const PENCIL_FONT_FAMILY = 'Fleet Pencil'
 export const PENCIL_FONT_URL: string = fontUrl
