@@ -17,10 +17,10 @@ import { openMute } from '../sound/mute.ts'
 import { MuteButton } from '../sound/MuteButton.tsx'
 import { createSound } from '../sound/sound.ts'
 import { SoundDriverContext } from '../sound/SoundContext.ts'
-import { deepSpace } from '../themes/deepSpace.ts'
+import { defaultTheme } from '../themes/registry.ts'
 import styles from './HomePage.module.scss'
 
-const theme = deepSpace
+const theme = defaultTheme.theme
 const ignore = () => {}
 const BOTH_MODES = ['toggle', 'count-up'] as const
 const PHONE_MODES = ['count-up'] as const
@@ -100,6 +100,7 @@ export function HomePage() {
       {sandboxGame ? (
         <BoardCanvas
           key={sandboxGame.key}
+          theme={theme}
           level={sandboxGame.level}
           sound={sound}
           hasNext
@@ -129,6 +130,7 @@ export function HomePage() {
       ) : (
         <BoardCanvas
           key={playing}
+          theme={theme}
           level={level}
           sound={sound}
           hasNext={playing < levels.length}

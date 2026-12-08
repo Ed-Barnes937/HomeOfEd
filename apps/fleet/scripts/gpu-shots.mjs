@@ -1,4 +1,4 @@
-/* global console, document */
+/* global console, document, window */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -73,16 +73,39 @@ try {
       )
     }
     const shot = (what) => page.screenshot({ path: join(out, `${view.tag}-${what}.png`) })
+    const shootPause = async () => {
+      await page.getByRole('button', { name: 'pause' }).click()
+      await page.getByTestId('pause-screen').waitFor()
+      await shot('pause')
+      await page.getByRole('button', { name: 'resume' }).click()
+      await page.clock.runFor(50)
+    }
+    const shootSandbox = async () => {
+      await page.evaluate(() => {
+        const finished = Array.from({ length: 200 }, (_, i) => i + 1)
+        window.localStorage.setItem('fleet:progress', JSON.stringify({ finished }))
+      })
+      await page.reload()
+      await journey.waitFor()
+      const stop = await journey.evaluate((el) =>
+        el.__fleetJourneyHook.stops().find((s) => s.kind === 'sandbox'),
+      )
+      await page.mouse.click(stop.x, stop.y)
+      await page.getByTestId('sandbox-screen').waitFor()
+      await shot('sandbox')
+    }
 
     await page.clock.runFor(100)
     if (view.touch) {
       await tapPlanet(HOME)
       await page.clock.runFor(50)
       await shot('pick')
+      await shootPause()
       await tapPlanet(HOME)
       await tapPlanet(SMALL)
       await page.clock.runFor(1500)
       await shot('sent')
+      await shootSandbox()
       await ctx.close()
       console.log(view.tag)
       continue
@@ -97,6 +120,7 @@ try {
     await tapSlice(HOME, 1)
     await page.clock.runFor(50)
     await shot('pick')
+    await shootPause()
 
     await tapSlice(HOME, 0)
     await tapPlanet(LARGE)
@@ -111,6 +135,10 @@ try {
     if (outcome !== 'won') throw new Error(`${view.tag}: level 1 not won by the script`)
     await page.clock.runFor(600)
     await shot('won')
+    await page.getByRole('button', { name: 'journey' }).click()
+    await journey.waitFor()
+    await shot('journey-won')
+    await shootSandbox()
     await ctx.close()
     console.log(view.tag)
   }

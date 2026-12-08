@@ -21,14 +21,16 @@ out) and follows a player change; refused storage just means progress lasts the 
 A level plays on one full-window `<canvas>` (`src/board/BoardCanvas.tsx`) whose
 resolution follows the window, with toggle picking, or count-up on phones. Level 2
 brings a slow, seeded foe that sharpens up the ladder to the toughest at level 9. The pure game core (`src/game/`) runs in map units, and the
-board and journey draw through a theme (`src/themes/`, Deep space only so far). A pause
+board, journey and menus draw through the active theme (`src/themes/`; the registry lists all
+seven themes with their unlock rules, Deep space is the only one built so far). A pause
 button and page-hide auto-pause stop the clock; the result screen offers next level or
 retry, and the way back to the journey, with icons only. Read-only test hooks on the
 canvases let the `.iwft` tests read the board and journey while they tap them.
 
 Real-GPU screenshots for judging the look by eye: run `pnpm dev --filter=fleet`,
 then `node apps/fleet/scripts/gpu-shots.mjs http://localhost:3013/ <outDir>`. It shoots
-`<view>-journey.png` (the journey on a fresh start), `<view>-pick.png` (a planet selected, a slice picked, a fleet in flight) and `<view>-won.png`
+`<view>-journey.png` (the journey on a fresh start), `<view>-pick.png` (a planet selected, a slice picked, a fleet in flight),
+`<view>-pause.png`, `<view>-won.png` and `<view>-journey-won.png` (the journey after level 1)
 on the real GPU (ANGLE Metal); the `phone` view (390x844, touch, count-up) shoots `phone-pick.png`
 and `phone-sent.png`.
 `scripts/gpu-shots-readout.mjs` (same usage) shoots eighths on the smallest planet in each readout

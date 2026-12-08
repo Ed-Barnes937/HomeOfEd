@@ -1,0 +1,13 @@
+.icon {
+  path {
+    fill: none;
+    stroke: var(--fleet-ink);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 2 9;
+  }
+
+  circle {
+    fill: var(--fleet-ink);
+  }
+}

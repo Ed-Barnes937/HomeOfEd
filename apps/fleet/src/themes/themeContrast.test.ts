@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import type { Owner } from '../game/game.ts'
 import { contrastRatio } from './contrast.ts'
-import { deepSpace } from './deepSpace.ts'
+import { builtThemes } from './registry.ts'
 
-const builtThemes = [deepSpace]
 const BAR = 3
 
-describe.each(builtThemes)('$name: what a child reads on a selected planet', (theme) => {
-  const { background, fill, ring, pick, sliceLine } = theme.planetColours
+describe.each(builtThemes)('$id: what a child reads on a selected planet', ({ theme }) => {
+  const { background, fill, pick, sliceLine } = theme.planetColours
+  const ring = theme.colours
   const outlined = (Object.keys(theme.outlines) as Owner[]).filter(
     (owner) => theme.outlines[owner] !== 'none',
   )

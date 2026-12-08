@@ -1,4 +1,5 @@
 import type { Cut, Owner } from '../game/game.ts'
+import type { HandPose } from '../hints/handPath.ts'
 import type { StopState } from '../journey/journey.ts'
 
 export type OutlineStyle = 'solid' | 'dashed' | 'none'
@@ -46,7 +47,6 @@ export interface JourneyStopLook {
 export interface PlanetColours {
   readonly background: string
   readonly fill: Readonly<Record<Owner, string>>
-  readonly ring: Readonly<Record<Owner, string>>
   readonly pick: string
   readonly sliceLine: { readonly core: string; readonly halo: string }
 }
@@ -80,6 +80,7 @@ export interface Theme {
   drawFleet(ctx: CanvasRenderingContext2D, fleet: FleetLook, unit: number): void
   drawReadout(ctx: CanvasRenderingContext2D, readout: ReadoutLook, unit: number): void
   drawJourney(ctx: CanvasRenderingContext2D, stops: readonly JourneyStopLook[]): void
+  drawHint(ctx: CanvasRenderingContext2D, hand: HandPose): void
   drawShipIcon(
     ctx: CanvasRenderingContext2D,
     x: number,
