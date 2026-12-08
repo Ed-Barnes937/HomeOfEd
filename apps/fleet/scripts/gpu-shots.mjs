@@ -1,4 +1,4 @@
-/* global console, document */
+/* global console, document, window */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -80,6 +80,20 @@ try {
       await page.getByRole('button', { name: 'resume' }).click()
       await page.clock.runFor(50)
     }
+    const shootSandbox = async () => {
+      await page.evaluate(() => {
+        const finished = Array.from({ length: 200 }, (_, i) => i + 1)
+        window.localStorage.setItem('fleet:progress', JSON.stringify({ finished }))
+      })
+      await page.reload()
+      await journey.waitFor()
+      const stop = await journey.evaluate((el) =>
+        el.__fleetJourneyHook.stops().find((s) => s.kind === 'sandbox'),
+      )
+      await page.mouse.click(stop.x, stop.y)
+      await page.getByTestId('sandbox-screen').waitFor()
+      await shot('sandbox')
+    }
 
     await page.clock.runFor(100)
     if (view.touch) {
@@ -91,6 +105,7 @@ try {
       await tapPlanet(SMALL)
       await page.clock.runFor(1500)
       await shot('sent')
+      await shootSandbox()
       await ctx.close()
       console.log(view.tag)
       continue
@@ -123,6 +138,7 @@ try {
     await page.getByRole('button', { name: 'journey' }).click()
     await journey.waitFor()
     await shot('journey-won')
+    await shootSandbox()
     await ctx.close()
     console.log(view.tag)
   }
