@@ -156,6 +156,47 @@ describe('fleets and combat', () => {
     },
   )
 
+  describe('whole ships at the moment of attack', () => {
+    function attackFoeShowing5(homeShips: number, mine: 'foe' | 'you' = 'foe') {
+      const game = createGame(
+        level([
+          { x: 0.1, y: 0.5, radius: 16, owner: 'you', ships: homeShips },
+          { x: 0.9, y: 0.5, radius: 8, owner: mine, ships: 2.375 },
+          unclaimedNeutral,
+        ]),
+        1,
+      )
+      game.send(0, 1, 1)
+      return game
+    }
+
+    it('captures a planet showing 5 (really 5.5) with 2 left when 7 arrive, and 3 more make 8', () => {
+      const game = attackFoeShowing5(14)
+      game.step(6.3)
+      expect(game.planet(1)).toMatchObject({ owner: 'you', ships: 2 })
+
+      const reinforced = attackFoeShowing5(6, 'you')
+      reinforced.step(6.3)
+      expect(reinforced.planet(1)).toMatchObject({ owner: 'you', ships: 8 })
+    })
+
+    it.each([
+      { homeShips: 10, sent: 5, owner: 'foe', ships: 0 },
+      { homeShips: 12, sent: 6, owner: 'you', ships: 1 },
+      { homeShips: 8, sent: 4, owner: 'foe', ships: 1 },
+    ])(
+      'keeps the winner matching the shown 5: $sent arriving leaves $owner with $ships',
+      ({ homeShips, sent, owner, ships }) => {
+        const game = attackFoeShowing5(homeShips)
+        expect(game.fleets).toEqual([expect.objectContaining({ ships: sent })])
+
+        game.step(6.3)
+
+        expect(game.planet(1)).toMatchObject({ owner, ships })
+      },
+    )
+  })
+
   it('lets fleets pass each other without fighting', () => {
     const game = createGame(
       level([
