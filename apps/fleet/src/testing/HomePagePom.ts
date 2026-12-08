@@ -52,6 +52,26 @@ export class HomePagePom extends BasePage {
     await expect(this.board).toBeVisible()
   }
 
+  async verifyFontLoadedFromTheApp(family: string): Promise<void> {
+    const loaded = () =>
+      this.page.evaluate(
+        (family) =>
+          [...document.fonts].some(
+            (face) => face.family.replace(/"/g, '') === family && face.status === 'loaded',
+          ),
+        family,
+      )
+    await expect.poll(loaded).toBe(true)
+    const fonts = await this.page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .map((entry) => entry.name)
+        .filter((url) => /\.(ttf|otf|woff2?)(\?|$)/.test(url)),
+    )
+    expect(fonts.length).toBeGreaterThan(0)
+    for (const url of fonts) expect(new URL(url).origin).toBe(new URL(this.page.url()).origin)
+  }
+
   async verifyJourneyShown(): Promise<void> {
     await expect(this.journey).toBeVisible()
     await expect(this.board).toBeHidden()
