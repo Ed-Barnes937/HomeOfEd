@@ -37,6 +37,19 @@ describe('the sound layer', () => {
   })
 })
 
+describe('switching theme', () => {
+  const other = { ...deepSpace, sounds: { ...deepSpace.sounds, launch: deepSpace.sounds.capture } }
+
+  it('plays the new theme sounds from then on, without asking for another tap', () => {
+    const { driver, sound } = setup()
+    sound.unlock()
+    sound.setTheme(other)
+    sound.play('launch')
+    expect(driver.played).toEqual([{ name: 'launch', recipe: other.sounds.launch }])
+    expect(driver.unlocks).toBe(1)
+  })
+})
+
 describe('which game event makes which sound', () => {
   const event = (kind: GameEvent['kind'], owner: GameEvent['owner']): GameEvent => ({ kind, owner })
 
