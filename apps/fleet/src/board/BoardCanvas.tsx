@@ -6,11 +6,10 @@ import { hitTest } from '../game/hitTest.ts'
 import { pickModeFor, type PickMode } from '../game/pickMode.ts'
 import { PickController } from '../game/pickController.ts'
 import { HintGuide } from '../hints/hintGuide.ts'
-import { drawGlove } from '../hints/drawGlove.ts'
 import { handPath, handPose } from '../hints/handPath.ts'
 import type { HintsSave } from '../hints/hintsSave.ts'
 import { soundFor, type Sound } from '../sound/sound.ts'
-import { deepSpace } from '../themes/deepSpace.ts'
+import type { Theme } from '../themes/theme.ts'
 import styles from './BoardCanvas.module.scss'
 import { drawBoard, drawnPlanets, readoutOf } from './drawBoard.ts'
 import { fitBoard, screenDiscs } from './layout.ts'
@@ -20,7 +19,6 @@ import { SeedContext } from './seed.ts'
 import { TEST_HOOK_KEY, type FleetTestHook, type HookHint } from './testHook.ts'
 
 const LONGEST_FRAME_SECONDS = 0.1
-const theme = deepSpace
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
 export interface BoardHints {
@@ -29,6 +27,7 @@ export interface BoardHints {
 }
 
 interface BoardCanvasProps {
+  theme: Theme
   level: Level
   sound: Sound
   hasNext: boolean
@@ -42,6 +41,7 @@ interface BoardCanvasProps {
 }
 
 export function BoardCanvas({
+  theme,
   level,
   sound,
   hasNext,
@@ -159,7 +159,7 @@ export function BoardCanvas({
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
       drawBoard(ctx, theme, view(), size(), game, picker, refusal(now))
       const hint = hintAt(now / 1000)
-      if (hint) drawGlove(ctx, hint.hand)
+      if (hint) theme.drawHint(ctx, hint.hand)
       setOutcome(game.outcome)
       frameId = requestAnimationFrame(frame)
     })
@@ -170,7 +170,7 @@ export function BoardCanvas({
       canvas.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [newSeed, level, sound, attempt, setPause, hints])
+  }, [theme, newSeed, level, sound, attempt, setPause, hints])
 
   return (
     <div className={styles.stage} style={theme.tokens}>

@@ -1,4 +1,5 @@
 import type { Cut, Owner } from '../game/game.ts'
+import type { HandPose } from '../hints/handPath.ts'
 import type { StopState } from '../journey/journey.ts'
 
 export type OutlineStyle = 'solid' | 'dashed' | 'none'
@@ -79,6 +80,7 @@ export interface Theme {
   drawFleet(ctx: CanvasRenderingContext2D, fleet: FleetLook, unit: number): void
   drawReadout(ctx: CanvasRenderingContext2D, readout: ReadoutLook, unit: number): void
   drawJourney(ctx: CanvasRenderingContext2D, stops: readonly JourneyStopLook[]): void
+  drawHint(ctx: CanvasRenderingContext2D, hand: HandPose): void
   drawShipIcon(
     ctx: CanvasRenderingContext2D,
     x: number,

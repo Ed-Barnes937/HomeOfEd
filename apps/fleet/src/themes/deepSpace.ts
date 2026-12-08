@@ -1,4 +1,5 @@
 import type { Owner } from '../game/game.ts'
+import { drawGlove } from '../hints/drawGlove.ts'
 import type { JourneyStopLook, PlanetColours, PlanetLook, ReadoutLook, Theme } from './theme.ts'
 
 const TAU = Math.PI * 2
@@ -10,7 +11,6 @@ const INK = '#ffffff'
 const EDGE = '#a9e2ff'
 
 const colours: Record<Owner, string> = { you: '#3a96ec', foe: '#ff7a45', neutral: '#4c5266' }
-const highlights: Record<Owner, string> = { you: '#a6ddff', foe: '#ffb699', neutral: '#9da0ab' }
 
 const planetColours: PlanetColours = {
   background: NAVY,
@@ -18,14 +18,9 @@ const planetColours: PlanetColours = {
   pick: '#ffffff',
   sliceLine: { core: NAVY, halo: '#c9d8ff' },
 }
-const planetHighlights: Record<Owner, string> = {
-  you: '#3a5cc0',
-  foe: '#b0452a',
-  neutral: '#9da0ab',
-}
 
-const STARS_PER_PX = 1 / 9000
-const stars = starField(400, 5)
+const STARS_PER_PX = 1 / 26000
+const stars = starField(120, 5)
 
 function starField(count: number, seed: number) {
   let state = seed
@@ -38,8 +33,8 @@ function starField(count: number, seed: number) {
   return Array.from({ length: count }, () => ({
     x: next(),
     y: next(),
-    radius: 0.5 + next() ** 6 * 1.6,
-    alpha: 0.15 + next() * 0.75,
+    radius: 0.5 + next() ** 6 * 0.8,
+    alpha: 0.12 + next() * 0.3,
   }))
 }
 
@@ -85,18 +80,12 @@ function body(
   ctx: CanvasRenderingContext2D,
   p: PlanetLook,
   r: number,
-  s: number,
-  look = { fill: planetColours.fill, highlight: planetHighlights },
+  fill: Readonly<Record<Owner, string>> = planetColours.fill,
 ) {
-  ctx.fillStyle = look.fill[p.owner]
+  ctx.fillStyle = fill[p.owner]
   ctx.beginPath()
   ctx.arc(p.x, p.y, r, 0, TAU)
   ctx.fill()
-  ctx.strokeStyle = look.highlight[p.owner]
-  ctx.lineWidth = 2 * s
-  ctx.beginPath()
-  ctx.arc(p.x, p.y, r - 3 * s, -2.7, -0.9)
-  ctx.stroke()
 }
 
 function outline(ctx: CanvasRenderingContext2D, p: PlanetLook, r: number, s: number) {
@@ -199,10 +188,7 @@ function padlock(ctx: CanvasRenderingContext2D, x: number, y: number, size: numb
 function journeyStop(ctx: CanvasRenderingContext2D, stop: JourneyStopLook) {
   const k = stop.radius / JOURNEY_STOP
   const disc = (owner: Owner) =>
-    body(ctx, { x: stop.x, y: stop.y, radius: stop.radius, owner, ships: 0 }, stop.radius, k, {
-      fill: colours,
-      highlight: highlights,
-    })
+    body(ctx, { x: stop.x, y: stop.y, radius: stop.radius, owner, ships: 0 }, stop.radius, colours)
   const clearing = stop.sandbox
     ? 1.5 * stop.radius
     : stop.radius + (stop.state === 'next' ? 14 * k : 0)
@@ -291,9 +277,13 @@ export const deepSpace: Theme = {
     for (const stop of stops) journeyStop(ctx, stop)
   },
 
+  drawHint(ctx, hand) {
+    drawGlove(ctx, hand)
+  },
+
   drawPlanet(ctx, p, unit) {
     const s = sizeOf(unit)
-    body(ctx, p, p.radius, s)
+    body(ctx, p, p.radius)
     outline(ctx, p, p.radius, s)
     if (p.ships !== null) haloText(ctx, String(p.ships), p.x, p.y, Math.max(14, p.radius * 0.55))
   },
@@ -301,7 +291,7 @@ export const deepSpace: Theme = {
   drawSelectedPlanet(ctx, p, unit) {
     const s = sizeOf(unit)
     const span = TAU / p.cut
-    body(ctx, p, p.radius, s)
+    body(ctx, p, p.radius)
     ctx.fillStyle = planetColours.pick
     for (const i of p.pick) {
       sector(ctx, p.x, p.y, p.radius, TOP + i * span, TOP + (i + 1) * span)
