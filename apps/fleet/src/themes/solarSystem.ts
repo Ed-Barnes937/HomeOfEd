@@ -60,7 +60,8 @@ function loadArt(): Promise<void> {
   return artLoad
 }
 
-const cellFor = (id: number) => (id * 5 + 2) % 16
+const CELL_ORDER = [2, 7, 9, 12, 1, 10, 14, 4, 8, 13, 0, 11, 5, 15, 3, 6]
+const cellFor = (id: number) => CELL_ORDER[id % CELL_ORDER.length]!
 
 const STARS_PER_PX = 1 / 9000
 const stars = starField(260, 11)

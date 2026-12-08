@@ -5,9 +5,9 @@ import process from 'node:process'
 
 import { chromium } from '@playwright/test'
 
-const [base, out] = process.argv.slice(2)
+const [base, out, theme] = process.argv.slice(2)
 if (!base || !out) {
-  console.error('usage: gpu-shots.mjs <baseUrl> <outDir>')
+  console.error('usage: gpu-shots.mjs <baseUrl> <outDir> [themeId]')
   process.exit(2)
 }
 mkdirSync(out, { recursive: true })
@@ -35,8 +35,10 @@ try {
       hasTouch: view.touch === true,
     })
     const page = await ctx.newPage()
+    if (theme) await page.addInitScript((id) => (globalThis.__fleetTestTheme = id), theme)
     await page.clock.install()
     await page.goto(base)
+    await page.waitForLoadState('networkidle')
     await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
 
     const renderer = await page.evaluate(() => {
@@ -86,6 +88,7 @@ try {
         window.localStorage.setItem('fleet:progress', JSON.stringify({ finished }))
       })
       await page.reload()
+      await page.waitForLoadState('networkidle')
       await journey.waitFor()
       const stop = await journey.evaluate((el) =>
         el.__fleetJourneyHook.stops().find((s) => s.kind === 'sandbox'),

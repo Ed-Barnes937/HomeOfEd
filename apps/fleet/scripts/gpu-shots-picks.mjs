@@ -5,9 +5,9 @@ import process from 'node:process'
 
 import { chromium } from '@playwright/test'
 
-const [base, out] = process.argv.slice(2)
+const [base, out, theme] = process.argv.slice(2)
 if (!base || !out) {
-  console.error('usage: gpu-shots-picks.mjs <baseUrl> <outDir>')
+  console.error('usage: gpu-shots-picks.mjs <baseUrl> <outDir> [themeId]')
   process.exit(2)
 }
 mkdirSync(out, { recursive: true })
@@ -43,6 +43,11 @@ const sentLevel = {
   },
 }
 const NEUTRAL = 2
+const SMALLEST_RADIUS = 19
+const smallestLevel = {
+  ...level,
+  planets: [{ ...level.planets[0], radius: SMALLEST_RADIUS }, ...level.planets.slice(1)],
+}
 const views = [
   { tag: 'landscape', viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2 },
   { tag: 'portrait', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, touch: true },
@@ -59,18 +64,27 @@ const browser = await chromium.launch({
   args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
 })
 
-async function openBoard(view, testLevel) {
+async function openBoard(view, testLevel, quiet = false) {
   const ctx = await browser.newContext({
     viewport: view.viewport,
     deviceScaleFactor: view.deviceScaleFactor,
     hasTouch: view.touch === true,
   })
   const page = await ctx.newPage()
-  await page.addInitScript((l) => {
-    globalThis.__fleetTestLevels = [l]
-  }, testLevel)
+  await page.addInitScript(
+    ([l, id, hintsDone]) => {
+      globalThis.__fleetTestLevels = [l]
+      if (id) globalThis.__fleetTestTheme = id
+      if (hintsDone) {
+        const steps = ['select', 'pick', 'send']
+        localStorage.setItem('fleet:hints', JSON.stringify({ toggle: steps, 'count-up': steps }))
+      }
+    },
+    [testLevel, theme, quiet],
+  )
   await page.clock.install()
   await page.goto(base)
+  await page.waitForLoadState('networkidle')
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
   const renderer = await page.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl2')
@@ -87,8 +101,8 @@ async function openBoard(view, testLevel) {
   return { ctx, page, board }
 }
 
-async function shoot(view, pick) {
-  const { ctx, page, board } = await openBoard(view, level)
+async function shoot(view, pick, testLevel = level, tag = 'pick') {
+  const { ctx, page, board } = await openBoard(view, testLevel, tag === 'smallest')
   const home = () =>
     board.evaluate((el, id) => el.__fleetTestHook.planets().find((p) => p.id === id), HOME)
   const tap = (x, y) => (view.touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
@@ -100,7 +114,7 @@ async function shoot(view, pick) {
     await tap(p.x, p.y)
     const selected = await home()
     for (let slice = 0; slice < pick.slices; slice++) {
-      const angle = -Math.PI / 2 + ((slice + 0.5) * Math.PI * 2) / level.cut
+      const angle = -Math.PI / 2 + ((slice + 0.5) * Math.PI * 2) / testLevel.cut
       await tap(
         selected.x + Math.cos(angle) * selected.radius * 0.6,
         selected.y + Math.sin(angle) * selected.radius * 0.6,
@@ -110,7 +124,15 @@ async function shoot(view, pick) {
   const picked = await board.evaluate((el) => el.__fleetTestHook.pick())
   if (picked.length !== pick.slices) throw new Error(`${view.tag}: picked ${picked.length}`)
   await page.clock.runFor(50)
-  await page.screenshot({ path: join(out, `${view.tag}-pick-${pick.name}.png`) })
+  await page.screenshot({ path: join(out, `${view.tag}-${tag}-${pick.name}.png`) })
+  if (tag === 'smallest') {
+    const at = await home()
+    const reach = at.radius * 2.6
+    await page.screenshot({
+      path: join(out, `${view.tag}-${tag}-${pick.name}-crop.png`),
+      clip: { x: at.x - reach, y: at.y - reach, width: reach * 2, height: reach * 2 },
+    })
+  }
   await ctx.close()
 }
 
@@ -140,6 +162,9 @@ async function shootSent(view) {
 
 try {
   for (const view of views) for (const pick of picks) await shoot(view, pick)
+  for (const view of views)
+    for (const pick of [...picks, { name: '3', slices: 3 }])
+      await shoot(view, pick, smallestLevel, 'smallest')
   await shootSent(views[0])
   console.log('done')
 } finally {
