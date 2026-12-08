@@ -39,8 +39,10 @@ src/
                     count-up, the sandbox none
   themes/           the Theme interface (ADR 0114); registry.ts (every theme by id with its unlock
                     rule, the package or null while unbuilt; `builtThemes`, `defaultTheme`, ADR 0128);
-                    unlock.ts (rules against a player's progress); Deep space (DS-B), the only built
-                    theme yet; themeRules/themeContrast tests run over every built theme
+                    unlock.ts (rules against a player's progress); Deep space (DS-B); chalkboard/ (CB-A,
+                    level 3: theme, slate.ts with the slate seam, chalkFont.ts and the OFL font
+                    files); wobble.ts (seeded hand-drawn lines); testTheme.ts (the test-only theme
+                    pin); themeRules/themeContrast tests run over every built theme
   sound/            Sound layer: createSound (nothing plays before the first tap, mute), the
                     SoundDriver seam (Web Audio in prod, FakeSoundDriver in iwft), MuteButton, mute
                     storage (`fleet:mute`); themes bring their own sound recipes (tones)
@@ -55,7 +57,8 @@ src/
   sandbox.iwft.tsx  sandbox unlock, settings applied and remembered, streak, challenge met
   hints.iwft.tsx    hint order, kept across replay and reload, per pick mode, reduced motion
   phone.iwft.tsx    touch taps and count-up on a phone, the mode across 600 px, portrait layout
-scripts/gpu-shots*.mjs  real-GPU screenshots (journey and board, readout forms, picks), against `pnpm dev --filter=fleet`
+scripts/gpu-shots*.mjs  real-GPU screenshots (journey and board, readout forms, picks), against `pnpm dev --filter=fleet`;
+                        an optional third argument pins the theme id
 ```
 
 ## Commands

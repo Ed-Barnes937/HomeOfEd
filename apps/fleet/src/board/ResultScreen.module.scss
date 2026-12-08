@@ -69,10 +69,14 @@
 .next path,
 .retry path {
   fill: none;
-  stroke: var(--fleet-ink);
+  stroke: var(--fleet-on-you, var(--fleet-ink));
   stroke-width: 9;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.retry path {
+  stroke: var(--fleet-on-foe, var(--fleet-ink));
 }
 
 @media (prefers-reduced-motion: no-preference) {

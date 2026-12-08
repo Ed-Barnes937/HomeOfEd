@@ -9,8 +9,6 @@ const DUST = 0.06
 let tile: HTMLCanvasElement | null | undefined
 const patterns = new WeakMap<CanvasRenderingContext2D, CanvasPattern | null>()
 
-// The swap-in point for Ed's look/slate.png: return the decoded image here instead of the
-// code-drawn tile, and drawSlate repeats it under every board and journey.
 export function slateTile(): CanvasImageSource | null {
   if (tile === undefined) tile = typeof document === 'undefined' ? null : drawDustTile()
   return tile

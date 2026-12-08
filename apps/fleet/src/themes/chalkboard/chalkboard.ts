@@ -179,6 +179,11 @@ function rocket(ctx: CanvasRenderingContext2D, size: number) {
 
 const JOURNEY_STOP = 17
 
+const clearing = (stop: JourneyStopLook) =>
+  stop.sandbox
+    ? 1.5 * stop.radius
+    : stop.radius + (stop.state === 'next' ? 16 : 5) * (stop.radius / JOURNEY_STOP)
+
 function journeyPath(ctx: CanvasRenderingContext2D, stops: readonly JourneyStopLook[]) {
   ctx.save()
   for (let i = 0; i < stops.length - 1; i++) {
@@ -186,10 +191,16 @@ function journeyPath(ctx: CanvasRenderingContext2D, stops: readonly JourneyStopL
     const b = stops[i + 1]!
     const k = a.radius / JOURNEY_STOP
     const done = a.state === 'done'
-    if (!done) ctx.setLineDash([3 * k, 8 * k])
+    if (!done) ctx.setLineDash([4 * k, 6 * k])
     else ctx.setLineDash([])
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const ux = (b.x - a.x) / length
+    const uy = (b.y - a.y) / length
+    const from = clearing(a)
+    const to = clearing(b)
+    if (from + to >= length) continue
     ctx.beginPath()
-    wobblyLine(ctx, a.x, a.y, b.x, b.y, 101 + i, 10 * k)
+    wobblyLine(ctx, a.x + ux * from, a.y + uy * from, b.x - ux * to, b.y - uy * to, 101 + i, 6 * k)
     chalkStroke(ctx, done ? colours.you : FAINT, (done ? 3 : 2) * k)
   }
   ctx.restore()
@@ -225,11 +236,6 @@ function padlock(ctx: CanvasRenderingContext2D, x: number, y: number, size: numb
 function journeyStop(ctx: CanvasRenderingContext2D, stop: JourneyStopLook) {
   const k = stop.radius / JOURNEY_STOP
   const seed = seedOf(stop.x, stop.y)
-  const clearing = stop.sandbox ? 1.5 * stop.radius : stop.radius + 14 * k
-  ctx.fillStyle = SLATE
-  ctx.beginPath()
-  ctx.arc(stop.x, stop.y, clearing, 0, TAU)
-  ctx.fill()
   if (stop.sandbox) {
     spiral(ctx, stop.x, stop.y, stop.radius * 1.4)
     chalkStroke(ctx, stop.state === 'locked' ? FAINT : CHALK, 2.6 * k)
@@ -291,6 +297,8 @@ export const chalkboard: Theme = {
     '--fleet-you': colours.you,
     '--fleet-foe': colours.foe,
     '--fleet-ink': CHALK,
+    '--fleet-on-you': SLATE,
+    '--fleet-on-foe': SLATE,
     '--fleet-panel': PANEL,
     '--fleet-panel-edge': 'rgba(255, 255, 255, 0.8)',
     '--fleet-font': `"${CHALK_FONT}", ui-rounded, system-ui, sans-serif`,

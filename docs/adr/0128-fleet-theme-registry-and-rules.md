@@ -47,3 +47,37 @@ system, Pencil, Chalkboard) must plug in without touching board code.
   do not change between frames.
 - The rules bind what a theme draws on the canvas, not how: sprites, hatching and clipping all
   pass so long as picks stay inside the planet.
+
+## Addendum: Chalkboard (ticket 16)
+
+- **Stable lines are a rule for every built theme.** The rules test records a whole frame twice
+  and expects the same draw calls, and it draws a fleet at two places and expects the same shape.
+  Hand-drawn wobble comes from `src/themes/wobble.ts` (`seedOf`, `seededRandom`,
+  `wobblyCircle`, `wobblyLine`, `scribble`, `hatch`). A planet seeds from its drawn position and
+  size, and a ship from fixed numbers in its own frame, so a flying fleet never re-scribbles.
+- **A texture declares the tone it draws, measured.** Chalkboard's fills are the mean pixel
+  colour of the planet's texture, read off a real-GPU render: you `#86938d`, foe `#6d7c6b`. The
+  scribble and hatch widths were thinned until the white rings clear 3:1 against those tones.
+- **Chalkboard's pick is a deep indigo (`#1f1a5c`).** With white chalk rings and a visibly
+  scribbled "you" planet, the 3:1 bar between ring, fill and pick leaves only a dark pick. A
+  bright chalk pick (yellow) needs the ring darker than the fill and the fill near the board,
+  which drops "you scribbled solid". Ratios: ring/fill 3.20, ring/pick 15.43, pick/fill 4.83,
+  foe ring/fill 3.42, rings/board 7.97 and 10.31.
+- **Owners in a one-chalk theme differ by texture, and a little by tone.** You are white
+  `#ffffff`, the foe warm chalk `#e8e2d0` and the neutrals grey chalk `#b4bfb7`. Outline style
+  and fill texture (scribble, cross-hatch, empty) carry the difference, as Ed's CB-A pick has it.
+- **`--fleet-on-you` and `--fleet-on-foe` tokens** colour a mark drawn on a you- or
+  foe-coloured disc (the won badge, next, retry, sandbox play). They fall back to
+  `--fleet-ink`, so Deep space is unchanged. A theme whose owner colour is as light as its ink
+  sets them.
+- **The slate seam.** `slateTile()` in `src/themes/chalkboard/slate.ts` returns the image
+  `drawSlate` repeats under the board and journey. Today it is a code-drawn dust tile. Ed's
+  `look/slate.png` replaces it there: import the PNG, decode it, and return it. The journey
+  draws once, so the art must be decoded before that first draw (see ticket 14's late-art note).
+- **Fonts are files in the build.** Chalkboard's font is Cabin Sketch Bold (SIL OFL 1.1),
+  unmodified, at `src/themes/chalkboard/fonts/` with its `OFL.txt`. The theme registers it as a
+  `FontFace` the first time it draws, so other themes never download it. An iwft checks it loads
+  from the app's own origin.
+- **A test-only theme pin.** `window.__fleetTestTheme` (`src/themes/testTheme.ts`) picks the
+  shown theme for iwft and `scripts/gpu-shots*.mjs <base> <out> [themeId]`. The picker (ticket
+  21) replaces how a player chooses; the pin stays for tests.
