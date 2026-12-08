@@ -63,23 +63,16 @@
   border: 2px solid var(--fleet-panel-edge);
   border-radius: 50%;
   background: var(--fleet-panel);
-
-  circle {
-    fill: var(--fleet-ink);
-  }
 }
 
-.result path {
+.badge path,
+.next path,
+.retry path {
   fill: none;
   stroke: var(--fleet-ink);
   stroke-width: 9;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.journey path {
-  stroke-width: 5;
-  stroke-dasharray: 2 9;
 }
 
 @media (prefers-reduced-motion: no-preference) {
