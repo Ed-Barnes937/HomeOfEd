@@ -34,6 +34,7 @@ describe('the theme registry', () => {
     expect(builtThemes.map((entry) => entry.id)).toEqual([
       'deep-space',
       'solar-system',
+      'pencil',
       'chalkboard',
     ])
     for (const entry of builtThemes) expect(entry.theme).not.toBeNull()

@@ -69,10 +69,15 @@
 .next path,
 .retry path {
   fill: none;
-  stroke: var(--fleet-on-you, var(--fleet-ink));
+  stroke: var(--fleet-ink);
   stroke-width: 9;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.badge path,
+.next path {
+  stroke: var(--fleet-on-you, var(--fleet-ink));
 }
 
 .retry path {
