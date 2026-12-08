@@ -5,6 +5,7 @@ import type { StopState } from '../journey/journey.ts'
 export type OutlineStyle = 'solid' | 'dashed' | 'none'
 
 export interface PlanetLook {
+  id?: number
   x: number
   y: number
   radius: number
@@ -75,6 +76,7 @@ export interface Theme {
   readonly planetColours: PlanetColours
   readonly sounds: Readonly<Record<SoundName, SoundRecipe>>
   readonly tokens: Readonly<Record<`--${string}`, string>>
+  readonly ready?: Promise<void>
   drawBackground(ctx: CanvasRenderingContext2D, width: number, height: number): void
   drawPlanet(ctx: CanvasRenderingContext2D, planet: PlanetLook, unit: number): void
   drawSelectedPlanet(ctx: CanvasRenderingContext2D, planet: SelectedPlanetLook, unit: number): void

@@ -39,10 +39,11 @@ src/
                     count-up, the sandbox none
   themes/           the Theme interface (ADR 0114); registry.ts (every theme by id with its unlock
                     rule, the package or null while unbuilt; `builtThemes`, `defaultTheme`, ADR 0128);
-                    unlock.ts (rules against a player's progress); built: Deep space (DS-B) and
-                    pencil/ (PC-B: seeded wobble, code-drawn paper behind paperTile(), the
-                    self-hosted Playpen Sans font, ADR 0131); themeRules/themeContrast tests run
-                    over every built theme
+                    unlock.ts (rules against a player's progress); Deep space (DS-B); Solar system
+                    (SS-C: discs cut at load from art/planets-sheet.webp by planetSheet.ts, ADR 0130;
+                    `ready` resolves once the art is in); pencil/ (PC-B: seeded wobble, code-drawn
+                    paper behind paperTile(), the self-hosted Playpen Sans font, ADR 0131);
+                    themeRules/themeContrast tests run over every built theme
   sound/            Sound layer: createSound (nothing plays before the first tap, mute), the
                     SoundDriver seam (Web Audio in prod, FakeSoundDriver in iwft), MuteButton, mute
                     storage (`fleet:mute`); themes bring their own sound recipes (tones)
@@ -57,6 +58,7 @@ src/
   sandbox.iwft.tsx  sandbox unlock, settings applied and remembered, streak, challenge met
   hints.iwft.tsx    hint order, kept across replay and reload, per pick mode, reduced motion
   phone.iwft.tsx    touch taps and count-up on a phone, the mode across 600 px, portrait layout
+  solarSystem.iwft.tsx  late planet art redraws the journey and the board
 scripts/gpu-shots*.mjs  real-GPU screenshots (journey and board, readout forms, picks), against `pnpm dev --filter=fleet`
 ```
 

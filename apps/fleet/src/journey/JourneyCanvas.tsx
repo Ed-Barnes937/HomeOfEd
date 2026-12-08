@@ -37,7 +37,11 @@ export function JourneyCanvas({ theme, stops, onPlay, onSandbox }: JourneyCanvas
         })),
       )
     }
+    let shown = true
     draw()
+    void theme.ready?.then(() => {
+      if (shown) draw()
+    })
     window.addEventListener('resize', draw)
 
     const onClick = (event: MouseEvent) => {
@@ -55,6 +59,7 @@ export function JourneyCanvas({ theme, stops, onPlay, onSandbox }: JourneyCanvas
     ;(canvas as unknown as Record<string, JourneyTestHook>)[JOURNEY_HOOK_KEY] = hook
 
     return () => {
+      shown = false
       window.removeEventListener('resize', draw)
       canvas.removeEventListener('click', onClick)
     }
