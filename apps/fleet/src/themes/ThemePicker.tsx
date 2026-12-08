@@ -50,7 +50,7 @@ export function ThemePicker({ entries, choices, activeId, onChoose }: ThemePicke
                 data-locked={choice.unlocked ? undefined : unlockLabel(choice.unlock)}
                 onClick={() => onChoose(choice.id)}
               >
-                <svg viewBox="0 0 48 48" aria-hidden="true">
+                <svg className={styles.preview} viewBox="0 0 48 48" aria-hidden="true">
                   <rect width="48" height="48" rx="10" fill={planetColours.background} />
                   <circle
                     cx="16"

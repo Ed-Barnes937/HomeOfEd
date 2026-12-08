@@ -74,9 +74,12 @@
   &:disabled {
     cursor: default;
 
-    svg:first-child {
-      opacity: 0.35;
+    .preview {
+      opacity: 0.5;
       filter: grayscale(1);
+      outline: 2px dashed var(--fleet-ink);
+      outline-offset: -2px;
+      border-radius: 10px;
     }
   }
 }

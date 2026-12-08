@@ -386,6 +386,14 @@ export class HomePagePom extends BasePage {
     ).toBeDisabled()
   }
 
+  async verifyLockedOptionDimsPreviewNotMark(name: string): Promise<void> {
+    const option = this.themePicker.getByRole('button', { name: `${name} locked`, exact: true })
+    const opacityOf = (selector: string) =>
+      option.locator(selector).evaluate((el) => getComputedStyle(el).opacity)
+    await expect.poll(() => opacityOf(':scope > svg')).not.toBe('1')
+    await expect.poll(() => opacityOf(':scope > span svg')).toBe('1')
+  }
+
   async verifyJourneyLabel(label: string): Promise<void> {
     await expect(this.journey).toHaveAttribute('aria-label', label)
   }

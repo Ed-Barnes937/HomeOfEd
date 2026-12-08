@@ -69,6 +69,7 @@ test('the picker opens from the journey and shows open themes to choose and lock
   ])
   await root.verifyThemeChosen(deepSpace.name)
   await root.verifyLockedThemeCannotBeChosen(fixtureSlate.name)
+  await root.verifyLockedOptionDimsPreviewNotMark('wax')
 })
 
 test('choosing a theme restyles the journey, the menus, the board and the sounds', async ({
