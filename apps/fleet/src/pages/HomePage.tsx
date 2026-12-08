@@ -4,6 +4,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'r
 import { BoardCanvas } from '../board/BoardCanvas.tsx'
 import { SeedContext } from '../board/seed.ts'
 import type { Level } from '../game/game.ts'
+import { openHints } from '../hints/hintsSave.ts'
 import { journeyStops } from '../journey/journey.ts'
 import { JourneyCanvas } from '../journey/JourneyCanvas.tsx'
 import { journeyLevels } from '../journey/journeyLevels.ts'
@@ -21,6 +22,8 @@ import styles from './HomePage.module.scss'
 
 const theme = deepSpace
 const ignore = () => {}
+const BOTH_MODES = ['toggle', 'count-up'] as const
+const PHONE_MODES = ['count-up'] as const
 
 export function HomePage() {
   const [player] = useState(() => readFamilySession()?.sub ?? null)
@@ -30,6 +33,9 @@ export function HomePage() {
   const [muted, setMuted] = useState(mute.muted)
   const [sound] = useState(() => createSound(newDriver(), theme, mute.muted))
   const [levels] = useState(journeyLevels)
+  const [hints] = useState(() => openHints(openPlayerStorage(player)))
+  const levelOneHints = useMemo(() => ({ save: hints, modes: BOTH_MODES }), [hints])
+  const laterLevelHints = useMemo(() => ({ save: hints, modes: PHONE_MODES }), [hints])
   const [finished, setFinished] = useState(() => progress.finished)
   const [playing, setPlaying] = useState<number | null>(null)
   const stops = useMemo(() => journeyStops(levels.length, finished), [levels, finished])
@@ -126,6 +132,7 @@ export function HomePage() {
           level={level}
           sound={sound}
           hasNext={playing < levels.length}
+          hints={playing === 1 ? levelOneHints : laterLevelHints}
           onWon={onWon}
           onLost={ignore}
           onNext={() => setPlaying(playing + 1)}
