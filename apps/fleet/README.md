@@ -34,6 +34,9 @@ and `phone-sent.png`.
 `scripts/gpu-shots-readout.mjs` (same usage) shoots eighths on the smallest planet in each readout
 form plus the refused-send shake and its reduced-motion colour flash; it swaps the levels list through
 `window.__fleetTestLevels`, set before load, then taps the first stop.
+`scripts/gpu-shots-picks.mjs` (same usage, same level swap) shoots a selected planet of yours beside a
+foe with 1, half and all of its eighths picked, in landscape (toggle) and phone portrait (count-up):
+`<landscape|portrait>-pick-<1|half|all>.png`.
 
 | Mode          | Command                                   | Backend                                     |
 | ------------- | ----------------------------------------- | ------------------------------------------- |

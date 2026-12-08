@@ -1,17 +1,29 @@
 import type { Owner } from '../game/game.ts'
-import type { JourneyStopLook, PlanetLook, ReadoutLook, Theme } from './theme.ts'
+import type { JourneyStopLook, PlanetColours, PlanetLook, ReadoutLook, Theme } from './theme.ts'
 
 const TAU = Math.PI * 2
 const TOP = -Math.PI / 2
 const NAVY = '#0e1228'
 const TEXT_HALO = 'rgba(8, 12, 32, 0.85)'
-const SLICE_HALO = 'rgba(255, 255, 255, 0.55)'
 const PANEL = 'rgba(14, 18, 40, 0.92)'
 const INK = '#ffffff'
+const EDGE = '#a9e2ff'
 
 const colours: Record<Owner, string> = { you: '#5ec2ff', foe: '#ff7a45', neutral: '#4c5266' }
-const rings: Record<Owner, string> = { you: '#a9e2ff', foe: '#ffa47a', neutral: '#4c5266' }
 const highlights: Record<Owner, string> = { you: '#a6ddff', foe: '#ffb699', neutral: '#9da0ab' }
+
+const planetColours: PlanetColours = {
+  background: NAVY,
+  fill: { you: '#1e3c96', foe: '#8a2a16', neutral: '#4c5266' },
+  ring: { you: '#3a96ec', foe: '#ff7a45', neutral: '#4c5266' },
+  pick: '#ffffff',
+  sliceLine: { core: NAVY, halo: '#c9d8ff' },
+}
+const planetHighlights: Record<Owner, string> = {
+  you: '#3a5cc0',
+  foe: '#b0452a',
+  neutral: '#9da0ab',
+}
 
 const STARS_PER_PX = 1 / 9000
 const stars = starField(400, 5)
@@ -70,12 +82,18 @@ function dart(ctx: CanvasRenderingContext2D, s: number) {
   ctx.closePath()
 }
 
-function body(ctx: CanvasRenderingContext2D, p: PlanetLook, r: number, s: number) {
-  ctx.fillStyle = colours[p.owner]
+function body(
+  ctx: CanvasRenderingContext2D,
+  p: PlanetLook,
+  r: number,
+  s: number,
+  look = { fill: planetColours.fill, highlight: planetHighlights },
+) {
+  ctx.fillStyle = look.fill[p.owner]
   ctx.beginPath()
   ctx.arc(p.x, p.y, r, 0, TAU)
   ctx.fill()
-  ctx.strokeStyle = highlights[p.owner]
+  ctx.strokeStyle = look.highlight[p.owner]
   ctx.lineWidth = 2 * s
   ctx.beginPath()
   ctx.arc(p.x, p.y, r - 3 * s, -2.7, -0.9)
@@ -87,7 +105,7 @@ function outline(ctx: CanvasRenderingContext2D, p: PlanetLook, r: number, s: num
   if (style === 'none') return
   ctx.save()
   ctx.lineWidth = 3 * s
-  ctx.strokeStyle = rings[p.owner]
+  ctx.strokeStyle = planetColours.ring[p.owner]
   if (style === 'dashed') ctx.setLineDash([9 * s, 7 * s])
   ctx.beginPath()
   ctx.arc(p.x, p.y, r + 6 * s, 0, TAU)
@@ -107,10 +125,10 @@ function sliceLines(
     ctx.moveTo(p.x, p.y)
     ctx.lineTo(p.x + Math.cos(angle) * p.radius, p.y + Math.sin(angle) * p.radius)
   }
-  ctx.strokeStyle = SLICE_HALO
+  ctx.strokeStyle = planetColours.sliceLine.halo
   ctx.lineWidth = 4 * s
   ctx.stroke()
-  ctx.strokeStyle = NAVY
+  ctx.strokeStyle = planetColours.sliceLine.core
   ctx.lineWidth = 1.8 * s
   ctx.stroke()
 }
@@ -130,7 +148,7 @@ function journeyPath(ctx: CanvasRenderingContext2D, stops: readonly JourneyStopL
     const done = a.state === 'done'
     const bend = (i % 2 ? 14 : -14) * k
     const across = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI / 2
-    ctx.strokeStyle = done ? rings.you : 'rgba(255, 255, 255, 0.28)'
+    ctx.strokeStyle = done ? EDGE : 'rgba(255, 255, 255, 0.28)'
     ctx.lineWidth = (done ? 3 : 2) * k
     ctx.setLineDash(done ? [] : [2 * k, 7 * k])
     ctx.beginPath()
@@ -182,7 +200,10 @@ function padlock(ctx: CanvasRenderingContext2D, x: number, y: number, size: numb
 function journeyStop(ctx: CanvasRenderingContext2D, stop: JourneyStopLook) {
   const k = stop.radius / JOURNEY_STOP
   const disc = (owner: Owner) =>
-    body(ctx, { x: stop.x, y: stop.y, radius: stop.radius, owner, ships: 0 }, stop.radius, k)
+    body(ctx, { x: stop.x, y: stop.y, radius: stop.radius, owner, ships: 0 }, stop.radius, k, {
+      fill: colours,
+      highlight: highlights,
+    })
   const clearing = stop.sandbox
     ? 1.5 * stop.radius
     : stop.radius + (stop.state === 'next' ? 14 * k : 0)
@@ -234,6 +255,7 @@ export const deepSpace: Theme = {
   journeyName: 'galaxy',
   outlines: { you: 'solid', foe: 'dashed', neutral: 'none' },
   colours,
+  planetColours,
   sounds: {
     launch: [{ wave: 'sine', from: 320, to: 720, start: 0, duration: 0.22, gain: 0.3 }],
     arrival: [{ wave: 'sine', from: 660, to: 520, start: 0, duration: 0.18, gain: 0.25 }],
@@ -249,7 +271,7 @@ export const deepSpace: Theme = {
     '--fleet-foe': colours.foe,
     '--fleet-ink': INK,
     '--fleet-panel': PANEL,
-    '--fleet-panel-edge': rings.you,
+    '--fleet-panel-edge': EDGE,
     '--fleet-font': 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif',
   },
 
@@ -279,41 +301,17 @@ export const deepSpace: Theme = {
 
   drawSelectedPlanet(ctx, p, unit) {
     const s = sizeOf(unit)
-    const lift = 6 * s
-    const picked = new Set(p.pick)
     const span = TAU / p.cut
-    const offset = (i: number) => {
-      const mid = TOP + (i + 0.5) * span
-      return picked.has(i)
-        ? { dx: Math.cos(mid) * lift, dy: Math.sin(mid) * lift }
-        : { dx: 0, dy: 0 }
-    }
-    for (let i = 0; i < p.cut; i++) {
-      const { dx, dy } = offset(i)
-      ctx.save()
-      ctx.translate(dx, dy)
-      sector(ctx, p.x, p.y, p.radius + 4 * s, TOP + i * span, TOP + (i + 1) * span)
-      ctx.clip()
-      body(ctx, p, p.radius, s)
-      ctx.restore()
-    }
-    const lines = Array.from({ length: p.cut }, (_, i) => i)
-      .filter((i) => !(picked.has(i) && picked.has((i + p.cut - 1) % p.cut)))
-      .map((i) => TOP + i * span)
-    sliceLines(ctx, p, lines, s)
-    for (const i of picked) {
-      const { dx, dy } = offset(i)
-      ctx.save()
-      ctx.translate(dx, dy)
-      ctx.strokeStyle = INK
-      ctx.lineWidth = 2.5 * s
-      ctx.lineJoin = 'round'
+    body(ctx, p, p.radius, s)
+    ctx.fillStyle = planetColours.pick
+    for (const i of p.pick) {
       sector(ctx, p.x, p.y, p.radius, TOP + i * span, TOP + (i + 1) * span)
-      ctx.stroke()
-      ctx.restore()
+      ctx.fill()
     }
-    outline(ctx, p, p.radius + lift, s)
-    haloText(ctx, String(p.ships), p.x, p.y + p.radius + lift + 22 * s, 17 * s)
+    const lines = Array.from({ length: p.cut }, (_, i) => TOP + i * span)
+    sliceLines(ctx, p, lines, s)
+    outline(ctx, p, p.radius, s)
+    haloText(ctx, String(p.ships), p.x, p.y + p.radius + 22 * s, 17 * s)
   },
 
   drawFleet(ctx, f, unit) {
@@ -427,7 +425,7 @@ export const deepSpace: Theme = {
       ctx.fill()
       ctx.restore()
     }
-    ctx.strokeStyle = flash > 0 ? colours.foe : rings.you
+    ctx.strokeStyle = flash > 0 ? colours.foe : EDGE
     ctx.lineWidth = 2 * s
     ctx.stroke()
     let x = left + padX

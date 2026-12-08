@@ -43,6 +43,14 @@ export interface JourneyStopLook {
   sandbox: boolean
 }
 
+export interface PlanetColours {
+  readonly background: string
+  readonly fill: Readonly<Record<Owner, string>>
+  readonly ring: Readonly<Record<Owner, string>>
+  readonly pick: string
+  readonly sliceLine: { readonly core: string; readonly halo: string }
+}
+
 export type SoundName = 'launch' | 'arrival' | 'capture'
 
 export interface Tone {
@@ -63,6 +71,7 @@ export interface Theme {
   readonly journeyName: string
   readonly outlines: Readonly<Record<Owner, OutlineStyle>>
   readonly colours: Readonly<Record<Owner, string>>
+  readonly planetColours: PlanetColours
   readonly sounds: Readonly<Record<SoundName, SoundRecipe>>
   readonly tokens: Readonly<Record<`--${string}`, string>>
   drawBackground(ctx: CanvasRenderingContext2D, width: number, height: number): void

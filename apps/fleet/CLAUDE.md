@@ -46,7 +46,7 @@ src/
   play.iwft.tsx     real taps on the canvas with a fake clock: pick, send, capture, win, loss, pause
   sandbox.iwft.tsx  sandbox unlock, settings applied and remembered, streak, challenge met
   phone.iwft.tsx    touch taps and count-up on a phone, the mode across 600 px, portrait layout
-scripts/gpu-shots.mjs  real-GPU screenshots of the journey and board, against `pnpm dev --filter=fleet`
+scripts/gpu-shots*.mjs  real-GPU screenshots (journey and board, readout forms, picks), against `pnpm dev --filter=fleet`
 ```
 
 ## Commands
