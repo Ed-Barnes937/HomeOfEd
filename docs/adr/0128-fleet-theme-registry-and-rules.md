@@ -81,7 +81,7 @@ system, Pencil, Chalkboard) must plug in without touching board code.
   unmodified, at `src/themes/chalkboard/fonts/` with its `OFL.txt`. The theme registers it as a
   `FontFace` through its `ready` promise (the optional `Theme.ready` ticket 14 also uses), which
   the home page touches as soon as the theme is in use, so other themes never download it. The
-  board holds its first frame until `ready` settles (at most 3 s for the font), so counts never
+  board holds its first frame until `ready` settles (at most 3 s, for any theme), so counts never
   draw in a stand-in font. Iwfts check the font loads from the app's own origin and, on a slowed
   font download, that no board text is drawn before it loads.
 - **A test-only theme pin.** `window.__fleetTestTheme` (`src/themes/testTheme.ts`) picks the

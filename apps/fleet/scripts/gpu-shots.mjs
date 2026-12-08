@@ -1,4 +1,4 @@
-/* global console, document, window */
+/* global console, document, localStorage, window */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -35,9 +35,14 @@ try {
       hasTouch: view.touch === true,
     })
     const page = await ctx.newPage()
-    if (theme) await page.addInitScript((id) => (globalThis.__fleetTestTheme = id), theme)
+    if (theme)
+      await page.addInitScript((id) => {
+        localStorage.setItem('fleet:theme', JSON.stringify(id))
+        globalThis.__fleetTestTheme = id
+      }, theme)
     await page.clock.install()
     await page.goto(base)
+    await page.waitForLoadState('networkidle')
     await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
 
     const renderer = await page.evaluate(() => {
@@ -88,6 +93,7 @@ try {
         window.localStorage.setItem('fleet:progress', JSON.stringify({ finished }))
       })
       await page.reload()
+      await page.waitForLoadState('networkidle')
       await journey.waitFor()
       const stop = await journey.evaluate((el) =>
         el.__fleetJourneyHook.stops().find((s) => s.kind === 'sandbox'),

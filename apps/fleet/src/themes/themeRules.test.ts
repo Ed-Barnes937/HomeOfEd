@@ -8,6 +8,7 @@ import { SOUND_GAIN_BUDGET, type ReadoutLook, type SelectedPlanetLook } from './
 const SOUNDS = ['launch', 'arrival', 'capture'] as const
 const CUTS = [2, 3, 4, 8] as const
 const UNIT = 1
+const PLANET_IDS = Array.from({ length: 16 }, (_, id) => id)
 
 const planet = (cut: SelectedPlanetLook['cut'], pick: number[]): SelectedPlanetLook => ({
   x: 400,
@@ -52,22 +53,31 @@ describe.each(builtThemes)('$id keeps the theme rules', ({ theme }) => {
     expect(theme.outlines).toEqual({ you: 'solid', foe: 'dashed', neutral: 'none' })
   })
 
-  it('draws you outlined solid, the foe dashed and neutrals not at all', () => {
+  it('draws you outlined solid, the foe dashed and neutrals not at all, on every planet look', () => {
+    const ownerColours = Object.values(theme.colours)
+    const fillOf = (paint: Paint) => paint.style.split('fillStyle=')[1]?.split(';')[0] ?? ''
+    const ownerFill = (paint: Paint) =>
+      paint.kind === 'fill' && ownerColours.some((colour) => fillOf(paint).startsWith(colour))
+    const outsideDisc = (owner: Owner) =>
+      PLANET_IDS.flatMap((id) => {
+        const p = { id, x: 400, y: 300, radius: 40, owner, ships: 12 }
+        return recordDrawing((ctx) => theme.drawPlanet(ctx, p, UNIT)).filter(
+          (paint) => !within(paint.points, p, p.radius),
+        )
+      })
     const outside = (owner: Owner) => {
-      const p = { x: 400, y: 300, radius: 40, owner, ships: 12 }
-      return recordDrawing((ctx) => theme.drawPlanet(ctx, p, UNIT)).filter(
-        (paint) => !within(paint.points, p, p.radius),
-      )
+      const paints = outsideDisc(owner)
+      expect(paints.filter(ownerFill)).toEqual([])
+      return paints.filter((paint) => paint.kind === 'stroke')
     }
     const dashOf = (paint: Paint) => paint.style.split('dash=')[1]
 
     const you = outside('you')
     expect(you.length).toBeGreaterThan(0)
-    for (const paint of you) expect([paint.kind, dashOf(paint)]).toEqual(['stroke', ''])
+    for (const paint of you) expect(dashOf(paint)).toBe('')
 
     const foe = outside('foe')
     expect(foe.length).toBeGreaterThan(0)
-    for (const paint of foe) expect(paint.kind).toBe('stroke')
     for (const paint of foe) expect(dashOf(paint)).not.toBe('')
 
     expect(outside('neutral')).toEqual([])

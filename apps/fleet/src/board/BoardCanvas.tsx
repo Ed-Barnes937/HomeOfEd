@@ -19,6 +19,7 @@ import { SeedContext } from './seed.ts'
 import { TEST_HOOK_KEY, type FleetTestHook, type HookHint } from './testHook.ts'
 
 const LONGEST_FRAME_SECONDS = 0.1
+const LONGEST_READY_WAIT_MS = 3000
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
 export interface BoardHints {
@@ -168,7 +169,11 @@ export function BoardCanvas({
     const start = () => {
       if (shown) frameId = requestAnimationFrame(frame)
     }
-    if (theme.ready) void theme.ready.then(start)
+    if (theme.ready)
+      void Promise.race([
+        theme.ready,
+        new Promise((resolve) => setTimeout(resolve, LONGEST_READY_WAIT_MS)),
+      ]).then(start)
     else start()
 
     return () => {

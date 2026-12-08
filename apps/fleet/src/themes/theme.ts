@@ -5,6 +5,7 @@ import type { StopState } from '../journey/journey.ts'
 export type OutlineStyle = 'solid' | 'dashed' | 'none'
 
 export interface PlanetLook {
+  id?: number
   x: number
   y: number
   radius: number
