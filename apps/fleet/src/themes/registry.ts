@@ -1,3 +1,4 @@
+import { chalkboard } from './chalkboard/chalkboard.ts'
 import { deepSpace } from './deepSpace.ts'
 import { pencil } from './pencil/pencil.ts'
 import { solarSystem } from './solarSystem.ts'
@@ -21,7 +22,7 @@ export const themeRegistry: readonly ThemeEntry[] = [
   { id: 'deep-space', unlock: { kind: 'start' }, theme: deepSpace },
   { id: 'solar-system', unlock: { kind: 'start' }, theme: solarSystem },
   { id: 'pencil', unlock: { kind: 'start' }, theme: pencil },
-  { id: 'chalkboard', unlock: { kind: 'level', level: 3 }, theme: null },
+  { id: 'chalkboard', unlock: { kind: 'level', level: 3 }, theme: chalkboard },
   { id: 'neon', unlock: { kind: 'level', level: 6 }, theme: null },
   { id: 'islands', unlock: { kind: 'level', level: 9 }, theme: null },
   { id: 'crayon', unlock: { kind: 'challenge' }, theme: null },

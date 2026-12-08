@@ -36,10 +36,10 @@ try {
     })
     const page = await ctx.newPage()
     if (theme)
-      await page.addInitScript(
-        (id) => localStorage.setItem('fleet:theme', JSON.stringify(id)),
-        theme,
-      )
+      await page.addInitScript((id) => {
+        localStorage.setItem('fleet:theme', JSON.stringify(id))
+        globalThis.__fleetTestTheme = id
+      }, theme)
     await page.clock.install()
     await page.goto(base)
     await page.waitForLoadState('networkidle')
@@ -54,6 +54,7 @@ try {
 
     const journey = page.getByTestId('journey-canvas')
     await journey.waitFor()
+    await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: join(out, `${view.tag}-journey.png`) })
     const first = await journey.evaluate((el) => el.__fleetJourneyHook.stops()[0])
     await page.mouse.click(first.x, first.y)

@@ -44,6 +44,8 @@ the theme rules (ADR 0128) must hold for a theme whose planets are pictures with
 use and resolves once the art is in (or refused). The journey redraws when it resolves; the
 board redraws every frame already. `solarSystem.iwft.tsx` holds the sheet's request, then
 releases it and checks both canvases change.
+Since ticket 16 the board also holds its first frame on `ready`, for at most 3 s (ADR 0128,
+Chalkboard addendum), so a late sheet shows as an empty board for that moment, then the art.
 
 ### Contrast on a painted disc
 

@@ -74,7 +74,10 @@ async function openBoard(view, testLevel, quiet = false) {
   await page.addInitScript(
     ([l, id, hintsDone]) => {
       globalThis.__fleetTestLevels = [l]
-      if (id) localStorage.setItem('fleet:theme', JSON.stringify(id))
+      if (id) {
+        localStorage.setItem('fleet:theme', JSON.stringify(id))
+        globalThis.__fleetTestTheme = id
+      }
       if (hintsDone) {
         const steps = ['select', 'pick', 'send']
         localStorage.setItem('fleet:hints', JSON.stringify({ toggle: steps, 'count-up': steps }))
@@ -94,6 +97,7 @@ async function openBoard(view, testLevel, quiet = false) {
   if (!/ANGLE Metal/.test(renderer)) throw new Error(`not the real GPU: ${renderer}`)
   const journey = page.getByTestId('journey-canvas')
   await journey.waitFor()
+  await page.evaluate(() => document.fonts.ready)
   const first = await journey.evaluate((el) => el.__fleetJourneyHook.stops()[0])
   await page.mouse.click(first.x, first.y)
   const board = page.getByTestId('board-canvas')

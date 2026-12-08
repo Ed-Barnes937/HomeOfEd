@@ -1,3 +1,5 @@
+import { seededRandom } from '../wobble.ts'
+
 const TAU = Math.PI * 2
 
 export function seedOf(...values: number[]): number {
@@ -9,17 +11,6 @@ export function seedOf(...values: number[]): number {
   return h >>> 0
 }
 
-export function random(seed: number): () => number {
-  let state = seed >>> 0
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0
-    let t = state
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
 export function wobbleCircle(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -28,7 +19,7 @@ export function wobbleCircle(
   seed: number,
   amp: number,
 ): void {
-  const next = random(seed)
+  const next = seededRandom(seed)
   const phase = [next() * TAU, next() * TAU, next() * TAU]
   const start = next() * TAU
   const steps = Math.max(40, Math.round(r * 1.5))
@@ -58,7 +49,7 @@ export function wobbleLine(
   amp: number,
   join = false,
 ): void {
-  const next = random(seed)
+  const next = seededRandom(seed)
   const length = Math.hypot(x2 - x1, y2 - y1) || 1
   const nx = -(y2 - y1) / length
   const ny = (x2 - x1) / length
@@ -87,7 +78,7 @@ export function hatch(
 ): void {
   const cos = Math.cos(angle)
   const sin = Math.sin(angle)
-  const next = random(seed)
+  const next = seededRandom(seed)
   const reach = r - 1.5 * amp
   ctx.beginPath()
   for (let o = -reach + spacing / 2; o < reach; o += spacing) {

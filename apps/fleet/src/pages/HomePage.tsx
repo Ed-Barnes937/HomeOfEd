@@ -22,6 +22,7 @@ import { openChosenTheme } from '../themes/chosenTheme.ts'
 import type { ThemeId } from '../themes/registry.ts'
 import { ThemePicker } from '../themes/ThemePicker.tsx'
 import { ThemesContext } from '../themes/ThemesContext.ts'
+import { pinnedThemeId } from '../themes/testTheme.ts'
 import styles from './HomePage.module.scss'
 
 const ignore = () => {}
@@ -52,7 +53,9 @@ export function HomePage() {
     () => ({ finished, challengeMet: challenge.met }),
     [finished, challenge.met],
   )
-  const { id: themeId, theme } = themeToUse(entries, chosenId, playerProgress)
+  const { id: themeId, theme } =
+    entries.find((entry) => entry.id === pinnedThemeId()) ??
+    themeToUse(entries, chosenId, playerProgress)
   const choices = useMemo(() => themeChoices(entries, playerProgress), [entries, playerProgress])
   const [sound] = useState(() => createSound(newDriver(), theme, mute.muted))
   const [inSandbox, setInSandbox] = useState(false)
@@ -61,6 +64,7 @@ export function HomePage() {
 
   useEffect(() => reloadOnPlayerChange(player), [player])
   useEffect(() => sound.setTheme(theme), [sound, theme])
+  useEffect(() => void theme.ready, [theme])
 
   useEffect(() => {
     const unlock = () => sound.unlock()

@@ -31,7 +31,19 @@ describe('the theme registry', () => {
   })
 
   it('lists only the themes that are built, so an unbuilt theme can never be shown', () => {
-    expect(builtThemes.map((entry) => entry.id)).toEqual(['deep-space', 'solar-system', 'pencil'])
+    expect(builtThemes.map((entry) => entry.id)).toEqual([
+      'deep-space',
+      'solar-system',
+      'pencil',
+      'chalkboard',
+    ])
     for (const entry of builtThemes) expect(entry.theme).not.toBeNull()
+  })
+
+  it('keeps Chalkboard locked until level 3 is won', () => {
+    const chalkboard = builtThemes.find((entry) => entry.id === 'chalkboard')!
+    expect(isUnlocked(chalkboard.unlock, fresh)).toBe(false)
+    expect(isUnlocked(chalkboard.unlock, { ...fresh, finished: new Set([1, 2]) })).toBe(false)
+    expect(isUnlocked(chalkboard.unlock, { ...fresh, finished: new Set([1, 2, 3]) })).toBe(true)
   })
 })

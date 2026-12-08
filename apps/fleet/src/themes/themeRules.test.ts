@@ -83,6 +83,33 @@ describe.each(builtThemes)('$id keeps the theme rules', ({ theme }) => {
     expect(outside('neutral')).toEqual([])
   })
 
+  it('draws the same lines on every frame, so nothing re-scribbles or flickers', () => {
+    const frame = (ctx: CanvasRenderingContext2D) => {
+      theme.drawBackground(ctx, 800, 600)
+      for (const owner of ['you', 'foe', 'neutral'] as const)
+        theme.drawPlanet(ctx, { x: 200, y: 150, radius: 30, owner, ships: 9 }, UNIT)
+      theme.drawSelectedPlanet(ctx, planet(8, [0, 3]), UNIT)
+      theme.drawFleet(ctx, { x: 120, y: 90, heading: 0.4, owner: 'foe', ships: 5 }, UNIT)
+      theme.drawReadout(ctx, readout(null), UNIT)
+      theme.drawShipIcon(ctx, 50, 60, 10, theme.colours.you)
+      theme.drawJourney(ctx, [
+        { x: 100, y: 100, radius: 17, state: 'done', sandbox: false },
+        { x: 200, y: 140, radius: 17, state: 'next', sandbox: false },
+        { x: 300, y: 100, radius: 17, state: 'locked', sandbox: false },
+        { x: 400, y: 140, radius: 17, state: 'locked', sandbox: true },
+      ])
+    }
+    expect(recordDrawing(frame)).toEqual(recordDrawing(frame))
+  })
+
+  it('keeps a fleet the same shape as it flies, rather than re-drawing it each step', () => {
+    const fleetAt = (x: number, y: number) =>
+      recordDrawing((ctx) =>
+        theme.drawFleet(ctx, { x, y, heading: 0.4, owner: 'you', ships: 5 }, UNIT),
+      ).map((paint) => paint.points.map((p) => rounded({ x: p.x - x, y: p.y - y })))
+    expect(fleetAt(140, 92)).toEqual(fleetAt(100, 100))
+  })
+
   it('gives you, the foe and the neutrals three different colours', () => {
     expect(new Set(Object.values(theme.colours)).size).toBe(3)
   })

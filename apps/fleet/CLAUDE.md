@@ -41,9 +41,12 @@ src/
                     rule, the package or null while unbuilt; `builtThemes`, `defaultTheme`, ADR 0128);
                     unlock.ts (rules against a player's progress); Deep space (DS-B); Solar system
                     (SS-C: discs cut at load from art/planets-sheet.webp by planetSheet.ts, ADR 0130;
-                    `ready` resolves once the art is in); pencil/ (PC-B: seeded wobble, code-drawn
-                    paper behind paperTile(), the self-hosted Playpen Sans font, ADR 0131);
-                    themeRules/themeContrast tests run over every built theme
+                    `ready` resolves once the art is in); chalkboard/ (CB-A, level 3: theme, slate.ts
+                    with the slate seam, chalkFont.ts and the OFL font files; `ready` resolves once the
+                    font is in); pencil/ (PC-B: seeded wobble, code-drawn paper behind paperTile(), the
+                    self-hosted Playpen Sans font, ADR 0131); wobble.ts (the seeded random shared by
+                    both hand-drawn themes, plus chalkboard's wobbly lines); testTheme.ts (the test-only
+                    theme pin); themeRules/themeContrast tests run over every built theme
   sound/            Sound layer: createSound (nothing plays before the first tap, mute), the
                     SoundDriver seam (Web Audio in prod, FakeSoundDriver in iwft), MuteButton, mute
                     storage (`fleet:mute`); themes bring their own sound recipes (tones)
@@ -59,7 +62,9 @@ src/
   hints.iwft.tsx    hint order, kept across replay and reload, per pick mode, reduced motion
   phone.iwft.tsx    touch taps and count-up on a phone, the mode across 600 px, portrait layout
   solarSystem.iwft.tsx  late planet art redraws the journey and the board
-scripts/gpu-shots*.mjs  real-GPU screenshots (journey and board, readout forms, picks), against `pnpm dev --filter=fleet`
+  themes.iwft.tsx   Chalkboard's own font, the board waiting for it, its level-3 lock in the picker
+scripts/gpu-shots*.mjs  real-GPU screenshots (journey and board, readout forms, picks), against `pnpm dev --filter=fleet`;
+                        an optional third argument chooses the theme id (pinned, so a locked theme shows too)
 ```
 
 ## Commands

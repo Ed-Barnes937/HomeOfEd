@@ -1,4 +1,4 @@
-import { random } from './wobble.ts'
+import { seededRandom } from '../wobble.ts'
 
 export const PAPER = '#f4f0e6'
 
@@ -20,7 +20,7 @@ function drawnPaperTile(): HTMLCanvasElement | null {
   canvas.height = TILE
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
-  const next = random(41)
+  const next = seededRandom(41)
   const lattice = Array.from({ length: LATTICE * LATTICE }, next)
   const at = (i: number, j: number) =>
     lattice[
