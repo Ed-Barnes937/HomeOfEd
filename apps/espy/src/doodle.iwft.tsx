@@ -68,10 +68,18 @@ test('New page resets the active tool back to the pen', async ({ mountApp }) => 
   await root.verifyToolActive('Pen')
 })
 
-test('shows the espy definition splash on load, then reveals the canvas', async ({ mountApp }) => {
+test('shows the espy definition splash on load, then reveals the canvas', async ({
+  mountApp,
+  page,
+}) => {
+  // The splash lives 1.8s of page time; paused, it cannot leave before a starved runner looks.
+  const start = Date.now()
+  await page.clock.install({ time: start })
+  await page.clock.pauseAt(start + 60_000)
   const { root } = await mountApp()
 
   await root.verifyIntroShown()
+  await page.clock.resume()
   await root.verifyIntroGone()
 })
 
