@@ -3,13 +3,7 @@ import type { Theme } from './theme.ts'
 import type { UnlockRule } from './unlock.ts'
 
 export type ThemeId =
-  | 'deep-space'
-  | 'solar-system'
-  | 'pencil'
-  | 'chalkboard'
-  | 'neon'
-  | 'islands'
-  | 'crayon'
+  'deep-space' | 'solar-system' | 'pencil' | 'chalkboard' | 'neon' | 'islands' | 'crayon'
 
 export interface ThemeEntry {
   readonly id: ThemeId
