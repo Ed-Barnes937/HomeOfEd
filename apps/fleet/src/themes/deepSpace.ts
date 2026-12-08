@@ -396,7 +396,7 @@ export const deepSpace: Theme = {
         ctx.textAlign = 'left'
         ctx.textBaseline = 'middle'
         ctx.fillText(shipsText, x, r.y)
-        this.drawShipIcon(ctx, x + shipsWidth + gap + icon, r.y, icon, INK)
+        this.drawShipIcon(ctx, x + shipsWidth + gap + icon, r.y, icon, colours.you)
       },
     })
 

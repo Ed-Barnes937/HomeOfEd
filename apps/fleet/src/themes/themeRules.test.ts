@@ -93,6 +93,13 @@ describe.each(builtThemes)('$id keeps the theme rules', ({ theme }) => {
     for (const paint of paints) expect(within(paint.points, at, 15)).toBe(true)
   })
 
+  it('draws the readout ship icon in your colour, as the sandbox sample does', () => {
+    const paints = recordDrawing((ctx) => theme.drawReadout(ctx, readout(null), UNIT))
+    expect(paints.some((paint) => paint.style.includes(`fillStyle=${theme.colours.you};`))).toBe(
+      true,
+    )
+  })
+
   it.each(CUTS)('fills picks in place, inside the planet, with a cut of %i', (cut) => {
     const p = planet(cut, [])
     const all = Array.from({ length: cut }, (_, i) => i)
