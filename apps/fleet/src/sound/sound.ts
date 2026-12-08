@@ -10,9 +10,11 @@ export interface Sound {
   unlock(): void
   play(name: SoundName): void
   setMuted(muted: boolean): void
+  setTheme(theme: Theme): void
 }
 
-export function createSound(driver: SoundDriver, theme: Theme, muted: boolean): Sound {
+export function createSound(driver: SoundDriver, initial: Theme, muted: boolean): Sound {
+  let theme = initial
   let unlocked = false
   return {
     unlock() {
@@ -24,6 +26,9 @@ export function createSound(driver: SoundDriver, theme: Theme, muted: boolean): 
     },
     setMuted(next) {
       muted = next
+    },
+    setTheme(next) {
+      theme = next
     },
   }
 }

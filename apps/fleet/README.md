@@ -43,7 +43,7 @@ of yours, a neutral and a foe, with your fleet and the foe's in flight, and
 `<view>-smallest-<1|3|half|all>.png` with a `-crop` close-up: your planet at the smallest radius (19),
 with the hint hand retired so the eighths show.
 `gpu-shots.mjs` and `gpu-shots-picks.mjs` take an optional third argument, a built theme id (e.g.
-`solar-system`), set through `window.__fleetTestTheme` before load; without it they shoot the default.
+`solar-system`), stored as the chosen theme (`fleet:theme`) before load; without it they shoot the default.
 
 Solar system's planets are cut at load from one 4x4 sheet, `src/themes/art/planets-sheet.webp`
 (placeholder until Ed's art lands; contract in [ADR 0130](../../docs/adr/0130-fleet-solar-system-planet-sheet.md)).

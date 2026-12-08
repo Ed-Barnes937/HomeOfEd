@@ -20,6 +20,9 @@ import { SeedContext } from '../board/seed.ts'
 import { FakeSoundDriver } from '../sound/fakeSoundDriver.ts'
 import { SoundDriverContext } from '../sound/SoundContext.ts'
 import { appRouter } from '../server/router.ts'
+import { builtThemes } from '../themes/registry.ts'
+import { ThemesContext } from '../themes/ThemesContext.ts'
+import { themesForHarness } from './fixtureThemes.ts'
 
 exposeDispatcher(
   createDispatcher({
@@ -48,7 +51,9 @@ export function IwftApp() {
   return (
     <SeedContext value={fixedSeed}>
       <SoundDriverContext value={newFakeSound}>
-        <App />
+        <ThemesContext value={themesForHarness() ?? builtThemes}>
+          <App />
+        </ThemesContext>
       </SoundDriverContext>
     </SeedContext>
   )

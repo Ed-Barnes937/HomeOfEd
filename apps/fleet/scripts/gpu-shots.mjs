@@ -1,4 +1,4 @@
-/* global console, document, window */
+/* global console, document, localStorage, window */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -35,7 +35,11 @@ try {
       hasTouch: view.touch === true,
     })
     const page = await ctx.newPage()
-    if (theme) await page.addInitScript((id) => (globalThis.__fleetTestTheme = id), theme)
+    if (theme)
+      await page.addInitScript(
+        (id) => localStorage.setItem('fleet:theme', JSON.stringify(id)),
+        theme,
+      )
     await page.clock.install()
     await page.goto(base)
     await page.waitForLoadState('networkidle')

@@ -59,12 +59,6 @@ icons and journey stops.
 outside the disc. A filled ring behind a neutral planet is not an outline; a stroke there
 still fails. Before this the rule drew one planet look and counted any paint outside.
 
-### A test seam for the starting theme
-
-`startingTheme()` opens the default unless `window.__fleetTestTheme` names a built theme
-(set before load, like `__fleetTestLevels`). The iwft and the gpu-shots scripts use it until
-ticket 21's picker and remembered choice land.
-
 ## Consequences
 
 - Ed's sheet is a one-file swap at the path above; if it is refused, the console names the

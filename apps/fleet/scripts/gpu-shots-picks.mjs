@@ -1,4 +1,4 @@
-/* global console, document */
+/* global console, document, localStorage */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -74,7 +74,7 @@ async function openBoard(view, testLevel, quiet = false) {
   await page.addInitScript(
     ([l, id, hintsDone]) => {
       globalThis.__fleetTestLevels = [l]
-      if (id) globalThis.__fleetTestTheme = id
+      if (id) localStorage.setItem('fleet:theme', JSON.stringify(id))
       if (hintsDone) {
         const steps = ['select', 'pick', 'send']
         localStorage.setItem('fleet:hints', JSON.stringify({ toggle: steps, 'count-up': steps }))

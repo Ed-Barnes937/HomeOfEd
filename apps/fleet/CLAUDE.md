@@ -41,8 +41,7 @@ src/
                     rule, the package or null while unbuilt; `builtThemes`, `defaultTheme`, ADR 0128);
                     unlock.ts (rules against a player's progress); Deep space (DS-B); Solar system
                     (SS-C: discs cut at load from art/planets-sheet.webp by planetSheet.ts, ADR 0130;
-                    `ready` resolves once the art is in); startingTheme.ts (the default, or the test
-                    seam `__fleetTestTheme`); themeRules/themeContrast tests run over every built theme
+                    `ready` resolves once the art is in); themeRules/themeContrast tests run over every built theme
   sound/            Sound layer: createSound (nothing plays before the first tap, mute), the
                     SoundDriver seam (Web Audio in prod, FakeSoundDriver in iwft), MuteButton, mute
                     storage (`fleet:mute`); themes bring their own sound recipes (tones)

@@ -17,7 +17,11 @@ import { openMute } from '../sound/mute.ts'
 import { MuteButton } from '../sound/MuteButton.tsx'
 import { createSound } from '../sound/sound.ts'
 import { SoundDriverContext } from '../sound/SoundContext.ts'
-import { startingTheme } from '../themes/startingTheme.ts'
+import { themeChoices, themeToUse } from '../themes/choice.ts'
+import { openChosenTheme } from '../themes/chosenTheme.ts'
+import type { ThemeId } from '../themes/registry.ts'
+import { ThemePicker } from '../themes/ThemePicker.tsx'
+import { ThemesContext } from '../themes/ThemesContext.ts'
 import styles from './HomePage.module.scss'
 
 const ignore = () => {}
@@ -26,12 +30,13 @@ const PHONE_MODES = ['count-up'] as const
 
 export function HomePage() {
   const [player] = useState(() => readFamilySession()?.sub ?? null)
-  const [theme] = useState(startingTheme)
   const [progress] = useState(() => openProgress(openPlayerStorage(player)))
   const newDriver = useContext(SoundDriverContext)
   const [mute] = useState(() => openMute(openPlayerStorage(player)))
   const [muted, setMuted] = useState(mute.muted)
-  const [sound] = useState(() => createSound(newDriver(), theme, mute.muted))
+  const entries = useContext(ThemesContext)
+  const [chosenTheme] = useState(() => openChosenTheme(openPlayerStorage(player)))
+  const [chosenId, setChosenId] = useState(() => chosenTheme.id)
   const [levels] = useState(journeyLevels)
   const [hints] = useState(() => openHints(openPlayerStorage(player)))
   const levelOneHints = useMemo(() => ({ save: hints, modes: BOTH_MODES }), [hints])
@@ -43,11 +48,19 @@ export function HomePage() {
   const [sandbox] = useState(() => openSandbox(openPlayerStorage(player)))
   const [sandboxSettings, setSandboxSettings] = useState(() => sandbox.settings)
   const [challenge, setChallenge] = useState(() => sandbox.challenge)
+  const playerProgress = useMemo(
+    () => ({ finished, challengeMet: challenge.met }),
+    [finished, challenge.met],
+  )
+  const { id: themeId, theme } = themeToUse(entries, chosenId, playerProgress)
+  const choices = useMemo(() => themeChoices(entries, playerProgress), [entries, playerProgress])
+  const [sound] = useState(() => createSound(newDriver(), theme, mute.muted))
   const [inSandbox, setInSandbox] = useState(false)
   const [sandboxGame, setSandboxGame] = useState<{ key: number; level: Level } | null>(null)
   const sandboxGames = useRef(0)
 
   useEffect(() => reloadOnPlayerChange(player), [player])
+  useEffect(() => sound.setTheme(theme), [sound, theme])
 
   useEffect(() => {
     const unlock = () => sound.unlock()
@@ -64,6 +77,14 @@ export function HomePage() {
     sound.setMuted(mute.muted)
     setMuted(mute.muted)
   }, [mute, sound])
+
+  const chooseTheme = useCallback(
+    (id: ThemeId) => {
+      chosenTheme.set(id)
+      setChosenId(id)
+    },
+    [chosenTheme],
+  )
 
   const onWon = useCallback(() => {
     if (playing !== null) setFinished(progress.finish(playing))
@@ -94,6 +115,7 @@ export function HomePage() {
   }, [endSandboxGame, onJourney])
   const openSandboxScreen = useCallback(() => setInSandbox(true), [])
 
+  const onJourneyScreen = !sandboxGame && !inSandbox && playing === null
   const level = playing === null ? undefined : levels[playing - 1]
   return (
     <main className={styles.home} style={theme.tokens}>
@@ -140,6 +162,14 @@ export function HomePage() {
           onNext={() => setPlaying(playing + 1)}
           onJourney={onJourney}
           onQuit={onJourney}
+        />
+      )}
+      {onJourneyScreen && (
+        <ThemePicker
+          entries={entries}
+          choices={choices}
+          activeId={themeId}
+          onChoose={chooseTheme}
         />
       )}
       <MuteButton muted={muted} onToggle={toggleMute} />
