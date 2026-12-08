@@ -13,6 +13,10 @@ describe.each(builtThemes)('$name: what a child reads on a selected planet', (th
     (owner) => theme.outlines[owner] !== 'none',
   )
 
+  it('gives you, the foe and the neutrals three different planet fills', () => {
+    expect(new Set(Object.values(fill)).size).toBe(3)
+  })
+
   it('sets the pick fill apart from your planet fill', () => {
     expect(contrastRatio(pick, fill.you)).toBeGreaterThanOrEqual(BAR)
   })
