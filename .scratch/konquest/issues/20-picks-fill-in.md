@@ -4,7 +4,7 @@
 
 **Blocked by:** 05, 08
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-08)
 
 - [ ] Picked slices are drawn in place (no offset, no lift animation); unpicked slices unchanged
 - [ ] Unit: colour contrast ratio of at least 3:1 between the pick fill and the planet fill, the "you" ring and the planet fill, and the "you" ring and the pick fill (and the ring against the board background); the foe's dashed ring keeps the same bar against its planet fill
