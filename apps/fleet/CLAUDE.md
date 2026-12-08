@@ -52,7 +52,7 @@ src/
   sandbox.iwft.tsx  sandbox unlock, settings applied and remembered, streak, challenge met
   hints.iwft.tsx    hint order, kept across replay and reload, per pick mode, reduced motion
   phone.iwft.tsx    touch taps and count-up on a phone, the mode across 600 px, portrait layout
-scripts/gpu-shots.mjs  real-GPU screenshots of the journey and board, against `pnpm dev --filter=fleet`
+scripts/gpu-shots*.mjs  real-GPU screenshots (journey and board, readout forms, picks), against `pnpm dev --filter=fleet`
 ```
 
 ## Commands
