@@ -7,12 +7,14 @@ import {
   TEST_HOOK_KEY,
   type FleetTestHook,
   type HookFleet,
+  type HookHint,
   type HookStop,
   type JourneyTestHook,
 } from '../board/testHook.ts'
 import { FAKE_SOUND_KEY } from './IwftApp.tsx'
 import type { StopState } from '../journey/journey.ts'
 import type { PickMode } from '../game/pickMode.ts'
+import type { HintStep } from '../hints/hintsSave.ts'
 import type { Outcome, Owner, PlanetId } from '../game/game.ts'
 import type { SandboxSettings } from '../sandbox/sandboxSave.ts'
 
@@ -231,6 +233,37 @@ export class HomePagePom extends BasePage {
 
   async verifyRefusalSign(expected: 'shake' | 'flash' | null): Promise<void> {
     await expect.poll(async () => (await this.read('readout'))?.refusal ?? null).toBe(expected)
+  }
+
+  async verifyHint(step: HintStep | null): Promise<void> {
+    await expect.poll(async () => (await this.read('hint'))?.step ?? null).toBe(step)
+  }
+
+  async verifyHintAimedAt(id: PlanetId): Promise<void> {
+    const planet = await this.planet(id)
+    await expect
+      .poll(async () => {
+        const target = (await this.read('hint'))?.target
+        return target ? Math.hypot(target.x - planet.x, target.y - planet.y) <= planet.radius : false
+      })
+      .toBe(true)
+  }
+
+  async verifyHandStill(): Promise<void> {
+    const first = await this.readHand()
+    await this.page.waitForTimeout(700)
+    expect(await this.readHand()).toEqual(first)
+    expect((await this.read('hint'))?.still).toBe(true)
+  }
+
+  async verifyHandMoves(): Promise<void> {
+    const first = await this.readHand()
+    await expect.poll(async () => await this.readHand()).not.toEqual(first)
+    expect((await this.read('hint'))?.still).toBe(false)
+  }
+
+  private async readHand(): Promise<HookHint['hand'] | undefined> {
+    return (await this.read('hint'))?.hand
   }
 
   async verifyFleets(expected: HookFleet[]): Promise<void> {

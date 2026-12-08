@@ -3,8 +3,12 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { createGame, type Level, type Outcome } from '../game/game.ts'
 import { refusalProgress } from '../game/readout.ts'
 import { hitTest } from '../game/hitTest.ts'
-import { pickModeFor } from '../game/pickMode.ts'
+import { pickModeFor, type PickMode } from '../game/pickMode.ts'
 import { PickController } from '../game/pickController.ts'
+import { HintGuide } from '../hints/hintGuide.ts'
+import { drawGlove } from '../hints/drawGlove.ts'
+import { handPath, handPose } from '../hints/handPath.ts'
+import type { HintsSave } from '../hints/hintsSave.ts'
 import { soundFor, type Sound } from '../sound/sound.ts'
 import { deepSpace } from '../themes/deepSpace.ts'
 import styles from './BoardCanvas.module.scss'
@@ -13,15 +17,22 @@ import { fitBoard, screenDiscs } from './layout.ts'
 import { JourneyIcon } from './JourneyIcon.tsx'
 import { ResultScreen } from './ResultScreen.tsx'
 import { SeedContext } from './seed.ts'
-import { TEST_HOOK_KEY, type FleetTestHook } from './testHook.ts'
+import { TEST_HOOK_KEY, type FleetTestHook, type HookHint } from './testHook.ts'
 
 const LONGEST_FRAME_SECONDS = 0.1
 const theme = deepSpace
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+
+export interface BoardHints {
+  save: HintsSave
+  modes: readonly PickMode[]
+}
 
 interface BoardCanvasProps {
   level: Level
   sound: Sound
   hasNext: boolean
+  hints?: BoardHints
   onWon: () => void
   onLost: () => void
   onNext: () => void
@@ -34,6 +45,7 @@ export function BoardCanvas({
   level,
   sound,
   hasNext,
+  hints,
   onWon,
   onLost,
   onNext,
@@ -78,6 +90,15 @@ export function BoardCanvas({
     }
     const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight })
     const view = () => fitBoard(canvas.clientWidth, canvas.clientHeight)
+    const guide = hints ? new HintGuide(hints.save, hints.modes) : null
+    const hintAt = (seconds: number): HookHint | null => {
+      if (!guide || game.outcome !== 'playing') return null
+      const step = guide.observe(picker.mode, picker.selected, picker.pick.length)
+      if (step === null) return null
+      const path = handPath(step, picker.mode, game, picker.selected, view())
+      const still = window.matchMedia(REDUCED_MOTION).matches
+      return { step, target: path.to, hand: handPose(path, seconds, still), still }
+    }
 
     const fitToWindow = () => {
       canvas.width = Math.round(canvas.clientWidth * window.devicePixelRatio)
@@ -95,9 +116,10 @@ export function BoardCanvas({
         hitTest(screenDiscs(view(), game.planets), point, picker.selected, game.cut),
       )
       playEvents()
+      if (result === 'sent') guide?.sent(picker.mode)
       if (result === 'refused') {
         refusedAt = performance.now()
-        refusedReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        refusedReduced = window.matchMedia(REDUCED_MOTION).matches
       }
     }
     canvas.addEventListener('pointerdown', onPointerDown)
@@ -123,6 +145,7 @@ export function BoardCanvas({
       outcome: () => game.outcome,
       mode: () => picker.mode,
       turned: () => view().turned,
+      hint: () => hintAt(performance.now() / 1000),
     }
     ;(canvas as unknown as Record<string, FleetTestHook>)[TEST_HOOK_KEY] = hook
 
@@ -135,6 +158,8 @@ export function BoardCanvas({
       const ratio = canvas.width / Math.max(1, canvas.clientWidth)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
       drawBoard(ctx, theme, view(), size(), game, picker, refusal(now))
+      const hint = hintAt(now / 1000)
+      if (hint) drawGlove(ctx, hint.hand)
       setOutcome(game.outcome)
       frameId = requestAnimationFrame(frame)
     })

@@ -32,6 +32,11 @@ src/
                     random source (random.ts), pick controller
                     (toggle, or count-up on phones), pickMode (short side under 600 px), hit
                     testing; no DOM
+  hints/            the hint hand (the outlined white glove, no words): hintGuide (select, pick, send
+                    steps per pick mode), hintsSave (`fleet:hints`, finished steps per pick mode),
+                    handPath (where the hand points, from game state; its motion, still when
+                    motion is reduced), drawGlove; level 1 teaches both modes, later levels only
+                    count-up, the sandbox none
   themes/           the Theme interface (ADR 0114) and Deep space (DS-B), the only theme yet
   sound/            Sound layer: createSound (nothing plays before the first tap, mute), the
                     SoundDriver seam (Web Audio in prod, FakeSoundDriver in iwft), MuteButton, mute
@@ -45,6 +50,7 @@ src/
   journey.iwft.tsx  locks, lighting and replay, result actions, progress per player, refused storage
   play.iwft.tsx     real taps on the canvas with a fake clock: pick, send, capture, win, loss, pause
   sandbox.iwft.tsx  sandbox unlock, settings applied and remembered, streak, challenge met
+  hints.iwft.tsx    hint order, kept across replay and reload, per pick mode, reduced motion
   phone.iwft.tsx    touch taps and count-up on a phone, the mode across 600 px, portrait layout
 scripts/gpu-shots.mjs  real-GPU screenshots of the journey and board, against `pnpm dev --filter=fleet`
 ```
