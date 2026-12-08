@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Owner } from '../game/game.ts'
 import { recordDrawing, type Paint, type Point } from '../testing/recordingCanvas.ts'
 import { builtThemes } from './registry.ts'
 import { SOUND_GAIN_BUDGET, type ReadoutLook, type SelectedPlanetLook } from './theme.ts'
@@ -47,8 +48,29 @@ function added(after: Paint[], before: Paint[]) {
 }
 
 describe.each(builtThemes)('$id keeps the theme rules', ({ theme }) => {
-  it('outlines you solid, the foe dashed and neutrals not at all', () => {
+  it('declares you outlined solid, the foe dashed and neutrals not at all', () => {
     expect(theme.outlines).toEqual({ you: 'solid', foe: 'dashed', neutral: 'none' })
+  })
+
+  it('draws you outlined solid, the foe dashed and neutrals not at all', () => {
+    const outside = (owner: Owner) => {
+      const p = { x: 400, y: 300, radius: 40, owner, ships: 12 }
+      return recordDrawing((ctx) => theme.drawPlanet(ctx, p, UNIT)).filter(
+        (paint) => !within(paint.points, p, p.radius),
+      )
+    }
+    const dashOf = (paint: Paint) => paint.style.split('dash=')[1]
+
+    const you = outside('you')
+    expect(you.length).toBeGreaterThan(0)
+    for (const paint of you) expect([paint.kind, dashOf(paint)]).toEqual(['stroke', ''])
+
+    const foe = outside('foe')
+    expect(foe.length).toBeGreaterThan(0)
+    for (const paint of foe) expect(paint.kind).toBe('stroke')
+    for (const paint of foe) expect(dashOf(paint)).not.toBe('')
+
+    expect(outside('neutral')).toEqual([])
   })
 
   it('gives you, the foe and the neutrals three different colours', () => {
