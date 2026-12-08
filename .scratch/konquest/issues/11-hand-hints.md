@@ -4,7 +4,7 @@
 
 **Blocked by:** 04, 08
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-08)
 
 - [ ] iwft: level 1 shows the select hint, then the pick hint after selecting, then the send hint after picking, then none
 - [ ] iwft: hints don't return on replay or after a reload
