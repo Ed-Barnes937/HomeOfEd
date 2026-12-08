@@ -222,7 +222,7 @@ export class Game {
       p.ships += fleet.ships
       return
     }
-    p.ships -= fleet.ships
+    p.ships = Math.floor(p.ships) - fleet.ships
     if (p.ships < 0) {
       p.owner = fleet.owner
       p.ships = -p.ships

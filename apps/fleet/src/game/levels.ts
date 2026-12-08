@@ -79,7 +79,7 @@ export const level6: Level = {
   readout: 'fraction',
   planets: [
     { x: 0.2, y: 0.69, radius: 40, owner: 'you', ships: 20 },
-    { x: 0.8, y: 0.31, radius: 40, owner: 'foe', ships: 19 },
+    { x: 0.8, y: 0.31, radius: 40, owner: 'foe', ships: 20 },
     { x: 0.43, y: 0.12, radius: 22, owner: 'neutral', ships: 18 },
     { x: 0.57, y: 0.88, radius: 22, owner: 'neutral', ships: 18 },
     { x: 0.35, y: 0.38, radius: 32, owner: 'neutral', ships: 35 },
@@ -110,7 +110,7 @@ export const level8: Level = {
   readout: 'percent',
   planets: [
     { x: 0.17, y: 0.39, radius: 38, owner: 'you', ships: 20 },
-    { x: 0.83, y: 0.61, radius: 38, owner: 'foe', ships: 19 },
+    { x: 0.83, y: 0.61, radius: 38, owner: 'foe', ships: 24 },
     { x: 0.12, y: 0.69, radius: 29, owner: 'neutral', ships: 29 },
     { x: 0.88, y: 0.31, radius: 29, owner: 'neutral', ships: 29 },
     { x: 0.36, y: 0.8, radius: 39, owner: 'neutral', ships: 29 },
