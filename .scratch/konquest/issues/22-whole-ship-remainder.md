@@ -4,7 +4,7 @@
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-08)
 
 - [ ] Unit (core): a planet showing 5 (internally 5.5) hit by 7 is captured with 2 left; reinforcing it with 3 shows 8
 - [ ] Unit: the outcome still matches the shown counts on ties and near-ties

@@ -4,7 +4,7 @@
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** done (merged into konquest-clone, 2026-12-08)
 
 - [ ] iwft: the open picker closes on a tap outside it and on Escape; the theme is unchanged
 - [ ] iwft: a tap outside that closes the picker does not also start a level from the journey stop under it
