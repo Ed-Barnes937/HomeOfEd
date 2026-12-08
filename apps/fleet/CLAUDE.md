@@ -37,14 +37,17 @@ src/
                     handPath (where the hand points, from game state; its motion, still when
                     motion is reduced), drawGlove; level 1 teaches both modes, later levels only
                     count-up, the sandbox none
-  themes/           the Theme interface (ADR 0114) and Deep space (DS-B), the only theme yet
+  themes/           the Theme interface (ADR 0114); registry.ts (every theme by id with its unlock
+                    rule, the package or null while unbuilt; `builtThemes`, `defaultTheme`, ADR 0128);
+                    unlock.ts (rules against a player's progress); Deep space (DS-B), the only built
+                    theme yet; themeRules/themeContrast tests run over every built theme
   sound/            Sound layer: createSound (nothing plays before the first tap, mute), the
                     SoundDriver seam (Web Audio in prod, FakeSoundDriver in iwft), MuteButton, mute
                     storage (`fleet:mute`); themes bring their own sound recipes (tones)
   pages/            HomePage - the one route: reads the player, opens their progress, and shows
                     the journey or the level being played
   testing/          IwftApp harness (pins the seed), iwft fixture, HomePagePom, setTestLevels,
-                    setFamilyCookie (the signed-in player)
+                    setFamilyCookie (the signed-in player), recordingCanvas (draw calls for theme rules)
   board.iwft.tsx    whole-frontend tests: canvas fills and follows the window
   cuts.iwft.tsx     eighths, each readout form, refused 0-ship send (shake, reduced-motion flash)
   journey.iwft.tsx  locks, lighting and replay, result actions, progress per player, refused storage
@@ -71,6 +74,8 @@ scripts/gpu-shots*.mjs  real-GPU screenshots (journey and board, readout forms, 
   gates documents exactly when `FAMILY_ACCOUNT_URL` is set; fleet is in `ESTATE_APPS`.
 - No player-facing text is needed to play; use icons, numbers and fractions.
 - Everything the player sees is drawn by the theme; board code never picks a colour or shape.
+  The active theme comes from the registry and reaches the board, journey and menus as a prop.
+  A theme has one colour per owner for ring, fleets, ship icons and journey stops.
   DOM screens (pause, result) are styled only from the theme's `--fleet-*` tokens.
 - Levels start in one way: from the journey, by number, out of `journeyLevels()`. Tests swap the
   whole list with `setTestLevels` (`window.__fleetTestLevels`) before mounting, then tap a stop.
