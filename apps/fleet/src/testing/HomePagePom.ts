@@ -38,6 +38,9 @@ export class HomePagePom extends BasePage {
   private readonly sandbox = this.page.getByTestId('sandbox-screen')
   private readonly play = this.page.getByRole('button', { name: 'play', exact: true })
 
+  private readonly themeButton = this.page.getByRole('button', { name: 'themes', exact: true })
+  private readonly themePicker = this.page.getByTestId('theme-picker')
+
   private touch = false
 
   useTouchTaps(): void {
@@ -334,6 +337,102 @@ export class HomePagePom extends BasePage {
       )[key]
       return { unlocks: driver?.unlocks ?? 0, played: (driver?.played ?? []).map((p) => p.name) }
     }, FAKE_SOUND_KEY)
+  }
+
+  async verifyThemeButtonVisible(): Promise<void> {
+    await expect(this.themeButton).toBeVisible()
+  }
+
+  async openThemePicker(): Promise<void> {
+    await this.themeButton.click()
+    await expect(this.themePicker).toBeVisible()
+  }
+
+  async verifyThemePickerClosed(): Promise<void> {
+    await expect(this.themePicker).toBeHidden()
+  }
+
+  async verifyThemeButtonHidden(): Promise<void> {
+    await expect(this.themeButton).toBeHidden()
+  }
+
+  async verifyThemeChoices(expected: { name: string; locked: string | null }[]): Promise<void> {
+    await expect
+      .poll(() =>
+        this.themePicker.getByRole('button').evaluateAll((buttons) =>
+          buttons.map((button) => ({
+            name: button.getAttribute('data-theme-name'),
+            locked: button.getAttribute('data-locked'),
+          })),
+        ),
+      )
+      .toEqual(expected)
+  }
+
+  async chooseTheme(name: string): Promise<void> {
+    await this.themePicker.getByRole('button', { name, exact: true }).click()
+  }
+
+  async verifyThemeChosen(name: string): Promise<void> {
+    await expect(this.themePicker.getByRole('button', { name, exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  }
+
+  async verifyLockedThemeCannotBeChosen(name: string): Promise<void> {
+    await expect(
+      this.themePicker.getByRole('button', { name: `${name} locked`, exact: true }),
+    ).toBeDisabled()
+  }
+
+  async verifyLockedOptionDimsPreviewNotMark(name: string): Promise<void> {
+    const option = this.themePicker.getByRole('button', { name: `${name} locked`, exact: true })
+    const opacityOf = (selector: string) =>
+      option.locator(selector).evaluate((el) => getComputedStyle(el).opacity)
+    await expect.poll(() => opacityOf(':scope > svg')).not.toBe('1')
+    await expect.poll(() => opacityOf(':scope > span svg')).toBe('1')
+  }
+
+  async verifyJourneyLabel(label: string): Promise<void> {
+    await expect(this.journey).toHaveAttribute('aria-label', label)
+  }
+
+  async verifyBackground(which: 'journey' | 'board', colour: string): Promise<void> {
+    const canvas = which === 'journey' ? this.journey : this.board
+    await expect
+      .poll(() =>
+        canvas.evaluate((el) => {
+          const pixel = (el as HTMLCanvasElement).getContext('2d')!.getImageData(2, 2, 1, 1).data
+          return `#${[...pixel.slice(0, 3)].map((v) => v.toString(16).padStart(2, '0')).join('')}`
+        }),
+      )
+      .toBe(colour)
+  }
+
+  async verifyMenuToken(menu: 'pause' | 'picker', token: string, value: string): Promise<void> {
+    const element = menu === 'pause' ? this.pauseScreen : this.themePicker
+    await expect
+      .poll(() =>
+        element.evaluate((el, name) => getComputedStyle(el).getPropertyValue(name).trim(), token),
+      )
+      .toBe(value)
+  }
+
+  async verifyLaunchSoundFrom(hz: number): Promise<void> {
+    await expect
+      .poll(() =>
+        this.page.evaluate((key) => {
+          const driver = (
+            globalThis as unknown as Record<
+              string,
+              { played: { name: string; recipe: { from: number }[] }[] } | undefined
+            >
+          )[key]
+          return driver?.played.findLast((p) => p.name === 'launch')?.recipe[0]?.from ?? null
+        }, FAKE_SOUND_KEY),
+      )
+      .toBe(hz)
   }
 
   async snapshot(): Promise<BoardSnapshot> {
