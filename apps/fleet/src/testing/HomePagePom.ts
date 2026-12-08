@@ -244,7 +244,9 @@ export class HomePagePom extends BasePage {
     await expect
       .poll(async () => {
         const target = (await this.read('hint'))?.target
-        return target ? Math.hypot(target.x - planet.x, target.y - planet.y) <= planet.radius : false
+        return target
+          ? Math.hypot(target.x - planet.x, target.y - planet.y) <= planet.radius
+          : false
       })
       .toBe(true)
   }
