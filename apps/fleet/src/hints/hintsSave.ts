@@ -28,6 +28,7 @@ export function openHints(storage: StorageLike | null): HintsSave {
           }),
         )
       } catch {
+        return
       }
     },
   }
