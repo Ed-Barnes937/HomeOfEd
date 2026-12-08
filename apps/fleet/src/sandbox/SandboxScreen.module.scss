@@ -159,6 +159,6 @@
   }
 
   path {
-    fill: var(--fleet-ink);
+    fill: var(--fleet-on-you, var(--fleet-ink));
   }
 }
