@@ -9,13 +9,12 @@ const PANEL = 'rgba(14, 18, 40, 0.92)'
 const INK = '#ffffff'
 const EDGE = '#a9e2ff'
 
-const colours: Record<Owner, string> = { you: '#5ec2ff', foe: '#ff7a45', neutral: '#4c5266' }
+const colours: Record<Owner, string> = { you: '#3a96ec', foe: '#ff7a45', neutral: '#4c5266' }
 const highlights: Record<Owner, string> = { you: '#a6ddff', foe: '#ffb699', neutral: '#9da0ab' }
 
 const planetColours: PlanetColours = {
   background: NAVY,
   fill: { you: '#1e3c96', foe: '#8a2a16', neutral: '#4c5266' },
-  ring: { you: '#3a96ec', foe: '#ff7a45', neutral: '#4c5266' },
   pick: '#ffffff',
   sliceLine: { core: NAVY, halo: '#c9d8ff' },
 }
@@ -105,7 +104,7 @@ function outline(ctx: CanvasRenderingContext2D, p: PlanetLook, r: number, s: num
   if (style === 'none') return
   ctx.save()
   ctx.lineWidth = 3 * s
-  ctx.strokeStyle = planetColours.ring[p.owner]
+  ctx.strokeStyle = colours[p.owner]
   if (style === 'dashed') ctx.setLineDash([9 * s, 7 * s])
   ctx.beginPath()
   ctx.arc(p.x, p.y, r + 6 * s, 0, TAU)

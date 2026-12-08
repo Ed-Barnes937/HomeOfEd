@@ -46,7 +46,6 @@ export interface JourneyStopLook {
 export interface PlanetColours {
   readonly background: string
   readonly fill: Readonly<Record<Owner, string>>
-  readonly ring: Readonly<Record<Owner, string>>
   readonly pick: string
   readonly sliceLine: { readonly core: string; readonly halo: string }
 }

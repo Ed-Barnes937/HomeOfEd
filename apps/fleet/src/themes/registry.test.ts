@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest'
+
+import { builtThemes, defaultTheme, themeRegistry } from './registry.ts'
+import { isUnlocked } from './unlock.ts'
+
+const fresh = { finished: new Set<number>(), challengeMet: false }
+
+describe('the theme registry', () => {
+  it('defines every theme of the foundation and themes epics with its unlock rule', () => {
+    const rules = Object.fromEntries(themeRegistry.map((entry) => [entry.id, entry.unlock]))
+    expect(rules).toEqual({
+      'deep-space': { kind: 'start' },
+      'solar-system': { kind: 'start' },
+      pencil: { kind: 'start' },
+      chalkboard: { kind: 'level', level: 3 },
+      neon: { kind: 'level', level: 6 },
+      islands: { kind: 'level', level: 9 },
+      crayon: { kind: 'challenge' },
+    })
+  })
+
+  it('makes Deep space the default: built and open to a brand new player', () => {
+    expect(defaultTheme.id).toBe('deep-space')
+    expect(builtThemes).toContain(defaultTheme)
+    expect(isUnlocked(defaultTheme.unlock, fresh)).toBe(true)
+  })
+
+  it('lists only the themes that are built, so an unbuilt theme can never be shown', () => {
+    expect(builtThemes.map((entry) => entry.id)).toEqual(['deep-space'])
+    for (const entry of builtThemes) expect(entry.theme).not.toBeNull()
+  })
+})
