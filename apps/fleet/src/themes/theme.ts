@@ -53,8 +53,9 @@ export interface PlanetColours {
 
 export type SoundName = 'launch' | 'arrival' | 'capture'
 
+// A noise tone is hiss through a band-pass filter whose centre sweeps from `from` to `to`.
 export interface Tone {
-  wave: 'sine' | 'triangle'
+  wave: 'sine' | 'triangle' | 'noise'
   from: number
   to: number
   start: number

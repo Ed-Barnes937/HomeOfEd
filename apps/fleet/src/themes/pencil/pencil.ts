@@ -347,18 +347,18 @@ export const pencil: Theme = {
   planetColours,
   sounds: {
     launch: [
-      { wave: 'triangle', from: 1300, to: 2100, start: 0, duration: 0.07, gain: 0.12 },
-      { wave: 'triangle', from: 1100, to: 1800, start: 0.06, duration: 0.09, gain: 0.1 },
+      { wave: 'noise', from: 2600, to: 4200, start: 0, duration: 0.07, gain: 0.18 },
+      { wave: 'noise', from: 3000, to: 5000, start: 0.07, duration: 0.1, gain: 0.16 },
     ],
     arrival: [
-      { wave: 'sine', from: 420, to: 250, start: 0, duration: 0.1, gain: 0.22 },
-      { wave: 'triangle', from: 1600, to: 1300, start: 0, duration: 0.04, gain: 0.06 },
+      { wave: 'noise', from: 1800, to: 1200, start: 0, duration: 0.05, gain: 0.2 },
+      { wave: 'sine', from: 380, to: 240, start: 0, duration: 0.08, gain: 0.14 },
     ],
     capture: [
-      { wave: 'triangle', from: 900, to: 1300, start: 0, duration: 0.06, gain: 0.08 },
-      { wave: 'triangle', from: 1250, to: 950, start: 0.06, duration: 0.06, gain: 0.08 },
-      { wave: 'triangle', from: 950, to: 1350, start: 0.12, duration: 0.06, gain: 0.08 },
-      { wave: 'sine', from: 660, to: 880, start: 0.2, duration: 0.22, gain: 0.15 },
+      { wave: 'noise', from: 2200, to: 3600, start: 0, duration: 0.06, gain: 0.1 },
+      { wave: 'noise', from: 3400, to: 2200, start: 0.07, duration: 0.06, gain: 0.1 },
+      { wave: 'noise', from: 2400, to: 3800, start: 0.14, duration: 0.08, gain: 0.1 },
+      { wave: 'triangle', from: 660, to: 880, start: 0.24, duration: 0.2, gain: 0.12 },
     ],
   },
   tokens: {

@@ -63,6 +63,14 @@ describe('Pencil', () => {
     expect(frame()).toEqual(frame())
   })
 
+  it('sounds like a pencil: every sound is scratched, mostly hiss', () => {
+    for (const recipe of Object.values(pencil.sounds)) {
+      const loudness = (tones: typeof recipe) => tones.reduce((sum, tone) => sum + tone.gain, 0)
+      const hiss = recipe.filter((tone) => tone.wave === 'noise')
+      expect(loudness(hiss)).toBeGreaterThan(loudness(recipe) / 2)
+    }
+  })
+
   it('writes every number in its own font, shipped with the app under a free licence', () => {
     expect(PENCIL_FONT_URL).toMatch(/^\/.*\.woff2$/)
     const file = join(import.meta.dirname, 'fonts', PENCIL_FONT_URL.split('/').pop()!)
