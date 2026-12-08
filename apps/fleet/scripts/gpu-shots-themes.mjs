@@ -1,4 +1,4 @@
-/* global console, document, window */
+/* global console, document */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
