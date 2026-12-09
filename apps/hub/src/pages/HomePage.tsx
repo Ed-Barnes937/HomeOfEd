@@ -1059,6 +1059,8 @@ function drawFleet(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Previ
   const PICKS = [0.8, 1.3, 1.8]
   const SEND = 2.6
   const LAND = 4.8
+  const HOME_REGROWS = LAND + 0.8
+  const FOE_REGROWS = LAND + 1.6
   const LOOP = 7.6
   let t = drive === 'still' ? 3.7 : 0
 
@@ -1143,12 +1145,14 @@ function drawFleet(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Previ
       ctx.stroke()
       ctx.globalAlpha = fade
     }
-    count(t < LAND ? 5 : t < 6.4 ? 4 : 5, foe.x, foe.y, 12)
+    count(t < LAND ? 5 : t < FOE_REGROWS ? 4 : 5, foe.x, foe.y, 12)
 
     const span = TAU / CUT
     disc(home.x, home.y, home.r, YOU.fill)
     if (t < SEND) {
       ctx.fillStyle = '#fff'
+      ctx.strokeStyle = YOU.ring
+      ctx.lineWidth = 1.2
       PICKS.forEach((at, i) => {
         const filling = clamp01((t - at) / 0.25)
         if (filling === 0) return
@@ -1157,6 +1161,7 @@ function drawFleet(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Previ
         ctx.arc(home.x, home.y, home.r * ease(filling), TOP + i * span, TOP + (i + 1) * span)
         ctx.closePath()
         ctx.fill()
+        if (!dark) ctx.stroke()
       })
     }
     ctx.lineCap = 'round'
@@ -1175,7 +1180,7 @@ function drawFleet(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Previ
     ctx.lineWidth = 1
     ctx.stroke()
     ring(home.x, home.y, home.r, YOU.ring, false)
-    count(t < SEND ? 12 : t < 5.6 ? 3 : 4, home.x, home.y + home.r + 12, 12, true)
+    count(t < SEND ? 12 : t < HOME_REGROWS ? 3 : 4, home.x, home.y + home.r + 12, 12, true)
 
     if (t >= SEND && t < LAND) {
       const p = ease((t - SEND) / (LAND - SEND))
