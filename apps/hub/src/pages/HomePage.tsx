@@ -1041,24 +1041,162 @@ function drawArmoury(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Pre
   return drivePreview(step, drive)
 }
 
+// fleet: planets as pies in Fleet's Deep space colours. Your planet picks three of its four
+// slices, sends them as a fleet to the foe's planet, and the foe's planet changes hands.
 function drawFleet(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Preview {
   const { ctx, w, h } = cvctx(cv)
+  const YOU = { fill: '#1e3c96', ring: '#3a96ec' }
+  const FOE = { fill: '#8a2a16', ring: '#ff7a45' }
+  const NEUTRAL = '#4c5266'
+  const NAVY = '#0e1228'
+  const TAU = Math.PI * 2
+  const TOP = -Math.PI / 2
+  const spread = Math.min(w * 0.6, 170)
+  const home = { x: w / 2 - spread / 2, y: h * 0.4, r: 20 }
+  const foe = { x: w / 2 + spread / 2, y: h * 0.4, r: 15 }
+  const neutral = { x: w / 2, y: h * 0.78, r: 11 }
+  const CUT = 4
+  const PICKS = [0.8, 1.3, 1.8]
+  const SEND = 2.6
+  const LAND = 4.8
+  const LOOP = 7.6
+  let t = drive === 'still' ? 3.7 : 0
+
+  const clamp01 = (p: number): number => Math.min(1, Math.max(0, p))
+  const ease = (p: number): number => p * p * (3 - 2 * p)
+  const disc = (x: number, y: number, r: number, fill: string): void => {
+    ctx.fillStyle = fill
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, TAU)
+    ctx.fill()
+  }
+  const ring = (x: number, y: number, r: number, colour: string, dashed: boolean): void => {
+    ctx.save()
+    ctx.lineWidth = 1.8
+    ctx.strokeStyle = colour
+    if (dashed) ctx.setLineDash([4, 3])
+    ctx.beginPath()
+    ctx.arc(x, y, r + 3.5, 0, TAU)
+    ctx.stroke()
+    ctx.restore()
+  }
+  const count = (ships: number, x: number, y: number, px: number, onPaper = false): void => {
+    ctx.font = `800 ${px}px ui-rounded, 'SF Pro Rounded', system-ui, sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    if (onPaper && !darkRef.current) {
+      ctx.fillStyle = NAVY
+      ctx.fillText(String(ships), x, y)
+      return
+    }
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = 'rgba(8,12,32,0.85)'
+    ctx.lineWidth = 3
+    ctx.strokeText(String(ships), x, y)
+    ctx.fillStyle = '#fff'
+    ctx.fillText(String(ships), x, y)
+  }
+  const dart = (x: number, y: number, heading: number, outline: string): void => {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(heading)
+    ctx.beginPath()
+    ctx.moveTo(6, 0)
+    ctx.lineTo(-4.2, 3.7)
+    ctx.lineTo(-2.1, 0)
+    ctx.lineTo(-4.2, -3.7)
+    ctx.closePath()
+    ctx.fillStyle = YOU.ring
+    ctx.fill()
+    ctx.strokeStyle = outline
+    ctx.lineWidth = 1
+    ctx.stroke()
+    ctx.restore()
+  }
+
   const step = (): void => {
     const dark = darkRef.current
+    if (drive === 'motion') t = (t + 0.016) % LOOP
     ctx.clearRect(0, 0, w, h)
-    ctx.strokeStyle = dark ? 'rgba(236,229,218,0.7)' : 'rgba(44,50,46,0.6)'
-    ctx.lineWidth = 1.5
-    const cx = w / 2
-    const cy = h / 2
-    const r = Math.min(w, h) * 0.3
-    ctx.beginPath()
-    ctx.arc(cx, cy, r, 0, Math.PI * 2)
-    for (let i = 0; i < 4; i++) {
-      const a = (i * Math.PI) / 2
-      ctx.moveTo(cx, cy)
-      ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r)
+    const fade = Math.min(1, t / 0.3, (LOOP - t) / 0.4)
+    ctx.globalAlpha = fade
+
+    disc(neutral.x, neutral.y, neutral.r, NEUTRAL)
+    count(4, neutral.x, neutral.y, 11)
+
+    const captured = clamp01((t - LAND) / 0.3)
+    disc(foe.x, foe.y, foe.r, FOE.fill)
+    ring(foe.x, foe.y, foe.r, FOE.ring, true)
+    if (captured > 0) {
+      ctx.globalAlpha = fade * captured
+      disc(foe.x, foe.y, foe.r, YOU.fill)
+      ring(foe.x, foe.y, foe.r, YOU.ring, false)
+      ctx.globalAlpha = fade
     }
+    const landing = (t - LAND) / 0.6
+    if (landing > 0 && landing < 1) {
+      ctx.globalAlpha = fade * (1 - landing)
+      ctx.strokeStyle = YOU.ring
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      ctx.arc(foe.x, foe.y, foe.r + 3.5 + landing * 9, 0, TAU)
+      ctx.stroke()
+      ctx.globalAlpha = fade
+    }
+    count(t < LAND ? 5 : t < 6.4 ? 4 : 5, foe.x, foe.y, 12)
+
+    const span = TAU / CUT
+    disc(home.x, home.y, home.r, YOU.fill)
+    if (t < SEND) {
+      ctx.fillStyle = '#fff'
+      PICKS.forEach((at, i) => {
+        const filling = clamp01((t - at) / 0.25)
+        if (filling === 0) return
+        ctx.beginPath()
+        ctx.moveTo(home.x, home.y)
+        ctx.arc(home.x, home.y, home.r * ease(filling), TOP + i * span, TOP + (i + 1) * span)
+        ctx.closePath()
+        ctx.fill()
+      })
+    }
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    for (let i = 0; i < CUT; i++) {
+      ctx.moveTo(home.x, home.y)
+      ctx.lineTo(
+        home.x + Math.cos(TOP + i * span) * home.r,
+        home.y + Math.sin(TOP + i * span) * home.r,
+      )
+    }
+    ctx.strokeStyle = '#c9d8ff'
+    ctx.lineWidth = 2.2
     ctx.stroke()
+    ctx.strokeStyle = NAVY
+    ctx.lineWidth = 1
+    ctx.stroke()
+    ring(home.x, home.y, home.r, YOU.ring, false)
+    count(t < SEND ? 12 : t < 5.6 ? 3 : 4, home.x, home.y + home.r + 12, 12, true)
+
+    if (t >= SEND && t < LAND) {
+      const p = ease((t - SEND) / (LAND - SEND))
+      const fromX = home.x + home.r + 6
+      const toX = foe.x - foe.r - 4
+      const x = fromX + (toX - fromX) * p
+      const y = home.y - Math.sin(Math.PI * p) * 8
+      const heading = Math.atan2(-Math.cos(Math.PI * p) * 8 * Math.PI, toX - fromX)
+      const cos = Math.cos(heading)
+      const sin = Math.sin(heading)
+      const outline = dark ? 'rgba(255,255,255,0.85)' : 'rgba(14,18,40,0.75)'
+      for (const [dx, dy] of [
+        [0, 0],
+        [-9, -6],
+        [-9, 6],
+      ] as const) {
+        dart(x + dx * cos - dy * sin, y + dx * sin + dy * cos, heading, outline)
+      }
+      count(9, x - 5 * cos - 14 * sin, y + 14 * cos - 5 * sin, 11, true)
+    }
+    ctx.globalAlpha = 1
   }
   return drivePreview(step, drive)
 }
