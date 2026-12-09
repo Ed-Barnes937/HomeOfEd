@@ -189,6 +189,18 @@ export class HomePagePom extends BasePage {
     expect(after).not.toEqual(before)
   }
 
+  /** One card's frames keep changing, so it is a loop and not a single drawing. */
+  async verifyPreviewAnimates(kind: string): Promise<void> {
+    await this.waitForPaintedPreviews()
+    const index = await this.page
+      .locator('canvas[data-kind]')
+      .evaluateAll((canvases, k) => canvases.findIndex((cv) => cv.dataset.kind === k), kind)
+    const first = (await this.previewSignatures())[index]
+    await expect
+      .poll(async () => (await this.previewSignatures())[index], { timeout: 5000 })
+      .not.toEqual(first)
+  }
+
   /**
    * A theme toggle recolours the static frame; otherwise a reduce-motion
    * viewer would be left with a preview drawn for the other theme.

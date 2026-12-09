@@ -139,6 +139,13 @@ test('without prefers-reduced-motion the previews keep animating', async ({ page
   await root.verifyPreviewsAnimate()
 })
 
+test('the Fleet preview plays a loop, not a still picture', async ({ page, mountApp }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.verifyPreviewAnimates('fleet')
+})
+
 test('a theme toggle repaints the static frames under prefers-reduced-motion', async ({
   page,
   mountApp,
