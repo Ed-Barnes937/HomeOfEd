@@ -1041,7 +1041,6 @@ function drawArmoury(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Pre
   return drivePreview(step, drive)
 }
 
-// fleet: placeholder pie planet until the card gets its own picture
 function drawFleet(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Preview {
   const { ctx, w, h } = cvctx(cv)
   const step = (): void => {
