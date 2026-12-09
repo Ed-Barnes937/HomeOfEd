@@ -1,0 +1,61 @@
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.board {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+.pauseButton,
+.resumeButton,
+.journeyButton {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px solid var(--fleet-panel-edge);
+  border-radius: 50%;
+  background: var(--fleet-panel);
+  cursor: pointer;
+
+  svg {
+    fill: var(--fleet-ink);
+  }
+}
+
+.pauseButton,
+.journeyButton {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 48px;
+  height: 48px;
+
+  svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+.pauseScreen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--fleet-background) 70%, transparent);
+}
+
+.resumeButton {
+  width: min(24vmin, 140px);
+  height: min(24vmin, 140px);
+
+  svg {
+    width: 55%;
+    height: 55%;
+  }
+}

@@ -105,7 +105,8 @@ parallel branches will grep the same number and collide on merge (this is how
 | `orbi` (claimed on its in-flight branch) | 3010 | 3110 | 8090 |
 | `armoury` | 3011 | 3111 | 8091 |
 | `family` | 3012 | 3112 | 8092 |
-| **next free** | **3013** | **3113** | **8093** |
+| `fleet` | 3013 | 3113 | 8093 |
+| **next free** | **3014** | **3114** | **8094** |
 
 > **⚠ Check unmerged branches too.** A port is "taken" the moment another
 > in-flight branch claims it, not just when it reaches `main`. Before taking the

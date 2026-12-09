@@ -1,0 +1,98 @@
+.result {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: min(5vmin, 32px);
+  background: color-mix(in srgb, var(--fleet-background) 55%, transparent);
+}
+
+.badge svg {
+  display: block;
+  width: min(30vmin, 200px);
+  height: min(30vmin, 200px);
+
+  circle {
+    fill: var(--fleet-you);
+    stroke: var(--fleet-panel-edge);
+    stroke-width: 4;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: min(6vmin, 40px);
+}
+
+.actions button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+
+  svg {
+    display: block;
+  }
+}
+
+.next svg,
+.retry svg {
+  width: min(28vmin, 180px);
+  height: min(28vmin, 180px);
+
+  circle {
+    stroke: var(--fleet-panel-edge);
+    stroke-width: 4;
+  }
+}
+
+.next circle {
+  fill: var(--fleet-you);
+}
+
+.retry circle {
+  fill: var(--fleet-foe);
+}
+
+.journey svg {
+  width: min(16vmin, 96px);
+  height: min(16vmin, 96px);
+  border: 2px solid var(--fleet-panel-edge);
+  border-radius: 50%;
+  background: var(--fleet-panel);
+}
+
+.badge path,
+.next path,
+.retry path {
+  fill: none;
+  stroke: var(--fleet-ink);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.badge path,
+.next path {
+  stroke: var(--fleet-on-you, var(--fleet-ink));
+}
+
+.retry path {
+  stroke: var(--fleet-on-foe, var(--fleet-ink));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .result svg {
+    animation: arrive 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
