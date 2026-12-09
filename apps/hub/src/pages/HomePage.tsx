@@ -7,7 +7,7 @@ import { pillFor } from './pillFor.ts'
 import { useColourTheme } from './useColourTheme'
 
 type PreviewKind =
-  'boids' | 'magnets' | 'word' | 'ink' | 'garden' | 'boop' | 'silt' | 'armoury' | 'idle'
+  'boids' | 'magnets' | 'word' | 'ink' | 'garden' | 'boop' | 'silt' | 'armoury' | 'fleet' | 'idle'
 type AppLink = {
   name: string
   status: 'LIVE' | 'SOON'
@@ -52,6 +52,13 @@ const APPS: AppLink[] = [
     kind: 'armoury',
     href: 'https://armoury.homeofed.com',
     pkg: 'armoury',
+  },
+  {
+    name: 'Fleet',
+    status: 'LIVE',
+    kind: 'fleet',
+    href: 'https://fleet.homeofed.com',
+    pkg: 'fleet',
   },
   { name: 'HEIG', status: 'SOON', kind: 'idle' },
 ]
@@ -384,6 +391,7 @@ function usePreviews(ref: React.RefObject<HTMLDivElement | null>, theme: string)
         else if (kind === 'boop') previews.push(drawBoop(cv, darkRef, drive))
         else if (kind === 'silt') previews.push(drawSilt(cv, darkRef, drive))
         else if (kind === 'armoury') previews.push(drawArmoury(cv, darkRef, drive))
+        else if (kind === 'fleet') previews.push(drawFleet(cv, darkRef, drive))
         else previews.push(drawIdle(cv, darkRef, drive))
       }
     }, 90)
@@ -1029,6 +1037,29 @@ function drawArmoury(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Pre
       ctx.fill()
     }
     ctx.globalAlpha = 1
+  }
+  return drivePreview(step, drive)
+}
+
+// fleet: placeholder pie planet until the card gets its own picture
+function drawFleet(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Preview {
+  const { ctx, w, h } = cvctx(cv)
+  const step = (): void => {
+    const dark = darkRef.current
+    ctx.clearRect(0, 0, w, h)
+    ctx.strokeStyle = dark ? 'rgba(236,229,218,0.7)' : 'rgba(44,50,46,0.6)'
+    ctx.lineWidth = 1.5
+    const cx = w / 2
+    const cy = h / 2
+    const r = Math.min(w, h) * 0.3
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2
+      ctx.moveTo(cx, cy)
+      ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r)
+    }
+    ctx.stroke()
   }
   return drivePreview(step, drive)
 }
