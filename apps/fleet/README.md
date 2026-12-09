@@ -45,12 +45,17 @@ with the hint hand retired so the eighths show.
 `gpu-shots.mjs` and `gpu-shots-picks.mjs` take an optional third argument, a built theme id (e.g.
 `solar-system`), stored as the chosen theme (`fleet:theme`) before load; without it they shoot the default.
 
-Solar system's planets are cut at load from one 4x4 sheet, `src/themes/art/planets-sheet.webp`
-(placeholder until Ed's art lands; contract in [ADR 0130](../../docs/adr/0130-fleet-solar-system-planet-sheet.md)).
-To swap in Ed's sheet (gitignored, at `.scratch/konquest/look/planets-sheet.png`), from the repo root:
+Solar system's planets are cut at load from Ed's 4x4 sheet, `src/themes/art/planets-sheet.webp`
+(contract in [ADR 0130](../../docs/adr/0130-fleet-solar-system-planet-sheet.md)). To replace it with a
+new sheet (gitignored, at `.scratch/konquest/look/planets-sheet.png`), from the repo root:
 `cwebp -q 85 -resize 1024 1024 .scratch/konquest/look/planets-sheet.png -o apps/fleet/src/themes/art/planets-sheet.webp`;
-then run `src/solarSystem.iwft.tsx` and re-shoot `.scratch/konquest/look/14` with `gpu-shots.mjs` and
-`gpu-shots-picks.mjs` and the `solar-system` argument.
+then run `src/solarSystem.iwft.tsx` and re-shoot with `gpu-shots.mjs` and `gpu-shots-picks.mjs` and the
+`solar-system` argument.
+
+Pencil's paper is Ed's texture as a seamless 512 px tile, `src/themes/pencil/paper.webp`, whose mean
+colour is `PAPER`; it loads through `src/themes/tileArt.ts`, and the code-drawn paper stands in while it
+loads or if it fails ([ADR 0132](../../docs/adr/0132-fleet-eds-art.md)). Encode a new tile at `-q 95 -sharp_yuv`:
+lower qualities smooth away the grain. Chalkboard's slate stays code-drawn.
 
 | Mode          | Command                                   | Backend                                     |
 | ------------- | ----------------------------------------- | ------------------------------------------- |

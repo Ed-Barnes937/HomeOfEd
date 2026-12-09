@@ -43,8 +43,9 @@ src/
                     (SS-C: discs cut at load from art/planets-sheet.webp by planetSheet.ts, ADR 0130;
                     `ready` resolves once the art is in); chalkboard/ (CB-A, level 3: theme, slate.ts
                     with the slate seam, chalkFont.ts and the OFL font files; `ready` resolves once the
-                    font is in); pencil/ (PC-B: seeded wobble, code-drawn paper behind paperTile(), the
-                    self-hosted Playpen Sans font, ADR 0131); wobble.ts (the seeded random shared by
+                    font is in); pencil/ (PC-B: seeded wobble, Ed's paper tile with the drawn paper as
+                    fallback, the self-hosted Playpen Sans font, ADR 0131/0132); tileArt.ts (a
+                    background tile from an image, a drawn tile standing in); wobble.ts (the seeded random shared by
                     both hand-drawn themes, plus chalkboard's wobbly lines); testTheme.ts (the test-only
                     theme pin); themeRules/themeContrast tests run over every built theme
   sound/            Sound layer: createSound (nothing plays before the first tap, mute), the

@@ -1,6 +1,6 @@
 # 0131 - fleet: the Pencil theme
 
-- **Status:** Accepted
+- **Status:** Accepted; the paper seam is replaced by `themes/tileArt.ts` (ADR 0132)
 - **Date:** 2026-12-08
 
 ## Context
