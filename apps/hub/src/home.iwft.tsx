@@ -24,6 +24,7 @@ test('home page renders the wordmark, lede, and the live app links', async ({ mo
   await root.verifyHeigIsComingSoon()
   await root.verifySiltLink()
   await root.verifyArmouryLink()
+  await root.verifyFleetLink()
 })
 
 test('with nobody playing, the home page offers Sign in, which opens /account', async ({
