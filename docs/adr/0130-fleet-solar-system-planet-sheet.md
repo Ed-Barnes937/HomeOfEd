@@ -1,6 +1,6 @@
 # 0130 - fleet: Solar system's planet sheet, late art and the outline rule
 
-- **Status:** Accepted
+- **Status:** Accepted; Ed's sheet shipped 2026-12-09 (ADR 0132)
 - **Date:** 2026-12-08
 - **Related:** [ADR 0114](0114-fleet-themes-dress-the-whole-game.md),
   [ADR 0128](0128-fleet-theme-registry-and-rules.md),

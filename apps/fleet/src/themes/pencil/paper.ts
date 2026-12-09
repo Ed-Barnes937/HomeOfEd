@@ -1,17 +1,16 @@
+import { tileArt } from '../tileArt.ts'
 import { seededRandom } from '../wobble.ts'
+import paperUrl from './paper.webp'
 
 export const PAPER = '#f4f0e6'
 
 const TILE = 512
 const LATTICE = 64
 
-let tile: CanvasImageSource | null | undefined
+// Ed's paper, a seamless 512 px tile whose mean colour is PAPER; the drawn tile stands in.
+const paper = tileArt('paper', paperUrl, drawnPaperTile)
 
-// The one seam for the paper art: a drawn tile until look/paper.png lands, then that image.
-function paperTile(): CanvasImageSource | null {
-  if (tile === undefined) tile = drawnPaperTile()
-  return tile
-}
+export const loadPaper = paper.ready
 
 function drawnPaperTile(): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null
@@ -57,7 +56,7 @@ function drawnPaperTile(): HTMLCanvasElement | null {
 export function drawPaper(ctx: CanvasRenderingContext2D, width: number, height: number): void {
   ctx.fillStyle = PAPER
   ctx.fillRect(0, 0, width, height)
-  const source = paperTile()
+  const source = paper.tile()
   const pattern = source && ctx.createPattern(source, 'repeat')
   if (!pattern) return
   ctx.fillStyle = pattern

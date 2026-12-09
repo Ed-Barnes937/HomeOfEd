@@ -570,6 +570,21 @@ export class HomePagePom extends BasePage {
     return this.pixel(this.journey, stop.x - stop.radius * 0.4, stop.y + stop.radius * 0.4)
   }
 
+  /** The journey's background in an empty corner, as a flat list of [r, g, b, a] pixels. */
+  async journeyBackground(): Promise<number[]> {
+    return this.journey.evaluate((el) => {
+      const canvas = el as HTMLCanvasElement
+      const ratio = canvas.width / canvas.clientWidth
+      const size = Math.round(24 * ratio)
+      return [
+        ...canvas
+          .getContext('2d')!
+          .getImageData(Math.round(16 * ratio), canvas.height - Math.round(40 * ratio), size, size)
+          .data,
+      ]
+    })
+  }
+
   private pixel(canvas: Locator, x: number, y: number): Promise<number[]> {
     return canvas.evaluate(
       (el, at) => {

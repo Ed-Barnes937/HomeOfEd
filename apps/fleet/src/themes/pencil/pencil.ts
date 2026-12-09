@@ -2,7 +2,7 @@ import type { Owner } from '../../game/game.ts'
 import { drawGlove } from '../../hints/drawGlove.ts'
 import type { JourneyStopLook, PlanetColours, PlanetLook, ReadoutLook, Theme } from '../theme.ts'
 import { loadPencilFont, PENCIL_FONT_STACK, pencilFont } from './font.ts'
-import { drawPaper, PAPER } from './paper.ts'
+import { drawPaper, loadPaper, PAPER } from './paper.ts'
 import { hatch, seedOf, wobbleCircle, wobbleLine } from './wobble.ts'
 
 const TAU = Math.PI * 2
@@ -369,6 +369,10 @@ export const pencil: Theme = {
     '--fleet-panel': 'rgba(251, 248, 240, 0.94)',
     '--fleet-panel-edge': GRAPHITE,
     '--fleet-font': PENCIL_FONT_STACK,
+  },
+
+  get ready() {
+    return loadPaper()
   },
 
   drawBackground(ctx, width, height) {
