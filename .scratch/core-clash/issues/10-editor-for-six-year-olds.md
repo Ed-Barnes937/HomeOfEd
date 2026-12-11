@@ -1,7 +1,7 @@
 # The editor for six-year-olds
 
 Type: prototype
-Status: open
+Status: claimed
 Blocked by: 04, 08
 
 ## Question
