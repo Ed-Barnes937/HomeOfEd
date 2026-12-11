@@ -25,3 +25,28 @@ Round 1, agreed with Ed:
   and shot kinds can be added or extended later.
 - **No reading needed (hard rule):** every state that matters has a physical
   look. Numbers are an extra, never the only signal.
+
+Round 2, agreed with Ed:
+
+- **Droppers:** each dropper releases at its own set rate, so a dropper behaves
+  predictably for a child. Marble numbers are kept in check by limiting how
+  many droppers a side may place (Ed chose this over a fixed supply per side).
+- **Marbles keep one size.** A marble that scores does not grow.
+- **Marble-layer parts serve any marble.** A marble keeps its side wherever it
+  rolls and a collector credits the marble's own side. No centre wall for
+  marbles.
+- **Shots** fly straight, bounce off walls, pass through their own side's
+  blocks and cores, and damage the first enemy block or core they hit.
+  Opposing shots cancel.
+- **Cannons:** aim set by the builder, small sweep, indestructible in the
+  first release. In time a cannon may carry settings a child can choose, so
+  the cannon is designed to take options.
+- **Part limits:** a limit per part kind, per side, shown as icons left in the
+  tray. The rules keep supply equal, not builds.
+- **No bonus marbles** for breaking blocks.
+- **The ten parts:** core, block, cannon, dropper, collector, doubler, peg,
+  spinner, wall, bumper.
+- **No hard stop and no draw.** A match that cannot finish just runs until the
+  children pause or stop it.
+- Unfilled: how marbles feed cannons in MIKAN's own videos (the research could
+  not watch them). It no longer blocks anything.
