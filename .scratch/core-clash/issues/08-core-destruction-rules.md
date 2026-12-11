@@ -99,3 +99,24 @@ Round 4, agreed with Ed:
   | Shot flight before fading | 5 s |
   | Stuck marble fades after | 3 s still |
   | Caps | 300 marbles, 1,500 shots, 500 parts (from the performance bar) |
+
+Round 5, agreed with Ed:
+
+- **Part settings.** Each part kind can declare a few settings with defaults,
+  opened by tapping the part, icons only (Ed's idea). The first release ships
+  two: **stops shots**, the same toggle on wall (on by default), cannon, peg
+  and bumper (off by default), where a part that stops shots bounces them like
+  a wall and takes no damage; and **spinner direction**. Firing styles join
+  the cannon's settings later. The spinner does not get "stops shots" yet (a
+  moving part that bounces fast shots is an engine question). If the editor
+  prototype shows a six-year-old cannot use the menu, parts stay at their
+  defaults and no rule changes.
+- **The doubler sends the marble back** (Ed's idea, replacing a pass-through
+  doubler). A marble that lands in a doubler is doubled and returns to the
+  dropper it started from, coming out in place of that dropper's next fresh
+  marble, so a dropper's rate never changes. A brightest marble goes round
+  again unchanged. The return needs a visible streak back to the dropper
+  (added to line 3 of the reading list).
+- **The wall fortress is left alone.** A core walled in completely cannot be
+  hit and the match just runs. "A core no shot can reach" goes to the
+  kid-proofing fog to decide whether the editor points it out.
