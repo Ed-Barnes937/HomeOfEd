@@ -46,3 +46,7 @@ M3 Pro figures, scored peak (300 marbles, 1,500 shots), whole step, mean ms:
 Waiting on Ed: verify the ngrok account email (tunnel refused, ERR_NGROK_123),
 then run the Sim sweep, Render sweep and Soak on the Air and the iPhone and
 paste the results blocks back.
+
+Note from the rules session, 2026-12-11: Ed is travelling for three days
+(back around 2026-12-14) without the Air. He can run the iPhone sweeps in
+that time; the Air runs, and so the decision, wait until he is back.
