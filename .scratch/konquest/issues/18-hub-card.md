@@ -4,7 +4,7 @@
 
 **Blocked by:** 17
 
-**Status:** ready-for-agent
+**Status:** done (PR #247, merged 2026-12-09)
 
-- [ ] The hub shows a Fleet card linking to `fleet.homeofed.com`
-- [ ] Hub tests green
+- [x] The hub shows a Fleet card linking to `fleet.homeofed.com`
+- [x] Hub tests green
