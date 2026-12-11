@@ -1,7 +1,7 @@
 # Core destruction rules, anew
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: 01
 
 ## Question
