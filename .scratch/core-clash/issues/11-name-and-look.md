@@ -1,7 +1,7 @@
 # Name and look
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: 01
 
 ## Question
