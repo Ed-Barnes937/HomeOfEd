@@ -1,7 +1,7 @@
 # Which future modes shape the engine seam
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: 01
 
 ## Question
