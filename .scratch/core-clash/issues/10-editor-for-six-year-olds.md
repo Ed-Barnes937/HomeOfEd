@@ -68,3 +68,39 @@ Waiting on Ed:
    mirror, build-to-run.
 3. From watching the kids: could they drag on the trackpad, did they read a
    mirrored twin as the same part, could they find and use the settings?
+
+### Round 1: Ed's first look (2026-12-11)
+
+Ed's reaction, before any test with the kids:
+
+- **C (tap the spot)** is the one he likes and thinks would work on every
+  device from the start. His big issue: a ring of parts does not scale as the
+  parts box grows.
+- **B (pick up and carry)** is ruled out.
+- **A (stamp tray)** is sensible but less exciting.
+- His proposal: parts come from a stamp tray as in A; the settings and
+  actions for a placed part are the ring from C.
+
+Settled by this round:
+
+- Parts come from a tray you tap to arm and then stamp. Not from a ring, and
+  not by dragging out of a tray.
+- A placed part's turn, resize, settings and delete are a ring of step
+  buttons around it. Not a button strip, and not drag knobs.
+- Drag is only ever needed to move a part.
+
+The prototype now opens on **D · Tray and ring**, which is that mix. A and C
+stay in the switcher for comparison; B is gone from it. For the axes Ed did
+not speak to, D takes C's side as a starting guess, not a decision: the
+mirror link is on from the start, and marbles run all the time while
+building.
+
+Still open with Ed:
+
+1. Build to run: marbles always running while building (C, D), or nothing
+   moves until Run (A)?
+2. Mirror: linked from the start (C, D), or a switch that starts off (A)?
+3. How the tray grows past ten parts, since scaling was the objection to the
+   ring: tabs (for example marble-run parts and battle parts), or a tray that
+   scrolls sideways?
+4. The test with the kids on the Air, as before.
