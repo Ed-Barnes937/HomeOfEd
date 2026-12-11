@@ -1,0 +1,72 @@
+# Core Clash - wayfinder map
+
+Label: wayfinder:map
+
+## Destination
+
+A spec (`.scratch/core-clash/spec.md`) plus build tickets for a first playable
+release of a build-your-own marble battle app for kids aged 6 and up: a
+touch-capable editor, kid-proofing, and the core destruction mode, on an engine
+with a seam that later modes can plug into. The map decides; the build is a
+separate hand-off to an orchestrator.
+
+## Notes
+
+- "Core Clash" is a working name only (see the name and look ticket).
+- Inspiration: MIKAN-style marble simulations on YouTube. Mechanics inspire;
+  name, art and maps must be our own. Do not recreate a specific video or map.
+- The handoff brief (`research/handoff-brief.md`, local) and its prototype are
+  evidence that the idea works, not a design to port. Consider everything anew.
+- Performance is a first-class goal. Reference machine: a 2015-ish Intel
+  MacBook Air running Chrome, shared by the kids. No perf shortcuts; weigh
+  quality, robustness and maintainability over development cost.
+- Players: one shared laptop, either child builds either side, mirror mode for
+  solo play. Icon-first so a six-year-old is not blocked by text. Laptop is the
+  main target; touch must work.
+- Modes: only core destruction ships. The engine seam is sized against two or
+  three named future MIKAN-style modes, which are designed for but not built.
+- Home: a new stateless app under `apps/` from `templates/starter`
+  (docs/how-to/adding-an-app.md). Apps are play-first toys.
+- Skills: `grilling` and `domain-modeling` for grilling tickets, `research`,
+  `prototype`, `codebase-design` for the engine seam. Keep grill questions short.
+- Research findings land in `.scratch/core-clash/research/<name>.md` (local,
+  not committed), linked from the ticket's answer.
+
+## Decisions so far
+
+<!-- one line per resolved ticket: gist + link -->
+
+- [Browser 2D physics engine options](issues/02-browser-physics-engines.md): four go to the bake-off (Box2D v3 WASM, Rapier, a purpose-built circle solver, Matter.js as control); Box2D was fastest in a desktop Node harness and Matter lets fast shots tunnel, but nothing is measured on the Air yet.
+
+- [MIKAN-style simulation prior art](issues/01-mikan-style-prior-art.md): seven format families share one skeleton (colour sides, a marble chance mechanism feeding a counter, cannons, a destructible core, a swappable win rule); peak counts and the finer rules could not be sourced without watching, so Ed's viewing fills those in.
+
+- [Kid-friendly physics builder prior art](issues/04-kid-physics-builders-prior-art.md): offer tap-then-tap placing as well as drag, borrow Mario Maker's undo, eraser and trial-run loop, show problems without text; linked-twin mirroring and trackpad dragging at age six have no evidence, so the prototype must test them.
+
+- [Rendering and threading options on old hardware](issues/03-rendering-and-threading.md): three architectures go to the bake-off (main-thread Canvas 2D, worker sim plus WebGL2, all-in-worker OffscreenCanvas); no public numbers exist for Intel integrated graphics, so only measurement on the Air decides.
+- [The performance bar and stress scene](issues/05-performance-bar.md): a game-shaped stress scene peaking near 300 marbles, 1,500 shots and 500 parts must hold 60 fps at 1x on the Air (2x a target, 4x Ed's call); when a map is too heavy, controls come first, then smooth frames, then sim speed; Ed's iPhone 15 is the second test device.
+
+## Not yet specified
+
+- **Determinism.** Seeded, repeatable runs (replays, shared maps, balance
+  tests). How strict it must be, and whether it holds across machines, hangs on
+  the engine choice.
+- **Map format and saving.** Shape of a saved map, versioning, local storage.
+  Hangs on the rules and the engine seam.
+- **Kid-proofing.** Starter templates, a guided first build, what happens when a
+  map cannot work. Hangs on the rules and the editor.
+- **Balance and fairness harness.** Fast-forwarded seeded matches in CI, and
+  what counts as fair. Hangs on determinism and the rules.
+- **Performance guard.** How the perf bar is kept from regressing after launch.
+  Hangs on the bar and the bake-off.
+- **Sound.** Whether the first release has it, and how much.
+- **Sharing by link.** A follow-on slice once runs are seeded; whether any of it
+  needs designing in now (map encoding size, versioning).
+- **The spec and the build slices.** Written once the route is clear.
+
+## Out of scope
+
+- A public gallery, accounts, moderation: brings child-privacy duties; not this
+  effort.
+- Building any mode other than core destruction (the seam is designed, the
+  modes are not built).
+- Networked multiplayer.
