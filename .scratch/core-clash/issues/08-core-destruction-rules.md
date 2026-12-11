@@ -1,122 +1,157 @@
 # Core destruction rules, anew
 
 Type: grilling
-Status: claimed
+Status: resolved
 Blocked by: 01
 
 ## Question
 
 What are the rules of our core destruction mode, designed afresh rather than ported from the prototype? The parts roster, how marbles become shots, what shots do, teams and sides, how a match ends, and the tunable numbers. What must a six-year-old be able to understand by watching?
 
-## Working notes (ticket still open, 2026-12-11)
+## Answer
 
-Round 1, agreed with Ed:
+Grilled with Ed over five rounds, 2026-12-11. Designed afresh: where a rule
+matches the prototype it was chosen again, not carried over.
 
-- **Marbles become shots through a pool.** A marble that lands in a collector
-  adds to its side's shared pool; every cannon on that side draws from it.
-- **One arena, two layers.** Marble runs and the battlefield may overlap. No
-  placement zones in the rules; starter maps keep them apart by convention and
-  the look tells the layers apart.
-- **A part's side comes from the half it sits in**, with a visible centre line.
-- **Match length:** 2 to 3 minutes at 1x.
-- **Ending:** a side is out when its last core breaks. No result on points:
-  after the target length an overtime escalates until a core breaks.
-- **Parts box:** about ten parts and one kind of shot to start, built so parts
-  and shot kinds can be added or extended later.
-- **No reading needed (hard rule):** every state that matters has a physical
-  look. Numbers are an extra, never the only signal.
+**The match in one paragraph.** Two sides face each other across a centre
+line. Droppers release marbles, which tumble through whatever the children
+built. A marble that lands in a collector adds its value to its side's pool. A
+marble that lands in a doubler goes back to the top, brighter. Cannons turn
+the pool into shots, bigger shots for bigger values. Shots break the other
+side's blocks and cores. A side whose last core breaks is out.
 
-Round 2, agreed with Ed:
+**Sides**
 
-- **Droppers:** each dropper releases at its own set rate, so a dropper behaves
-  predictably for a child. Marble numbers are kept in check by limiting how
-  many droppers a side may place (Ed chose this over a fixed supply per side).
-- **Marbles keep one size.** A marble that scores does not grow.
-- **Marble-layer parts serve any marble.** A marble keeps its side wherever it
-  rolls and a collector credits the marble's own side. No centre wall for
-  marbles.
-- **Shots** fly straight, bounce off walls, pass through their own side's
-  blocks and cores, and damage the first enemy block or core they hit.
-  Opposing shots cancel.
-- **Cannons:** aim set by the builder, small sweep, indestructible in the
-  first release. In time a cannon may carry settings a child can choose, so
-  the cannon is designed to take options.
-- **Part limits:** a limit per part kind, per side, shown as icons left in the
-  tray. The rules keep supply equal, not builds.
-- **No bonus marbles** for breaking blocks.
-- **The ten parts:** core, block, cannon, dropper, collector, doubler, peg,
-  spinner, wall, bumper.
-- **No hard stop and no draw.** A match that cannot finish just runs until the
-  children pause or stop it.
-- Unfilled: how marbles feed cannons in MIKAN's own videos (the research could
-  not watch them). It no longer blocks anything.
+- Two sides ship. A part belongs to the half of the arena it sits in, with a
+  visible centre line. Nothing to choose, and either child can build either
+  side.
+- One arena, two layers: marble runs and the battlefield may overlap. No
+  placement zones in the rules. Starter maps keep the two apart by convention
+  and the look tells the layers apart.
 
-Round 3, agreed with Ed:
+**Marbles**
 
-- **Shots carry a value.** A cannon fires on a steady beat. Each shot takes
-  what is in the pool, up to the biggest size, in four sizes worth 1, 2, 4 and
-  8, shown by size and colour. Marbles use the same four values, by look only.
-- **Shot meets shot:** the smaller pops and the bigger shrinks by that much.
-- **Smash-through:** a shot that breaks a block carries on with the value it
-  has left.
-- **One firing style ships**, stored as a cannon setting so other styles can
-  be added as choices later.
-- **Overtime is deferred** (this replaces the round 1 overtime line). Ed: easy
-  to add if stalled matches turn out to be a problem, hard to get right
-  without something to feel. So the first release has no clock and no
-  overtime: a side is out when its last core breaks, and a match that never
-  gets there runs until the children stop it.
-- **Stuck marbles** fade away after a few seconds without moving. A marble
-  that falls out of the bottom is lost.
-- **Shots vanish at the arena edge** and fade after a few seconds of flight.
+- Each dropper releases at its own set rate, so a dropper behaves predictably
+  for a child. Marble numbers are kept in check by limiting how many droppers
+  a side may place (Ed chose this over a fixed supply per side).
+- A marble carries a value of 1, 2, 4 or 8, shown by look only. Marbles keep
+  one physical size, so a run never jams on a big one.
+- A marble keeps its side wherever it rolls, and parts on the marble layer
+  serve any marble. No centre wall for marbles.
+- A marble that falls out of the bottom is lost. A marble that has not moved
+  for a few seconds fades away, so jams clear themselves.
+- No bonus marbles for breaking blocks.
 
-Round 4, agreed with Ed:
+**Doubler and collector: the two places a marble can end up**
 
-- **What a shot can touch, by default:** walls bounce shots, enemy blocks and
-  cores take damage, everything else lets shots through. Ed raised a settings
-  menu per part to change such defaults (still being settled).
-- **What a six-year-old must be able to read by watching** (the look and
-  editor tickets have to pass these, with no number needed for any):
-  1. Which side is which (colour and the centre line).
-  2. Droppers make marbles; collectors eat them.
-  3. A doubler makes a marble brighter (four looks).
-  4. A brighter marble going in means a bigger shot coming out. A pool that
-     is backing up shows on the cannons themselves filling up.
-  5. When shots meet, the bigger one wins, so the line where they meet shows
-     who is ahead.
-  6. Blocks and cores crack as they are hurt.
-  7. A side whose last core breaks is out, and the other side has won.
-- **Starting numbers**, held in one rules object and tuned by play and the
-  balance harness. They are starting values, not decisions, and children
-  cannot change them in the first release.
+- **Collector:** eats the marble and adds its value to the pool of the
+  marble's own side.
+- **Doubler** (Ed's design): doubles the marble and sends it back to the
+  dropper it started from, where it comes out in place of that dropper's next
+  fresh marble. The dropper's rate never changes and the marble count stays
+  bounded. A brightest marble goes round again unchanged. So the doubler
+  competes with the collector: cash in now, or go round again brighter.
 
-  | Setting | Starting value |
-  | --- | --- |
-  | Dropper rate | 1 marble every 0.7 s |
-  | Limits per side | 3 cores, 4 cannons, 4 droppers, 4 collectors, 3 doublers; other kinds limited only by the overall part cap |
-  | Cannon beat | 1 shot every 0.25 s while the pool has anything |
-  | Core / block health | 20 / 3 |
-  | Shot flight before fading | 5 s |
-  | Stuck marble fades after | 3 s still |
-  | Caps | 300 marbles, 1,500 shots, 500 parts (from the performance bar) |
+**Cannons and shots**
 
-Round 5, agreed with Ed:
+- Each side has one shared **pool**. Its cannons take turns drawing from it.
+- A cannon fires on a steady beat while the pool has anything. Each shot takes
+  what it can from the pool, up to 8, in four sizes worth 1, 2, 4 and 8. Size
+  and colour show the value. Good building raises shot power, not shot count.
+- Aim is set by the builder, with a small sweep. Cannons cannot be destroyed
+  in the first release.
+- One firing style ships. It is stored as a cannon setting so others ("rapid
+  small shots", "save up for a huge one") can be added as choices later.
+- Shots fly straight, bounce off walls, pass through their own side's blocks
+  and cores, and damage the first enemy block or core they hit.
+- A shot that breaks a block or a core carries on with the value it has left.
+- When opposing shots meet, the smaller pops and the bigger shrinks by that
+  much. Equal shots both pop. The line where shots meet shows who is ahead.
+- Shots vanish at the arena edge and fade after a few seconds of flight.
 
-- **Part settings.** Each part kind can declare a few settings with defaults,
-  opened by tapping the part, icons only (Ed's idea). The first release ships
-  two: **stops shots**, the same toggle on wall (on by default), cannon, peg
-  and bumper (off by default), where a part that stops shots bounces them like
-  a wall and takes no damage; and **spinner direction**. Firing styles join
-  the cannon's settings later. The spinner does not get "stops shots" yet (a
-  moving part that bounces fast shots is an engine question). If the editor
-  prototype shows a six-year-old cannot use the menu, parts stay at their
-  defaults and no rule changes.
-- **The doubler sends the marble back** (Ed's idea, replacing a pass-through
-  doubler). A marble that lands in a doubler is doubled and returns to the
-  dropper it started from, coming out in place of that dropper's next fresh
-  marble, so a dropper's rate never changes. A brightest marble goes round
-  again unchanged. The return needs a visible streak back to the dropper
-  (added to line 3 of the reading list).
-- **The wall fortress is left alone.** A core walled in completely cannot be
-  hit and the match just runs. "A core no shot can reach" goes to the
-  kid-proofing fog to decide whether the editor points it out.
+**How a match ends**
+
+- A side is out when its last core breaks; the other side wins. No result on
+  points.
+- No clock, no overtime and no draw in the first release. A match that cannot
+  finish runs until the children pause or stop it; it does not always have to
+  end. Target length for a typical match is 2 to 3 minutes at 1x, reached by
+  tuning the numbers.
+- Overtime (shots escalating after the target length) was agreed in round 1
+  and then deferred by Ed: easy to add if stalled matches turn out to be a
+  problem, hard to get right without something to feel.
+- A core walled in completely cannot be hit. That is allowed: it is a
+  discovery, and the match just runs.
+
+**The parts box**
+
+- Ten parts to start: core, block, cannon, dropper, collector, doubler, peg,
+  spinner, wall, bumper. One kind of shot. Ed: ten is the start, and the box
+  must be built so parts and shot kinds can be added or extended later.
+- A limit per part kind, per side, shown as icons left in the tray. No sums
+  for a six-year-old, and neither child can use up the other's parts. The
+  rules keep supply equal, not builds: a better build should win.
+- **Part settings** (Ed's design): each part kind can declare a few settings
+  with defaults, opened by tapping the part, icons only. The first release
+  ships two:
+  - **Stops shots:** one toggle, on by default for the wall and off by default
+    for cannon, peg and bumper. A part that stops shots bounces both sides'
+    shots like a wall and takes no damage. Every other part lets shots
+    through. The spinner does not get this yet (a moving part that bounces
+    fast shots is an engine question).
+  - **Spinner direction.**
+- If the editor prototype shows a six-year-old cannot use the settings menu,
+  parts stay at their defaults and no rule changes.
+
+**What a six-year-old must be able to read by watching**
+
+A hard rule: a match can be followed without reading a single number. Numbers
+may appear as an extra for the older child, never as the only signal. The look
+and editor tickets have to pass these seven:
+
+1. Which side is which (colour and the centre line).
+2. Droppers make marbles; collectors eat them.
+3. A doubler makes a marble brighter (four looks) and sends it back, with a
+   visible streak to its dropper.
+4. A brighter marble going in means a bigger shot coming out. A pool that is
+   backing up shows on the cannons themselves filling up.
+5. When shots meet, the bigger one wins, so the line where they meet shows
+   who is ahead.
+6. Blocks and cores crack as they are hurt.
+7. A side whose last core breaks is out, and the other side has won.
+
+**Starting numbers**
+
+Held in one rules object and tuned by play and the balance harness. These are
+starting values, not decisions. Children cannot change them in the first
+release.
+
+| Setting | Starting value |
+| --- | --- |
+| Dropper rate | 1 marble every 0.7 s |
+| Limits per side | 3 cores, 4 cannons, 4 droppers, 4 collectors, 3 doublers; other kinds limited only by the overall part cap |
+| Cannon beat | 1 shot every 0.25 s while the pool has anything |
+| Core / block health | 20 / 3 |
+| Shot flight before fading | 5 s |
+| Stuck marble fades after | 3 s still |
+| Caps | 300 marbles, 1,500 shots, 500 parts (from the performance bar) |
+
+**Carried to later tickets**
+
+- **The engine and mode seam:** a part kind declares settings; "stops shots"
+  is in effect which layers a part is on, chosen per part. A marble remembers
+  the dropper it started from. Shots carry a value that changes in flight.
+  "Side comes from the half" is this mode's rule for two sides, not the
+  engine's.
+- **The editor for six-year-olds:** the tray shows what is left of each part
+  kind; tapping a part opens its settings as icons. Whether a six-year-old
+  can use that menu is for the prototype to test.
+- **Engine bake-off:** its stress scene stays as it is (the performance bar
+  ticket fixed it independently of these rules). These rules sit well inside
+  it: 4 droppers and 4 cannons a side.
+- **Unfilled:** how marbles feed cannons in MIKAN's own videos. The research
+  could not watch them and it no longer blocks anything.
+
+**Terms** (for the app's `CONTEXT.md` once the app exists): **pool** (a side's
+store of value waiting to be fired), **collector**, **doubler**, **marble
+value**, **shot value**, **part limit**, **part setting**, **stops shots**.
