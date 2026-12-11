@@ -69,3 +69,33 @@ Round 3, agreed with Ed:
 - **Stuck marbles** fade away after a few seconds without moving. A marble
   that falls out of the bottom is lost.
 - **Shots vanish at the arena edge** and fade after a few seconds of flight.
+
+Round 4, agreed with Ed:
+
+- **What a shot can touch, by default:** walls bounce shots, enemy blocks and
+  cores take damage, everything else lets shots through. Ed raised a settings
+  menu per part to change such defaults (still being settled).
+- **What a six-year-old must be able to read by watching** (the look and
+  editor tickets have to pass these, with no number needed for any):
+  1. Which side is which (colour and the centre line).
+  2. Droppers make marbles; collectors eat them.
+  3. A doubler makes a marble brighter (four looks).
+  4. A brighter marble going in means a bigger shot coming out. A pool that
+     is backing up shows on the cannons themselves filling up.
+  5. When shots meet, the bigger one wins, so the line where they meet shows
+     who is ahead.
+  6. Blocks and cores crack as they are hurt.
+  7. A side whose last core breaks is out, and the other side has won.
+- **Starting numbers**, held in one rules object and tuned by play and the
+  balance harness. They are starting values, not decisions, and children
+  cannot change them in the first release.
+
+  | Setting | Starting value |
+  | --- | --- |
+  | Dropper rate | 1 marble every 0.7 s |
+  | Limits per side | 3 cores, 4 cannons, 4 droppers, 4 collectors, 3 doublers; other kinds limited only by the overall part cap |
+  | Cannon beat | 1 shot every 0.25 s while the pool has anything |
+  | Core / block health | 20 / 3 |
+  | Shot flight before fading | 5 s |
+  | Stuck marble fades after | 3 s still |
+  | Caps | 300 marbles, 1,500 shots, 500 parts (from the performance bar) |
