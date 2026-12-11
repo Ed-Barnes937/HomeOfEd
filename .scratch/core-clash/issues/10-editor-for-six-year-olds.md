@@ -17,8 +17,9 @@ tested").
 Prototype (throwaway, the primary source for this answer):
 [Core Clash editor prototype](https://claude.ai/artifact/1mfHU9aa32P9F9wHCB5sFa),
 a private artifact. It opens on the chosen design, **D · Tray and ring**; A
-and C stay in its switcher for comparison. The source is one HTML file and is
-not in the repo.
+and C stay in its switcher for comparison. The source is one HTML file, kept
+off main on the throwaway branch `core-clash-editor-prototype` at
+`.scratch/core-clash/editor-prototype/index.html` (commit 6201fe6).
 
 **The editor in one paragraph.** Parts sit in a tray down the left side. Tap
 a part to pick it up, then tap the arena to stamp it, as many times as you
