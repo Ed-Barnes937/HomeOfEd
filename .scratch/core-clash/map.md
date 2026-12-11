@@ -44,6 +44,7 @@ separate hand-off to an orchestrator.
 
 - [Rendering and threading options on old hardware](issues/03-rendering-and-threading.md): three architectures go to the bake-off (main-thread Canvas 2D, worker sim plus WebGL2, all-in-worker OffscreenCanvas); no public numbers exist for Intel integrated graphics, so only measurement on the Air decides.
 - [The performance bar and stress scene](issues/05-performance-bar.md): a game-shaped stress scene peaking near 300 marbles, 1,500 shots and 500 parts must hold 60 fps at 1x on the Air (2x a target, 4x Ed's call); when a map is too heavy, controls come first, then smooth frames, then sim speed; Ed's iPhone 15 is the second test device.
+- [Which future modes shape the engine seam](issues/07-modes-that-shape-the-seam.md): Territory Wars, Multiply or Release (last one standing) and races; so the seam allows up to 8 sides (2 ship), modes that bring parts and their own state, marble identity with contestants separate from sides, a steerable camera, a ranking as the result, no live input, and the same performance bar.
 
 ## Not yet specified
 
@@ -70,3 +71,5 @@ separate hand-off to an orchestrator.
 - Building any mode other than core destruction (the seam is designed, the
   modes are not built).
 - Networked multiplayer.
+- Economy-style modes (gold and shop, unit and defence, growth battles): the
+  seam is not sized against them.
