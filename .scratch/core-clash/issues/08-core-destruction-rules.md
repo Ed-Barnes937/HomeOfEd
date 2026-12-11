@@ -50,3 +50,22 @@ Round 2, agreed with Ed:
   children pause or stop it.
 - Unfilled: how marbles feed cannons in MIKAN's own videos (the research could
   not watch them). It no longer blocks anything.
+
+Round 3, agreed with Ed:
+
+- **Shots carry a value.** A cannon fires on a steady beat. Each shot takes
+  what is in the pool, up to the biggest size, in four sizes worth 1, 2, 4 and
+  8, shown by size and colour. Marbles use the same four values, by look only.
+- **Shot meets shot:** the smaller pops and the bigger shrinks by that much.
+- **Smash-through:** a shot that breaks a block carries on with the value it
+  has left.
+- **One firing style ships**, stored as a cannon setting so other styles can
+  be added as choices later.
+- **Overtime is deferred** (this replaces the round 1 overtime line). Ed: easy
+  to add if stalled matches turn out to be a problem, hard to get right
+  without something to feel. So the first release has no clock and no
+  overtime: a side is out when its last core breaks, and a match that never
+  gets there runs until the children stop it.
+- **Stuck marbles** fade away after a few seconds without moving. A marble
+  that falls out of the bottom is lost.
+- **Shots vanish at the arena edge** and fade after a few seconds of flight.
