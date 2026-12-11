@@ -1,106 +1,143 @@
 # The editor for six-year-olds
 
 Type: prototype
-Status: claimed
+Status: resolved
 Blocked by: 04, 08
 
 ## Question
 
 How should the editor look and behave for a six-year-old on a laptop and on touch? Prototype the tray, placing, on-canvas handles for move, turn, resize and delete, mirror mode, placement preview without hover, and the build-to-run switch, and react to it with Ed and the kids.
 
-## Working notes (ticket still open, 2026-12-11)
+## Answer
 
-A throwaway prototype is published as a private artifact:
-[Core Clash editor prototype](https://claude.ai/artifact/1mfHU9aa32P9F9wHCB5sFa).
-The artifact is the copy of record. The source also sits at
-`.scratch/core-clash/editor-prototype/index.html` (local, git-ignored, one
-file, no build step), but it was written in a cloud session whose disk does
-not last.
+Prototyped and reacted to with Ed over three rounds, 2026-12-11. Four editors
+were tried; the chosen one is a mix of two. No child has used it yet (see "Not
+tested").
 
-Three variants, switched from the pill at the top or by `#stamp`, `#carry`,
-`#flower`. They disagree on purpose:
+Prototype (throwaway, the primary source for this answer):
+[Core Clash editor prototype](https://claude.ai/artifact/1mfHU9aa32P9F9wHCB5sFa),
+a private artifact. It opens on the chosen design, **D · Tray and ring**; A
+and C stay in its switcher for comparison. The source is one HTML file and is
+not in the repo.
 
-| | A · Stamp tray | B · Pick up and carry | C · Tap the spot |
-| --- | --- | --- | --- |
-| Tray | Left side, two columns | Bottom row | None; a ring of parts opens where you tap |
-| Placing | Tap a part to arm it, tap the arena to stamp, repeatedly | Drag out of the tray (a tap drops one in the middle) | Tap the spot first, then pick the part |
-| Preview without hover | Press and slide: a ghost rides above the finger, lands on lift | Ghost rides above the finger while carrying | Not needed: the spot is chosen first |
-| Turn, resize, settings, delete | Strip of step buttons beside the part | Drag knobs on the part, a badge for the setting, drag to the bin | Ring of step buttons around the part |
-| Mirror | A switch; linked twins | Two arrows on the centre line copy a whole side once; no link | Link on from the start; a chain on the centre line breaks it |
-| Build to run | One Run button | A short marble try-out that returns by itself, plus Battle | Marbles always run while building, plus Battle |
+**The editor in one paragraph.** Parts sit in a tray down the left side. Tap
+a part to pick it up, then tap the arena to stamp it, as many times as you
+like. Tap a part you have placed and a ring of buttons opens around it: turn,
+longer, shorter, its setting, and a bin. Drag a part to move it. A chain on
+the centre line links the two sides, so what you build on one side appears on
+the other. Nothing moves until you press Play.
 
-Shared by all three: dots under a tray part show how many each side has left
-(the part limit); the "stops shots" setting shows as a pale blue outline;
-undo; clear-all that asks with a tick and a cross; a match that ends returns
-to the editor by itself. A notes panel (the "i" on the pill) explains the
-variants, lists what to watch for, and gives a results block of counts per
-variant (parts placed, moves, undos, missed taps, time to first part) to
-paste back here. The eye on the pill hides it for testing with the kids
-(press and hold the small bar at the top to bring it back).
+**The tray**
 
-Departures from the prototype skill's defaults, with reasons:
+- On the left, two columns of large icon-only buttons, all ten parts visible
+  at once, no scrolling.
+- A part that belongs to a side is drawn half in each side's colour, since it
+  takes the colour of the half it lands in.
+- The part limit shows as dots under the icon, one row per side in that
+  side's colour; a used-up dot goes hollow. When a side has none left the
+  tray icon shakes and nothing is placed.
 
-- The variant lives in the URL hash, not `?variant=`: an artifact page passes
-  only a hash through.
-- The switcher sits at the top, not the bottom: variant B's tray is at the
-  bottom, and the wrist-on-the-bottom-edge question is one of the things
-  under test.
+**Placing**
 
-What the prototype is not:
+- Tap a tray part to arm it; it stays armed (and wiggles) so a child can stamp
+  several. Tap it again to put it down.
+- Tap the arena to stamp. Or press and slide: a ghost of the part follows,
+  riding above the fingertip on touch so the finger does not hide it, and
+  lands on lift. This is the placement preview without hover.
+- Parts snap to a grid (blocks to a coarser one).
 
-- The run is a rough stand-in written for this page (no engine from the
-  bake-off), there only so build-then-run can be felt. It says nothing about
+**A placed part**
+
+- Tap it: a ring of step buttons opens around it and stays open between
+  presses, so turning three times is three taps. Tap anywhere else to close.
+- The ring holds only what that part can do: turn left and right in steps,
+  longer and shorter in steps, its part setting (stops shots, or spin
+  direction) as an on/off icon, and a bin.
+- Drag it to move it. Moving is the only thing in the editor that needs a
+  drag. No pinch, no double tap, no long press.
+- Undo is always on screen. Clear-all asks first with a tick and a cross, and
+  can itself be undone.
+
+**Mirror**
+
+- A link button (a chain) on the centre line, on by default.
+- While linked, a new part gets a linked twin on the other side. Moving,
+  turning, resizing, changing a setting on, or deleting either one changes
+  both.
+- With the link off, new parts are placed alone.
+
+**Build and run**
+
+- Nothing moves while building. Ed tried marbles running all the time during
+  building and ruled it out.
+- Play starts the match from the build. Pause holds it and Play carries on.
+  Reset brings the build back exactly as it was.
+- A run never changes the build.
+- Speed (1x, 2x, 4x from the performance bar ticket) sits with these
+  controls during a run.
+
+**Tried and ruled out**
+
+- **Dragging as the main way to do things** (variant B: drag parts out of a
+  bottom tray, drag knobs on the part to turn and stretch, drag to a bin, a
+  one-off "copy this side over" in place of linked twins). Ed: a no go.
+- **A ring of parts that opens where you tap** (variant C's placing). Ed
+  liked it and thinks it works on every device, but it does not scale as the
+  parts box grows. The ring survives for a placed part's actions, where the
+  list is short and fixed per part.
+- **A strip of buttons beside the part** (variant A's handles): sensible, less
+  exciting than the ring.
+- **Mirror as a switch that starts off** (variant A).
+- **Marbles running while you build** (variant C).
+
+**My reading, not yet confirmed by Ed**
+
+- Editing happens only in the build state. While a match is playing or
+  paused the tray and the parts are locked; Reset is the way back.
+- A match that ends returns to the build by itself after showing who won.
+- Turning the link off leaves existing twins linked; it only affects parts
+  placed afterwards.
+
+**Not tested**
+
+- No child has used any variant. Ed chose from his own look.
+- I checked it only in a headless browser (laptop size with a mouse, phone
+  size with touch); I have not seen it on a real iPhone or the Air.
+- Three things the research could not answer are still open: whether a
+  six-year-old can press, hold and drag on the laptop trackpad to move a
+  part; whether they read a mirrored twin as the same part; whether they find
+  and understand the setting in the ring. The rules ticket's fallback stands:
+  if they cannot use the setting, parts stay at their defaults and no rule
+  changes. The kid-proofing ticket starts by watching the kids use the
+  prototype.
+- How the tray grows past ten parts. Ed chose not to settle it now.
+
+**Carried to later tickets**
+
+- **The engine and mode seam:** a run can be paused, resumed and thrown away;
+  it is built from the parts and never writes back to them. Nothing needs to
+  simulate while the editor is open. The mirror link is editor and map data,
+  not something the engine knows about.
+- **Engine bake-off on the Air:** nothing changes. Running the sim during
+  editing is off the table, so input latency while building is an editor
+  cost only.
+- **Name and look:** every control is an icon. The tray draws side parts in
+  both colours. The seven things a six-year-old must read by watching are
+  untouched by this ticket; the prototype's look is a placeholder.
+- **Map format and saving (fog):** a part carries its twin's id and its
+  settings.
+
+**Terms** (for the app's `CONTEXT.md` once the app exists): **tray**, **arm**
+and **stamp** (pick a tray part, then place it), **ring** (the buttons around
+a placed part), **mirror link**, **twin**, **build** and **run** (the two
+states; a run can be paused or reset).
+
+**Notes on the prototype itself**
+
+- The variant is in the URL hash and the switcher is at the top, both
+  departures from the prototype skill's defaults: an artifact page passes
+  only a hash, and a bottom bar would have sat on variant B's tray.
+- Its run is a rough stand-in written for the page. It says nothing about
   performance or balance.
-- Colours, shapes and the two sides' look are placeholders (see the name and
-  look ticket).
-- No starter choice, guided first build or "this cannot work" hints (that is
-  the kid-proofing fog), no saving, no sound, no painting blocks by dragging.
-
-Checked so far: a scripted pass in headless Chromium at laptop size with a
-mouse and at phone size with touch, all three variants, no script errors. Not
-yet tried on a real iPhone, on the Air, on a trackpad, or by a child.
-
-Waiting on Ed:
-
-1. Try all three on the iPhone now, and with the kids on the Air once back
-   (around 2026-12-14). Paste the results block from the notes panel.
-2. Say which pieces to keep from which variant: tray place, placing, handles,
-   mirror, build-to-run.
-3. From watching the kids: could they drag on the trackpad, did they read a
-   mirrored twin as the same part, could they find and use the settings?
-
-### Round 1: Ed's first look (2026-12-11)
-
-Ed's reaction, before any test with the kids:
-
-- **C (tap the spot)** is the one he likes and thinks would work on every
-  device from the start. His big issue: a ring of parts does not scale as the
-  parts box grows.
-- **B (pick up and carry)** is ruled out.
-- **A (stamp tray)** is sensible but less exciting.
-- His proposal: parts come from a stamp tray as in A; the settings and
-  actions for a placed part are the ring from C.
-
-Settled by this round:
-
-- Parts come from a tray you tap to arm and then stamp. Not from a ring, and
-  not by dragging out of a tray.
-- A placed part's turn, resize, settings and delete are a ring of step
-  buttons around it. Not a button strip, and not drag knobs.
-- Drag is only ever needed to move a part.
-
-The prototype now opens on **D · Tray and ring**, which is that mix. A and C
-stay in the switcher for comparison; B is gone from it. For the axes Ed did
-not speak to, D takes C's side as a starting guess, not a decision: the
-mirror link is on from the start, and marbles run all the time while
-building.
-
-Still open with Ed:
-
-1. Build to run: marbles always running while building (C, D), or nothing
-   moves until Run (A)?
-2. Mirror: linked from the start (C, D), or a switch that starts off (A)?
-3. How the tray grows past ten parts, since scaling was the objection to the
-   ring: tabs (for example marble-run parts and battle parts), or a tray that
-   scrolls sideways?
-4. The test with the kids on the Air, as before.
+- It has no starter choice, guided first build, saving, sound, or painting
+  blocks by dragging.

@@ -46,6 +46,7 @@ separate hand-off to an orchestrator.
 - [The performance bar and stress scene](issues/05-performance-bar.md): a game-shaped stress scene peaking near 300 marbles, 1,500 shots and 500 parts must hold 60 fps at 1x on the Air (2x a target, 4x Ed's call); when a map is too heavy, controls come first, then smooth frames, then sim speed; Ed's iPhone 15 is the second test device.
 - [Which future modes shape the engine seam](issues/07-modes-that-shape-the-seam.md): Territory Wars, Multiply or Release (last one standing) and races; so the seam allows up to 8 sides (2 ship), modes that bring parts and their own state, marble identity with contestants separate from sides, a steerable camera, a ranking as the result, no live input, and the same performance bar.
 - [Core destruction rules, anew](issues/08-core-destruction-rules.md): marbles feed a shared pool per side and cannons fire shots sized 1 to 8 from it; a doubler sends a marble back to its dropper brighter; last core broken loses, with no clock or overtime; ten parts with limits per kind and a settings menu per part, a seven-line list of what a six-year-old must read by watching, and starting numbers.
+- [The editor for six-year-olds](issues/10-editor-for-six-year-olds.md): parts come from a tray on the left that you tap and then stamp; a placed part opens a ring of step buttons (turn, resize, setting, bin) and only moving needs a drag; a mirror link on the centre line, on by default, makes linked twins; nothing moves while building, then play, pause and reset; chosen on Ed's own look, no child has tried it yet.
 
 ## Not yet specified
 
@@ -54,9 +55,9 @@ separate hand-off to an orchestrator.
   the engine choice.
 - **Map format and saving.** Shape of a saved map, versioning, local storage.
   Hangs on the rules and the engine seam.
-- **Kid-proofing.** Starter templates, a guided first build, what happens when a
-  map cannot work, including a core no shot can reach (the rules allow a
-  walled-in core). Hangs on the editor.
+- **Growing the parts box.** The tray shows all ten parts at once and is full.
+  How it grows when parts are added (tabs, pages, something else) was left
+  open on purpose.
 - **Balance and fairness harness.** Fast-forwarded seeded matches in CI, and
   what counts as fair. Hangs on determinism and the rules.
 - **Performance guard.** How the perf bar is kept from regressing after launch.
