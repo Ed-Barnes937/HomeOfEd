@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Core Clash editor prototype</title>
+<meta name="claude:search" content="A throwaway prototype of a marble battle map editor for young children, with switchable editor layouts: a stamp tray with a ring of actions around each placed part, a stamp tray with a button strip, and a tap-the-spot ring menu. You place droppers, pegs, walls, cannons and cores on a two-sided arena, then press run and watch marbles turn into cannon shots. Dark arena with orange and blue sides, icon-only controls, and a notes panel for the grown-up running the test.">
+<style>
+:root {
+  /* layout: one-screen toy. The arena fills the middle; each variant puts its chrome in a side column, a bottom row, or nowhere. */
+  --ink: #0f1424;
+  --panel: #1b2238;
+  --panel-2: #2a3357;
+  --chalk: #f3efe6;
+  --muted: #9aa3bf;
+  --ember: #ff7a59;
+  --sky: #4aa8ff;
+  --go: #54d17a;
+  --warn: #ffd23f;
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+  --btn: 64px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--ink); color: var(--chalk); font-family: var(--font);
+  display: grid; grid-template-rows: auto 1fr; overflow: hidden;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+}
+
+/* prototype bar: for the grown-up, not part of any design */
+#bar { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 4px 16px; min-height: 34px; }
+#bar .pill { display: flex; align-items: center; gap: 2px; background: #fff; color: #111; border-radius: 99px; padding: 2px; box-shadow: 0 2px 8px #0008; }
+#bar button { border: 0; background: none; color: inherit; width: 30px; height: 26px; border-radius: 99px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+#bar button:hover { background: #0001; }
+#bar button svg { width: 16px; height: 16px; }
+#bar .label { font-size: 13px; font-weight: 700; padding: 0 8px; min-width: 15ch; text-align: center; white-space: nowrap; }
+#bar.tucked { min-height: 14px; padding: 2px; }
+#bar.tucked .pill { display: none; }
+#bar #untuck { display: none; width: 44px; height: 10px; background: #fff3; border-radius: 99px; }
+#bar.tucked #untuck { display: block; }
+
+#stage { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: 1fr auto; gap: 8px; padding: 0 16px 8px; min-height: 0; }
+#sideL { grid-area: 1 / 1; } #wrap { grid-area: 1 / 2; } #sideR { grid-area: 1 / 3; } #bottom { grid-area: 2 / 1 / 3 / 4; }
+#sideL:empty, #sideR:empty, #bottom:empty { display: none; }
+#sideL, #sideR { display: flex; align-items: center; }
+#wrap { min-width: 0; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+#arena { position: relative; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 3px var(--panel-2); }
+#cv { display: block; touch-action: none; }
+#overlay { position: absolute; inset: 0; pointer-events: none; }
+#overlay > * { pointer-events: auto; }
+#hud { grid-area: 1 / 3; z-index: 2; display: none; flex-direction: column; gap: 10px; align-self: center; justify-self: center; }
+body[data-run="battle"] #hud, body[data-run="marbles"] #hud { display: flex; }
+body[data-run="battle"] .chrome, body[data-run="marbles"] .chrome { opacity: .18; pointer-events: none; }
+body[data-run="battle"] #sideR, body[data-run="marbles"] #sideR { opacity: 0; }
+body[data-run="battle"] #overlay, body[data-run="marbles"] #overlay { display: none; }
+
+.btn {
+  width: var(--btn); height: var(--btn); flex: none; border: 0; border-radius: 24%; padding: 0;
+  background: var(--panel-2); color: var(--chalk); display: grid; place-items: center; position: relative;
+  box-shadow: 0 3px 0 #0009; cursor: pointer; touch-action: none; font: inherit;
+}
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0009; }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.btn svg { width: 54%; height: 54%; }
+.btn canvas { width: 80%; height: 80%; pointer-events: none; }
+.btn:disabled { opacity: .3; }
+.btn.go { background: var(--go); color: #0b2814; }
+.btn.halt { background: #ff5d6c; color: #2c0509; }
+.btn.on { background: var(--warn); color: #2b2200; }
+.btn.armed { box-shadow: 0 0 0 4px var(--warn), 0 3px 0 #0009; animation: wiggle .5s ease-in-out infinite alternate; }
+.btn.out canvas { opacity: .25; filter: grayscale(1); }
+.btn.nope { animation: shake .3s; }
+.btn.ok { background: var(--go); color: #0b2814; }
+.btn.cancel { background: #ff5d6c; color: #2c0509; }
+@keyframes wiggle { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .btn.armed, .btn.nope { animation: none; } }
+
+.pips { position: absolute; left: 0; right: 0; bottom: 4%; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
+.pips span { display: flex; gap: 2px; }
+.pips i { width: calc(var(--btn) * .09); height: calc(var(--btn) * .09); border-radius: 50%; }
+.pips i.l { background: var(--ember); } .pips i.r { background: var(--sky); }
+.pips i.used { background: none; box-shadow: inset 0 0 0 1.5px #fff5; }
+
+.tray { display: grid; gap: 8px; }
+.tray.two { grid-template-columns: repeat(2, var(--btn)); }
+.tray.row { display: flex; justify-content: center; }
+.tools { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.confirm { display: flex; flex-direction: column; gap: 8px; }
+.sp { height: 6px; }
+
+/* A: strip of step buttons beside the selected part */
+.strip { position: absolute; left: 0; top: 0; display: flex; gap: 8px; padding: 6px; background: #0b1020cc; border-radius: 18px; --btn: var(--act); }
+.strip[hidden] { display: none; }
+
+/* B: bin at the end of the tray, copy-side buttons on the centre line */
+.bin { width: var(--btn); height: var(--btn); border-radius: 24%; border: 3px dashed var(--muted); color: var(--muted); display: grid; place-items: center; transition: transform .12s; cursor: pointer; }
+.bin svg { width: 54%; height: 54%; }
+.bin.ready { color: var(--chalk); border-color: var(--chalk); }
+.bin.open { transform: scale(1.12); color: #ff5d6c; border-color: #ff5d6c; }
+.bin.over { background: #ff5d6c; color: #2c0509; border-style: solid; transform: scale(1.25); }
+.centre { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; --btn: var(--act); }
+
+/* C: ring of petals around the tapped spot */
+.ring { position: absolute; inset: 0; pointer-events: none !important; --btn: var(--act); }
+.ring .btn { position: absolute; pointer-events: auto; border-radius: 50%; animation: bloom .14s ease-out; }
+.ring.quiet .btn { animation: none; }
+@keyframes bloom { from { transform: scale(.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ring .btn { animation: none; } }
+
+#notes { position: fixed; inset: 0; background: #0b1020f2; z-index: 20; overflow: auto; padding: 20px 16px 40px; touch-action: pan-y; -webkit-user-select: text; user-select: text; }
+#notes[hidden] { display: none; }
+#notes .in { max-width: 68ch; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; line-height: 1.45; font-size: 15px; }
+#notes h1 { font-size: 22px; margin: 0; text-wrap: balance; } #notes h2 { font-size: 16px; margin: 6px 0 0; color: var(--warn); }
+#notes p, #notes ul { margin: 0; } #notes ul { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+#notes table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+#notes .scroll { overflow-x: auto; }
+#notes th, #notes td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #fff2; vertical-align: top; }
+#notes .row { display: flex; gap: 10px; flex-wrap: wrap; }
+#notes button.t { font: inherit; font-weight: 700; padding: 10px 16px; border-radius: 12px; border: 0; background: var(--chalk); color: #111; cursor: pointer; }
+#notes button.t.sec { background: var(--panel-2); color: var(--chalk); }
+#notes textarea { width: 100%; min-height: 150px; background: var(--panel); color: var(--chalk); border: 1px solid #fff3; border-radius: 10px; padding: 10px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+
+#rotate { display: none; position: fixed; inset: 0; z-index: 30; background: var(--ink); place-items: center; }
+#rotate svg { width: 96px; height: 96px; color: var(--chalk); animation: tip 1.4s ease-in-out infinite alternate; }
+@keyframes tip { from { transform: rotate(0); } to { transform: rotate(-90deg); } }
+@media (orientation: portrait) and (max-width: 560px) { #rotate { display: grid; } }
+</style>
+</head>
+<body>
+<div id="bar">
+  <div class="pill">
+    <button id="prev" aria-label="Previous variant"></button>
+    <span class="label" id="vlabel"></span>
+    <button id="next" aria-label="Next variant"></button>
+    <button id="info" aria-label="Notes for the grown-up"></button>
+    <button id="tuck" aria-label="Hide this bar"></button>
+  </div>
+  <button id="untuck" aria-label="Press and hold to show the prototype bar"></button>
+</div>
+<div id="stage">
+  <div id="sideL" class="chrome"></div>
+  <div id="wrap"><div id="arena"><canvas id="cv"></canvas><div id="overlay"></div></div></div>
+  <div id="sideR" class="chrome"></div>
+  <div id="hud"></div>
+  <div id="bottom" class="chrome"></div>
+</div>
+<div id="notes" hidden></div>
+<div id="rotate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18.5h2"/></svg></div>
+
+<script>
+// PROTOTYPE, throwaway. Core Clash wayfinder ticket 10, "The editor for six-year-olds".
+// Editor variants on one page, switched by #ring, #stamp or #flower. Nothing is saved.
+(() => {
+'use strict';
+const W = 1200, H = 720, CX = W / 2, TAU = Math.PI * 2, DEG15 = Math.PI / 12;
+const SIDE = [
+  { main: '#ff7a59', deep: '#b8452b', pale: '#ffd9cf' },
+  { main: '#4aa8ff', deep: '#1f62b0', pale: '#d6ebff' },
+];
+const NEUTRAL = '#f3efe6', DIM = '#a9a391', ARMOUR = '#8fe9ff';
+const KIND = {
+  core:      { limit: 3, r: 26 },
+  block:     { r: 20, grid: 40 },
+  cannon:    { limit: 4, r: 22, turn: true, canStop: true },
+  dropper:   { limit: 4, r: 22 },
+  collector: { limit: 4, r: 26 },
+  doubler:   { limit: 3, r: 24 },
+  peg:       { r: 10, canStop: true },
+  spinner:   { len: 120, size: true, dir: true },
+  wall:      { len: 160, turn: true, size: true, canStop: true, stops: true },
+  bumper:    { r: 22, canStop: true },
+};
+const ORDER = Object.keys(KIND);
+const ICON = {
+  play: ['F M7 4l13 8-13 8z'], stop: ['F M6 6h12v12H6z'], pause: ['F M6 5h4v14H6z', 'F M14 5h4v14h-4z'], reset: ['M5 5v14', 'F M20 5l-11 7 11 7z'],
+  undo: ['M9 5 4 10l5 5', 'M4 10h9a6 6 0 0 1 0 12h-3'],
+  turnR: ['M19 12a7 7 0 1 1-2.5-5.4', 'M17 2.5v4.5h-4.5'],
+  turnL: ['M5 12a7 7 0 1 0 2.5-5.4', 'M7 2.5v4.5h4.5'],
+  spinR: ['M19 12a7 7 0 1 1-2.5-5.4', 'M17 2.5v4.5h-4.5', 'F M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4'],
+  spinL: ['M5 12a7 7 0 1 0 2.5-5.4', 'M7 2.5v4.5h4.5', 'F M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4'],
+  bigger: ['M2 12h20', 'M6 8l-4 4 4 4', 'M18 8l4 4-4 4'],
+  smaller: ['M2 12h7', 'M15 12h7', 'M5 8l4 4-4 4', 'M19 8l-4 4 4 4'],
+  bin: ['M4 7h16', 'M10 7V4h4v3', 'M6.5 7l1 13h9l1-13', 'M10 11v6', 'M14 11v6'],
+  mirror: ['M12 2v3', 'M12 8v3', 'M12 14v3', 'M12 20v2', 'F M9 6v12l-7-6z', 'M15 6v12l7-6z'],
+  shield: ['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'],
+  clear: ['M12 2l2.2 6L20 5l-3 6 5 4-6.2.3L14 22l-2-5.5L10 22l-1.8-6.7L2 15l5-4-3-6 5.8 3z'],
+  yes: ['M4 12.5l5.5 5.5L20 6'], no: ['M5 5l14 14', 'M19 5L5 19'],
+  marble: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18', 'F M9 7a2 2 0 1 0 0 4a2 2 0 1 0 0-4'],
+  link: ['M9 12h6', 'M10 7H7a5 5 0 0 0 0 10h3', 'M14 7h3a5 5 0 0 1 0 10h-3'],
+  copyR: ['M3 12h14', 'M12 6l6 6-6 6', 'M22 4v16'], copyL: ['M21 12H7', 'M12 6l-6 6 6 6', 'M2 4v16'],
+  info: ['M12 11v6', 'F M12 6a1.2 1.2 0 1 0 0 2.4a1.2 1.2 0 1 0 0-2.4', 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20'],
+  eye: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z', 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6', 'M3 21L21 3'],
+  prev: ['M15 5l-7 7 7 7'], next: ['M9 5l7 7-7 7'],
+  speed1: ['F M9 5l10 7-10 7z'], speed2: ['F M3 5l9 7-9 7z', 'F M12 5l9 7-9 7z'], speed4: ['F M1 6l7 6-7 6z', 'F M8.5 6l7 6-7 6z', 'F M16 6l7 6-7 6z'],
+};
+const svg = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+  ICON[name].map(d => d.startsWith('F ') ? `<path d="${d.slice(2)}" fill="currentColor" stroke="none"/>` : `<path d="${d}"/>`).join('') + '</svg>';
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), overlay = $('overlay'), hud = $('hud'), sideL = $('sideL'), sideR = $('sideR'), bottom = $('bottom');
+const S = { parts: [], nextId: 1, undo: [], sel: null, mirror: false, run: null, variant: null, scale: 1, speed: 1, paused: false };
+let V = null, lastPointer = 'mouse';
+const stats = {};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sideOf = x => x < CX ? 0 : 1;
+const byId = id => S.parts.find(p => p.id === id);
+const twin = p => p && p.pair ? byId(p.pair) : null;
+const left = (kind, side) => KIND[kind].limit == null ? 99 : KIND[kind].limit - S.parts.filter(p => p.kind === kind && sideOf(p.x) === side).length;
+const angleOf = p => p.kind === 'spinner' && S.run ? p.a + S.run.spin * p.dir : p.a;
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function stat(k) { const s = stats[S.variant.id]; s[k] = (s[k] || 0) + 1; if (k === 'placed' && s.first == null) s.first = Math.round((performance.now() - s.enter) / 1000); }
+function changed() { if (V && V.sync) V.sync(); }
+
+// ---------- the map ----------
+function snapPos(kind, x, y) {
+  const g = KIND[kind].grid || 20, off = g === 40 ? 20 : 0;
+  x = clamp(Math.round((x - off) / g) * g + off, 20, W - 20);
+  y = clamp(Math.round((y - off) / g) * g + off, 20, H - 20);
+  if (Math.abs(x - CX) < 20) x = x < CX ? CX - 20 : CX + 20;
+  return { x, y };
+}
+function saveUndo() { S.undo.push(JSON.stringify({ parts: S.parts, nextId: S.nextId })); if (S.undo.length > 120) S.undo.shift(); }
+function undo() { const u = S.undo.pop(); if (!u) return; const o = JSON.parse(u); S.parts = o.parts; S.nextId = o.nextId; S.sel = null; stat('undone'); changed(); }
+function makePart(kind, x, y) {
+  return { id: S.nextId++, kind, x, y, a: kind === 'cannon' && x > CX ? Math.PI : 0, len: KIND[kind].len || 0, stops: !!KIND[kind].stops, dir: x < CX ? 1 : -1, pair: 0 };
+}
+function syncTwin(p) { const t = twin(p); if (!t) return; t.x = W - p.x; t.y = p.y; t.a = Math.PI - p.a; t.len = p.len; t.stops = p.stops; t.dir = -p.dir; }
+function addPart(kind, x, y, mirrored) {
+  const pos = snapPos(kind, x, y), side = sideOf(pos.x);
+  if (S.parts.some(p => p.kind === kind && p.x === pos.x && p.y === pos.y)) return null;
+  if (S.parts.length >= 500 || left(kind, side) < 1 || (mirrored && left(kind, 1 - side) < 1)) { if (V.flash) V.flash(kind); stat('refused'); return null; }
+  saveUndo();
+  const p = makePart(kind, pos.x, pos.y); S.parts.push(p);
+  if (mirrored) { const t = makePart(kind, W - pos.x, pos.y); t.pair = p.id; p.pair = t.id; S.parts.push(t); if (kind !== 'cannon') t.a = Math.PI - p.a; syncTwin(p); }
+  stat('placed'); return p;
+}
+function moveTo(p, x, y) {
+  const pos = snapPos(p.kind, x, y), from = sideOf(p.x);
+  if (sideOf(pos.x) !== from && (p.pair || left(p.kind, 1 - from) < 1)) pos.x = from ? Math.max(pos.x, CX + 20) : Math.min(pos.x, CX - 20);
+  p.x = pos.x; p.y = pos.y; syncTwin(p);
+}
+function actionsFor(p) {
+  const k = KIND[p.kind], a = [];
+  if (k.turn) a.push('turnL', 'turnR');
+  if (k.size) a.push('smaller', 'bigger');
+  if (k.canStop) a.push('shield');
+  if (k.dir) a.push('spin');
+  a.push('bin'); return a;
+}
+function act(p, what) {
+  if (!p) return; saveUndo();
+  if (what === 'turnL') { p.a -= DEG15; stat('turned'); }
+  if (what === 'turnR') { p.a += DEG15; stat('turned'); }
+  if (what === 'bigger') { p.len = Math.min(480, p.len + 40); stat('resized'); }
+  if (what === 'smaller') { p.len = Math.max(40, p.len - 40); stat('resized'); }
+  if (what === 'shield') { p.stops = !p.stops; stat('settings'); }
+  if (what === 'spin') { p.dir = -p.dir; stat('settings'); }
+  if (what === 'bin') { S.parts = S.parts.filter(q => q.id !== p.id && q.id !== p.pair); S.sel = null; stat('deleted'); }
+  else syncTwin(p);
+  changed();
+}
+function distTo(p, x, y) {
+  const k = KIND[p.kind];
+  if (k.size) {
+    const a = angleOf(p), c = Math.cos(a), s = Math.sin(a), h = p.len / 2, t = clamp((x - p.x) * c + (y - p.y) * s, -h, h);
+    return Math.hypot(x - (p.x + c * t), y - (p.y + s * t)) - 8;
+  }
+  return Math.hypot(x - p.x, y - p.y) - k.r;
+}
+function hitPart(x, y) { let best = null, bd = 14 / S.scale; for (const p of S.parts) { const d = distTo(p, x, y); if (d <= bd) { bd = d; best = p; } } return best; }
+function starter() {
+  const L = [['dropper', 160, 60], ['dropper', 320, 60], ['peg', 120, 180], ['peg', 200, 140], ['peg', 280, 180], ['peg', 360, 140], ['peg', 240, 240], ['peg', 160, 300], ['peg', 320, 300],
+    ['wall', 140, 380, DEG15, 160], ['wall', 340, 380, -DEG15, 160], ['doubler', 40, 300], ['collector', 240, 440], ['cannon', 460, 620], ['core', 100, 620], ['block', 300, 580], ['block', 300, 620], ['block', 300, 660]];
+  S.parts = []; S.nextId = 1;
+  for (const [kind, x, y, a, len] of L) for (const s of [0, 1]) {
+    const p = makePart(kind, s ? W - x : x, y);
+    if (a != null) p.a = s ? Math.PI - a : a;
+    if (len) p.len = len;
+    S.parts.push(p);
+  }
+}
+
+// ---------- drawing ----------
+function disc(g, x, y, r, fill) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = fill; g.fill(); }
+function rr(g, x, y, w, h, r) { if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+function armour(g, r) { g.beginPath(); g.arc(0, 0, r + 5, 0, TAU); g.lineWidth = 3; g.strokeStyle = ARMOUR; g.stroke(); }
+function cracks(g, hurt, r) {
+  if (hurt <= 0) return;
+  g.beginPath(); const n = Math.ceil(hurt * 4);
+  for (let i = 0; i < n; i++) { const a = i * 2.4 + .5; g.moveTo(0, 0); g.lineTo(r * .5 * Math.cos(a + .4), r * .5 * Math.sin(a + .4)); g.lineTo(r * Math.cos(a), r * Math.sin(a)); }
+  g.lineWidth = 2.5; g.strokeStyle = 'rgba(0,0,0,.6)'; g.stroke();
+}
+function drawPart(g, p, o = {}) {
+  const s = SIDE[o.side != null ? o.side : sideOf(p.x)];
+  g.save(); g.translate(p.x, p.y); if (o.alpha != null) g.globalAlpha = o.alpha; if (o.lift) g.scale(1.15, 1.15);
+  switch (p.kind) {
+    case 'core':
+      g.beginPath(); for (let i = 0; i < 6; i++) g.lineTo(26 * Math.cos(i * TAU / 6 - .52), 26 * Math.sin(i * TAU / 6 - .52)); g.closePath(); g.fillStyle = s.deep; g.fill();
+      disc(g, 0, 0, 17, s.main); disc(g, -5, -6, 5, s.pale); cracks(g, 1 - (o.hp != null ? o.hp : 20) / 20, 22); break;
+    case 'block':
+      g.beginPath(); rr(g, -19, -19, 38, 38, 7); g.fillStyle = s.main; g.fill(); g.lineWidth = 3; g.strokeStyle = s.deep; g.stroke(); cracks(g, 1 - (o.hp != null ? o.hp : 3) / 3, 15); break;
+    case 'cannon':
+      if (p.stops) armour(g, 18);
+      g.rotate(p.a + (o.sweep || 0)); g.beginPath(); rr(g, 0, -9, 34, 18, 5); g.fillStyle = s.main; g.fill();
+      disc(g, 0, 0, 18, s.deep); if (o.fill) disc(g, 0, 0, 4 + 12 * Math.min(1, o.fill), s.pale); break;
+    case 'dropper':
+      g.beginPath(); g.moveTo(-22, -18); g.lineTo(22, -18); g.lineTo(9, 6); g.lineTo(9, 18); g.lineTo(-9, 18); g.lineTo(-9, 6); g.closePath();
+      g.fillStyle = s.main; g.fill(); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = s.deep; g.stroke(); disc(g, 0, -7, 6, s.pale); break;
+    case 'collector':
+      g.beginPath(); g.arc(0, -4, 22, .1, Math.PI - .1); g.lineWidth = 8; g.lineCap = 'round'; g.strokeStyle = NEUTRAL; g.stroke(); disc(g, 0, 0, 6, DIM); break;
+    case 'doubler':
+      g.beginPath(); g.arc(0, 0, 21, 0, TAU); g.lineWidth = 5; g.strokeStyle = '#ffd23f'; g.stroke();
+      disc(g, -8, 5, 4, DIM); disc(g, 6, -4, 10, 'rgba(255,210,63,.4)'); disc(g, 6, -4, 6, '#fff'); break;
+    case 'peg': if (p.stops) armour(g, 10); disc(g, 0, 0, 10, NEUTRAL); break;
+    case 'spinner': {
+      g.rotate(o.angle != null ? o.angle : p.a); g.beginPath(); rr(g, -p.len / 2, -6, p.len, 12, 6); g.fillStyle = '#c9b8ff'; g.fill(); disc(g, 0, 0, 9, '#7b61d6');
+      const x = p.len / 2 - 10, d = p.dir; g.beginPath(); g.moveTo(x - 7, d * 7); g.lineTo(x + 7, d * 7); g.lineTo(x, d * 18); g.closePath(); g.fillStyle = '#c9b8ff'; g.fill(); break; }
+    case 'wall':
+      g.rotate(p.a); g.beginPath(); rr(g, -p.len / 2, -6, p.len, 12, 6);
+      if (p.stops) { g.fillStyle = NEUTRAL; g.fill(); g.lineWidth = 3; g.strokeStyle = ARMOUR; g.stroke(); }
+      else { g.fillStyle = 'rgba(243,239,230,.3)'; g.fill(); g.setLineDash([8, 6]); g.lineWidth = 2; g.strokeStyle = NEUTRAL; g.stroke(); }
+      break;
+    case 'bumper': if (p.stops) armour(g, 22); disc(g, 0, 0, 22, '#ffd23f'); disc(g, 0, 0, 13, '#ff9f1c'); break;
+  }
+  g.restore();
+}
+function drawIcon(g, name, x, y, size, col) {
+  g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 24, size / 24); g.lineWidth = 2.6; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = col;
+  for (const d of ICON[name]) d.startsWith('F ') ? g.fill(new Path2D(d.slice(2))) : g.stroke(new Path2D(d));
+  g.restore();
+}
+function selRing(g, p, col) {
+  g.save(); g.strokeStyle = col; g.lineWidth = 3 / S.scale; g.setLineDash([9 / S.scale, 7 / S.scale]); g.beginPath();
+  if (KIND[p.kind].size) { g.translate(p.x, p.y); g.rotate(angleOf(p)); rr(g, -p.len / 2 - 12, -18, p.len + 24, 36, 18); } else g.arc(p.x, p.y, KIND[p.kind].r + 10, 0, TAU);
+  g.stroke(); g.restore();
+}
+function drawGhost(g, kind, x, y, mirrored) {
+  const pos = snapPos(kind, x, y), ok = left(kind, sideOf(pos.x)) > 0 && (!mirrored || left(kind, 1 - sideOf(pos.x)) > 0);
+  const fake = makePart(kind, pos.x, pos.y); S.nextId--;
+  drawPart(g, fake, { alpha: ok ? .7 : .2, lift: true });
+  if (mirrored) { const t = makePart(kind, W - pos.x, pos.y); S.nextId--; drawPart(g, t, { alpha: ok ? .35 : .12 }); }
+  if (!ok) drawIcon(g, 'no', pos.x, pos.y, 40, '#ff5d6c');
+}
+function star(g, x, y, r, fill) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - Math.PI / 2, q = i % 2 ? r * .45 : r; g.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); } g.closePath(); g.fillStyle = fill; g.fill(); }
+function draw() {
+  const g = ctx, k = cv.width / W, r = S.run;
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.fillStyle = '#141a2e'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,122,89,.07)'; g.fillRect(0, 0, CX, H); g.fillStyle = 'rgba(74,168,255,.07)'; g.fillRect(CX, 0, CX, H);
+  g.fillStyle = 'rgba(255,255,255,.09)'; for (let x = 40; x < W; x += 40) for (let y = 40; y < H; y += 40) g.fillRect(x - 1, y - 1, 2, 2);
+  g.save(); g.strokeStyle = S.mirror ? '#fff' : 'rgba(255,255,255,.45)'; g.lineWidth = S.mirror ? 4 : 3; if (!S.mirror) g.setLineDash([14, 12]);
+  g.beginPath(); g.moveTo(CX, 0); g.lineTo(CX, H); g.stroke(); g.restore();
+  for (const p of S.parts) {
+    if (r && r.hp[p.id] <= 0) continue;
+    const o = {};
+    if (r) {
+      if (p.id in r.hp) o.hp = r.hp[p.id];
+      if (p.kind === 'cannon') { o.fill = r.pool[sideOf(p.x)] / 24; if (r.mode === 'battle') o.sweep = Math.sin(r.t * .02 + p.id) * .19; }
+      if (p.kind === 'spinner') o.angle = angleOf(p);
+    }
+    if (V && V.lifted && V.lifted() === p.id) o.lift = true;
+    drawPart(g, p, o);
+  }
+  if (r) {
+    for (const m of r.marbles) {
+      const s = SIDE[m.side];
+      if (m.val >= 4) disc(g, m.x, m.y, m.val === 8 ? 17 : 13, m.val === 8 ? 'rgba(255,255,255,.4)' : 'rgba(255,255,255,.2)');
+      disc(g, m.x, m.y, 9, s.main);
+      if (m.val >= 2) disc(g, m.x, m.y, m.val === 8 ? 7 : m.val === 4 ? 5 : 3, '#fff'); else disc(g, m.x - 3, m.y - 3, 2.5, s.pale);
+    }
+    for (const s of r.shots) { disc(g, s.x, s.y, 3 + s.val, SIDE[s.side].main); disc(g, s.x, s.y, 1.5 + s.val * .6, SIDE[s.side].pale); }
+    for (const f of r.fx) {
+      const a = 1 - f.t / 20; g.globalAlpha = a;
+      if (f.x2 != null) { g.beginPath(); g.moveTo(f.x, f.y); g.quadraticCurveTo((f.x + f.x2) / 2 - 60, Math.min(f.y, f.y2) - 40, f.x2, f.y2); g.lineWidth = 5; g.strokeStyle = SIDE[f.side].pale; g.stroke(); }
+      else { g.beginPath(); g.arc(f.x, f.y, 6 + f.t * 1.2, 0, TAU); g.lineWidth = 3; g.strokeStyle = f.col; g.stroke(); }
+      g.globalAlpha = 1;
+    }
+    if (r.winner >= 0) {
+      g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(r.winner ? 0 : CX, 0, CX, H);
+      const cx = r.winner ? 900 : 300, b = 1 + Math.sin(performance.now() / 150) * .08;
+      star(g, cx, 340, 130 * b, SIDE[r.winner].main); star(g, cx, 340, 70 * b, '#fff');
+    }
+  }
+  if (V && V.overlay && !(r && r.mode !== 'live')) V.overlay(g);
+}
+
+// ---------- the run (a rough stand-in, only so build-to-run can be felt) ----------
+function startRun(mode) {
+  const r = S.run = { mode, t: 0, spin: 0, marbles: [], shots: [], fx: [], pool: [0, 0], hp: {}, queue: {}, turn: [0, 0], cores: [0, 0], winner: -1, endWall: 0, done: false };
+  if (mode !== 'live') {
+    for (const p of S.parts) if (p.kind === 'core') { r.hp[p.id] = 20; r.cores[sideOf(p.x)]++; } else if (p.kind === 'block') r.hp[p.id] = 3;
+    S.sel = null; stat(mode === 'battle' ? 'battles' : 'tryouts');
+  }
+  S.paused = false; document.body.dataset.run = mode; changed(); syncHud();
+}
+function stopRun() {
+  S.run = null; delete document.body.dataset.run;
+  if (S.variant.live) startRun('live'); else changed();
+}
+function bounce(m, p, rad, e) {
+  let nx, ny, sx = 0, sy = 0, rr2;
+  const k = KIND[p.kind];
+  if (k.size) {
+    const a = angleOf(p), c = Math.cos(a), s = Math.sin(a), h = p.len / 2, t = clamp((m.x - p.x) * c + (m.y - p.y) * s, -h, h), px = p.x + c * t, py = p.y + s * t;
+    nx = m.x - px; ny = m.y - py; rr2 = rad + 6;
+    if (p.kind === 'spinner') { const w = .05 * p.dir; sx = -w * (py - p.y); sy = w * (px - p.x); }
+  } else { nx = m.x - p.x; ny = m.y - p.y; rr2 = rad + k.r; }
+  const d = Math.hypot(nx, ny); if (d >= rr2 || d === 0) return false;
+  nx /= d; ny /= d; m.x += nx * (rr2 - d); m.y += ny * (rr2 - d);
+  const vn = (m.vx - sx) * nx + (m.vy - sy) * ny;
+  if (vn < 0) { m.vx -= (1 + e) * vn * nx; m.vy -= (1 + e) * vn * ny; }
+  if (p.kind === 'bumper' && e < 1) { m.vx += nx * 3; m.vy += ny * 3; }
+  return true;
+}
+function step() {
+  const r = S.run, battle = r.mode === 'battle'; r.t++; r.spin += .05;
+  for (const p of S.parts) if (p.kind === 'dropper' && (r.t + p.id * 7) % 42 === 0 && r.marbles.length < 150) {
+    const q = r.queue[p.id];
+    r.marbles.push({ x: p.x + (Math.random() - .5) * 4, y: p.y + 26, vx: (Math.random() - .5) * .8, vy: 1, side: sideOf(p.x), val: q && q.length ? q.shift() : 1, from: p.id, still: 0 });
+  }
+  const solids = [], sinks = [];
+  for (const p of S.parts) { if (p.kind === 'peg' || p.kind === 'bumper' || p.kind === 'wall' || p.kind === 'spinner') solids.push(p); else if (p.kind === 'collector' || p.kind === 'doubler') sinks.push(p); }
+  const M = r.marbles;
+  for (const m of M) {
+    m.vy += .22; const sp0 = Math.hypot(m.vx, m.vy); if (sp0 > 11) { m.vx *= 11 / sp0; m.vy *= 11 / sp0; }
+    m.x += m.vx; m.y += m.vy;
+    if (m.x < 9) { m.x = 9; m.vx = Math.abs(m.vx) * .5; } if (m.x > W - 9) { m.x = W - 9; m.vx = -Math.abs(m.vx) * .5; }
+    for (const p of solids) bounce(m, p, 9, p.kind === 'bumper' ? .9 : .4);
+    for (const p of sinks) if (Math.hypot(m.x - p.x, m.y - p.y) < KIND[p.kind].r) {
+      m.dead = true;
+      if (p.kind === 'collector') { r.pool[m.side] = Math.min(battle ? 999 : 24, r.pool[m.side] + m.val); r.fx.push({ x: p.x, y: p.y, t: 0, col: SIDE[m.side].main }); }
+      else { const d = byId(m.from); if (d) { (r.queue[d.id] = r.queue[d.id] || []).push(Math.min(8, m.val * 2)); r.fx.push({ x: p.x, y: p.y, x2: d.x, y2: d.y, side: m.side, t: 0 }); } }
+      break;
+    }
+    m.still = Math.hypot(m.vx, m.vy) < .3 ? m.still + 1 : 0;
+    if (m.y > H + 20 || m.still > 180) m.dead = true;
+  }
+  for (let i = 0; i < M.length; i++) for (let j = i + 1; j < M.length; j++) {
+    const a = M[i], b = M[j]; let dx = b.x - a.x, dy = b.y - a.y;
+    if (dx > 18 || dx < -18 || dy > 18 || dy < -18) continue;
+    const d = Math.hypot(dx, dy); if (d >= 18 || d === 0) continue;
+    dx /= d; dy /= d; const o = (18 - d) / 2; a.x -= dx * o; a.y -= dy * o; b.x += dx * o; b.y += dy * o;
+    const vn = (b.vx - a.vx) * dx + (b.vy - a.vy) * dy;
+    if (vn < 0) { const j2 = -.65 * vn; a.vx -= j2 * dx; a.vy -= j2 * dy; b.vx += j2 * dx; b.vy += j2 * dy; }
+  }
+  r.marbles = M.filter(m => !m.dead);
+  if (battle && r.winner < 0 && r.t % 15 === 0) for (let s = 0; s < 2; s++) {
+    const cs = S.parts.filter(p => p.kind === 'cannon' && sideOf(p.x) === s);
+    if (!cs.length || r.pool[s] < 1 || r.shots.length > 400) continue;
+    const c = cs[r.turn[s]++ % cs.length], v = r.pool[s] >= 8 ? 8 : r.pool[s] >= 4 ? 4 : r.pool[s] >= 2 ? 2 : 1, a = c.a + Math.sin(r.t * .02 + c.id) * .19;
+    r.pool[s] -= v; r.shots.push({ x: c.x + Math.cos(a) * 34, y: c.y + Math.sin(a) * 34, vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, side: s, val: v, life: 300 });
+  }
+  const Sh = r.shots;
+  for (const s of Sh) {
+    s.x += s.vx; s.y += s.vy; s.life--;
+    if (s.x < 0 || s.x > W || s.y < 0 || s.y > H || s.life <= 0) { s.dead = true; continue; }
+    const sr = 3 + s.val;
+    for (const p of S.parts) {
+      if (p.stops) bounce(s, p, sr, 1);
+      else if (r.hp[p.id] > 0 && sideOf(p.x) !== s.side) {
+        const hit = p.kind === 'core' ? Math.hypot(s.x - p.x, s.y - p.y) < 26 + sr : Math.abs(s.x - p.x) < 20 + sr && Math.abs(s.y - p.y) < 20 + sr;
+        if (hit) { const d = Math.min(s.val, r.hp[p.id]); r.hp[p.id] -= d; s.val -= d; r.fx.push({ x: s.x, y: s.y, t: 0, col: '#fff' }); if (s.val <= 0) { s.dead = true; break; } }
+      }
+    }
+  }
+  for (let i = 0; i < Sh.length; i++) { const a = Sh[i]; if (a.dead) continue; for (let j = i + 1; j < Sh.length; j++) {
+    const b = Sh[j]; if (b.dead || a.side === b.side) continue; const dx = a.x - b.x, dy = a.y - b.y, rs = 6 + a.val + b.val;
+    if (dx > rs || dx < -rs || dy > rs || dy < -rs || dx * dx + dy * dy > rs * rs) continue;
+    const d = Math.min(a.val, b.val); a.val -= d; b.val -= d; r.fx.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, t: 0, col: '#fff' });
+    if (b.val <= 0) b.dead = true; if (a.val <= 0) { a.dead = true; break; }
+  } }
+  r.shots = Sh.filter(s => !s.dead);
+  for (const f of r.fx) f.t++; r.fx = r.fx.filter(f => f.t < 20);
+  if (battle && r.winner < 0) for (let s = 0; s < 2; s++) if (r.cores[s] > 0 && !S.parts.some(p => p.kind === 'core' && sideOf(p.x) === s && r.hp[p.id] > 0)) { r.winner = 1 - s; r.endWall = performance.now() + 3500; }
+  if (r.mode === 'marbles' && r.t > 600) r.done = true;
+}
+let last = performance.now(), acc = 0;
+function frame(now) {
+  const dt = Math.min(100, now - last); last = now;
+  const r = S.run;
+  if (r && !S.paused) {
+    acc += dt * (r.mode === 'live' ? 1 : S.speed); let n = 0;
+    while (acc >= 16.667 && n < 12) { step(); acc -= 16.667; n++; }
+    if (n === 12) acc = 0;
+    if (r.done || (r.winner >= 0 && now > r.endWall)) stopRun();
+  }
+  draw(); requestAnimationFrame(frame);
+}
+
+// ---------- shared controls ----------
+function onPress(b, fn) {
+  b.addEventListener('pointerdown', e => { if (b.disabled) return; e.preventDefault(); e.stopPropagation(); lastPointer = e.pointerType; fn(e, b); });
+  b.addEventListener('click', e => { if (e.detail === 0 && !b.disabled) fn(e, b); });
+}
+function btn(icon, cls, fn, label) { const b = el('button', 'btn ' + (cls || ''), svg(icon)); b.setAttribute('aria-label', label); onPress(b, fn); return b; }
+function partIcon(kind) {
+  const c = el('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const fake = { kind, x: 0, y: 0, a: kind === 'cannon' ? -Math.PI / 2 : kind === 'wall' ? -.35 : kind === 'spinner' ? .35 : 0, len: 58, stops: !!KIND[kind].stops, dir: 1 };
+  for (const s of [0, 1]) { g.save(); g.beginPath(); g.rect(s * 64, 0, 64, 128); g.clip(); g.translate(64, kind === 'cannon' ? 76 : 58); g.scale(1.75, 1.75); drawPart(g, fake, { side: s }); g.restore(); }
+  return c;
+}
+function partBtn(kind, fn) {
+  const b = el('button', 'btn part'); b.dataset.kind = kind; b.setAttribute('aria-label', kind); b.append(partIcon(kind));
+  if (KIND[kind].limit) b.append(el('span', 'pips')); onPress(b, fn); return b;
+}
+function syncPart(b, side) {
+  const kind = b.dataset.kind, lim = KIND[kind].limit; if (!lim) return;
+  let h = '';
+  for (const s of [0, 1]) { const n = left(kind, s); h += '<span>'; for (let i = 0; i < lim; i++) h += `<i class="${s ? 'r' : 'l'}${i < n ? '' : ' used'}"></i>`; h += '</span>'; }
+  b.querySelector('.pips').innerHTML = h;
+  b.classList.toggle('out', side != null ? left(kind, side) < 1 : left(kind, 0) < 1 && left(kind, 1) < 1);
+}
+function actBtn(id, a, after) {
+  const p = byId(id), icon = a === 'spin' ? (p.dir > 0 ? 'spinR' : 'spinL') : a;
+  const labels = { turnL: 'Turn left', turnR: 'Turn right', bigger: 'Longer', smaller: 'Shorter', shield: 'Stops shots', spin: 'Spin direction', bin: 'Delete' };
+  return btn(icon, a === 'shield' && p.stops ? 'on' : a === 'bin' ? 'cancel' : '', () => { act(byId(id), a); if (after) after(a); }, labels[a]);
+}
+function clearControl() {
+  const box = el('div', 'confirm');
+  const show = asking => {
+    box.innerHTML = '';
+    if (!asking) box.append(btn('clear', '', () => show(true), 'Clear everything'));
+    else box.append(btn('yes', 'ok', () => { saveUndo(); S.parts = []; S.sel = null; stat('cleared'); show(false); changed(); }, 'Yes, clear everything'), btn('no', 'cancel', () => show(false), 'No, keep it'));
+  };
+  show(false); return box;
+}
+function flashIn(root, kind) { const b = root.querySelector(`[data-kind="${kind}"]`); if (!b) return; b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
+function pt(e, liftForTouch) {
+  const b = cv.getBoundingClientRect();
+  return { x: (e.clientX - b.left) / S.scale, y: (e.clientY - b.top) / S.scale - (liftForTouch && e.pointerType === 'touch' ? 56 / S.scale : 0) };
+}
+function syncHud() {
+  hud.innerHTML = '';
+  hud.append(S.paused ? btn('play', 'go', () => { S.paused = false; syncHud(); }, 'Play') : btn('pause', 'on', () => { S.paused = true; syncHud(); }, 'Pause'), btn('reset', 'halt', stopRun, 'Reset'), btn('speed' + S.speed, '', () => { S.speed = S.speed === 1 ? 2 : S.speed === 2 ? 4 : 1; syncHud(); }, 'Speed'));
+}
+
+// ---------- variant A: stamp tray ----------
+function mountStamp() {
+  let armed = null, ghost = null, drag = null;
+  const tray = el('div', 'tray two'), btns = {};
+  for (const k of ORDER) { btns[k] = partBtn(k, () => { armed = armed === k ? null : k; S.sel = null; sync(); }); tray.append(btns[k]); }
+  sideL.append(tray);
+  const undoB = btn('undo', '', undo, 'Undo'), mir = btn('mirror', '', () => { S.mirror = !S.mirror; sync(); }, 'Mirror');
+  const tools = el('div', 'tools'); tools.append(btn('play', 'go', () => startRun('battle'), 'Run'), el('div', 'sp'), undoB, mir, clearControl()); sideR.append(tools);
+  const strip = el('div', 'strip'); strip.hidden = true; overlay.append(strip);
+  function sync() {
+    for (const k of ORDER) { btns[k].classList.toggle('armed', armed === k); syncPart(btns[k]); }
+    mir.classList.toggle('on', S.mirror); undoB.disabled = !S.undo.length;
+    const p = byId(S.sel); strip.innerHTML = '';
+    if (!p || (drag && drag.moved)) { strip.hidden = true; return; }
+    strip.hidden = false; for (const a of actionsFor(p)) strip.append(actBtn(p.id, a));
+    const reach = (KIND[p.kind].r || 34) + 16, bw = strip.offsetWidth, bh = strip.offsetHeight, aw = W * S.scale, ah = H * S.scale;
+    let y = (p.y - reach) * S.scale - bh; if (y < 4) y = (p.y + reach) * S.scale;
+    strip.style.transform = `translate(${clamp(p.x * S.scale - bw / 2, 4, aw - bw - 4)}px,${clamp(y, 4, ah - bh - 4)}px)`;
+  }
+  return {
+    sync, flash: k => flashIn(tray, k), lifted: () => drag && drag.moved ? drag.p.id : null,
+    down(e) {
+      const q = pt(e), hit = hitPart(q.x, q.y);
+      if (hit) { S.sel = hit.id; drag = { p: hit, ox: hit.x - q.x, oy: hit.y - q.y, sx: e.clientX, sy: e.clientY, moved: false }; }
+      else if (armed) { S.sel = null; ghost = { sx: e.clientX, sy: e.clientY, slid: false, ...q }; }
+      else { if (S.sel == null) stat('missed'); S.sel = null; }
+      sync();
+    },
+    move(e) {
+      if (drag) {
+        if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) { drag.moved = true; saveUndo(); stat('moved'); strip.hidden = true; }
+        if (drag.moved) { const q = pt(e); moveTo(drag.p, q.x + drag.ox, q.y + drag.oy); }
+      } else if (ghost) {
+        if (!ghost.slid && Math.hypot(e.clientX - ghost.sx, e.clientY - ghost.sy) > 8) ghost.slid = true;
+        Object.assign(ghost, pt(e, ghost.slid));
+      }
+    },
+    up() {
+      if (ghost) { addPart(armed, ghost.x, ghost.y, S.mirror); ghost = null; }
+      drag = null; sync();
+    },
+    overlay(g) {
+      const p = byId(S.sel); if (p) { selRing(g, p, '#fff'); const t = twin(p); if (t) selRing(g, t, 'rgba(255,255,255,.4)'); }
+      if (ghost) drawGhost(g, armed, ghost.x, ghost.y, S.mirror);
+    },
+  };
+}
+
+// ---------- variant B: pick up and carry ----------
+function mountCarry() {
+  let carry = null, drag = null, lastSide = 0;
+  const tray = el('div', 'tray row'), undoB = btn('undo', '', undo, 'Undo'), btns = {};
+  tray.append(undoB);
+  for (const k of ORDER) { btns[k] = partBtn(k, startCarry); tray.append(btns[k]); }
+  const bin = el('div', 'bin', svg('bin')); bin.setAttribute('aria-label', 'Bin');
+  bin.addEventListener('pointerdown', () => { const p = byId(S.sel); if (p) act(p, 'bin'); });
+  tray.append(bin); bottom.append(tray);
+  const tools = el('div', 'tools'); tools.append(btn('marble', '', () => startRun('marbles'), 'Try the marbles'), btn('play', 'go', () => startRun('battle'), 'Battle')); sideR.append(tools);
+  const centre = el('div', 'centre'); centre.append(btn('copyL', '', () => copySide(1), 'Copy the right side to the left'), btn('copyR', '', () => copySide(0), 'Copy the left side to the right')); overlay.append(centre);
+  function copySide(from) {
+    saveUndo(); S.parts = S.parts.filter(p => sideOf(p.x) === from);
+    for (const p of [...S.parts]) { p.pair = 0; S.parts.push({ ...p, id: S.nextId++, x: W - p.x, a: Math.PI - p.a, dir: -p.dir }); }
+    S.sel = null; stat('copied'); sync();
+  }
+  function freeSpot(side) {
+    for (let i = 0; i < 40; i++) { const x = (side ? 900 : 300) + Math.cos(i * 2.4) * 34 * Math.sqrt(i), y = 360 + Math.sin(i * 2.4) * 34 * Math.sqrt(i); if (!S.parts.some(p => Math.hypot(p.x - x, p.y - y) < 56)) return { x, y }; }
+    return { x: side ? 900 : 300, y: 360 };
+  }
+  function startCarry(e, b) {
+    const kind = b.dataset.kind;
+    const dropInMiddle = () => { const s = freeSpot(lastSide), p = addPart(kind, s.x, s.y, false); if (p) S.sel = p.id; sync(); };
+    if (e.type === 'click') return dropInMiddle();
+    carry = { kind, sx: e.clientX, sy: e.clientY, moved: false, pos: null };
+    b.setPointerCapture(e.pointerId);
+    b.onpointermove = ev => { if (!carry) return; if (Math.hypot(ev.clientX - carry.sx, ev.clientY - carry.sy) > 8) carry.moved = true; if (carry.moved) carry.pos = pt(ev, true); };
+    b.onpointerup = b.onpointercancel = ev => {
+      if (!carry) return; const c = carry; carry = null; b.onpointermove = b.onpointerup = b.onpointercancel = null;
+      if (ev.type === 'pointercancel') return;
+      if (!c.moved) return dropInMiddle();
+      const q = c.pos; if (q && q.x >= 0 && q.x <= W && q.y >= 0 && q.y <= H) { const p = addPart(kind, q.x, q.y, false); if (p) { S.sel = p.id; lastSide = sideOf(p.x); } }
+      sync();
+    };
+  }
+  // handle positions, in arena units but sized in screen pixels so they stay finger-sized
+  function handles(p) {
+    const k = KIND[p.kind], gap = 38 / S.scale, hs = [], body = k.size ? 8 : k.r, ka = p.kind === 'cannon' ? p.a : k.turn ? p.a - Math.PI / 2 : -Math.PI / 2;
+    const at = (id, ang, d, icon, on) => hs.push({ id, icon, on, x: p.x + Math.cos(ang) * d, y: p.y + Math.sin(ang) * d });
+    if (k.turn) at('turn', ka, (p.kind === 'cannon' ? 34 : body) + gap, 'turnR');
+    if (k.size) { at('lenA', p.a, p.len / 2 + gap * .8, 'bigger'); at('lenB', p.a + Math.PI, p.len / 2 + gap * .8, 'bigger'); }
+    if (k.canStop) at('shield', ka + Math.PI, body + gap, 'shield', p.stops);
+    if (k.dir) at('spin', Math.PI / 2, body + gap, p.dir > 0 ? 'spinR' : 'spinL');
+    return hs;
+  }
+  const overBin = e => { const b = bin.getBoundingClientRect(); return e.clientX > b.left - 12 && e.clientX < b.right + 12 && e.clientY > b.top - 12 && e.clientY < b.bottom + 12; };
+  function sync() {
+    for (const k of ORDER) syncPart(btns[k]);
+    undoB.disabled = !S.undo.length; bin.classList.toggle('ready', S.sel != null);
+  }
+  return {
+    sync, flash: k => flashIn(tray, k), lifted: () => drag && drag.mode === 'move' && drag.moved ? drag.p.id : null,
+    down(e) {
+      const q = pt(e), sel = byId(S.sel);
+      if (sel) {
+        const h = handles(sel).find(h => Math.hypot(h.x - q.x, h.y - q.y) < 26 / S.scale);
+        if (h && (h.id === 'shield' || h.id === 'spin')) return act(sel, h.id);
+        if (h) { saveUndo(); stat(h.id === 'turn' ? 'turned' : 'resized'); drag = { p: sel, mode: h.id }; return; }
+      }
+      const hit = hitPart(q.x, q.y);
+      if (hit) { S.sel = hit.id; lastSide = sideOf(hit.x); drag = { p: hit, mode: 'move', ox: hit.x - q.x, oy: hit.y - q.y, sx: e.clientX, sy: e.clientY, moved: false }; }
+      else { if (!sel) stat('missed'); S.sel = null; lastSide = sideOf(q.x); }
+      sync();
+    },
+    move(e) {
+      if (!drag) return; const q = pt(e), p = drag.p;
+      if (drag.mode === 'move') {
+        if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) { drag.moved = true; saveUndo(); stat('moved'); bin.classList.add('open'); }
+        if (drag.moved) { moveTo(p, q.x + drag.ox, q.y + drag.oy); bin.classList.toggle('over', overBin(e)); }
+      } else if (drag.mode === 'turn') {
+        p.a = Math.round((Math.atan2(q.y - p.y, q.x - p.x) + (p.kind === 'cannon' ? 0 : Math.PI / 2)) / DEG15) * DEG15; syncTwin(p);
+      } else {
+        const t = Math.abs((q.x - p.x) * Math.cos(p.a) + (q.y - p.y) * Math.sin(p.a)) - 30 / S.scale;
+        p.len = clamp(Math.round(t * 2 / 40) * 40, 40, 480); syncTwin(p);
+      }
+    },
+    up(e) {
+      if (drag && drag.mode === 'move' && drag.moved && overBin(e)) { S.parts = S.parts.filter(q => q.id !== drag.p.id && q.id !== drag.p.pair); S.sel = null; stat('deleted'); }
+      drag = null; bin.classList.remove('open', 'over'); sync();
+    },
+    overlay(g) {
+      const p = byId(S.sel);
+      if (p && !(drag && drag.mode === 'move' && drag.moved)) {
+        selRing(g, p, '#fff'); const r = 20 / S.scale;
+        for (const h of handles(p)) {
+          g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(h.x, h.y); g.lineWidth = 2 / S.scale; g.strokeStyle = 'rgba(255,255,255,.35)'; g.stroke();
+          disc(g, h.x, h.y, r, h.on ? '#ffd23f' : '#fff'); drawIcon(g, h.icon, h.x, h.y, r * 1.3, '#1b2238');
+        }
+      }
+      if (carry && carry.pos) drawGhost(g, carry.kind, carry.pos.x, carry.pos.y, false);
+    },
+  };
+}
+
+// ---------- variant C: tap the spot ----------
+function mountFlower() {
+  let drag = null, pending = null, menu = null;
+  const ring = el('div', 'ring'); overlay.append(ring);
+  const link = btn('link', '', () => { S.mirror = !S.mirror; closeMenu(); sync(); }, 'Mirror link');
+  const centre = el('div', 'centre'); centre.append(link); overlay.append(centre);
+  const undoB = btn('undo', '', () => { closeMenu(); undo(); }, 'Undo');
+  const tools = el('div', 'tools'); tools.append(btn('play', 'go', () => { closeMenu(); startRun('battle'); }, 'Battle'), el('div', 'sp'), undoB, clearControl()); sideR.append(tools);
+  function closeMenu() { menu = null; ring.innerHTML = ''; }
+  function openMenu(m, quiet) {
+    closeMenu(); ring.classList.toggle('quiet', !!quiet); menu = m;
+    const part = m.id ? byId(m.id) : null, ax = part ? part.x : m.x, ay = part ? part.y : m.y;
+    const items = part
+      ? actionsFor(part).map(a => actBtn(part.id, a, did => did === 'bin' ? closeMenu() : openMenu({ id: m.id }, true)))
+      : ORDER.map(k => { const b = partBtn(k, () => { const p = addPart(k, m.x, m.y, S.mirror); if (p) { closeMenu(); S.sel = p.id; } sync(); }); syncPart(b, sideOf(m.x)); return b; });
+    const size = parseFloat(getComputedStyle(ring).getPropertyValue('--btn')) || 56, n = items.length;
+    const R = Math.max(size * 1.15, n * (size + 6) / TAU, part ? ((KIND[part.kind].r || 30) + 14) * S.scale + size / 2 : 0), pad = R + size / 2 + 4, aw = W * S.scale, ah = H * S.scale;
+    const cx = clamp(ax * S.scale, Math.min(pad, aw / 2), Math.max(aw - pad, aw / 2)), cy = clamp(ay * S.scale, Math.min(pad, ah / 2), Math.max(ah - pad, ah / 2));
+    items.forEach((b, i) => { const t = -Math.PI / 2 + i * TAU / n; b.style.left = cx + R * Math.cos(t) - size / 2 + 'px'; b.style.top = cy + R * Math.sin(t) - size / 2 + 'px'; ring.append(b); });
+    menu.cx = cx / S.scale; menu.cy = cy / S.scale; menu.R = R / S.scale;
+  }
+  function sync() { link.classList.toggle('on', S.mirror); undoB.disabled = !S.undo.length; if (menu && menu.id && !byId(menu.id)) closeMenu(); }
+  return {
+    sync, flash: k => flashIn(ring, k), lifted: () => drag && drag.moved ? drag.p.id : null,
+    down(e) {
+      if (menu) { closeMenu(); S.sel = null; return sync(); }
+      const q = pt(e), hit = hitPart(q.x, q.y);
+      if (hit) { S.sel = hit.id; drag = { p: hit, ox: hit.x - q.x, oy: hit.y - q.y, sx: e.clientX, sy: e.clientY, moved: false }; }
+      else { S.sel = null; pending = q; }
+      sync();
+    },
+    move(e) {
+      if (!drag) return;
+      if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) { drag.moved = true; saveUndo(); stat('moved'); }
+      if (drag.moved) { const q = pt(e); moveTo(drag.p, q.x + drag.ox, q.y + drag.oy); }
+    },
+    up() {
+      if (drag && !drag.moved) openMenu({ id: drag.p.id });
+      else if (pending) openMenu(snapPos('peg', pending.x, pending.y));
+      drag = pending = null; sync();
+    },
+    overlay(g) {
+      const p = byId(S.sel); if (p) { selRing(g, p, '#fff'); const t = twin(p); if (t) selRing(g, t, 'rgba(255,255,255,.4)'); }
+      if (menu && !menu.id) {
+        const b = 1 + Math.sin(performance.now() / 160) * .15;
+        g.lineWidth = 3 / S.scale; g.strokeStyle = '#fff';
+        if (Math.hypot(menu.cx - menu.x, menu.cy - menu.y) > 4) { g.beginPath(); g.moveTo(menu.x, menu.y); g.lineTo(menu.cx, menu.cy); g.globalAlpha = .4; g.stroke(); g.globalAlpha = 1; }
+        g.beginPath(); g.arc(menu.x, menu.y, 12 * b, 0, TAU); g.stroke(); disc(g, menu.x, menu.y, 4, '#fff');
+        if (S.mirror) { g.globalAlpha = .45; g.beginPath(); g.arc(W - menu.x, menu.y, 12 * b, 0, TAU); g.stroke(); disc(g, W - menu.x, menu.y, 4, '#fff'); g.globalAlpha = 1; }
+      }
+    },
+  };
+}
+
+// ---------- variant D: tray and ring (A's tray for parts, C's ring for a placed part) ----------
+function mountHybrid() {
+  let armed = null, ghost = null, drag = null, menu = null;
+  const tray = el('div', 'tray two'), btns = {};
+  for (const k of ORDER) { btns[k] = partBtn(k, () => { armed = armed === k ? null : k; S.sel = null; closeMenu(); sync(); }); tray.append(btns[k]); }
+  sideL.append(tray);
+  const ring = el('div', 'ring'); overlay.append(ring);
+  const link = btn('link', '', () => { S.mirror = !S.mirror; closeMenu(); sync(); }, 'Mirror link');
+  const centre = el('div', 'centre'); centre.append(link); overlay.append(centre);
+  const undoB = btn('undo', '', () => { closeMenu(); undo(); }, 'Undo');
+  const tools = el('div', 'tools'); tools.append(btn('play', 'go', () => { closeMenu(); startRun('battle'); }, 'Play'), el('div', 'sp'), undoB, clearControl()); sideR.append(tools);
+  function closeMenu() { menu = null; ring.innerHTML = ''; }
+  function openMenu(id, quiet) {
+    closeMenu(); ring.classList.toggle('quiet', !!quiet); const part = byId(id); if (!part) return; menu = id;
+    const items = actionsFor(part).map(a => actBtn(id, a, did => did === 'bin' ? closeMenu() : openMenu(id, true)));
+    const size = parseFloat(getComputedStyle(ring).getPropertyValue('--btn')) || 56, n = items.length;
+    const R = Math.max(size * 1.15, n * (size + 6) / TAU, ((KIND[part.kind].r || 30) + 14) * S.scale + size / 2), pad = R + size / 2 + 4, aw = W * S.scale, ah = H * S.scale;
+    const cx = clamp(part.x * S.scale, Math.min(pad, aw / 2), Math.max(aw - pad, aw / 2)), cy = clamp(part.y * S.scale, Math.min(pad, ah / 2), Math.max(ah - pad, ah / 2));
+    items.forEach((b, i) => { const t = -Math.PI / 2 + i * TAU / n; b.style.left = cx + R * Math.cos(t) - size / 2 + 'px'; b.style.top = cy + R * Math.sin(t) - size / 2 + 'px'; ring.append(b); });
+  }
+  function sync() {
+    for (const k of ORDER) { btns[k].classList.toggle('armed', armed === k); syncPart(btns[k]); }
+    link.classList.toggle('on', S.mirror); undoB.disabled = !S.undo.length; if (menu && !byId(menu)) closeMenu();
+  }
+  return {
+    sync, flash: k => flashIn(tray, k), lifted: () => drag && drag.moved ? drag.p.id : null,
+    down(e) {
+      const q = pt(e), hit = hitPart(q.x, q.y); closeMenu();
+      if (hit) { S.sel = hit.id; drag = { p: hit, ox: hit.x - q.x, oy: hit.y - q.y, sx: e.clientX, sy: e.clientY, moved: false }; }
+      else if (armed) { S.sel = null; ghost = { sx: e.clientX, sy: e.clientY, slid: false, ...q }; }
+      else { if (S.sel == null) stat('missed'); S.sel = null; }
+      sync();
+    },
+    move(e) {
+      if (drag) {
+        if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) { drag.moved = true; saveUndo(); stat('moved'); }
+        if (drag.moved) { const q = pt(e); moveTo(drag.p, q.x + drag.ox, q.y + drag.oy); }
+      } else if (ghost) {
+        if (!ghost.slid && Math.hypot(e.clientX - ghost.sx, e.clientY - ghost.sy) > 8) ghost.slid = true;
+        Object.assign(ghost, pt(e, ghost.slid));
+      }
+    },
+    up() {
+      if (ghost) { addPart(armed, ghost.x, ghost.y, S.mirror); ghost = null; }
+      if (drag && !drag.moved) openMenu(drag.p.id);
+      drag = null; sync();
+    },
+    overlay(g) {
+      const p = byId(S.sel); if (p) { selRing(g, p, '#fff'); const t = twin(p); if (t) selRing(g, t, 'rgba(255,255,255,.4)'); }
+      if (ghost) drawGhost(g, armed, ghost.x, ghost.y, S.mirror);
+    },
+  };
+}
+
+// ---------- variants, switcher, notes ----------
+const VARIANTS = [
+  { id: 'ring', key: 'D', name: 'Tray and ring', mirror: true, live: false, mount: mountHybrid,
+    how: 'The chosen design. Parts come from the tray on the left, as in A: tap a part to arm it, then tap the arena to stamp it. Tap a placed part and a ring of actions opens around it, as in C. The mirror link (the chain on the centre line) is on from the start. Nothing moves while you build: Play starts the match, Pause holds it, Reset brings the build back.' },
+  { id: 'stamp', key: 'A', name: 'Stamp tray', mirror: false, live: false, mount: mountStamp,
+    how: 'Tray on the left. Tap a part to arm it, then tap the arena to stamp it, as often as you like (or press and slide to aim). Tap a placed part for a strip of step buttons. Mirror is a switch that makes linked twins. One Run button.' },
+  { id: 'flower', key: 'C', name: 'Tap the spot', mirror: true, live: true, mount: mountFlower,
+    how: 'No tray. Tap an empty spot and a ring of parts opens there. Tap a part for a ring of actions. The chain on the centre line is the mirror link, on from the start. Marbles run all the time while you build. One Battle button.' },
+];
+function setVariant(v) {
+  const now = performance.now();
+  if (S.variant) stats[S.variant.id].ms += now - stats[S.variant.id].enter;
+  S.variant = v; stats[v.id].enter = now;
+  S.run = null; delete document.body.dataset.run; S.sel = null; S.mirror = v.mirror;
+  for (const c of [sideL, sideR, bottom, overlay]) c.innerHTML = '';
+  document.body.dataset.variant = v.id; $('vlabel').textContent = v.key + ' · ' + v.name;
+  V = v.mount(); fit();
+  if (v.live) startRun('live'); else changed();
+  try { if (location.hash !== '#' + v.id) history.replaceState(null, '', '#' + v.id); } catch (e) { /* sandboxed frame: the variant still switches */ }
+}
+function cycle(d) { const i = VARIANTS.indexOf(S.variant); setVariant(VARIANTS[(i + d + VARIANTS.length) % VARIANTS.length]); }
+function fit() {
+  const b = clamp(Math.round(Math.min(innerHeight / 6.6, innerWidth / 14)), 44, 96);
+  document.documentElement.style.setProperty('--btn', b + 'px'); document.documentElement.style.setProperty('--act', Math.round(b * .86) + 'px');
+  const box = $('wrap').getBoundingClientRect(), sc = Math.max(.1, Math.min(box.width / W, box.height / H)), dpr = Math.min(2, window.devicePixelRatio || 1);
+  S.scale = sc; const arena = $('arena'); arena.style.width = W * sc + 'px'; arena.style.height = H * sc + 'px';
+  cv.style.width = W * sc + 'px'; cv.style.height = H * sc + 'px'; cv.width = Math.round(W * sc * dpr); cv.height = Math.round(H * sc * dpr);
+  changed();
+}
+function resultsText() {
+  const now = performance.now(), lines = ['Core Clash editor prototype results', `screen ${innerWidth}x${innerHeight}, last pointer: ${lastPointer}`];
+  for (const v of VARIANTS) {
+    const s = stats[v.id], ms = s.ms + (v === S.variant ? now - s.enter : 0), n = k => s[k] || 0;
+    lines.push(`${v.key} ${v.name}: time ${Math.round(ms / 1000)} s, first part after ${s.first == null ? '-' : s.first + ' s'}, placed ${n('placed')}, refused ${n('refused')}, moved ${n('moved')}, turned ${n('turned')}, resized ${n('resized')}, settings ${n('settings')}, deleted ${n('deleted')}, undone ${n('undone')}, cleared ${n('cleared')}, side copies ${n('copied')}, missed taps ${n('missed')}, try-outs ${n('tryouts')}, battles ${n('battles')}`);
+  }
+  return lines.join('\n');
+}
+function showNotes() {
+  const n = $('notes');
+  n.innerHTML = `<div class="in">
+    <h1>Notes for the grown-up</h1>
+    <p>This is a throwaway prototype of the Core Clash editor. It asks one question: how should the editor look and behave for a six-year-old, on a laptop and on touch? D is the chosen design; A and C stay for comparison, and B (drag everything) was ruled out. The run is a rough stand-in so that build-then-run can be felt; the look, the names and the numbers are placeholders.</p>
+    <div class="scroll"><table><tr><th></th><th>What is different</th></tr>${VARIANTS.map(v => `<tr><td><b>${v.key}&nbsp;·&nbsp;${v.name}</b></td><td>${v.how}</td></tr>`).join('')}</table></div>
+    <h2>Shared by all three</h2>
+    <ul><li>Dots under a tray part show how many each side has left (orange for the left side, blue for the right).</li><li>A part with a pale blue outline stops shots. A dashed wall lets them through.</li><li>Undo is the curved arrow. The spiky burst clears everything and asks first with a tick and a cross.</li><li>On a keyboard: Delete removes the selected part, Ctrl or Cmd Z undoes, left and right arrows switch variant.</li></ul>
+    <h2>Worth watching for</h2>
+    <ul><li>Trackpad: can they press, hold and drag on the laptop to move a part? Nothing needs a drag except moving.</li><li>Mirror: do they read the twin as the same part, and do they find the chain that unlinks it?</li><li>Settings: do they find and understand the shield and the spin direction?</li><li>Tray: do they notice the dots that show how many parts are left?</li><li>Deleting: bin on the strip (A) or bin in the ring (C, D).</li><li>Play, pause and reset: do they find their way back to building?</li></ul>
+    <h2>Counts from this visit</h2>
+    <textarea id="results" readonly aria-label="Results"></textarea>
+    <div class="row"><button class="t" id="copy">Copy results</button><button class="t sec" id="fresh">Starter map again</button><button class="t sec" id="shut">Back to the editor</button></div>
+  </div>`;
+  $('results').value = resultsText(); n.hidden = false;
+  $('copy').onclick = () => { const t = $('results'); t.select(); try { navigator.clipboard.writeText(t.value).then(() => { $('copy').textContent = 'Copied'; }, () => { $('copy').textContent = 'Select the text and copy it'; }); } catch (e) { $('copy').textContent = 'Select the text and copy it'; } };
+  $('fresh').onclick = () => { saveUndo(); starter(); S.sel = null; n.hidden = true; changed(); };
+  $('shut').onclick = () => { n.hidden = true; };
+}
+
+// ---------- wiring ----------
+let activePointer = null;
+cv.addEventListener('pointerdown', e => {
+  if ((S.run && S.run.mode !== 'live') || activePointer != null) return;
+  activePointer = e.pointerId; lastPointer = e.pointerType; try { cv.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+  e.preventDefault(); V.down(e);
+});
+cv.addEventListener('pointermove', e => { if (e.pointerId === activePointer) V.move(e); });
+const endPointer = e => { if (e.pointerId !== activePointer) return; activePointer = null; V.up(e); };
+cv.addEventListener('pointerup', endPointer); cv.addEventListener('pointercancel', endPointer);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+$('prev').innerHTML = svg('prev'); $('next').innerHTML = svg('next'); $('info').innerHTML = svg('info'); $('tuck').innerHTML = svg('eye');
+$('prev').onclick = () => cycle(-1); $('next').onclick = () => cycle(1); $('info').onclick = showNotes;
+$('tuck').onclick = () => { $('bar').classList.add('tucked'); fit(); };
+let holdTimer = 0;
+$('untuck').addEventListener('pointerdown', () => { holdTimer = setTimeout(() => { $('bar').classList.remove('tucked'); fit(); }, 700); });
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('untuck').addEventListener(ev, () => clearTimeout(holdTimer));
+addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea, [contenteditable]') || !$('notes').hidden) { if (e.key === 'Escape') $('notes').hidden = true; return; }
+  const tucked = $('bar').classList.contains('tucked');
+  if (e.key === 'ArrowLeft' && !tucked) cycle(-1); else if (e.key === 'ArrowRight' && !tucked) cycle(1);
+  else if ((e.key === 'z' || e.key === 'Z') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); undo(); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel != null) act(byId(S.sel), 'bin');
+});
+addEventListener('hashchange', () => { const v = VARIANTS.find(v => '#' + v.id === location.hash); if (v && v !== S.variant) setVariant(v); });
+new ResizeObserver(() => fit()).observe($('wrap'));
+for (const v of VARIANTS) stats[v.id] = { ms: 0, enter: 0 };
+starter(); syncHud();
+setVariant(VARIANTS.find(v => '#' + v.id === location.hash) || VARIANTS[0]);
+requestAnimationFrame(frame);
+window.__proto = { S, stats, setVariant: id => setVariant(VARIANTS.find(v => v.id === id)), resultsText };
+})();
+</script>
+</body>
+</html>
