@@ -35,8 +35,8 @@ Open:
   B neon, C flat on black, D paper cut-out, E workshop (wood, brass, glass),
   F arcade pixels. Switches for the colour pair and the side marks, and a
   sheet of eight sides in each look. Source: one HTML file at
-  `.scratch/core-clash/look-prototype/index.html` (local, git-ignored, not yet
-  on a throwaway branch).
+  `.scratch/core-clash/look-prototype/index.html`, kept off main on the
+  throwaway branch `core-clash-look-prototype` (commit ac3ecd9).
 - **The pair that ships** waits on the look.
 - **The name itself.** Candidates put to Ed in round 2.
 
@@ -84,3 +84,27 @@ What the second pass showed me:
 - Hard pixels need drawing without smoothing. Canvas 2D cannot turn that off
   for shapes, so the prototype bakes and thresholds every sprite; whichever
   renderer the bake-off picks has to allow that.
+
+### Round 3 with Ed, 2026-12-12
+
+Ed agreed to all six recommendations:
+
+- **The two reworked looks** (cardboard and paper, hard pixels) go far enough
+  to commit to; the build refines them.
+- **Four themes ship:** toy box, neon, cardboard and paper, pixels. Toy box is
+  what a child sees first and is the one the game is built on; the other
+  three follow, each as its own build ticket, cardboard and paper next.
+- **Close colours:** eight colours, and a side cannot take the same colour as
+  the other side or either of its neighbours.
+- **Colours live on the device**, remembered between visits. A map only knows
+  left and right.
+- **All four themes are open from the start**, remembered on the device.
+  Nothing is earned.
+- **Every theme is checked automatically against every allowed colour pair:**
+  sides tell apart, the four marble values tell apart, parts stand off the
+  backdrop.
+
+Not answered: whether anyone who plays is colour-blind (asked three times).
+
+**Name:** Ed ruled out playground marble words, words for a small scrap, and
+soft motion or sound words. The direction is "the stuff itself", as silt is.
