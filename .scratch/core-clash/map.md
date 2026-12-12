@@ -12,7 +12,8 @@ separate hand-off to an orchestrator.
 
 ## Notes
 
-- "Core Clash" is a working name only (see the name and look ticket).
+- The app is **boing** (`apps/boing`, `boing.homeofed.com`). "Core Clash" is only
+  the label of this effort and its folder.
 - Inspiration: MIKAN-style marble simulations on YouTube. Mechanics inspire;
   name, art and maps must be our own. Do not recreate a specific video or map.
 - The handoff brief (`research/handoff-brief.md`, local) and its prototype are
@@ -27,6 +28,9 @@ separate hand-off to an orchestrator.
   three named future MIKAN-style modes, which are designed for but not built.
 - Home: a new stateless app under `apps/` from `templates/starter`
   (docs/how-to/adding-an-app.md). Apps are play-first toys.
+- Look: four themes ship (toy box, neon, cardboard and paper, pixels), all
+  drawn in code. Sides are told apart by colour alone, picked from eight on the
+  device. Say "theme", not "look".
 - Skills: `grilling` and `domain-modeling` for grilling tickets, `research`,
   `prototype`, `codebase-design` for the engine seam. Keep grill questions short.
 - Research findings land in `.scratch/core-clash/research/<name>.md` (local,
@@ -47,6 +51,7 @@ separate hand-off to an orchestrator.
 - [Which future modes shape the engine seam](issues/07-modes-that-shape-the-seam.md): Territory Wars, Multiply or Release (last one standing) and races; so the seam allows up to 8 sides (2 ship), modes that bring parts and their own state, marble identity with contestants separate from sides, a steerable camera, a ranking as the result, no live input, and the same performance bar.
 - [Core destruction rules, anew](issues/08-core-destruction-rules.md): marbles feed a shared pool per side and cannons fire shots sized 1 to 8 from it; a doubler sends a marble back to its dropper brighter; last core broken loses, with no clock or overtime; ten parts with limits per kind and a settings menu per part, a seven-line list of what a six-year-old must read by watching, and starting numbers.
 - [The editor for six-year-olds](issues/10-editor-for-six-year-olds.md): parts come from a tray on the left that you tap and then stamp; a placed part opens a ring of step buttons (turn, resize, setting, bin) and only moving needs a drag; a mirror link on the centre line, on by default, makes linked twins; nothing moves while building, then play, pause and reset; chosen on Ed's own look, no child has tried it yet.
+- [Name and look](issues/11-name-and-look.md): the app is boing; four themes ship (toy box, neon, cardboard and paper, pixels), built on toy box first, all drawn in code; a side is a colour with no name or mark, picked from eight on the device with close pairs blocked; every theme is checked automatically against every allowed pair.
 
 ## Not yet specified
 
@@ -54,7 +59,8 @@ separate hand-off to an orchestrator.
   tests). How strict it must be, and whether it holds across machines, hangs on
   the engine choice.
 - **Map format and saving.** Shape of a saved map, versioning, local storage.
-  Hangs on the rules and the engine seam.
+  Hangs on the rules and the engine seam. Theme and side colours are device
+  settings, not map data.
 - **Growing the parts box.** The tray shows all ten parts at once and is full.
   How it grows when parts are added (tabs, pages, something else) was left
   open on purpose.
@@ -67,9 +73,13 @@ separate hand-off to an orchestrator.
   takes, waits until there is something to play.
 - **Cannon firing styles.** One style ships, stored as a cannon setting. Which
   others to offer, and when, is open.
-- **Sound.** Whether the first release has it, and how much.
+- **Sound.** Whether the first release has it, and how much. A theme may carry
+  its own sounds.
 - **Sharing by link.** A follow-on slice once runs are seeded; whether any of it
   needs designing in now (map encoding size, versioning).
+- **The theme contract and its checks.** Exactly what a theme must supply, what
+  the automatic checks measure and their pass marks, and what a new part or a
+  new mode owes every theme. Hangs on the engine seam and the renderer.
 - **The spec and the build slices.** Written once the route is clear.
 
 ## Out of scope

@@ -50,3 +50,8 @@ paste the results blocks back.
 Note from the rules session, 2026-12-11: Ed is travelling for three days
 (back around 2026-12-14) without the Air. He can run the iPhone sweeps in
 that time; the Air runs, and so the decision, wait until he is back.
+
+Note from the name and look session, 2026-12-12: four themes ship. The chosen
+renderer must draw hard pixels without smoothing (for the pixels theme) and
+support additive blending (for neon). Run the stress scene in the heaviest
+theme before calling the bar met. See the name and look ticket's answer.

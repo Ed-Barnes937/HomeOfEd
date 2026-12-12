@@ -1,110 +1,144 @@
 # Name and look
 
 Type: grilling
-Status: claimed
+Status: resolved
 Blocked by: 01
 
 ## Question
 
 What is the app called (its apps/ name and subdomain), what are the teams called, and what is the visual direction, all clearly our own rather than MIKAN's? Who makes the art?
 
-## Working notes (ticket still open, 2026-12-12)
+## Answer
 
-Round 1 with Ed. "Teams" in the question means **sides**, the rules ticket's word.
+Grilled with Ed over five rounds, 2026-12-11 and 12, with a look prototype in
+the middle because the look could not be chosen from words. "Teams" in the
+question means **sides**, the rules ticket's word.
 
-Settled so far:
+Prototype (throwaway, the primary source for the themes):
+[Core Clash look prototype](https://claude.ai/artifact/25fmpgHzvc2vMGaUJteqTv),
+a private artifact. Four themes over one looping stand-in match, a colour
+picker per side, and a sheet of eight colours in each theme. The source is one
+HTML file, kept off main on the throwaway branch `core-clash-look-prototype`
+at `.scratch/core-clash/look-prototype/index.html` (commit ac3ecd9).
 
-- **Who makes the art:** everything that moves or is placed is drawn in code.
-  Ed's own art stays optional for the backdrop and the hub tile. Reopened only
-  if the chosen look needs more.
-- **Telling sides apart:** colour plus a mark on the big parts (cores,
-  cannons), marbles and shots colour only. Agreed in principle; Ed wants to
-  see it, and the look prototype shows it with a switch.
-- **Themes:** a theme defines everything a player sees, so more can be added
-  later. Whether the first release ships one look or a picker waits on the
-  look.
-- **The name:** describes the whole toy, not one mode. No "core" and no
-  "destruction". "Core" stays as the part's name in code and docs.
+**The name**
 
-Open:
+- The app is **boing**: `apps/boing`, `boing.homeofed.com`. One soft lowercase
+  word for the whole toy, not for one mode.
+- "Core Clash" remains only the label of this planning effort and its folder.
+  "Core" stays the name of the part in code and docs.
 
-- **The look.** Ed could not choose from words (toy may feel juvenile, neon is
-  niche, flat on black is too plain), so it went to a prototype:
-  [Core Clash look prototype](https://claude.ai/artifact/25fmpgHzvc2vMGaUJteqTv),
-  a private artifact. Six looks over one looping stand-in match: A toy box,
-  B neon, C flat on black, D paper cut-out, E workshop (wood, brass, glass),
-  F arcade pixels. Switches for the colour pair and the side marks, and a
-  sheet of eight sides in each look. Source: one HTML file at
-  `.scratch/core-clash/look-prototype/index.html`, kept off main on the
-  throwaway branch `core-clash-look-prototype` (commit ac3ecd9).
-- **The pair that ships** waits on the look.
-- **The name itself.** Candidates put to Ed in round 2.
+**Sides**
 
-Notes on the prototype:
+- A side has no name and no mark. A side is its colour, and children call it
+  by that. Nothing on screen names a side.
+- Eight colours are on offer, in wheel order: orange, yellow, green, teal,
+  blue, purple, pink, red. A side cannot take the other side's colour or
+  either of its neighbours on the wheel, which leaves 20 allowed pairs.
+- The choice lives on the device and is remembered between visits. A map
+  knows only left and right.
 
-- Six looks, one over the prototype skill's cap of five, because Ed asked for
-  many. They differ in material and not in layout, on purpose: the editor
-  ticket fixed the layout.
-- Every look is one object (colours, a paint routine, a marble, a shot, a
-  backdrop) over shared part shapes. That is evidence a theme is cheap as
-  data when everything is drawn in code; a picker and per-theme checks are
-  the real cost.
-- The stand-in match drops marbles about twice as fast as the rules' starting
-  numbers so there is enough on screen to judge. It says nothing about
-  performance or balance.
-- Checked in headless Chrome only (laptop size, and phone size in portrait
-  where it is too small to judge). Not seen on the Air or a real phone.
+**Themes**
 
-### Round 2 with Ed, 2026-12-12
+- Four themes ship, all open from the start, the choice remembered on the
+  device. Nothing is earned.
+  - **Toy box:** chunky plastic with thick outlines on a cream table.
+  - **Neon:** glowing outlines on near-black.
+  - **Cardboard and paper:** big parts are stacked card with a paper top;
+    small details are paper stickers; dark sugar paper table.
+  - **Pixels:** hard pixels. Every part is a small outlined sprite with a few
+    colours that moves a pixel at a time; spinners and cannons turn in steps.
+- A theme defines everything a player sees: backdrop, parts, marbles, shots,
+  effects, the tray and its buttons, the win moment. The rules never name
+  what is on screen, so themes can be added later.
+- A theme may draw a thing in its own shape (the pixel theme's shots are
+  diamonds) but never changes its size or behaviour in the match.
+- Each theme chooses how a brighter marble looks (shinier, fuller glow, an
+  extra paper layer, a bigger highlight). Brightness alone is not enough.
+- **Build order:** the game is built on toy box, which is also what a child
+  sees on first open. The other three follow as one build ticket each,
+  cardboard and paper next.
 
-Ed's answers:
+**Who makes the art**
 
-- **Looks:** A toy box, B neon, D paper and F pixels are all liked; C flat on
-  black and E workshop are dropped. Lean further into the pixels for F and
-  into cardboard depth for the big parts in D. Ed is minded to ship all four
-  with a picker and accept the cost: "it'd be a real feature".
-- **Marks:** no. Sides read fine by colour alone. This reverses round 1.
-- **Colours:** not one fixed pair; each side picks its colour.
-- **Name:** none of clatter, rumpus, plink, tumble, volley. One word is right;
-  it should be a soft word roughly related to the app.
+- Everything is drawn in code. The colour picker requires it: a part must be
+  redrawn in any of eight colours. Ed's own art stays optional for the hub
+  tile.
 
-Prototype second pass (same link): four looks; D is now stacked cardboard with
-a paper top; F is real hard pixels (every part baked into an outlined sprite
-with a few colours, moving a pixel at a time); marks removed; a colour picker
-per side from eight colours.
+**The pickers**
 
-What the second pass showed me:
+- One paintbrush button in the tray's top row, usable only while building.
+  It opens a small panel: four theme pictures, and a row of colour dots for
+  each side with the blocked colours greyed out. No text.
 
-- Picking colours forces all art to be drawn in code or recoloured from a
-  palette, which confirms round 1's answer on who makes the art.
-- Close colours are a real problem without marks. Red against pink is
-  readable on the parts, which sit in their own halves, but marbles and shots
-  cross the centre line and the brightest red marble is near a mid pink one.
-  Brightness already carries marble value, so it cannot also separate sides.
-- Hard pixels need drawing without smoothing. Canvas 2D cannot turn that off
-  for shapes, so the prototype bakes and thresholds every sprite; whichever
-  renderer the bake-off picks has to allow that.
+**Checks**
 
-### Round 3 with Ed, 2026-12-12
+- Every theme is checked automatically against every allowed colour pair:
+  the two sides tell apart, the four marble values tell apart, and parts
+  stand off the backdrop. The check also runs each pair as a colour-blind
+  player would see it.
 
-Ed agreed to all six recommendations:
+**Tried and ruled out**
 
-- **The two reworked looks** (cardboard and paper, hard pixels) go far enough
-  to commit to; the build refines them.
-- **Four themes ship:** toy box, neon, cardboard and paper, pixels. Toy box is
-  what a child sees first and is the one the game is built on; the other
-  three follow, each as its own build ticket, cardboard and paper next.
-- **Close colours:** eight colours, and a side cannot take the same colour as
-  the other side or either of its neighbours.
-- **Colours live on the device**, remembered between visits. A map only knows
-  left and right.
-- **All four themes are open from the start**, remembered on the device.
-  Nothing is earned.
-- **Every theme is checked automatically against every allowed colour pair:**
-  sides tell apart, the four marble values tell apart, parts stand off the
-  backdrop.
+- **Flat shapes on black** (prototype C): clean but too plain, and the
+  nearest to how the genre usually looks.
+- **Workshop: wood, brass and glass** (prototype E): not picked.
+- **A mark per side** (a shape on cores and cannons): agreed in round 1,
+  then dropped once Ed saw it. Colour alone reads.
+- **One fixed pair of colours.** Replaced by the picker.
+- **One look only.** Ed chose to accept the cost of four: "it'd be a real
+  feature".
+- **Names:** clatter, rumpus, plink, tumble, volley; playground marble words
+  (taw, aggie); words for a small scrap; soft motion words; material words
+  (cobble, geode). Ed's own choice was boink, changed to boing because boink
+  is also slang.
 
-Not answered: whether anyone who plays is colour-blind (asked three times).
+**My reading, not confirmed in so many words**
 
-**Name:** Ed ruled out playground marble words, words for a small scrap, and
-soft motion or sound words. The direction is "the stuff itself", as silt is.
+- Sides have no names. Ed's answer to "do sides have names?" was "no"; I said
+  how I read it and he did not correct it.
+- On first open the sides are orange and teal.
+- The colour-blind run in the checks. Ed never said whether anyone who plays
+  is colour-blind (asked three times); I said the check would cover it and he
+  did not object.
+
+**Not tested**
+
+- No child has seen any theme. Ed chose from his own look.
+- I checked the prototype in a headless browser only, not on the Air or a
+  real phone. On a phone held upright it is too small to judge.
+- The prototype lets any two different colours be picked. Blocking the
+  neighbours and the picker panel are not prototyped.
+- Red against pink is what showed the problem with close colours: the parts
+  read, but marbles and shots cross the centre line and a bright red marble
+  sits near a mid pink one. The neighbour rule removes that pair; the checks
+  have to confirm the 20 that remain.
+- Neon's glow adds up where things overlap. Whether it washes out at 1,500
+  shots is unmeasured.
+- The prototype's match is a rough stand-in, dropping marbles about twice as
+  fast as the rules' starting numbers. It says nothing about performance or
+  balance.
+
+**Carried to later tickets**
+
+- **The engine and mode seam:** a theme supplies the drawing for every part
+  kind, so a mode that brings its own parts must be drawn by every theme.
+  Sprites are baked per theme and per side colour and rebuilt when either
+  changes. In the prototype a theme is one small object (colours, a paint
+  routine, a marble, a shot, a backdrop) over shared part shapes.
+- **Engine bake-off on the Air:** the chosen renderer must draw hard pixels
+  without smoothing (Canvas 2D cannot turn smoothing off for shapes, so the
+  prototype bakes and thresholds each sprite) and must support additive
+  blending for neon. The stress scene should be run in the heaviest theme
+  before the bar is called met.
+- **Kid-proofing:** nothing changes. Starter maps carry no colours.
+- **Map format and saving (fog):** theme and side colours are device
+  settings, not map data.
+- **Sound (fog):** a theme may carry its own sounds, as Fleet's do.
+- **The spec:** two decisions here are candidates for an ADR once the app
+  exists: four themes with colour-alone sides, and code-drawn art.
+
+**Terms** (for the app's `CONTEXT.md` once the app exists): **theme** (a
+package that defines everything a player sees; not "look"), **side colour**
+(a device setting, one of eight), **neighbour rule** (a side cannot take the
+other side's colour or a colour next to it on the wheel).
