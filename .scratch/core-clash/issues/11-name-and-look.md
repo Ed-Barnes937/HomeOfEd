@@ -54,3 +54,33 @@ Notes on the prototype:
   performance or balance.
 - Checked in headless Chrome only (laptop size, and phone size in portrait
   where it is too small to judge). Not seen on the Air or a real phone.
+
+### Round 2 with Ed, 2026-12-12
+
+Ed's answers:
+
+- **Looks:** A toy box, B neon, D paper and F pixels are all liked; C flat on
+  black and E workshop are dropped. Lean further into the pixels for F and
+  into cardboard depth for the big parts in D. Ed is minded to ship all four
+  with a picker and accept the cost: "it'd be a real feature".
+- **Marks:** no. Sides read fine by colour alone. This reverses round 1.
+- **Colours:** not one fixed pair; each side picks its colour.
+- **Name:** none of clatter, rumpus, plink, tumble, volley. One word is right;
+  it should be a soft word roughly related to the app.
+
+Prototype second pass (same link): four looks; D is now stacked cardboard with
+a paper top; F is real hard pixels (every part baked into an outlined sprite
+with a few colours, moving a pixel at a time); marks removed; a colour picker
+per side from eight colours.
+
+What the second pass showed me:
+
+- Picking colours forces all art to be drawn in code or recoloured from a
+  palette, which confirms round 1's answer on who makes the art.
+- Close colours are a real problem without marks. Red against pink is
+  readable on the parts, which sit in their own halves, but marbles and shots
+  cross the centre line and the brightest red marble is near a mid pink one.
+  Brightness already carries marble value, so it cannot also separate sides.
+- Hard pixels need drawing without smoothing. Canvas 2D cannot turn that off
+  for shapes, so the prototype bakes and thresholds every sprite; whichever
+  renderer the bake-off picks has to allow that.
