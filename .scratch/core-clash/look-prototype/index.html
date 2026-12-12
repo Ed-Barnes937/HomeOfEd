@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Core Clash look prototype</title>
+<meta name="claude:search" content="A throwaway prototype comparing four art styles for a build-your-own marble battle toy: toy box, neon, cardboard and paper, and hard pixels. One looping match plays in every style; a bar at the bottom flips between styles and picks each side's colour. A sheet underneath shows eight side colours in the current style.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  PROTOTYPE - throwaway. Core Clash "Name and look" ticket (.scratch/core-clash/issues/11-name-and-look.md).
+  Question: which art direction should the first release take?
+  Round 2: four looks over one fake match, switchable by URL hash (#toy #neon #paper #arcade) and the bottom bar. Round 1 also had flat on black and workshop wood, both dropped.
+  The match is a rough stand-in: it says nothing about performance or balance.
+-->
+<style>
+  html, body { margin: 0; background: #15161a; color: #e8e6df; font: 14px/1.45 system-ui, sans-serif; }
+  #wrap { max-width: 1500px; margin: 0 auto; padding: 10px 10px 96px; }
+  canvas { display: block; width: 100%; height: auto; border-radius: 8px; }
+  canvas.pix { image-rendering: pixelated; }
+  #sheet { margin-top: 10px; }
+  #note { margin: 8px 2px; color: #b9b6ab; min-height: 2.9em; }
+  #note b { color: #fff; }
+  h2 { font-size: 13px; font-weight: 600; color: #8f8c82; margin: 14px 2px 0; }
+  #bar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
+    flex-wrap: wrap; justify-content: center; max-width: 96vw; background: #fff; color: #111; border-radius: 22px;
+    padding: 6px 8px; box-shadow: 0 6px 24px rgba(0,0,0,.55); font-weight: 600; }
+  #bar button { font: inherit; border: 0; background: #ececec; color: #111; border-radius: 999px; min-width: 40px; height: 36px; padding: 0 12px; cursor: pointer; }
+  #bar button:hover { background: #ddd; }
+  #label { min-width: 150px; text-align: center; padding: 0 6px; }
+  .sep { width: 1px; height: 22px; background: #ccc; margin: 0 4px; }
+  .pick { display: flex; gap: 3px; align-items: center; font-size: 12px; }
+  #bar .pick button { min-width: 0; width: 24px; height: 24px; padding: 0; border: 3px solid #fff; box-shadow: 0 0 0 1px #bbb; }
+  #bar .pick button.on { box-shadow: 0 0 0 3px #111; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div id="note"></div>
+  <h2>Eight sides in this look: a core, a block and a cannon, then the four marble values and the four shot sizes</h2>
+  <canvas id="sheet"></canvas>
+</div>
+<div id="bar">
+  <button id="prev" aria-label="Previous look">&#9664;</button>
+  <span id="label"></span>
+  <button id="next" aria-label="Next look">&#9654;</button>
+  <span class="sep"></span>
+  <span class="pick" id="pickL">Left</span>
+  <span class="sep"></span>
+  <span class="pick" id="pickR">Right</span>
+</div>
+<script>
+const TAU = Math.PI * 2, W = 1800, H = 900, TX = 200, AW = 1600, SH = 210;
+const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
+const SIDES8 = [
+  { n: 'orange', h: 24, s: 95, mark: 'tri' }, { n: 'teal', h: 174, s: 78, mark: 'square' },
+  { n: 'red', h: 355, s: 85, mark: 'circle' }, { n: 'blue', h: 214, s: 90, mark: 'diamond' },
+  { n: 'yellow', h: 47, s: 95, mark: 'star' }, { n: 'purple', h: 272, s: 75, mark: 'plus' },
+  { n: 'green', h: 118, s: 60, mark: 'hex' }, { n: 'pink', h: 325, s: 85, mark: 'heart' },
+];
+const marks = false;
+let sides = [SIDES8[0], SIDES8[1]], K = 1;
+
+const P = {
+  circ: (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); },
+  rr: (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); },
+  cap: (c, x1, y1, x2, y2, t) => { const a = Math.atan2(y2 - y1, x2 - x1); c.beginPath(); c.arc(x1, y1, t, a + Math.PI / 2, a - Math.PI / 2); c.arc(x2, y2, t, a - Math.PI / 2, a + Math.PI / 2); c.closePath(); },
+  poly: (c, pts) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); },
+  star: (c, r, n, inner) => { c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n - Math.PI / 2, q = i % 2 ? r * inner : r; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); },
+};
+function markPath(c, kind, r) {
+  switch (kind) {
+    case 'tri': P.poly(c, [[0, -r], [r * .95, r * .75], [-r * .95, r * .75]]); break;
+    case 'square': P.rr(c, -r * .8, -r * .8, r * 1.6, r * 1.6, r * .15); break;
+    case 'circle': P.circ(c, 0, 0, r * .85); break;
+    case 'diamond': P.poly(c, [[0, -r], [r * .8, 0], [0, r], [-r * .8, 0]]); break;
+    case 'plus': { const a = r * .33; P.poly(c, [[-a, -r], [a, -r], [a, -a], [r, -a], [r, a], [a, a], [a, r], [-a, r], [-a, a], [-r, a], [-r, -a], [-a, -a]]); break; }
+    case 'star': P.star(c, r * 1.05, 5, .45); break;
+    case 'hex': P.star(c, r * .95, 3, 1); break;
+    case 'heart': c.beginPath(); c.moveTo(0, r * .9); c.bezierCurveTo(-r * 1.5, -r * .1, -r * .6, -r * 1.1, 0, -r * .35); c.bezierCurveTo(r * .6, -r * 1.1, r * 1.5, -r * .1, 0, r * .9); c.closePath(); break;
+  }
+}
+function rnd(seed) { let x = seed * 9301 + 49297; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280; }; }
+
+/* ---------- looks ---------- */
+const base = {
+  scale: 1, add: false, sS: 1, crackW: 2.5,
+  col(o) {
+    const t = (o.tone || 0) + 1;
+    if (o.k === 's') return hsl(o.side.h, o.side.s * this.sS, this.sL[t]);
+    return (o.k === 'ui' ? this.ui : this.nL)[t];
+  },
+  body(c, path, o) { c.fillStyle = this.col(o); path(); c.fill(); },
+  tier(side, t) { return hsl(side.h, side.s * this.sS, this.tL[t]); },
+  marble(c, r, side, t) { c.fillStyle = this.tier(side, t); P.circ(c, 0, 0, r); c.fill(); },
+  shot(c, r, side, t) { this.marble(c, r, side, t); },
+  wash(c, a) { for (const i of [0, 1]) { c.fillStyle = hsl(sides[i].h, sides[i].s, 50, a); c.fillRect(TX + i * 800, 0, 800, H); } },
+  sheetBg(c) { c.fillStyle = this.table; c.fillRect(0, 0, W, SH); },
+};
+const LOOKS = [
+  { id: 'toy', letter: 'A', name: 'Toy box',
+    note: 'Chunky plastic pieces with thick outlines on a cream table. A brighter marble is lighter and shinier. Cheap to draw.',
+    table: '#f3ead6', ink: '#2d2a3a', markCol: '#2d2a3a', crack: '#2d2a3a', glyphCol: '#2d2a3a',
+    sL: [40, 56, 72], nL: ['#bfb7a6', '#fffdf6', '#e4dccb'], ui: ['#d9d0bc', '#fffdf6', '#fff'], tL: [40, 52, 63, 74],
+    bg(c) {
+      c.fillStyle = this.table; c.fillRect(0, 0, W, H); this.wash(c, .07);
+      c.fillStyle = 'rgba(45,42,58,.07)'; for (let y = 20; y < H; y += 40) for (let x = TX + 20; x < W; x += 40) { c.beginPath(); c.arc(x, y, 2.2, 0, TAU); c.fill(); }
+      c.fillStyle = '#e6dcc4'; c.fillRect(0, 0, TX, H);
+      c.strokeStyle = 'rgba(45,42,58,.45)'; c.lineWidth = 6; c.lineCap = 'round'; c.setLineDash([4, 22]); c.beginPath(); c.moveTo(TX + 800, 14); c.lineTo(TX + 800, H - 10); c.stroke(); c.setLineDash([]);
+    },
+    body(c, path, o) {
+      const col = this.col(o);
+      if (o.d) { path(); c.fillStyle = col; c.fill(); c.strokeStyle = this.ink; c.lineWidth = 2; c.stroke(); return; }
+      c.save(); c.translate(0, 5); path(); c.fillStyle = this.col({ ...o, tone: -1 }); c.fill(); c.lineWidth = 3.5; c.lineJoin = 'round'; c.strokeStyle = this.ink; c.stroke(); c.restore();
+      path(); c.fillStyle = col; c.fill();
+      c.save(); path(); c.clip(); c.translate(2.5, 3.5); path(); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 4; c.stroke(); c.restore();
+      path(); c.lineWidth = 3.5; c.lineJoin = 'round'; c.strokeStyle = this.ink; c.stroke();
+    },
+    marble(c, r, side, t) {
+      P.circ(c, 0, 0, r); c.fillStyle = this.tier(side, t); c.fill(); c.strokeStyle = this.ink; c.lineWidth = 2.5; c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.9)'; P.circ(c, -r * .32, -r * .34, r * (.16 + t * .07)); c.fill();
+      if (t === 3) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r * .62, .3, 1.9); c.stroke(); }
+    },
+    shot(c, r, side, t) {
+      P.star(c, r * 1.12, 8, .8); c.fillStyle = this.tier(side, Math.max(1, t)); c.fill(); c.strokeStyle = this.ink; c.lineWidth = 2.5; c.lineJoin = 'round'; c.stroke();
+      c.fillStyle = '#fffdf6'; P.circ(c, 0, 0, r * .4); c.fill();
+    },
+  },
+  { id: 'neon', letter: 'B', name: 'Neon', add: true,
+    note: 'Glowing outlines on near-black. A brighter marble fills in and glows more. The glow would be baked into sprites, so it stays cheap, but overlapping glows add up and a crowd of shots can wash out.',
+    table: '#06050d', markCol: '#fff', crack: '#06050d', crackW: 3.5, glyphCol: '#cfd4ff',
+    hs(o) { const t = (o.tone || 0) + 1; if (o.k === 's') return [o.side.h, 100, [45, 60, 76][t]]; if (o.k === 'ui') return [235, 45, [50, 68, 80][t]]; return [235, 35, [55, 78, 90][t]]; },
+    col(o) { const [h, s, l] = this.hs(o); return hsl(h, s, l); },
+    bg(c) {
+      c.fillStyle = this.table; c.fillRect(0, 0, W, H); this.wash(c, .035);
+      c.strokeStyle = 'rgba(130,140,255,.055)'; c.lineWidth = 1; c.beginPath();
+      for (let x = TX; x <= W; x += 40) { c.moveTo(x, 0); c.lineTo(x, H); } for (let y = 20; y < H; y += 40) { c.moveTo(TX, y); c.lineTo(W, y); } c.stroke();
+      c.fillStyle = '#0b0a16'; c.fillRect(0, 0, TX, H);
+      c.save(); c.shadowColor = '#fff'; c.shadowBlur = 16 * K; c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2; c.beginPath(); c.moveTo(TX + 800, 10); c.lineTo(TX + 800, H - 10); c.stroke(); c.restore();
+    },
+    body(c, path, o) {
+      const [h, s, l] = this.hs(o); c.save(); path(); c.fillStyle = hsl(h, s, l, o.d ? .5 : .13); c.fill();
+      c.shadowColor = hsl(h, s, l); c.shadowBlur = (o.d ? 6 : 14) * K; c.strokeStyle = hsl(h, s, l); c.lineWidth = o.d ? 2 : 3; c.lineJoin = 'round'; c.stroke();
+      c.shadowBlur = 0; c.strokeStyle = hsl(h, s, Math.min(96, l + 25), .8); c.lineWidth = 1; c.stroke(); c.restore();
+    },
+    marble(c, r, side, t) {
+      const g = c.createRadialGradient(0, 0, r * .5, 0, 0, r * (1.5 + t * .35));
+      g.addColorStop(0, hsl(side.h, 100, 60, .25 + t * .17)); g.addColorStop(1, hsl(side.h, 100, 60, 0));
+      c.fillStyle = g; P.circ(c, 0, 0, r * 2.6); c.fill();
+      P.circ(c, 0, 0, r - 1); c.fillStyle = hsl(side.h, 100, 55 + t * 9, [.08, .4, .85, 1][t]); c.fill();
+      c.strokeStyle = hsl(side.h, 100, 62 + t * 8); c.lineWidth = 2; c.stroke();
+      if (t === 3) { c.fillStyle = '#fff'; P.circ(c, 0, 0, r * .5); c.fill(); }
+    },
+    shot(c, r, side, t) {
+      const g = c.createRadialGradient(0, 0, r * .3, 0, 0, r * 2.2);
+      g.addColorStop(0, hsl(side.h, 100, 62, .55)); g.addColorStop(1, hsl(side.h, 100, 60, 0));
+      c.fillStyle = g; P.circ(c, 0, 0, r * 2.3); c.fill();
+      c.fillStyle = hsl(side.h, 100, 66); P.circ(c, 0, 0, r); c.fill(); c.fillStyle = '#fff'; P.circ(c, 0, 0, r * .55); c.fill();
+    },
+  },
+  { id: 'paper', letter: 'D', name: 'Cardboard and paper',
+    note: 'Round 2: big parts are stacked cardboard with a paper top, so they stand up off the table; small details are paper stickers. A brighter marble gains a layer. All of it would be baked into sprites.',
+    table: '#38323d', ink: '#38323d', markCol: '#38323d', crack: '#38323d', crackW: 3, glyphCol: '#38323d', sS: .72,
+    sL: [48, 63, 78], nL: ['#c9bfa8', '#efe6d2', '#fbf6ea'], ui: ['#d8cdb4', '#efe6d2', '#fbf6ea'], tL: [42, 55, 68, 82],
+    grain: null, pat: new WeakMap(),
+    grainFill(c) {
+      if (!this.grain) { const g = document.createElement('canvas'); g.width = g.height = 160; const x = g.getContext('2d'), R = rnd(7); for (let i = 0; i < 5200; i++) { x.fillStyle = R() > .5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.08)'; x.fillRect(R() * 160, R() * 160, 1 + R() * 2, 1); } this.grain = g; }
+      if (!this.pat.has(c)) this.pat.set(c, c.createPattern(this.grain, 'repeat')); c.fillStyle = this.pat.get(c); c.fillRect(-1900, -300, 3800, 1500);
+    },
+    bg(c) {
+      c.fillStyle = this.table; c.fillRect(0, 0, W, H); this.wash(c, .05); c.fillStyle = '#2f2a34'; c.fillRect(0, 0, TX, H); this.grainFill(c);
+      c.strokeStyle = '#efe6d2'; c.lineWidth = 3; c.lineCap = 'round'; c.setLineDash([14, 12]); c.beginPath(); c.moveTo(TX + 800, 12); c.lineTo(TX + 800, H - 8); c.stroke(); c.setLineDash([]);
+    },
+    body(c, path, o) {
+      if (o.d) { c.save(); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 2 * K; c.shadowOffsetY = 1.2 * K; path(); c.fillStyle = this.col(o); c.fill(); c.restore(); return; }
+      const dep = o.dep || 6;
+      c.save(); c.translate(0, dep); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = (5 + dep) * K; c.shadowOffsetX = 3 * K; c.shadowOffsetY = (2 + dep * .6) * K; path(); c.fillStyle = '#7d5d3a'; c.fill(); c.restore();
+      for (let i = dep; i >= 1; i--) { c.save(); c.translate(0, i); path(); c.fillStyle = Math.floor((i - 1) / 2) % 2 ? '#8c6a43' : '#b89265'; c.fill(); c.restore(); }
+      path(); c.fillStyle = this.col(o); c.fill();
+      c.save(); path(); c.clip(); this.grainFill(c); c.translate(1.5, 2); path(); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 2; c.stroke(); c.restore();
+    },
+    disc(c, r, col, sh) { c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = sh * K; c.shadowOffsetY = sh * .45 * K; c.fillStyle = col; P.circ(c, 0, 0, r); c.fill(); c.restore(); },
+    marble(c, r, side, t) {
+      c.save(); c.translate(0, 2.5); this.disc(c, r, '#8c6a43', 4); c.restore(); c.fillStyle = this.tier(side, 0); P.circ(c, 0, 0, r); c.fill();
+      if (t >= 1) this.disc(c, r * .66, this.tier(side, 1), 2);
+      if (t >= 2) this.disc(c, r * .42, this.tier(side, 3), 2);
+      if (t >= 3) this.disc(c, r * .2, '#fffaf0', 1);
+    },
+    shot(c, r, side, t) {
+      c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 4 * K; c.shadowOffsetY = 2 * K; P.star(c, r * 1.15, 6, .62); c.fillStyle = this.tier(side, 2); c.fill(); c.restore();
+      c.fillStyle = '#fffaf0'; P.circ(c, 0, 0, r * .3); c.fill();
+    },
+  },
+  { id: 'arcade', letter: 'F', name: 'Pixels', scale: 1 / 4, hard: true,
+    note: 'Round 2: real hard pixels. Every part is a small sprite with a one-pixel outline and a handful of colours, moving a whole pixel at a time; spinners and cannons turn in steps. Shots are diamonds. The fewest pixels to fill of the four, so the lightest on old graphics hardware.',
+    table: '#181838', ink: '#07071a', markCol: '#07071a', crack: '#07071a', crackW: 4, glyphCol: '#f0f0ff',
+    sL: [36, 56, 76], nL: ['#7474a8', '#c4c4ee', '#ffffff'], ui: ['#24245a', '#343478', '#4a4a9a'], tL: [34, 48, 62, 80],
+    bg(c) {
+      c.fillStyle = this.table; c.fillRect(0, 0, W, H);
+      for (const i of [0, 1]) { c.fillStyle = hsl(sides[i].h, sides[i].s, 30, .55);
+        for (let y = 0; y < H; y += 4) for (let b = 0; b < 36; b++) { const on = b < 12 ? (b + y / 4) % 2 === 0 : b < 24 ? (b % 2 === 0 && (y / 4) % 2 === 0) : (b % 4 === 0 && (y / 4) % 4 === 0); if (on) c.fillRect(i ? W - 4 - b * 4 : TX + b * 4, y, 4, 4); } }
+      const R = rnd(3); c.fillStyle = '#5a5aa0'; for (let i = 0; i < 70; i++) c.fillRect(TX + 160 + Math.floor(R() * 320) * 4, Math.floor(R() * 225) * 4, 4, 4);
+      c.fillStyle = '#0e0e26'; c.fillRect(0, 0, TX, H);
+      c.fillStyle = '#f0f0ff'; for (let y = 8; y < H; y += 32) c.fillRect(TX + 796, y, 8, 16);
+    },
+    body(c, path, o) {
+      path(); c.fillStyle = this.col(o); c.fill(); if (o.d) return;
+      c.save(); path(); c.clip(); c.lineWidth = 8;
+      c.translate(-4, -4); path(); c.strokeStyle = this.col({ ...o, tone: -1 }); c.stroke();
+      c.translate(8, 8); path(); c.strokeStyle = this.col({ ...o, tone: 1 }); c.stroke(); c.restore();
+    },
+    marble(c, r, side, t) { c.fillStyle = this.tier(side, t); c.fillRect(-4, -8, 8, 16); c.fillRect(-8, -4, 16, 8); c.fillStyle = '#fff'; if (t === 1) c.fillRect(-4, -4, 4, 4); if (t === 2) c.fillRect(-4, -4, 8, 4); if (t === 3) c.fillRect(-4, -4, 8, 8); },
+    shot(c, r, side, t) { c.fillStyle = this.tier(side, Math.max(1, t)); P.poly(c, [[0, -r - 2], [r + 2, 0], [0, r + 2], [-r - 2, 0]]); c.fill(); c.fillStyle = '#fff'; const q = r > 9 ? 4 : 2; c.fillRect(-q, -q, q * 2, q * 2); },
+  },
+].map(d => Object.assign(Object.create(base), d));
+
+/* ---------- parts (one drawing per part, shared by arena, tray and sheet) ---------- */
+function cracks(c, S, seed, n, r) {
+  if (n <= 0) return; const R = rnd(seed); c.save(); c.strokeStyle = S.crack; c.lineWidth = S.crackW; c.lineCap = 'round'; c.lineJoin = 'round';
+  for (let i = 0; i < n; i++) { const a = R() * TAU; let x = Math.cos(a) * r * .95, y = Math.sin(a) * r * .95; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 3; k++) { x = x * .55 + (R() - .5) * r * .5; y = y * .55 + (R() - .5) * r * .5; c.lineTo(x, y); } c.stroke(); }
+  c.restore();
+}
+function drawPart(c, S, kind, side, st = {}) {
+  const s = { k: 's', side }, n = { k: 'n' };
+  switch (kind) {
+    case 'core': { const r = st.r || 50; S.body(c, () => P.circ(c, 0, 0, r), { ...s, dep: 11 }); S.body(c, () => P.circ(c, 0, 0, r * .62), { ...s, tone: 1, d: 1 });
+      if (marks) { c.fillStyle = S.markCol; markPath(c, side.mark, r * .34); c.fill(); } else S.body(c, () => P.circ(c, 0, 0, r * .24), { ...s, tone: -1, d: 1 });
+      cracks(c, S, st.seed || 1, Math.floor((1 - (st.hp ?? 1)) * 7), r); break; }
+    case 'block': S.body(c, () => P.rr(c, -19, -19, 38, 38, 7), s); S.body(c, () => P.rr(c, -9, -9, 18, 18, 4), { ...s, tone: 1, d: 1 }); cracks(c, S, st.seed || 2, st.dmg || 0, 19); break;
+    case 'cannon': { const g = st.g || 0; c.save(); c.rotate(st.a || 0); S.body(c, () => P.rr(c, 20, -12, 34, 24, 6), { ...s, tone: -1, dep: 4 }); if (g > .04) S.body(c, () => P.rr(c, 25, -7, 25 * g, 14, 4), { ...s, tone: 1, d: 1 }); c.restore();
+      S.body(c, () => P.circ(c, 0, 0, 23), { ...s, dep: 8 }); if (marks) { c.fillStyle = S.markCol; markPath(c, side.mark, 10); c.fill(); } break; }
+    case 'dropper': S.body(c, () => P.poly(c, [[-36, -24], [36, -24], [18, 20], [-18, 20]]), { ...s, dep: 8 }); S.body(c, () => P.rr(c, -11, 4, 22, 13, 4), { ...s, tone: -1, d: 1 }); break;
+    case 'collector': { const w = st.w || 140; S.body(c, () => P.rr(c, -w / 2, 0, w, 40, [4, 4, 18, 18]), s); S.body(c, () => P.rr(c, -w / 2 + 10, 3, w - 20, 22, [3, 3, 12, 12]), { ...s, tone: -1, d: 1 }); break; }
+    case 'doubler': { const w = st.w || 120; S.body(c, () => P.rr(c, -w / 2, 0, w, 40, [4, 4, 18, 18]), s); S.body(c, () => P.rr(c, -w / 2 + 10, 3, w - 20, 12, [3, 3, 8, 8]), { ...s, tone: -1, d: 1 });
+      for (const dy of [20, 29]) S.body(c, () => P.poly(c, [[-13, dy + 6], [0, dy - 3], [13, dy + 6], [0, dy + 2]]), { ...s, tone: 1, d: 1 }); break; }
+    case 'peg': S.body(c, () => P.circ(c, 0, 0, 9), { ...n, part: 'peg', r: 9, dep: 3 }); break;
+    case 'bumper': S.body(c, () => P.circ(c, 0, 0, 24), n); S.body(c, () => P.circ(c, 0, 0, 12), { ...n, tone: -1, d: 1 }); break;
+    case 'spinner': { const r = st.r || 46; c.save(); c.rotate(st.a || 0); S.body(c, () => P.cap(c, -r, 0, r, 0, 6), { ...n, dep: 4 }); S.body(c, () => P.cap(c, 0, -r, 0, r, 6), { ...n, dep: 4 }); c.restore(); S.body(c, () => P.circ(c, 0, 0, 9), { ...n, tone: -1, d: 1 }); break; }
+    case 'wall': S.body(c, () => P.cap(c, -(st.l || 40), 0, st.l || 40, 0, 6), { ...n, dep: 5 }); break;
+  }
+}
+const cache = new Map(), rgbCache = new Map(), probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+probe.canvas.width = probe.canvas.height = 1;
+function rgb(str) { let v = rgbCache.get(str); if (!v) { probe.clearRect(0, 0, 1, 1); probe.fillStyle = str; probe.fillRect(0, 0, 1, 1); const d = probe.getImageData(0, 0, 1, 1).data; v = [d[0], d[1], d[2]]; rgbCache.set(str, v); } return v; }
+function palette(S, sds) { const out = ['#ffffff', S.ink, S.glyphCol, ...S.nL, ...S.ui]; for (const sd of sds || []) { for (const t of [-1, 0, 1]) out.push(S.col({ k: 's', side: sd, tone: t })); for (let t = 0; t < 4; t++) out.push(S.tier(sd, t)); } return out.map(rgb); }
+function hardify(cv, pal, ink) {
+  const x = cv.getContext('2d'), w = cv.width, h = cv.height, im = x.getImageData(0, 0, w, h), d = im.data, op = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (d[i * 4 + 3] < 110) { d[i * 4 + 3] = 0; continue; } op[i] = 1; let best = pal[0], bd = 1e9;
+    for (const q of pal) { const dd = (d[i * 4] - q[0]) ** 2 + (d[i * 4 + 1] - q[1]) ** 2 + (d[i * 4 + 2] - q[2]) ** 2; if (dd < bd) { bd = dd; best = q; } }
+    d[i * 4] = best[0]; d[i * 4 + 1] = best[1]; d[i * 4 + 2] = best[2]; d[i * 4 + 3] = 255;
+  }
+  for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const i = y * w + xx; if (op[i]) continue;
+    if ((xx > 0 && op[i - 1]) || (xx < w - 1 && op[i + 1]) || (y > 0 && op[i - w]) || (y < h - 1 && op[i + w])) { d[i * 4] = ink[0]; d[i * 4 + 1] = ink[1]; d[i * 4 + 2] = ink[2]; d[i * 4 + 3] = 255; } }
+  x.putImageData(im, 0, 0);
+}
+// Draws f at the current translation. The pixel look bakes it into a hard-edged sprite first.
+function put(c, key, half, sds, f) {
+  if (!S.hard) { f(c); return; }
+  const k = S.id + '|put|' + key; let s = cache.get(k);
+  if (!s) { const n = Math.ceil(half * S.scale) + 2, cvs = document.createElement('canvas'); cvs.width = cvs.height = n * 2; const x = cvs.getContext('2d', { willReadFrequently: true });
+    x.scale(S.scale, S.scale); x.translate(n / S.scale, n / S.scale); const k0 = K; K = S.scale; f(x); K = k0; hardify(cvs, palette(S, sds), rgb(S.ink)); s = { cv: cvs, n }; cache.set(k, s); }
+  const m = c.getTransform(); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(s.cv, Math.round(m.e) - s.n, Math.round(m.f) - s.n); c.restore();
+}
+const at = (c, x, y, key, half, sds, f) => { c.save(); c.translate(x, y); put(c, key, half, sds, f); c.restore(); };
+function sprite(S, kind, side, t, r) {
+  const key = [S.id, kind, side.n, t, r].join('|'); let s = cache.get(key);
+  if (!s) {
+    const pad = Math.ceil((r * (S.add ? 2.7 : 1.5) + 8) / 4) * 4, k = S.scale < 1 ? S.scale : 2, cv = document.createElement('canvas');
+    cv.width = cv.height = Math.ceil(pad * 2 * k); const c = cv.getContext('2d', { willReadFrequently: true }); c.scale(k, k); c.translate(pad, pad);
+    const k0 = K; K = k; S[kind](c, r, side, t); K = k0; if (S.hard) hardify(cv, palette(S, [side]), rgb(S.ink)); s = { cv, pad }; cache.set(key, s);
+  }
+  return s;
+}
+function blit(c, S, s, x, y) { if (S.hard) { const g = 1 / S.scale; x = Math.round(x / g) * g; y = Math.round(y / g) * g; } c.drawImage(s.cv, x - s.pad, y - s.pad, s.pad * 2, s.pad * 2); }
+
+/* ---------- the stand-in match ---------- */
+let world;
+function build() {
+  const w = { t: 0, marbles: [], shots: [], fx: [], blocks: [], cores: [], cannons: [], droppers: [], pegs: [], bumpers: [], spinners: [], walls: [], recv: [], pool: [0, 0], turn: [0, 0], beat: [0, 0], won: null, wonT: 0, dirty: true };
+  let id = 1;
+  for (const s of [0, 1]) {
+    const X = x => s ? AW - x : x;
+    for (const dx of [150, 400, 650]) w.droppers.push({ x: X(dx), y: 52, s, t: Math.random() * .7, q: [], rate: .34 + Math.random() * .1 });
+    for (let r = 0; r < 5; r++) for (let x = (r % 2 ? 120 : 80); x <= 740; x += 80) w.pegs.push({ x: X(x), y: 132 + r * 55 });
+    w.spinners.push({ x: X(400), y: 430, r: 44, w: s ? -2.2 : 2.2, a: 0 });
+    w.bumpers.push({ x: X(150), y: 436 }, { x: X(640), y: 436 });
+    w.recv.push({ x: X(140), w: 140, kind: 'collector', s }, { x: X(360), w: 120, kind: 'doubler', s }, { x: X(580), w: 140, kind: 'collector', s });
+    const seg = (a, b, c2, d) => w.walls.push({ x1: X(a), y1: b, x2: X(c2), y2: d });
+    seg(20, 30, 20, 500); seg(20, 500, 70, 560); seg(210, 560, 255, 505); seg(255, 505, 300, 560); seg(420, 560, 465, 505); seg(465, 505, 510, 560); seg(650, 560, 800, 470);
+    w.cores.push({ x: X(110), y: 750, r: 50, hp: 20, max: 20, s, seed: 11 + s });
+    for (const bx of [210, 250]) for (let i = 0; i < 6; i++) w.blocks.push({ x: X(bx), y: 650 + i * 40, hp: 3, s, seed: id++ });
+    for (const cy of [670, 750, 830]) w.cannons.push({ x: X(360), y: cy, s, ph: Math.random() * TAU, a: s ? Math.PI : 0 });
+  }
+  w.walls.push({ x1: 14, y1: 610, x2: AW - 14, y2: 610 });
+  return w;
+}
+const shotR = v => Math.round(6 + 4 * Math.log2(v)), tierOf = v => Math.min(3, Math.floor(Math.log2(v)));
+function fx(w, o) { w.fx.push(Object.assign({ age: 0, life: .45 }, o)); }
+function hitCircle(m, cx, cy, cr, rest, kick) {
+  const dx = m.x - cx, dy = m.y - cy, R = cr + 10, d2 = dx * dx + dy * dy; if (d2 >= R * R || d2 === 0) return;
+  const d = Math.sqrt(d2), nx = dx / d, ny = dy / d; m.x = cx + nx * R; m.y = cy + ny * R;
+  const vn = m.vx * nx + m.vy * ny; if (vn < 0) { m.vx -= (1 + rest) * vn * nx; m.vy -= (1 + rest) * vn * ny; } m.vx += nx * kick; m.vy += ny * kick;
+}
+function hitSeg(m, x1, y1, x2, y2, th) {
+  const ex = x2 - x1, ey = y2 - y1, t = Math.max(0, Math.min(1, ((m.x - x1) * ex + (m.y - y1) * ey) / (ex * ex + ey * ey)));
+  hitCircle(m, x1 + ex * t, y1 + ey * t, th, .45, 0);
+}
+function step(w, dt) {
+  w.t += dt;
+  for (const f of w.fx) f.age += dt; w.fx = w.fx.filter(f => f.age < f.life);
+  for (const sp of w.spinners) sp.a += sp.w * dt;
+  if (w.won !== null) {
+    w.wonT += dt; const c = w.cores.find(k => k.s === w.won);
+    if (Math.random() < dt * 9) fx(w, { type: 'pop', x: c.x + (Math.random() - .5) * 500, y: c.y + (Math.random() - .5) * 240, s: w.won, r: 20 + Math.random() * 40, life: .7 });
+    if (w.wonT > 3.6) world = build();
+  } else {
+    for (const d of w.droppers) { d.t -= dt; if (d.t <= 0) { d.t += d.rate; w.marbles.push({ x: d.x + (Math.random() - .5) * 10, y: d.y + 26, vx: (Math.random() - .5) * 70, vy: 40, s: d.s, t: d.q.length ? d.q.shift() : 0, d, still: 0 }); } }
+    for (const s of [0, 1]) {
+      w.beat[s] -= dt; if (w.beat[s] > 0) continue; w.beat[s] += .3; if (w.pool[s] < 1) continue;
+      const v = 1 << tierOf(Math.min(8, w.pool[s])); w.pool[s] -= v;
+      const cs = w.cannons.filter(c => c.s === s), cn = cs[w.turn[s]++ % cs.length], a = cn.a + Math.sin(w.t * .9 + cn.ph) * .11;
+      w.shots.push({ x: cn.x + Math.cos(a) * 54, y: cn.y + Math.sin(a) * 54, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, v, s, age: 0 });
+    }
+  }
+  for (const m of w.marbles) {
+    m.vy += 1100 * dt; m.x += m.vx * dt; m.y += m.vy * dt;
+    for (const p of w.pegs) hitCircle(m, p.x, p.y, 9, .5, 0);
+    for (const b of w.bumpers) hitCircle(m, b.x, b.y, 24, .6, 70);
+    for (const sp of w.spinners) for (const q of [0, Math.PI / 2]) { const ca = Math.cos(sp.a + q) * sp.r, sa = Math.sin(sp.a + q) * sp.r; hitSeg(m, sp.x - ca, sp.y - sa, sp.x + ca, sp.y + sa, 6); }
+    for (const s of w.walls) hitSeg(m, s.x1, s.y1, s.x2, s.y2, 6);
+    if (m.x < 30) { m.x = 30; m.vx = Math.abs(m.vx) * .5; } if (m.x > AW - 30) { m.x = AW - 30; m.vx = -Math.abs(m.vx) * .5; }
+    if (m.y > 568) for (const r of w.recv) if (Math.abs(m.x - r.x) < r.w / 2) {
+      m.dead = true;
+      if (r.kind === 'collector') { w.pool[m.s] += 1 << m.t; fx(w, { type: 'pop', x: m.x, y: 575, s: m.s, r: 16 }); }
+      else { m.d.q.push(Math.min(3, m.t + 1)); fx(w, { type: 'streak', x: m.x, y: 570, x2: m.d.x, y2: m.d.y, s: m.s, life: .6 }); }
+    }
+    m.still = Math.hypot(m.vx, m.vy) < 25 ? m.still + dt : 0; if (m.still > 3 || m.y > 640) m.dead = true;
+  }
+  w.marbles = w.marbles.filter(m => !m.dead);
+  for (const sh of w.shots) {
+    const r = shotR(sh.v); sh.x += sh.vx * dt; sh.y += sh.vy * dt; sh.age += dt;
+    if (sh.y < 622 + r) { sh.y = 622 + r; sh.vy = Math.abs(sh.vy); } if (sh.y > 890 - r) { sh.y = 890 - r; sh.vy = -Math.abs(sh.vy); }
+    if (sh.x < -30 || sh.x > AW + 30 || sh.age > 5) { sh.v = 0; continue; }
+    for (const b of w.blocks) if (b.s !== sh.s && b.hp > 0 && sh.v > 0 && Math.abs(sh.x - b.x) < 20 + r && Math.abs(sh.y - b.y) < 20 + r) {
+      const d = Math.min(sh.v, b.hp); b.hp -= d; sh.v -= d; w.dirty = true;
+      fx(w, b.hp > 0 ? { type: 'pop', x: sh.x, y: sh.y, s: sh.s, r: 14 } : { type: 'debris', x: b.x, y: b.y, s: b.s, life: .55 });
+    }
+    for (const c of w.cores) if (c.s !== sh.s && c.hp > 0 && sh.v > 0 && Math.hypot(sh.x - c.x, sh.y - c.y) < c.r + r) {
+      const d = Math.min(sh.v, c.hp); c.hp -= d; sh.v -= d; w.dirty = true; fx(w, { type: 'pop', x: sh.x, y: sh.y, s: sh.s, r: 24 });
+      if (c.hp <= 0 && w.won === null) { w.won = sh.s; w.wonT = 0; for (let i = 0; i < 6; i++) fx(w, { type: 'debris', x: c.x + (Math.random() - .5) * 60, y: c.y + (Math.random() - .5) * 60, s: c.s, life: .9 }); }
+    }
+  }
+  const live = w.shots.filter(s => s.v > 0);
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+    const a = live[i], b = live[j]; if (a.s === b.s || a.v <= 0 || b.v <= 0) continue;
+    if (Math.hypot(a.x - b.x, a.y - b.y) > shotR(a.v) + shotR(b.v)) continue;
+    const m = Math.min(a.v, b.v); a.v -= m; b.v -= m; fx(w, { type: 'pop', x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, s: a.v > 0 ? a.s : b.s, r: 12 + m * 3 });
+  }
+  w.shots = live.filter(s => s.v > 0); w.blocks = w.blocks.filter(b => b.hp > 0);
+}
+
+/* ---------- drawing ---------- */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), sheet = document.getElementById('sheet'), sctx = sheet.getContext('2d');
+const stat = document.createElement('canvas'), stx = stat.getContext('2d');
+let lookI = 0, S = LOOKS[0], SC = 1;
+function glyph(c, g, x, y) {
+  c.save(); c.translate(x, y); c.fillStyle = c.strokeStyle = S.glyphCol; c.lineWidth = 4; c.lineCap = 'round'; c.lineJoin = 'round';
+  if (g === 'play') { P.poly(c, [[-8, -11], [12, 0], [-8, 11]]); c.fill(); }
+  if (g === 'reset') { c.beginPath(); c.arc(0, 0, 10, -.4, 4.4); c.stroke(); P.poly(c, [[4, -14], [14, -8], [4, -1]]); c.fill(); }
+  if (g === 'speed') for (const dx of [-9, 3]) { c.beginPath(); c.moveTo(dx, -9); c.lineTo(dx + 9, 0); c.lineTo(dx, 9); c.stroke(); }
+  if (g === 'undo') { c.beginPath(); c.arc(2, 2, 9, Math.PI, .9); c.stroke(); P.poly(c, [[-14, 2], [-7, -8], [0, 2]]); c.fill(); }
+  c.restore();
+}
+const TRAY = [['core', .5, 3], ['block', 1.05, 0], ['cannon', .78, 4], ['dropper', .8, 4], ['collector', .5, 4], ['doubler', .58, 3], ['peg', 1.8, 0], ['spinner', .62, 0], ['wall', .7, 0], ['bumper', 1, 0]];
+const SIDED = new Set(['core', 'block', 'cannon', 'dropper', 'collector', 'doubler']);
+function drawTray(c) {
+  [['play', 38], ['reset', 100], ['speed', 162]].forEach(([g, x]) => at(c, x, 42, 'btn' + g, 36, [], cc => { S.body(cc, () => P.rr(cc, -26, -26, 52, 52, 12), { k: 'ui', dep: 4 }); glyph(cc, g, 0, 0); }));
+  TRAY.forEach(([kind, sc, lim], i) => at(c, 53 + (i % 2) * 94, 138 + Math.floor(i / 2) * 102, 'tray' + kind + sides[0].n + sides[1].n, 60, sides, cc => {
+    S.body(cc, () => P.rr(cc, -43, -46, 86, 92, 14), { k: 'ui', dep: 4 });
+    const off = { cannon: [-14, 0], collector: [0, -10], doubler: [0, -10] }[kind] || [0, 0];
+    for (const h of SIDED.has(kind) ? [0, 1] : [0]) {
+      cc.save(); cc.translate(0, lim ? -8 : 0);
+      if (SIDED.has(kind)) { cc.beginPath(); cc.rect(h ? 0 : -60, -60, 60, 120); cc.clip(); }
+      cc.translate(off[0] * sc, off[1] * sc); cc.scale(sc, sc); if (kind === 'wall') cc.rotate(-.5); if (kind === 'spinner') cc.rotate(.4);
+      drawPart(cc, S, kind, sides[h], { dmg: 0 }); cc.restore();
+    }
+    if (lim) for (const h of [0, 1]) for (let k = 0; k < lim; k++) {
+      cc.beginPath(); cc.arc((k - (lim - 1) / 2) * 11, 25 + h * 11, 3.6, 0, TAU);
+      cc.strokeStyle = cc.fillStyle = S.col({ k: 's', side: sides[h] }); cc.lineWidth = 1.6; if (k === lim - 1 && (i + h) % 2 === 0) cc.stroke(); else cc.fill();
+    }
+  }));
+  at(c, 53, 640, 'btnundo', 50, [], cc => { S.body(cc, () => P.rr(cc, -43, -28, 86, 56, 14), { k: 'ui', dep: 4 }); glyph(cc, 'undo', 0, 0); });
+}
+function drawStatic() {
+  const w = world, c = stx; K = SC; c.setTransform(SC, 0, 0, SC, 0, 0); S.bg(c); drawTray(c);
+  c.save(); c.translate(TX, 0);
+  for (const s of w.walls) { const dx = (s.x2 - s.x1) / 2, dy = (s.y2 - s.y1) / 2;
+    at(c, s.x1 + dx, s.y1 + dy, ['wall', dx, dy].join(), Math.hypot(dx, dy) + 16, [], cc => S.body(cc, () => P.cap(cc, -dx, -dy, dx, dy, 6), { k: 'n', dep: 5 })); }
+  for (const r of w.recv) at(c, r.x, 562, r.kind + r.w + sides[r.s].n, r.w / 2 + 16, [sides[r.s]], cc => drawPart(cc, S, r.kind, sides[r.s], { w: r.w }));
+  for (const p of w.pegs) at(c, p.x, p.y, 'peg', 16, [], cc => drawPart(cc, S, 'peg'));
+  for (const b of w.bumpers) at(c, b.x, b.y, 'bumper', 36, [], cc => drawPart(cc, S, 'bumper'));
+  for (const d of w.droppers) at(c, d.x, d.y, 'dropper' + sides[d.s].n, 48, [sides[d.s]], cc => drawPart(cc, S, 'dropper', sides[d.s]));
+  for (const b of w.blocks) at(c, b.x, b.y, ['block', sides[b.s].n, b.hp, b.seed].join(), 32, [sides[b.s]], cc => drawPart(cc, S, 'block', sides[b.s], { dmg: 3 - b.hp, seed: b.seed }));
+  for (const k of w.cores) { const hp = Math.max(0, k.hp) / k.max; at(c, k.x, k.y, ['core', sides[k.s].n, Math.floor((1 - hp) * 7)].join(), 70, [sides[k.s]], cc => drawPart(cc, S, 'core', sides[k.s], { hp, seed: k.seed })); }
+  c.restore(); w.dirty = false;
+}
+function draw() {
+  const w = world, c = ctx; if (w.dirty) drawStatic();
+  c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = !S.hard; c.drawImage(stat, 0, 0);
+  c.setTransform(SC, 0, 0, SC, 0, 0); K = SC; c.translate(TX, 0);
+  if (w.won !== null) { c.fillStyle = hsl(sides[w.won].h, sides[w.won].s, 60, .1 + .06 * Math.sin(w.wonT * 9)); c.fillRect(w.won * 800, 0, 800, H); }
+  const G = S.hard ? 1 / S.scale : 0, sn = v => G ? Math.round(v / G) * G : v, qa = (a, n) => S.hard ? Math.round(a * n) / n : a;
+  for (const sp of w.spinners) { const a = S.hard ? qa(((sp.a % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2), 8) : sp.a; at(c, sp.x, sp.y, 'spin' + a.toFixed(3), 64, [], cc => drawPart(cc, S, 'spinner', null, { a, r: sp.r })); }
+  for (const cn of w.cannons) { const a = qa(cn.a + Math.sin(w.t * .9 + cn.ph) * .11, 14), g = S.hard ? Math.round(Math.min(1, w.pool[cn.s] / 8) * 4) / 4 : Math.min(1, w.pool[cn.s] / 8);
+    at(c, cn.x, cn.y, ['can', sides[cn.s].n, a.toFixed(3), g].join(), 72, [sides[cn.s]], cc => drawPart(cc, S, 'cannon', sides[cn.s], { a, g })); }
+  if (S.add) c.globalCompositeOperation = 'lighter';
+  for (const m of w.marbles) blit(c, S, sprite(S, 'marble', sides[m.s], m.t, 10), m.x, m.y);
+  for (const sh of w.shots) {
+    const r = shotR(sh.v), t = tierOf(sh.v);
+    if (S.hard) { c.fillStyle = S.col({ k: 's', side: sides[sh.s], tone: -1 }); for (const q of [.03, .06]) c.fillRect(sn(sh.x - sh.vx * q) - G / 2, sn(sh.y - sh.vy * q) - G / 2, G, G); }
+    else { c.strokeStyle = hsl(sides[sh.s].h, sides[sh.s].s * S.sS, 60, .3); c.lineWidth = r * 1.3; c.lineCap = 'round'; c.beginPath(); c.moveTo(sh.x, sh.y); c.lineTo(sh.x - sh.vx * .055, sh.y - sh.vy * .055); c.stroke(); }
+    blit(c, S, sprite(S, 'shot', sides[sh.s], t, r), sh.x, sh.y);
+  }
+  for (const f of w.fx) {
+    const k = f.age / f.life, col = S.col({ k: 's', side: sides[f.s], tone: 1 }); c.globalAlpha = 1 - k; c.strokeStyle = c.fillStyle = col; c.lineCap = 'round';
+    if (S.hard) { c.globalAlpha = 1; const dot = (x, y, n = 1) => c.fillRect(sn(x) - G * n / 2, sn(y) - G * n / 2, G * n, G * n), mx = f.x + ((f.x2 ?? f.x) - f.x) * .5 - 90 * Math.sign((f.x2 ?? f.x) - f.x || 1);
+      const bez = q => [(1 - q) ** 2 * f.x + 2 * (1 - q) * q * mx + q * q * f.x2, (1 - q) ** 2 * f.y + 2 * (1 - q) * q * 300 + q * q * (f.y2 + 20)];
+      if (f.type === 'pop') for (let i = 0; i < 8; i++) dot(f.x + Math.cos(i * TAU / 8) * f.r * (.4 + k), f.y + Math.sin(i * TAU / 8) * f.r * (.4 + k));
+      if (f.type === 'debris') for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.x; dot(f.x + Math.cos(a) * k * 46, f.y + Math.sin(a) * k * 46 + k * k * 30, 2); }
+      if (f.type === 'streak') { for (let q = k * .2; q < 1; q += .06) dot(...bez(q)); dot(...bez(Math.min(1, k * 1.3)), 3); }
+      continue; }
+    if (f.type === 'pop') { c.lineWidth = 3.5; c.beginPath(); c.arc(f.x, f.y, f.r * (.4 + k), 0, TAU); c.stroke(); }
+    if (f.type === 'debris') for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.x; c.fillRect(f.x + Math.cos(a) * k * 46 - 5, f.y + Math.sin(a) * k * 46 + k * k * 30 - 5, 10, 10); }
+    if (f.type === 'streak') {
+      c.lineWidth = 5; c.setLineDash([2, 12]); c.beginPath(); c.moveTo(f.x, f.y); c.quadraticCurveTo(f.x + (f.x2 - f.x) * .5 - 90 * Math.sign(f.x2 - f.x || 1), 300, f.x2, f.y2 + 20); c.stroke(); c.setLineDash([]);
+      const q = Math.min(1, k * 1.3), ix = 1 - q, mx = f.x + (f.x2 - f.x) * .5 - 90 * Math.sign(f.x2 - f.x || 1);
+      c.globalAlpha = 1; c.beginPath(); c.arc(ix * ix * f.x + 2 * ix * q * mx + q * q * f.x2, ix * ix * f.y + 2 * ix * q * 300 + q * q * (f.y2 + 20), 7, 0, TAU); c.fill();
+    }
+  }
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+}
+function drawSheet() {
+  const c = sctx; K = SC; c.setTransform(SC, 0, 0, SC, 0, 0); c.imageSmoothingEnabled = S.scale >= 1; S.sheetBg(c);
+  SIDES8.forEach((sd, i) => {
+    const x = 112 + i * 225;
+    at(c, x - 62, 62, 'shcore' + i, 50, [sd], cc => drawPart(cc, S, 'core', sd, { r: 34, hp: i % 2 ? .55 : 1, seed: 20 + i }));
+    at(c, x + 4, 40, 'shblock' + i, 32, [sd], cc => drawPart(cc, S, 'block', sd, { dmg: i % 3, seed: 40 + i }));
+    at(c, x + 44, 88, 'shcan' + i, 72, [sd], cc => drawPart(cc, S, 'cannon', sd, { g: .6 }));
+    if (S.add) c.globalCompositeOperation = 'lighter';
+    for (let t = 0; t < 4; t++) { blit(c, S, sprite(S, 'marble', sd, t, 10), x - 99 + t * 24, 160); blit(c, S, sprite(S, 'shot', sd, t, shotR(1 << t)), x + [0, 22, 50, 86][t], 160); }
+    c.globalCompositeOperation = 'source-over';
+  });
+}
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1); SC = S.scale < 1 ? S.scale : dpr;
+  for (const k of [cv, stat]) { k.width = Math.round(W * SC); k.height = Math.round(H * SC); }
+  sheet.width = Math.round(W * SC); sheet.height = Math.round(SH * SC);
+  cv.style.aspectRatio = `${W}/${H}`; sheet.style.aspectRatio = `${W}/${SH}`;
+  cv.classList.toggle('pix', S.scale < 1); sheet.classList.toggle('pix', S.scale < 1);
+  cache.clear(); world.dirty = true; drawSheet();
+}
+function setLook(i, push) {
+  lookI = (i + LOOKS.length) % LOOKS.length; S = LOOKS[lookI];
+  document.getElementById('label').textContent = S.letter + ' - ' + S.name;
+  document.getElementById('note').innerHTML = `<b>${S.letter} - ${S.name}.</b> ${S.note}<br>Sides: ${sides[0].n} against ${sides[1].n}, colour alone, no marks. Throwaway prototype: the match is a rough stand-in and says nothing about speed or balance.`;
+  for (const h of [0, 1]) document.querySelectorAll('#pick' + 'LR'[h] + ' button').forEach((b, i) => b.classList.toggle('on', SIDES8[i] === sides[h]));
+  if (push) try { location.hash = S.id; } catch (e) {}
+  resize();
+}
+document.getElementById('prev').onclick = () => setLook(lookI - 1, true);
+document.getElementById('next').onclick = () => setLook(lookI + 1, true);
+for (const h of [0, 1]) SIDES8.forEach(sd => { const b = document.createElement('button'); b.style.background = hsl(sd.h, sd.s, 52); b.setAttribute('aria-label', sd.n);
+  b.onclick = () => { if (sides[1 - h] === sd) sides[1 - h] = sides[h]; sides[h] = sd; setLook(lookI); }; document.getElementById('pick' + 'LR'[h]).appendChild(b); });
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') setLook(lookI - 1, true); if (e.key === 'ArrowRight') setLook(lookI + 1, true); });
+const fromHash = () => { const i = LOOKS.findIndex(l => l.id === location.hash.slice(1)); return i < 0 ? 0 : i; };
+addEventListener('hashchange', () => { if (fromHash() !== lookI) setLook(fromHash()); });
+addEventListener('resize', resize);
+world = build(); setLook(fromHash());
+window.__ff = secs => { for (let i = 0; i < secs * 120; i++) step(world, 1 / 120); draw(); };
+let last = performance.now(), acc = 0;
+function frame(now) {
+  acc += Math.min(.05, (now - last) / 1000); last = now;
+  while (acc >= 1 / 120) { step(world, 1 / 120); acc -= 1 / 120; }
+  draw(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
