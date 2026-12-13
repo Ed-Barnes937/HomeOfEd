@@ -73,8 +73,6 @@ separate hand-off to an orchestrator.
   takes, waits until there is something to play.
 - **Cannon firing styles.** One style ships, stored as a cannon setting. Which
   others to offer, and when, is open.
-- **Sound.** Whether the first release has it, and how much. A theme may carry
-  its own sounds.
 - **Sharing by link.** A follow-on slice once runs are seeded; whether any of it
   needs designing in now (map encoding size, versioning).
 - **The theme contract and its checks.** Exactly what a theme must supply, what
