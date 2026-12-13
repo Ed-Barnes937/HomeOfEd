@@ -59,3 +59,8 @@ theme before calling the bar met. See the name and look ticket's answer.
 Note, 2026-12-13: Ed cannot reach the Air until the evening of 2026-12-13 and
 is on his phone until then. The Air runs wait for that; delete this note once
 they are in.
+
+Note from the sound session, 2026-12-13: the performance bar is measured with
+sound on. Run the stress scene with sound playing at its ceilings before
+calling the bar met; the harness has no sound yet. Sound is the first thing
+to give under load. See the sound ticket's answer.

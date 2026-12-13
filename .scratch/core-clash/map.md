@@ -37,6 +37,9 @@ separate hand-off to an orchestrator.
 - Look: four themes ship (toy box, neon, cardboard and paper, pixels), all
   drawn in code. Sides are told apart by colour alone, picked from eight on the
   device. Say "theme", not "look".
+- Sound: effects only, through boing's own sound layer with one mute. Recorded
+  clicks for the editor, code-made sounds for the match, one fixed sound list
+  per theme. Music exists only in the full screen mode ticket.
 - Skills: `grilling` and `domain-modeling` for grilling tickets, `research`,
   `prototype`, `codebase-design` for the engine seam. Keep grill questions short.
 - Research findings land in `.scratch/core-clash/research/<name>.md` (local,
@@ -59,6 +62,7 @@ separate hand-off to an orchestrator.
 - [The editor for six-year-olds](issues/10-editor-for-six-year-olds.md): parts come from a tray on the left that you tap and then stamp; a placed part opens a ring of step buttons (turn, resize, setting, bin) and only moving needs a drag; a mirror link on the centre line, on by default, makes linked twins; nothing moves while building, then play, pause and reset; chosen on Ed's own look, no child has tried it yet.
 - [Name and look](issues/11-name-and-look.md): the app is boing; four themes ship (toy box, neon, cardboard and paper, pixels), built on toy box first, all drawn in code; a side is a colour with no name or mark, picked from eight on the device with close pairs blocked; every theme is checked automatically against every allowed pair.
 - [NCS music: what the licence allows and how it could be streamed](issues/14-ncs-music-licence-and-streaming.md): NCS's free permission covers creators' videos and streams on platforms like YouTube, not an app or a game, and it has no API or stream; the routes left are a visible YouTube embed with adverts, a paid licence from NCS, or hosting clear-licence music ourselves; the NCS terms page was not read in full and needs one human look.
+- [Sound](issues/13-sound.md): sound effects and no music; recorded clicks (button-sounds, copied in) for what a finger presses and code-made sounds for ten match moments, one fixed list that every theme supplies; a sound never changes with value; ceilings keep a busy match bearable and sound is the first thing to give under load; one mute button; the actual sounds are chosen by ear in the build.
 
 ## Not yet specified
 
@@ -82,9 +86,10 @@ separate hand-off to an orchestrator.
   others to offer, and when, is open.
 - **Sharing by link.** A follow-on slice once runs are seeded; whether any of it
   needs designing in now (map encoding size, versioning).
-- **The theme contract and its checks.** Exactly what a theme must supply, what
-  the automatic checks measure and their pass marks, and what a new part or a
-  new mode owes every theme. Hangs on the engine seam and the renderer.
+- **The theme contract and its checks.** Exactly what a theme must supply
+  (drawing, and every sound on the sound list), what the automatic checks
+  measure and their pass marks, and what a new part or a new mode owes every
+  theme. Hangs on the engine seam and the renderer.
 - **The spec and the build slices.** Written once the route is clear.
 
 ## Out of scope
