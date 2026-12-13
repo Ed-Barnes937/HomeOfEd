@@ -47,3 +47,36 @@ does, not what a match does.
 
 **Fired.** A research ticket for the music question:
 [NCS music: what the licence allows and how it could be streamed](14-ncs-music-licence-and-streaming.md).
+
+**Round 2, agreed by Ed.**
+
+- Recorded clicks (button-sounds) for everything a finger presses: tray,
+  stamp, ring buttons, play, pause, reset, undo, mirror link, mute. Stamp, bin
+  and "none left" each get their own distinct sound; every other button shares
+  a click. Code-made sounds for everything in the match.
+- Themes use the same recordings with a different treatment (pitch, and the
+  lofi crunch for pixels); each theme has its own code-made match sounds.
+- The recordings are copied into boing and played through boing's own sound
+  layer, not the library's player and not its CDN: one mute, one loudness
+  limit, no request to a third party from the kids' laptop.
+- Match moments that sound: marble collected, marble doubled, cannon fires,
+  shots meet, block cracks, block breaks, core cracks, core breaks, win, and
+  the bumper's boing. Silent: a dropper releasing, a marble lost or fading, a
+  shot bouncing or fading.
+- Sides: a side's sounds come more from its own speaker, gently.
+- Busy matches: each kind of sound has a ceiling on how often it plays; extras
+  are dropped, not queued; a kind gets quieter as it gets busier. Core cracks,
+  core breaks and the win always play, over the rest. Same ceilings at 2x and
+  4x, pitch unchanged.
+- Music and the full screen mode leave this ticket for their own:
+  [Full screen mode and music](15-full-screen-mode-and-music.md).
+
+**Round 2, changed by Ed.**
+
+- No value in the sound. I proposed a brighter marble sounding higher and a
+  bigger shot deeper and louder; Ed: "keep sounds consistent". A sound is the
+  same whatever the value of the marble or shot.
+
+**The music research came back** between rounds; see
+[NCS music: what the licence allows and how it could be streamed](14-ncs-music-licence-and-streaming.md).
+Streaming NCS music as Ed pictured it is not covered by NCS's free permission.
