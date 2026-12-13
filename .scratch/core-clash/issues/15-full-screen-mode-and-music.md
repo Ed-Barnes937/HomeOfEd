@@ -55,3 +55,26 @@ Fact looked up (MDN browser-compat-data, `api.Element.requestFullscreen`,
 read 2026-12-13): the browser's own full screen exists in Chrome and in
 desktop Safari, on iPad with a button the page cannot remove, and not at all
 on iPhone. So on a phone "full screen" can only mean the arena fills the page.
+
+**Round 2, 2026-12-13, agreed with Ed**
+
+- **The full screen button works only from the build.** It always starts a
+  fresh match, so match and music begin together. An ordinary run cannot be
+  switched to full screen part-way through.
+- **Nothing extra in the first release.** No countdown, no bigger win moment,
+  no moving camera. Full screen is the arena plus music.
+- **No track picker.** Each full screen match plays a track at random, never
+  the same one twice running. The bar gets a "next track" button.
+- **One pool of tracks for every theme,** about five to start. A theme can
+  bring its own later.
+- **Match sounds play as usual with the music underneath.** The one speaker
+  button mutes everything. No separate music switch.
+- **Credits** show on a small credits page for grown-ups, reached from the
+  build screen, text allowed, never during a match. The button-sounds notice
+  goes there too.
+- Put to Ed as "unless you object", no objection: the music starts with the
+  match, pauses when it pauses, and stays at normal speed at 2x and 4x; when
+  a track ends another starts; at a win the music stops for the win sound.
+
+Waiting on the research ticket for: which catalogues are acceptable, what
+credit is owed, and the shortlist to listen to.
