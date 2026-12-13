@@ -1,7 +1,7 @@
 # Full screen mode and music
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: 13, 14
 
 ## Question
