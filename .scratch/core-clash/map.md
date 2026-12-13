@@ -39,7 +39,8 @@ separate hand-off to an orchestrator.
   device. Say "theme", not "look".
 - Sound: effects only, through boing's own sound layer with one mute. Recorded
   clicks for the editor, code-made sounds for the match, one fixed sound list
-  per theme. Music exists only in the full screen mode ticket.
+  per theme. No music: full screen and its music wait for a follow up after
+  the first release (see Out of scope).
 - Skills: `grilling` and `domain-modeling` for grilling tickets, `research`,
   `prototype`, `codebase-design` for the engine seam. Keep grill questions short.
 - Research findings land in `.scratch/core-clash/research/<name>.md` (local,
@@ -100,5 +101,9 @@ separate hand-off to an orchestrator.
 - Building any mode other than core destruction (the seam is designed, the
   modes are not built).
 - Networked multiplayer.
+- [Full screen mode and music](issues/15-full-screen-mode-and-music.md): a
+  second Play button for a full screen match with music. Ed left it for a
+  follow up after the first release; sourcing music we may host turned out
+  too complicated to settle now. The design so far is on the ticket.
 - Economy-style modes (gold and shop, unit and defence, growth battles): the
   seam is not sized against them.
