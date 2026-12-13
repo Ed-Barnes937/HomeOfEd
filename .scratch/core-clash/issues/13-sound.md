@@ -80,3 +80,20 @@ does, not what a match does.
 **The music research came back** between rounds; see
 [NCS music: what the licence allows and how it could be streamed](14-ncs-music-licence-and-streaming.md).
 Streaming NCS music as Ed pictured it is not covered by NCS's free permission.
+
+**Round 3, agreed by Ed.**
+
+- Tiny random variation between repeats is allowed (the recordings' several
+  takes, a very slight wobble on code-made sounds), never tied to value. Ed:
+  "just no special rules that introduce even more distinct sounds". The list
+  of sounds is the list; no situation gets an extra sound of its own.
+- The performance bar is measured with sound on. Sound is the first thing to
+  give when a map is too heavy: it thins before controls, frames or sim speed.
+- Pausing silences everything at once and a hidden tab is silent. Stamping a
+  part with a linked twin makes one sound. Overall level is quiet, about a
+  third of full volume. "None left" is a soft thud, not a buzzer. The win
+  sound is a short flourish of a second or two and the match sounds stop
+  after it.
+
+**Round 3, open.** Whether the actual sounds are picked now with a throwaway
+sound board or in the build. Ed asked what the difference is.
