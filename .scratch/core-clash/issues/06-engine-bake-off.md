@@ -55,3 +55,7 @@ Note from the name and look session, 2026-12-12: four themes ship. The chosen
 renderer must draw hard pixels without smoothing (for the pixels theme) and
 support additive blending (for neon). Run the stress scene in the heaviest
 theme before calling the bar met. See the name and look ticket's answer.
+
+Note, 2026-12-13: Ed cannot reach the Air until the evening of 2026-12-13 and
+is on his phone until then. The Air runs wait for that; delete this note once
+they are in.

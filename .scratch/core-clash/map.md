@@ -12,6 +12,12 @@ separate hand-off to an orchestrator.
 
 ## Notes
 
+- **Temporary, delete after the evening of 2026-12-13:** Ed is on his phone and
+  away from the reference Air until that evening. Until then nothing that needs
+  the Air can be done: the bake-off's Air runs, and watching the kids drag on
+  the trackpad. Do not plan a session around either before then. Phone-sized
+  work is fine (grilling, the iPhone sweeps, the kids trying a prototype on a
+  phone or tablet).
 - The app is **boing** (`apps/boing`, `boing.homeofed.com`). "Core Clash" is only
   the label of this effort and its folder.
 - Inspiration: MIKAN-style marble simulations on YouTube. Mechanics inspire;
