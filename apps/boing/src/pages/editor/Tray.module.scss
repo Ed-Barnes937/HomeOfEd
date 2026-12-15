@@ -36,6 +36,11 @@
   &[aria-pressed='true'] {
     background: var(--part-armed);
   }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
 }
 
 .icon {

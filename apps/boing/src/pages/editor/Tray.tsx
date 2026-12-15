@@ -13,10 +13,11 @@ interface TrayProps {
   readonly sides: SideColours
   readonly armed: string | null
   readonly refused: string | null
+  readonly locked: boolean
   readonly onPick: (kind: string) => void
 }
 
-export function Tray({ parts, icons, sides, armed, refused, onPick }: TrayProps) {
+export function Tray({ parts, icons, sides, armed, refused, locked, onPick }: TrayProps) {
   return (
     <div role="group" aria-label="Parts" className={styles.tray}>
       {parts.map(({ kind, supply }) => (
@@ -26,6 +27,7 @@ export function Tray({ parts, icons, sides, armed, refused, onPick }: TrayProps)
           aria-label={nameOf(kind)}
           aria-pressed={armed === kind}
           data-refused={refused === kind || undefined}
+          disabled={locked}
           className={styles.part}
           onClick={() => onPick(kind)}
         >

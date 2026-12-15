@@ -154,6 +154,7 @@ export function GamePage() {
         sides={FIRST_OPEN_SIDES}
         armed={armed}
         refused={refused}
+        locked={phase !== 'build'}
         onPick={onPick}
       />
       <div className={styles.arenaBox}>

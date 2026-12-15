@@ -166,3 +166,57 @@ test('with none left for a side the tray picture shakes and nothing is placed th
   await root.tapArena(90, 60)
   await expect.poll(() => root.partsSince(full)).toMatchObject([{ kind: 'core', x: 90, y: 60 }])
 })
+
+test('a run plays the stamped build, the tray and arena are locked during it, and Reset brings the build back', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  const before = await root.partIds()
+  await root.pressPart('Bumper')
+  await root.tapArena(60, 30)
+  await expect.poll(async () => (await root.partsSince(before)).length).toBe(1)
+  const build = await root.snapshot()
+
+  await root.press('Play')
+  await expect.poll(async () => (await root.snapshot()).step).toBeGreaterThan(0)
+  expect((await root.snapshot()).parts.map((part) => part.id)).toEqual(
+    build.parts.map((part) => part.id),
+  )
+  for (const name of TRAY) await expect(root.trayPart(name)).toBeDisabled()
+  await expect(root.trayPart('Bumper')).toHaveAttribute('aria-pressed', 'false')
+
+  await root.press('Pause')
+  const held = await root.snapshot()
+  await root.tapArena(40, 30)
+  await page.waitForTimeout(SETTLE_MS)
+  expect((await root.snapshot()).parts).toEqual(held.parts)
+
+  await root.press('Reset')
+  await expect.poll(() => root.snapshot()).toEqual(build)
+  for (const name of TRAY) await expect(root.trayPart(name)).toBeEnabled()
+})
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true })
+
+  test('a tap arms a tray part and a tap on the arena stamps it', async ({ mountApp }) => {
+    const { root } = await mountApp()
+    await root.verifyIsShown()
+    root.useTouchTaps()
+    const before = await root.partIds()
+
+    await root.trayPart('Peg').tap()
+    await expect(root.trayPart('Peg')).toHaveAttribute('aria-pressed', 'true')
+    await root.tapArena(20, 20)
+    await root.tapArena(22, 20)
+
+    await expect
+      .poll(() => root.partsSince(before))
+      .toMatchObject([
+        { kind: 'peg', x: 20, y: 20 },
+        { kind: 'peg', x: 22, y: 20 },
+      ])
+  })
+})
