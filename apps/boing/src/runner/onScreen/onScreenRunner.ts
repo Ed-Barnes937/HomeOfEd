@@ -1,0 +1,82 @@
+import {
+  type MarbleView,
+  type Moment,
+  type Snapshot,
+  STEPS_PER_SECOND,
+} from '../../engine/index.ts'
+
+const STEP_BUDGET_SHARE = 0.6
+const SHORTEST_FRAME_MS = 1000 / 60
+const LONGEST_FRAME_MS = 1000 / 30
+const LONGEST_CATCH_UP_MS = 100
+const WHOLE_STEP = 1 - 1e-6
+
+export interface SteppingEngine {
+  step(): readonly Moment[]
+  snapshot(): Snapshot
+}
+
+export interface OnScreenRunner {
+  frame(at: number): Snapshot
+  snapshot(): Snapshot
+}
+
+export function createOnScreenRunner(
+  engine: SteppingEngine,
+  readClock: () => number,
+): OnScreenRunner {
+  let previous = engine.snapshot()
+  let current = previous
+  let owedSteps = 0
+  let lastFrameAt: number | null = null
+
+  function stepWithin(budgetMs: number): void {
+    const startedAt = readClock()
+    let lastStepMs = 0
+    let stepped = 0
+    while (owedSteps >= WHOLE_STEP) {
+      if (stepped > 0 && readClock() - startedAt + lastStepMs > budgetMs) {
+        owedSteps %= 1
+        return
+      }
+      const stepStartedAt = readClock()
+      engine.step()
+      lastStepMs = readClock() - stepStartedAt
+      previous = current
+      current = engine.snapshot()
+      owedSteps = Math.max(0, owedSteps - 1)
+      stepped++
+    }
+  }
+
+  return {
+    frame(at) {
+      if (lastFrameAt !== null) {
+        const elapsedMs = Math.min(at - lastFrameAt, LONGEST_CATCH_UP_MS)
+        const frameMs = Math.min(Math.max(elapsedMs, SHORTEST_FRAME_MS), LONGEST_FRAME_MS)
+        owedSteps += (elapsedMs * STEPS_PER_SECOND) / 1000
+        stepWithin(frameMs * STEP_BUDGET_SHARE)
+      }
+      lastFrameAt = at
+      return between(previous, current, owedSteps)
+    },
+    snapshot: () => current,
+  }
+}
+
+function between(previous: Snapshot, current: Snapshot, alpha: number): Snapshot {
+  if (previous === current) return current
+  const before = new Map(previous.marbles.map((marble) => [marble.id, marble]))
+  return {
+    ...current,
+    marbles: current.marbles.map((marble): MarbleView => {
+      const was = before.get(marble.id)
+      if (!was) return marble
+      return {
+        ...marble,
+        x: was.x + (marble.x - was.x) * alpha,
+        y: was.y + (marble.y - was.y) * alpha,
+      }
+    }),
+  }
+}
