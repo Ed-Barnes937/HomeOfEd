@@ -1,0 +1,40 @@
+.tray {
+  --part-face: #fffaf0;
+  --part-edge: #2d2a3a;
+  --part-armed: #f6c453;
+
+  display: grid;
+  grid-template-columns: repeat(2, var(--part-size));
+  grid-auto-rows: var(--part-size);
+  gap: var(--tray-gap);
+}
+
+.part {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0.5vmin solid var(--part-edge);
+  border-radius: 2vmin;
+  background: var(--part-face);
+  box-shadow: 0 0.7vmin 0 var(--part-edge);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:active:not(:disabled) {
+    box-shadow: 0 0.2vmin 0 var(--part-edge);
+    transform: translateY(0.5vmin);
+  }
+
+  &:focus-visible {
+    outline: 0.6vmin solid var(--part-armed);
+    outline-offset: 0.4vmin;
+  }
+}
+
+.icon {
+  width: 84%;
+  height: 84%;
+  pointer-events: none;
+  user-select: none;
+}

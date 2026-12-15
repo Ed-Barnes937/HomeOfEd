@@ -10,6 +10,11 @@ export class HomePagePom extends BasePage {
   readonly arena = this.page.getByTestId('arena')
   readonly result = this.page.getByTestId('match-result')
   readonly resultMark = this.result.getByTestId('result-mark')
+  readonly tray = this.page.getByRole('group', { name: 'Parts' })
+
+  trayPart(name: string) {
+    return this.tray.getByRole('button', { name, exact: true })
+  }
 
   async verifyIsShown(): Promise<void> {
     await expect(this.page.getByTestId('game-page')).toBeAttached()

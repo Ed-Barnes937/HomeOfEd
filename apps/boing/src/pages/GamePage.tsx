@@ -1,8 +1,10 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type Snapshot } from '../engine/index.ts'
+import { coreDestruction } from '../modes/index.ts'
 import { type OnScreenRun, playOnScreen, showBuild, type Speed } from '../runner/onScreen/index.ts'
 import { createStage, FIRST_OPEN_SIDES, type Stage, toyBox } from '../themes/index.ts'
+import { Tray } from './editor/Tray.tsx'
 import styles from './GamePage.module.scss'
 import { HAND_BUILT_MAP } from './handBuiltMap.ts'
 import { MatchResult } from './MatchResult.tsx'
@@ -25,6 +27,8 @@ export function GamePage() {
   const [phase, setPhase] = useState<Phase>('build')
   const [winner, setWinner] = useState<number | null>(null)
   const [speed, setSpeed] = useState<Speed>(1)
+  const [mode] = useState(coreDestruction)
+  const icons = useMemo(() => toyBox.trayIcons(FIRST_OPEN_SIDES), [])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -109,18 +113,21 @@ export function GamePage() {
 
   return (
     <main data-testid="game-page" className={styles.page}>
+      <Tray parts={mode.parts} icons={icons} />
       <div className={styles.arenaBox}>
         <canvas data-testid="arena" ref={canvasRef} className={styles.arena} />
         {phase === 'over' && <MatchResult winner={winner} sides={FIRST_OPEN_SIDES} />}
       </div>
-      <RunControls
-        phase={phase}
-        speed={speed}
-        onPlay={onPlay}
-        onPause={onPause}
-        onReset={backToBuild}
-        onSpeed={onSpeed}
-      />
+      <div className={styles.controls}>
+        <RunControls
+          phase={phase}
+          speed={speed}
+          onPlay={onPlay}
+          onPause={onPause}
+          onReset={backToBuild}
+          onSpeed={onSpeed}
+        />
+      </div>
     </main>
   )
 }

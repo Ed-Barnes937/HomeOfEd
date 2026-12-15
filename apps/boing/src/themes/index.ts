@@ -6,6 +6,7 @@ export {
   type SideColours,
   type Stage,
   type Theme,
+  type TrayIcons,
 } from './theme.ts'
 export { toyBox } from './toyBox/index.ts'
 export { type View, WHOLE_ARENA } from './view.ts'

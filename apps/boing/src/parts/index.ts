@@ -1,4 +1,4 @@
-import { type PartKind } from '../engine/index.ts'
+import { type Mode, type PartKind } from '../engine/index.ts'
 import { bumper } from './bumper.ts'
 import { block } from './block.ts'
 import { cannon } from './cannon.ts'
@@ -25,4 +25,12 @@ export interface CoreDestructionPartsRules {
 
 export function coreDestructionParts(rules: CoreDestructionPartsRules): readonly PartKind[] {
   return [collector, doubler, cannon, block(rules.blockHealth), core(rules.coreHealth)]
+}
+
+export interface PartsRules extends SharedPartsRules, CoreDestructionPartsRules {}
+
+export function partKindsFor(mode: Mode & { readonly rules: PartsRules }): readonly PartKind[] {
+  return [...sharedPartsBox(mode.rules), ...coreDestructionParts(mode.rules)].filter((kind) =>
+    mode.parts.includes(kind.name),
+  )
 }

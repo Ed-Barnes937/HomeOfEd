@@ -6,8 +6,8 @@ import {
   type Snapshot,
 } from '../../engine/index.ts'
 import { type SpriteFrame, SpriteBatch } from '../renderer.ts'
-import { bakeAtlas } from '../spriteAtlas.ts'
-import { type Theme } from '../theme.ts'
+import { bakeAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
+import { type SideColours, type Theme } from '../theme.ts'
 import { battleParts, type DrawPart, drawShot, isBroken, type Put } from './battle.ts'
 import { battleSprites } from './battleSprites.ts'
 import {
@@ -23,6 +23,8 @@ import {
   WALL_END,
   WALL_MIDDLE_OVERLAP,
 } from './sprites.ts'
+import { standInParts, standInSprites } from './standInsUntil28c.ts'
+import { isStretched, paintTrayIcons } from './trayIcons.ts'
 
 const PX_PER_STEP = 40
 const BACKDROP_PX_PER_STEP = 10
@@ -119,10 +121,53 @@ interface Sprite {
   readonly height: number
 }
 
+function partDrawers(put: Put): Record<string, DrawPart> {
+  const pickup = (kind: PickupKind) => (part: PartView, layer: Layer, x: number, y: number) => {
+    const length = Math.max(part.size, PICKUP_LENGTH)
+    const cos = Math.cos(part.angle)
+    const sin = Math.sin(part.angle)
+    const middle = length - 2 * PICKUP_END + 2 * PICKUP_MIDDLE_OVERLAP
+    put(`${kind}Middle.${layer}`, x, y, part.angle, middle)
+    const toEnd = length / 2 - (PICKUP_END - PAD) / 2
+    put(`${kind}Left.${layer}`, x - cos * toEnd, y - sin * toEnd, part.angle)
+    put(`${kind}Right.${layer}`, x + cos * toEnd, y + sin * toEnd, part.angle)
+    if (layer === 'face') put(`${kind}Badge`, x, y, part.angle)
+  }
+
+  return {
+    peg: (_part, layer, x, y) => put(`peg.${layer}`, x, y),
+    dropper: (_part, layer, x, y) => put(`dropper.${layer}`, x, y + DROPPER_CENTRE_Y),
+    wall: (part, layer, x, y) => {
+      const length = Math.max(part.size, SHORTEST_WALL)
+      const cos = Math.cos(part.angle)
+      const sin = Math.sin(part.angle)
+      const middle = length - 2 * WALL_END + 2 * WALL_MIDDLE_OVERLAP
+      if (middle > 0) put(`wallMiddle.${layer}`, x, y, part.angle, middle)
+      const toEnd = length / 2 - (WALL_END - PAD) / 2
+      put(`wallEnd.${layer}`, x - cos * toEnd, y - sin * toEnd, part.angle)
+      put(`wallEnd.${layer}`, x + cos * toEnd, y + sin * toEnd, part.angle + Math.PI)
+    },
+    ...battleParts(put),
+    collector: pickup('collector'),
+    doubler: pickup('doubler'),
+    ...standInParts(put),
+  }
+}
+
+function allSprites(sides: SideColours): SpriteDrawing[] {
+  return [...toyBoxSprites(sides), ...battleSprites(sides), ...standInSprites()]
+}
+
 export const toyBox: Theme = {
   name: 'toy box',
+  trayIcons: (sides) =>
+    paintTrayIcons(sides.length, allSprites(sides), partDrawers, [
+      ...PART.shadow,
+      ...PART.raise,
+      ...PART.face,
+    ]),
   bake(renderer, sides) {
-    const drawings = [...toyBoxSprites(sides), ...battleSprites(sides)]
+    const drawings = allSprites(sides)
     const atlas = bakeAtlas(drawings, PX_PER_STEP)
     const sheet = renderer.loadSheet(atlas.image, true)
     const backdropImage = paintBackdrop(BACKDROP_PX_PER_STEP)
@@ -131,7 +176,7 @@ export const toyBox: Theme = {
     const sprites = new Map<string, Sprite>()
     for (const drawing of drawings) {
       const rect = atlas.rects.get(drawing.name)!
-      const stretched = drawing.name.includes('Middle.')
+      const stretched = isStretched(drawing.name)
       sprites.set(drawing.name, {
         frame: stretched
           ? sheet.frame(rect.x + rect.width / 2 - 0.5, rect.y, 1, rect.height)
@@ -157,35 +202,7 @@ export const toyBox: Theme = {
       batch.add(sprite.frame, x, y, width ?? sprite.width, sprite.height, angle)
     }
 
-    const pickup = (kind: PickupKind) => (part: PartView, layer: Layer, x: number, y: number) => {
-      const length = Math.max(part.size, PICKUP_LENGTH)
-      const cos = Math.cos(part.angle)
-      const sin = Math.sin(part.angle)
-      const middle = length - 2 * PICKUP_END + 2 * PICKUP_MIDDLE_OVERLAP
-      put(`${kind}Middle.${layer}`, x, y, part.angle, middle)
-      const toEnd = length / 2 - (PICKUP_END - PAD) / 2
-      put(`${kind}Left.${layer}`, x - cos * toEnd, y - sin * toEnd, part.angle)
-      put(`${kind}Right.${layer}`, x + cos * toEnd, y + sin * toEnd, part.angle)
-      if (layer === 'face') put(`${kind}Badge`, x, y, part.angle)
-    }
-
-    const parts: Record<string, DrawPart> = {
-      peg: (_part, layer, x, y) => put(`peg.${layer}`, x, y),
-      dropper: (_part, layer, x, y) => put(`dropper.${layer}`, x, y + DROPPER_CENTRE_Y),
-      wall: (part, layer, x, y) => {
-        const length = Math.max(part.size, SHORTEST_WALL)
-        const cos = Math.cos(part.angle)
-        const sin = Math.sin(part.angle)
-        const middle = length - 2 * WALL_END + 2 * WALL_MIDDLE_OVERLAP
-        if (middle > 0) put(`wallMiddle.${layer}`, x, y, part.angle, middle)
-        const toEnd = length / 2 - (WALL_END - PAD) / 2
-        put(`wallEnd.${layer}`, x - cos * toEnd, y - sin * toEnd, part.angle)
-        put(`wallEnd.${layer}`, x + cos * toEnd, y + sin * toEnd, part.angle + Math.PI)
-      },
-      ...battleParts(put),
-      collector: pickup('collector'),
-      doubler: pickup('doubler'),
-    }
+    const parts = partDrawers(put)
 
     const flights = new Map<string, Flight>()
     let lastStep = -1

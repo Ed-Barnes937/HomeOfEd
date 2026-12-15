@@ -9,9 +9,12 @@ export interface BakedTheme {
   release(renderer: Renderer): void
 }
 
+export type TrayIcons = ReadonlyMap<string, string>
+
 export interface Theme {
   readonly name: string
   bake(renderer: Renderer, sides: SideColours): BakedTheme
+  trayIcons(sides: SideColours): TrayIcons
 }
 
 export const FIRST_OPEN_SIDES: SideColours = ['#f28c28', '#1fa99c']
