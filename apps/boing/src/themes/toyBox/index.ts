@@ -8,8 +8,9 @@ import {
 import { type SpriteFrame, SpriteBatch } from '../renderer.ts'
 import { bakeAtlas } from '../spriteAtlas.ts'
 import { type Theme } from '../theme.ts'
-import { battleParts, type DrawPart, drawShot, isBroken, type Put } from './battle.ts'
+import { battleParts, type DrawPart, drawShot, isBroken, type Put, steel } from './battle.ts'
 import { battleSprites } from './battleSprites.ts'
+import { ARROW_LENGTH, spinnerAndBumperSprites, TRACK_RADIUS } from './spinnerAndBumperSprites.ts'
 import {
   DROPPER_CENTRE_Y,
   type Layer,
@@ -27,6 +28,11 @@ import {
 const PX_PER_STEP = 40
 const BACKDROP_PX_PER_STEP = 10
 const SHORTEST_WALL = 1
+const SHORTEST_SPINNER = 2
+const TRACK_SPACING = 0.1
+const TRACK_LONGEST = 2.6
+const TRACK_SHARE = 0.9
+const TRACK_LEAD = 0.35
 
 const RAISE_STEPS = 3
 const FLIGHT_STEPS = 24
@@ -122,7 +128,11 @@ interface Sprite {
 export const toyBox: Theme = {
   name: 'toy box',
   bake(renderer, sides) {
-    const drawings = [...toyBoxSprites(sides), ...battleSprites(sides)]
+    const drawings = [
+      ...toyBoxSprites(sides),
+      ...battleSprites(sides),
+      ...spinnerAndBumperSprites(),
+    ]
     const atlas = bakeAtlas(drawings, PX_PER_STEP)
     const sheet = renderer.loadSheet(atlas.image, true)
     const backdropImage = paintBackdrop(BACKDROP_PX_PER_STEP)
@@ -162,25 +172,64 @@ export const toyBox: Theme = {
       const cos = Math.cos(part.angle)
       const sin = Math.sin(part.angle)
       const middle = length - 2 * PICKUP_END + 2 * PICKUP_MIDDLE_OVERLAP
-      put(`${kind}Middle.${layer}`, x, y, part.angle, middle)
+      const name = `${kind}${part.side}`
+      put(`${name}Middle.${layer}`, x, y, part.angle, middle)
       const toEnd = length / 2 - (PICKUP_END - PAD) / 2
-      put(`${kind}Left.${layer}`, x - cos * toEnd, y - sin * toEnd, part.angle)
-      put(`${kind}Right.${layer}`, x + cos * toEnd, y + sin * toEnd, part.angle)
+      put(`${name}Left.${layer}`, x - cos * toEnd, y - sin * toEnd, part.angle)
+      put(`${name}Right.${layer}`, x + cos * toEnd, y + sin * toEnd, part.angle)
       if (layer === 'face') put(`${kind}Badge`, x, y, part.angle)
     }
 
+    const bar = (
+      finish: string,
+      layer: Layer,
+      x: number,
+      y: number,
+      angle: number,
+      length: number,
+    ) => {
+      const cos = Math.cos(angle)
+      const sin = Math.sin(angle)
+      const middle = length - 2 * WALL_END + 2 * WALL_MIDDLE_OVERLAP
+      if (middle > 0) put(`wallMiddle${finish}.${layer}`, x, y, angle, middle)
+      const toEnd = length / 2 - (WALL_END - PAD) / 2
+      put(`wallEnd${finish}.${layer}`, x - cos * toEnd, y - sin * toEnd, angle)
+      put(`wallEnd${finish}.${layer}`, x + cos * toEnd, y + sin * toEnd, angle + Math.PI)
+    }
+
+    const track = (part: PartView, angle: number, length: number) => {
+      const way = part.setting.direction === -1 ? -1 : 1
+      const radius = length / 2 - TRACK_RADIUS
+      const sweep = Math.min(TRACK_LONGEST, radius * TRACK_SHARE) / radius
+      const start = TRACK_LEAD / radius
+      const dots = Math.ceil((sweep * radius) / TRACK_SPACING)
+      for (const tip of [angle, angle + Math.PI]) {
+        for (let dot = 0; dot <= dots; dot++) {
+          const at = tip + way * (start + (sweep * dot) / dots)
+          put('spinnerTrack', part.x + Math.cos(at) * radius, part.y + Math.sin(at) * radius)
+        }
+        const head = tip + way * (start + sweep + (ARROW_LENGTH * 0.4) / radius)
+        put(
+          'spinnerArrow',
+          part.x + Math.cos(head) * radius,
+          part.y + Math.sin(head) * radius,
+          head + (way * Math.PI) / 2,
+        )
+      }
+    }
+
     const parts: Record<string, DrawPart> = {
-      peg: (_part, layer, x, y) => put(`peg.${layer}`, x, y),
-      dropper: (_part, layer, x, y) => put(`dropper.${layer}`, x, y + DROPPER_CENTRE_Y),
-      wall: (part, layer, x, y) => {
-        const length = Math.max(part.size, SHORTEST_WALL)
-        const cos = Math.cos(part.angle)
-        const sin = Math.sin(part.angle)
-        const middle = length - 2 * WALL_END + 2 * WALL_MIDDLE_OVERLAP
-        if (middle > 0) put(`wallMiddle.${layer}`, x, y, part.angle, middle)
-        const toEnd = length / 2 - (WALL_END - PAD) / 2
-        put(`wallEnd.${layer}`, x - cos * toEnd, y - sin * toEnd, part.angle)
-        put(`wallEnd.${layer}`, x + cos * toEnd, y + sin * toEnd, part.angle + Math.PI)
+      peg: (part, layer, x, y) => put(`peg${steel(part)}.${layer}`, x, y),
+      bumper: (part, layer, x, y) => put(`bumper${steel(part)}.${layer}`, x, y),
+      dropper: (part, layer, x, y) => put(`dropper${part.side}.${layer}`, x, y + DROPPER_CENTRE_Y),
+      wall: (part, layer, x, y) =>
+        bar(steel(part), layer, x, y, part.angle, Math.max(part.size, SHORTEST_WALL)),
+      spinner: (part, layer, x, y) => {
+        const angle = part.angle + (part.turned ?? 0)
+        const length = Math.max(part.size, SHORTEST_SPINNER)
+        if (layer === 'shadow') track(part, angle, length)
+        bar('', layer, x, y, angle, length)
+        if (layer === 'face') put('spinnerHub', x, y)
       },
       ...battleParts(put),
       collector: pickup('collector'),

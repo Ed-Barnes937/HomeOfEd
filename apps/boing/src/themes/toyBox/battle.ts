@@ -1,4 +1,4 @@
-import { ARENA, type PartView, type ShotView, type Snapshot } from '../../engine/index.ts'
+import { type PartView, type ShotView, type Snapshot } from '../../engine/index.ts'
 import { CANNON_FILL_LEVELS, DAMAGE_STAGES, SHOT_VALUES } from './battleSprites.ts'
 import { type Layer } from './sprites.ts'
 
@@ -14,6 +14,10 @@ export type DrawPart = (
 
 const FILL_FROM_POOL = [1, 5, 9, 25]
 
+export function steel(part: PartView): string {
+  return part.setting.stopsShots === true ? '.steel' : ''
+}
+
 export function isBroken(part: PartView): boolean {
   return part.health !== undefined && (part.damage ?? 0) >= part.health
 }
@@ -22,23 +26,19 @@ export function battleParts(put: Put): Record<string, DrawPart> {
   return {
     cannon: (part, layer, x, y, snapshot) => {
       const view = snapshot.cannons.find((cannon) => cannon.id === part.id)
-      const side = view?.side ?? sideOf(part)
-      put(`cannonBarrel${side}.${layer}`, x, y, view?.angle ?? part.angle)
-      put(`cannon${side}.${fillOf(snapshot.pools[side] ?? 0)}.${layer}`, x, y)
+      put(`cannonBarrel${part.side}.${layer}`, x, y, view?.angle ?? part.angle)
+      const fill = fillOf(snapshot.pools[part.side] ?? 0)
+      put(`cannon${part.side}.${fill}${steel(part)}.${layer}`, x, y)
     },
     block: (part, layer, x, y) =>
-      put(`block${sideOf(part)}.${stageOf(part)}.${layer}`, x, y, part.angle),
-    core: (part, layer, x, y) => put(`core${sideOf(part)}.${stageOf(part)}.${layer}`, x, y),
+      put(`block${part.side}.${stageOf(part)}.${layer}`, x, y, part.angle),
+    core: (part, layer, x, y) => put(`core${part.side}.${stageOf(part)}.${layer}`, x, y),
   }
 }
 
 export function drawShot(put: Put, shot: ShotView, layer: Layer, x: number, y: number): void {
   const value = Math.min(Math.max(Math.round(shot.value), 1), SHOT_VALUES)
   put(`shot${shot.side}.${value}.${layer}`, x, y)
-}
-
-function sideOf(part: PartView): number {
-  return part.x < ARENA.width / 2 ? 0 : 1
 }
 
 function fillOf(pool: number): number {

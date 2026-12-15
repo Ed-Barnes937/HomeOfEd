@@ -38,6 +38,7 @@ export interface Tones {
 }
 
 export const NEUTRAL: Tones = { face: '#f7f5ff', shade: '#cdc8e2', base: '#9d96ba' }
+export const STEEL: Tones = { face: '#9aa4b6', shade: '#6c7689', base: '#474e60' }
 
 export function sideTones(colour: string): Tones {
   return { face: colour, shade: mix(colour, INK, 0.2), base: mix(colour, INK, 0.45) }
@@ -55,10 +56,15 @@ function marbleTones(colour: string, step: number): Tones {
 export function toyBoxSprites(sides: SideColours): SpriteDrawing[] {
   return LAYERS.flatMap((layer) => [
     disc(`peg.${layer}`, PEG_RADIUS, layer, NEUTRAL),
+    disc(`peg.steel.${layer}`, PEG_RADIUS, layer, STEEL),
     wallEnd(`wallEnd.${layer}`, layer, NEUTRAL),
     wallMiddle(`wallMiddle.${layer}`, layer, NEUTRAL),
-    dropper(`dropper.${layer}`, layer, NEUTRAL),
-    ...PICKUP_KINDS.flatMap((kind) => pickupSlices(kind, layer)),
+    wallEnd(`wallEnd.steel.${layer}`, layer, STEEL),
+    wallMiddle(`wallMiddle.steel.${layer}`, layer, STEEL),
+    ...sides.flatMap((colour, side) => [
+      dropper(`dropper${side}.${layer}`, layer, sideTones(colour)),
+      ...PICKUP_KINDS.flatMap((kind) => pickupSlices(kind, side, layer, sideTones(colour))),
+    ]),
     ...sides.flatMap((colour, side) =>
       MARBLE_VALUES.map((value, step) =>
         disc(
@@ -276,7 +282,7 @@ const HOLLOW: readonly [number, number][] = [
   [-0.48, 0.0],
 ]
 
-function dropper(name: string, layer: Layer, tones: Tones): SpriteDrawing {
+function dropper(name: string, layer: Layer, trim: Tones): SpriteDrawing {
   return {
     name,
     width: 3.4,
@@ -289,19 +295,19 @@ function dropper(name: string, layer: Layer, tones: Tones): SpriteDrawing {
           polygon(c, FUNNEL)
           rim()
         }
-        raised(c, trace, layer, tones)
+        raised(c, trace, layer, NEUTRAL)
         return
       }
       polygon(c, FUNNEL)
-      c.fillStyle = tones.face
+      c.fillStyle = NEUTRAL.face
       c.fill()
       outline(c)
       polygon(c, HOLLOW)
-      c.fillStyle = tones.shade
+      c.fillStyle = NEUTRAL.shade
       c.fill()
       c.beginPath()
       rim()
-      c.fillStyle = tones.face
+      c.fillStyle = trim.face
       c.fill()
       outline(c)
       c.beginPath()
@@ -316,17 +322,17 @@ const PICKUP_HALF = PICKUP_LENGTH / 2
 const PICKUP_TOP = -PICKUP_HEIGHT / 2
 const RIM_HEIGHT = 1.1
 
-function pickupSlices(kind: PickupKind, layer: Layer): SpriteDrawing[] {
+function pickupSlices(kind: PickupKind, side: number, layer: Layer, trim: Tones): SpriteDrawing[] {
   const paint = kind === 'collector' ? paintCollector : paintDoubler
   const height = PICKUP_HEIGHT + 2 * PAD
   const endCentre = PICKUP_HALF - (PICKUP_END - PAD) / 2
   const slice = (name: string, width: number, centre: number): SpriteDrawing => ({
-    name: `${kind}${name}.${layer}`,
+    name: `${kind}${side}${name}.${layer}`,
     width,
     height,
     paint(c) {
       c.translate(-centre, 0)
-      paint(c, layer)
+      paint(c, layer, trim)
     },
   })
   return [
@@ -336,7 +342,7 @@ function pickupSlices(kind: PickupKind, layer: Layer): SpriteDrawing[] {
   ]
 }
 
-function paintCollector(c: CanvasRenderingContext2D, layer: Layer): void {
+function paintCollector(c: CanvasRenderingContext2D, layer: Layer, trim: Tones): void {
   const inset = OUTLINE / 2
   const top = PICKUP_TOP + inset
   const bottom = -top
@@ -375,13 +381,13 @@ function paintCollector(c: CanvasRenderingContext2D, layer: Layer): void {
   c.fill()
   c.beginPath()
   rim()
-  c.fillStyle = NEUTRAL.face
+  c.fillStyle = trim.face
   c.fill()
   outline(c)
   mouth(c, half, top)
 }
 
-function paintDoubler(c: CanvasRenderingContext2D, layer: Layer): void {
+function paintDoubler(c: CanvasRenderingContext2D, layer: Layer, trim: Tones): void {
   const inset = OUTLINE / 2
   const top = PICKUP_TOP + inset
   const half = PICKUP_HALF - inset
@@ -401,6 +407,11 @@ function paintDoubler(c: CanvasRenderingContext2D, layer: Layer): void {
   c.beginPath()
   box()
   c.fillStyle = NEUTRAL.face
+  c.fill()
+  outline(c)
+  c.beginPath()
+  c.roundRect(-half, top, 2 * half, RIM_HEIGHT, [0.9, 0.9, 0, 0])
+  c.fillStyle = trim.face
   c.fill()
   outline(c)
   mouth(c, half, top)

@@ -13,6 +13,7 @@ import {
   raised,
   SHINE,
   sideTones,
+  STEEL,
   TAU,
   type Tones,
 } from './sprites.ts'
@@ -60,9 +61,10 @@ export function battleSprites(sides: SideColours): SpriteDrawing[] {
       const tones = look(colour)
       return [
         barrel(`cannonBarrel${side}.${layer}`, layer, tones),
-        ...range(CANNON_FILL_LEVELS).map((fill) =>
-          cannon(`cannon${side}.${fill}.${layer}`, fill, layer, tones),
-        ),
+        ...range(CANNON_FILL_LEVELS).flatMap((fill) => [
+          cannon(`cannon${side}.${fill}.${layer}`, fill, layer, tones, tones),
+          cannon(`cannon${side}.${fill}.steel.${layer}`, fill, layer, tones, STEEL),
+        ]),
         ...range(DAMAGE_STAGES).map((stage) =>
           block(`block${side}.${stage}.${layer}`, stage, layer, tones),
         ),
@@ -136,7 +138,7 @@ function barrel(name: string, layer: Layer, tones: Look): SpriteDrawing {
   }
 }
 
-function cannon(name: string, fill: number, layer: Layer, tones: Look): SpriteDrawing {
+function cannon(name: string, fill: number, layer: Layer, tones: Look, body: Tones): SpriteDrawing {
   const size = 2 * (CANNON_RADIUS + PAD)
   const inner = CANNON_RADIUS - OUTLINE / 2
   return {
@@ -149,10 +151,10 @@ function cannon(name: string, fill: number, layer: Layer, tones: Look): SpriteDr
         c.arc(0, 0, inner, 0, TAU)
       }
       if (layer !== 'face') {
-        raised(c, trace, layer, tones)
+        raised(c, trace, layer, body)
         return
       }
-      shadedDisc(c, inner, CANNON_RADIUS, tones)
+      shadedDisc(c, inner, CANNON_RADIUS, body)
       trace()
       outline(c)
       fillCircle(c, 0, 0, HOPPER_RADIUS, tones.hollow)

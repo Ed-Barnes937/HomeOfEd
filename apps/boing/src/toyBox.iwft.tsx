@@ -14,7 +14,20 @@ function board(parts: PartView[]): Snapshot {
 }
 
 function hurtable(kind: string, damage: number, health: number): PartView {
-  return { id: 1, kind, ...AT, angle: 0, size: 0, damage, health, setting: {} }
+  return { id: 1, kind, side: 0, ...AT, angle: 0, size: 0, damage, health, setting: {} }
+}
+
+function placed(kind: string, extra: Partial<PartView> = {}): PartView {
+  return { id: 1, kind, side: 0, ...AT, angle: 0, size: 8, setting: {}, ...extra }
+}
+
+async function signatureOf(page: Page, snapshot: Snapshot): Promise<string> {
+  await expect.poll(() => page.evaluate((key) => key in window, THEME_PROBE_KEY)).toBe(true)
+  return page.evaluate(
+    ({ key, snapshot }) =>
+      (window as unknown as Record<string, ThemeProbeApi>)[key]!.signatureOf(snapshot),
+    { key: THEME_PROBE_KEY, snapshot },
+  )
 }
 
 async function colourAt(page: Page, snapshot: Snapshot): Promise<Rgb> {
@@ -44,3 +57,49 @@ for (const [kind, health] of [
     expect(nearlyBroken).not.toEqual(table)
   })
 }
+
+test('toy box draws each of the ten part kinds', async ({ mount, page }) => {
+  await mount(<ThemeProbe />)
+  const table = await signatureOf(page, board([]))
+
+  for (const kind of [
+    'core',
+    'block',
+    'cannon',
+    'dropper',
+    'collector',
+    'doubler',
+    'peg',
+    'spinner',
+    'wall',
+    'bumper',
+  ]) {
+    expect(await signatureOf(page, board([placed(kind)])), kind).not.toEqual(table)
+  }
+})
+
+test('toy box draws a part in the side the snapshot gives it, wherever it sits', async ({
+  mount,
+  page,
+}) => {
+  await mount(<ThemeProbe />)
+
+  for (const kind of ['block', 'core', 'cannon', 'dropper', 'collector', 'doubler']) {
+    const left = await signatureOf(page, board([placed(kind, { side: 0 })]))
+    const right = await signatureOf(page, board([placed(kind, { side: 1 })]))
+    expect(right, kind).not.toEqual(left)
+  }
+})
+
+test('toy box draws a part that stops shots differently from one that does not', async ({
+  mount,
+  page,
+}) => {
+  await mount(<ThemeProbe />)
+
+  for (const kind of ['wall', 'cannon', 'peg', 'bumper']) {
+    const on = await signatureOf(page, board([placed(kind, { setting: { stopsShots: true } })]))
+    const off = await signatureOf(page, board([placed(kind, { setting: { stopsShots: false } })]))
+    expect(on, kind).not.toEqual(off)
+  }
+})
