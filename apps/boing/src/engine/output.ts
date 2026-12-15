@@ -47,7 +47,14 @@ export interface ShotsMetMoment {
   readonly otherValue: number
 }
 
-export type Moment = MarbleMoment | CannonFiredMoment | PartMoment | ShotsMetMoment
+export interface MatchWonMoment {
+  readonly step: number
+  readonly kind: 'matchWon'
+  readonly side: number
+  readonly at: Point
+}
+
+export type Moment = MarbleMoment | CannonFiredMoment | PartMoment | ShotsMetMoment | MatchWonMoment
 
 export type MomentKind = Moment['kind']
 

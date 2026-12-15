@@ -174,6 +174,119 @@ describe('opposing shots that meet', () => {
   })
 })
 
+describe('the match', () => {
+  const ONE_HIT_CORES = { ...ONE_MARBLE_EACH, coreHealth: 1 }
+
+  it('ends with a win when a side loses its last core, and ranks the winner first', async () => {
+    const map: BoardMap = { parts: [...oneShotRight, part(4, 'core', 70, 60)] }
+
+    const { moments, snapshot, fingerprints, ranking, over } = await runHeadless({
+      map,
+      seed: SEED,
+      steps: 300,
+      rules: ONE_HIT_CORES,
+    })
+
+    expect(kindsOf(moments).slice(-2)).toEqual(['coreBroke', 'matchWon'])
+    const broke = moments.at(-2)!
+    expect(broke).toMatchObject({ side: 1, part: 4, damage: 1, health: 1 })
+    expect(moments.at(-1)).toEqual({
+      step: broke.step,
+      kind: 'matchWon',
+      side: 0,
+      at: { x: 70, y: 60 },
+    })
+    expect(over).toBe(true)
+    expect(ranking).toEqual([[0], [1]])
+    expect(snapshot.step).toBe(broke.step)
+    expect(fingerprints.at(-1)!.step).toBe(broke.step)
+  })
+
+  it('goes on while the side that was hit still has a core', async () => {
+    const map: BoardMap = {
+      parts: [...oneShotRight, part(4, 'core', 70, 60), part(5, 'core', 100, 20)],
+    }
+
+    const { moments, snapshot, ranking, over } = await runHeadless({
+      map,
+      seed: SEED,
+      steps: 300,
+      rules: ONE_HIT_CORES,
+    })
+
+    expect(kindsOf(moments).slice(-1)).toEqual(['coreBroke'])
+    expect(over).toBe(false)
+    expect(ranking).toEqual([[0, 1]])
+    expect(snapshot.step).toBe(300)
+  })
+
+  it('is a tie when both last cores break on one step', async () => {
+    const map: BoardMap = {
+      parts: [
+        ...oneShotRight,
+        part(4, 'core', 30, 50),
+        part(5, 'dropper', 100, 2),
+        part(6, 'collector', 100, 40),
+        part(7, 'cannon', 100, 50, { turn: 12 }),
+        part(8, 'core', 90, 60),
+      ],
+    }
+
+    const { moments, snapshot, ranking, over } = await runHeadless({
+      map,
+      seed: SEED,
+      steps: 300,
+      rules: ONE_HIT_CORES,
+    })
+
+    const broke = moments.filter((m) => m.kind === 'coreBroke')
+    expect(broke.map((m) => m.side)).toEqual([1, 0])
+    expect(broke[0]!.step).toBe(broke[1]!.step)
+    expect(kindsOf(moments)).not.toContain('matchWon')
+    expect(over).toBe(true)
+    expect(ranking).toEqual([[0, 1]])
+    expect(snapshot.step).toBe(broke[0]!.step)
+  })
+})
+
+describe('the fingerprint', () => {
+  it('tells apart two matches whose only lasting difference is a cracked block', async () => {
+    const run = (blockAt: number) =>
+      runHeadless({
+        map: { parts: [...oneShotRight, part(4, 'block', blockAt, 60)] },
+        seed: SEED,
+        steps: 300,
+        rules: { ...ONE_MARBLE_EACH, shotFlightSteps: 100 },
+      })
+    const [hit, missed] = await Promise.all([run(70), run(10)])
+
+    expect(hit.snapshot.shots).toEqual([])
+    expect(missed.snapshot.shots).toEqual([])
+    expect(hit.snapshot.parts.at(-1)!.damage).toBe(1)
+    expect(missed.snapshot.parts.at(-1)!.damage).toBe(0)
+    expect(hit.fingerprints.at(-1)).not.toEqual(missed.fingerprints.at(-1))
+  })
+
+  it('tells apart a side that is out from one that still has a core', async () => {
+    const run = (spareCoreAt: number, steps: number) =>
+      runHeadless({
+        map: {
+          parts: [...oneShotRight, part(4, 'core', 70, 60), part(5, 'core', spareCoreAt, 20)],
+        },
+        seed: SEED,
+        steps,
+        rules: { ...ONE_MARBLE_EACH, coreHealth: 1 },
+      })
+    const ended = (await run(20, 300)).snapshot.step
+
+    const [out, stillIn] = await Promise.all([run(20, ended), run(100, ended)])
+
+    expect([out.over, stillIn.over]).toEqual([true, false])
+    expect(stillIn.snapshot.step).toBe(ended)
+    expect(out.fingerprints.at(-1)).not.toEqual(stillIn.fingerprints.at(-1))
+  })
+})
+
 function fifteenMarblesIntoOnePool(): MapPart[] {
   const droppers = Array.from({ length: 15 }, (_, i) => part(i + 1, 'dropper', 10 + 2 * i, 2))
   return [...droppers, part(16, 'collector', 24, 40, { size: 40 })]

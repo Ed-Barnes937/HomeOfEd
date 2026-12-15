@@ -1,4 +1,10 @@
-import { type BoardMap, createEngine, type Moment, type Snapshot } from '../../engine/index.ts'
+import {
+  type BoardMap,
+  createEngine,
+  type Moment,
+  type Ranking,
+  type Snapshot,
+} from '../../engine/index.ts'
 import { coreDestruction, type CoreDestructionRules } from '../../modes/index.ts'
 import { coreDestructionParts, sharedPartsBox } from '../../parts/index.ts'
 
@@ -23,6 +29,8 @@ export interface HeadlessResult {
   readonly moments: readonly Moment[]
   readonly snapshot: Snapshot
   readonly fingerprints: readonly Fingerprint[]
+  readonly over: boolean
+  readonly ranking: Ranking
 }
 
 export async function runHeadless(match: HeadlessMatch): Promise<HeadlessResult> {
@@ -41,11 +49,19 @@ export async function runHeadless(match: HeadlessMatch): Promise<HeadlessResult>
     const fingerprints: Fingerprint[] = []
     for (let step = 1; step <= match.steps; step++) {
       moments.push(...engine.step())
-      if (step % checkpointEvery === 0 || step === match.steps) {
+      const over = mode.isOver()
+      if (over || step % checkpointEvery === 0 || step === match.steps) {
         fingerprints.push({ step, value: engine.fingerprint() })
       }
+      if (over) break
     }
-    return { moments, snapshot: engine.snapshot(), fingerprints }
+    return {
+      moments,
+      snapshot: engine.snapshot(),
+      fingerprints,
+      over: mode.isOver(),
+      ranking: mode.ranking(),
+    }
   } finally {
     engine.destroy()
   }

@@ -1,7 +1,16 @@
 import { type Point } from './arena.ts'
 import { type EngineRules } from './engine.ts'
+import { type Moment } from './output.ts'
 
 export type ModeState = Record<string, number>
+
+export type Ranking = readonly (readonly number[])[]
+
+export interface ModeWorld {
+  standing(kind: string, side: number): number
+  retire(side: number): void
+  declareWinner(side: number, at: Point): void
+}
 
 export interface Mode {
   readonly parts: readonly string[]
@@ -10,6 +19,8 @@ export interface Mode {
   readonly sides: number
   readonly state: ModeState
   sideOf(at: Point): number
+  onStep?(moments: readonly Moment[], world: ModeWorld): void
   isOut(side: number): boolean
-  ranking(): readonly number[]
+  isOver(): boolean
+  ranking(): Ranking
 }

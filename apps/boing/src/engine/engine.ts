@@ -4,7 +4,7 @@ import { directionOfTurn } from './directions.ts'
 import { FingerprintHasher } from './fingerprint.ts'
 import { SeededGenerator } from './generator.ts'
 import { type BoardMap } from './map.ts'
-import { type Mode } from './mode.ts'
+import { type Mode, type ModeWorld } from './mode.ts'
 import { type MarbleMomentKind, type Moment, type PartMomentKind, type Snapshot } from './output.ts'
 import {
   type Hit,
@@ -110,6 +110,8 @@ class MarbleEngine implements Engine {
   readonly #partsById: ReadonlyMap<number, LivePart>
   readonly #partWorld: PartWorld
   readonly #pools: number[]
+  readonly #retired: boolean[]
+  readonly #modeWorld: ModeWorld
   readonly #cannons: Cannons
   readonly #shots: ShotField
   #queued: QueuedMarble[] = []
@@ -129,6 +131,7 @@ class MarbleEngine implements Engine {
     this.#caps = caps
     this.#generator = new SeededGenerator(setup.seed)
     this.#pools = Array.from({ length: setup.mode.sides }, () => 0)
+    this.#retired = Array.from({ length: setup.mode.sides }, () => false)
     this.#parts = [...setup.map.parts]
       .sort((a, b) => a.id - b.id)
       .map((part) => {
@@ -149,6 +152,7 @@ class MarbleEngine implements Engine {
       })
     this.#partsById = new Map(this.#parts.map((part) => [part.placed.id, part]))
     this.#partWorld = this.#makePartWorld()
+    this.#modeWorld = this.#makeModeWorld()
     const { rules } = setup.mode
     this.#cannons = new Cannons(
       this.#parts.flatMap(({ placed, kind }) =>
@@ -183,6 +187,7 @@ class MarbleEngine implements Engine {
       })
     }
     this.#cannons.fire(this.#pools, (firing) => this.#launch(firing))
+    this.#setup.mode.onStep?.(this.#moments, this.#modeWorld)
     return this.#moments
   }
 
@@ -225,13 +230,14 @@ class MarbleEngine implements Engine {
       .word(this.#generator.state)
       .word(this.#nextMarbleId)
     for (const pool of this.#pools) hasher.word(pool)
+    for (const retired of this.#retired) hasher.word(retired ? 1 : 0)
     for (const queued of this.#queued) {
       hasher.word(queued.id).word(queued.value).word(queued.side).word(queued.dropper)
       hasher.word(queued.by).word(queued.queuedAt)
     }
     for (const value of Object.values(this.#setup.mode.state)) hasher.float(value)
     for (const part of this.#parts) {
-      hasher.word(part.placed.id)
+      hasher.word(part.placed.id).word(part.damage)
       for (const value of Object.values(part.state)) hasher.float(value)
       if (part.body) this.#hashBody(hasher, this.#physics.read(part.body))
     }
@@ -256,6 +262,21 @@ class MarbleEngine implements Engine {
       collect: (marble, by) => this.#collect(this.#liveMarble(marble), by),
       sendBack: (marble, by) => this.#sendBack(this.#liveMarble(marble), by),
       announce: (kind, part, hit) => this.#announce(kind, part, hit),
+    }
+  }
+
+  #makeModeWorld(): ModeWorld {
+    return {
+      standing: (kind, side) =>
+        this.#parts.filter(
+          (part) => part.placed.kind === kind && part.side === side && !isBroken(part),
+        ).length,
+      retire: (side) => {
+        this.#retired[side] = true
+      },
+      declareWinner: (side, at) => {
+        this.#moments.push({ step: this.#step, kind: 'matchWon', side, at })
+      },
     }
   }
 
@@ -312,7 +333,7 @@ class MarbleEngine implements Engine {
   }
 
   #launch({ cannon, side, aim, value }: Firing): boolean {
-    if (this.#shots.count >= this.#caps.shots) return false
+    if (this.#retired[side] || this.#shots.count >= this.#caps.shots) return false
     const shot = this.#shots.launch({ from: cannon.at, aim, value, side, cannon: cannon.id })
     this.#moments.push({
       step: this.#step,
