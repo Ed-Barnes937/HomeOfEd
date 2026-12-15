@@ -70,3 +70,4 @@ arrive.
   (`const { random } = Math`, `const m = Math`) slips through. Review and the fingerprint
   checks cover what it cannot see.
 - Engine code that needs an angle's sine asks Box2D or uses a fixed table, never `Math.sin`.
+- The cross-browser check is `apps/boing/src/crossBrowser/sameMatch.spec.ts`, run by boing's `test` script in the PR `verify` job: one full match in Chromium and WebKit, fingerprints compared at every checkpoint and the ranking.

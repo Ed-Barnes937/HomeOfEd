@@ -51,10 +51,10 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
-      - name: Install Playwright chromium (for *.iwft CT runs)
+      - name: Install Playwright chromium + webkit (for *.iwft CT runs and boing cross-browser)
         # Via a package that declares playwright — it isn't a root dep, so the
         # binary isn't in the root .bin.
-        run: pnpm --filter hub exec playwright install --with-deps chromium
+        run: pnpm --filter hub exec playwright install --with-deps chromium webkit
 
       - name: Affected lint / typecheck / build / test
         # --concurrency=3 (down from turbo's default 10): when a shared package

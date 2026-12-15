@@ -10,7 +10,7 @@
     "start": "node src/server/main.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run && playwright test -c playwright-ct.config.ts"
+    "test": "vitest run && playwright test -c playwright-ct.config.ts && playwright test -c playwright-cross-browser.config.ts"
   },
   "dependencies": {
     "@hoe/accounts": "workspace:*",
