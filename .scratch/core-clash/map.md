@@ -12,21 +12,16 @@ separate hand-off to an orchestrator.
 
 ## Notes
 
-- **Temporary, delete after the evening of 2026-12-13:** Ed is on his phone and
-  away from the reference Air until that evening. Until then nothing that needs
-  the Air can be done: the bake-off's Air runs, and watching the kids drag on
-  the trackpad. Do not plan a session around either before then. Phone-sized
-  work is fine (grilling, the iPhone sweeps, the kids trying a prototype on a
-  phone or tablet).
 - The app is **boing** (`apps/boing`, `boing.homeofed.com`). "Core Clash" is only
   the label of this effort and its folder.
 - Inspiration: MIKAN-style marble simulations on YouTube. Mechanics inspire;
   name, art and maps must be our own. Do not recreate a specific video or map.
 - The handoff brief (`research/handoff-brief.md`, local) and its prototype are
   evidence that the idea works, not a design to port. Consider everything anew.
-- Performance is a first-class goal. Reference machine: a 2015-ish Intel
-  MacBook Air running Chrome, shared by the kids. No perf shortcuts; weigh
-  quality, robustness and maintainability over development cost.
+- Performance is a first-class goal. Reference machine: the kids' shared
+  MacBook Air, in Safari, often on battery in Low Power Mode (30 frames a
+  second). No perf shortcuts; weigh quality, robustness and maintainability
+  over development cost.
 - Players: one shared laptop, either child builds either side, mirror mode for
   solo play. Icon-first so a six-year-old is not blocked by text. Laptop is the
   main target; touch must work.
@@ -65,12 +60,10 @@ separate hand-off to an orchestrator.
 - [NCS music: what the licence allows and how it could be streamed](issues/14-ncs-music-licence-and-streaming.md): NCS's free permission covers creators' videos and streams on platforms like YouTube, not an app or a game, and it has no API or stream; the routes left are a visible YouTube embed with adverts, a paid licence from NCS, or hosting clear-licence music ourselves; the NCS terms page was not read in full and needs one human look.
 - [Sound](issues/13-sound.md): sound effects and no music; recorded clicks (button-sounds, copied in) for what a finger presses and code-made sounds for ten match moments, one fixed list that every theme supplies; a sound never changes with value; ceilings keep a busy match bearable and sound is the first thing to give under load; one mute button; the actual sounds are chosen by ear in the build.
 - [Music we can host ourselves: what is there beyond NCS](issues/16-hostable-hype-music.md): only CC0 and CC BY music plainly may sit at a public address; chiptune is plentiful, club-style EDM under those licences is a small pool (TeknoAXE, Of Far Different Nature, Soft and Furious, Punch Deck), and most "free for creators" EDM bars games as NCS does; a shortlist of 20 is ready to listen to; nothing was heard and no licence page was read in full.
+- [Engine bake-off on the Air](issues/06-engine-bake-off.md): Box2D v3 with shots in our own swept-circle code, drawn with WebGL2, all on the main thread; the Air runs Safari and is often in Low Power Mode, so the bar is 30 frames a second there and 60 plugged in, and the chosen stack holds both up to 4x; speed did not separate the engines, Box2D won on shapes and maturity; the iPhone was not measured.
 
 ## Not yet specified
 
-- **Determinism.** Seeded, repeatable runs (replays, shared maps, balance
-  tests). How strict it must be, and whether it holds across machines, hangs on
-  the engine choice.
 - **Map format and saving.** Shape of a saved map, versioning, local storage.
   Hangs on the rules and the engine seam. Theme and side colours are device
   settings, not map data.
@@ -79,8 +72,6 @@ separate hand-off to an orchestrator.
   open on purpose.
 - **Balance and fairness harness.** Fast-forwarded seeded matches in CI, and
   what counts as fair. Hangs on determinism and the rules.
-- **Performance guard.** How the perf bar is kept from regressing after launch.
-  Hangs on the bar and the bake-off.
 - **Overtime and stalled matches.** The first release has no clock and no
   overtime. Whether matches stall often enough to need one, and what shape it
   takes, waits until there is something to play.
