@@ -8,6 +8,10 @@ export type Shape =
   | { readonly type: 'circle'; readonly radius: number }
   | { readonly type: 'box'; readonly halfLength: number; readonly halfThickness: number }
 
+export type SettingValue = number | boolean
+
+export type PartSettings = Readonly<Record<string, SettingValue>>
+
 export type PartState = Record<string, number>
 
 export interface PlacedPart {
@@ -16,6 +20,7 @@ export interface PlacedPart {
   readonly at: Point
   readonly turn: number
   readonly size: number
+  readonly setting: PartSettings
 }
 
 export interface MarbleHandle {
@@ -37,6 +42,8 @@ export interface PartWorld {
   collect(marble: MarbleHandle, by: PlacedPart): void
   sendBack(marble: MarbleHandle, by: PlacedPart): void
   announce(kind: PartMomentKind, part: PlacedPart, hit: Hit): void
+  push(marble: MarbleHandle, from: PlacedPart, speed: number): void
+  boing(part: PlacedPart, marble: MarbleHandle): void
 }
 
 export interface PartKind<State extends PartState = PartState> {
@@ -44,8 +51,9 @@ export interface PartKind<State extends PartState = PartState> {
   readonly layer: Layer
   readonly cannon?: CannonSpec
   readonly health?: number
+  readonly settings?: PartSettings
   shape(part: PlacedPart): Shape | null
-  stopsShots?(part: PlacedPart): boolean
+  spinStepsPerCircle?(part: PlacedPart): number
   region?(part: PlacedPart): Shape | null
   initialState(): State
   onStep?(part: PlacedPart, state: State, world: PartWorld): void

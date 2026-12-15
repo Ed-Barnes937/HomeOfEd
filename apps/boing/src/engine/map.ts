@@ -5,6 +5,7 @@ export interface MapPart {
   readonly y: number
   readonly turn: number
   readonly size: number
+  readonly setting?: Readonly<Record<string, number | boolean>>
 }
 
 export interface BoardMap {
