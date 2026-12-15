@@ -5,6 +5,7 @@ export function block(health: number): PartKind {
     name: 'block',
     layer: 'shot',
     health,
+    grid: 2,
     shape: () => ({ type: 'box', halfLength: 1, halfThickness: 1 }),
     initialState: () => ({}),
     onHit(part, _state, hit, world) {

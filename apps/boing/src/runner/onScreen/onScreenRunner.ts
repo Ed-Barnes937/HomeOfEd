@@ -61,7 +61,7 @@ export function createOnScreenRunner(
 
   return {
     frame(at) {
-      if (lastFrameAt !== null && !paused) {
+      if (lastFrameAt !== null && !paused && !isOver()) {
         const elapsedMs = Math.min(at - lastFrameAt, LONGEST_CATCH_UP_MS)
         const frameMs = Math.min(Math.max(elapsedMs, SHORTEST_FRAME_MS), LONGEST_FRAME_MS)
         owedSteps += (elapsedMs * STEPS_PER_SECOND * speed) / 1000

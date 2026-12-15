@@ -9,7 +9,13 @@ export {
   TURNS_PER_CIRCLE,
 } from './arena.ts'
 export { type CannonSpec, type FiringStyle } from './cannons.ts'
-export { createEngine, type Engine, type EngineRules, type EngineSetup } from './engine.ts'
+export {
+  createEngine,
+  effectiveCaps,
+  type Engine,
+  type EngineRules,
+  type EngineSetup,
+} from './engine.ts'
 export { type Mode, type ModeState, type ModeWorld, type Ranking } from './mode.ts'
 export { type BoardMap, type MapPart } from './map.ts'
 export {

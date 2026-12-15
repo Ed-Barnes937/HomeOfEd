@@ -4,17 +4,30 @@
 
 .page {
   --control-size: clamp(48px, 10vmin, 84px);
+  --page-pad: 3vmin;
+  --page-gap: 3vmin;
+  --tray-gap: 1vmin;
+  --arena-height: min(
+    100dvh - 2 * var(--page-pad) - var(--page-gap) - var(--control-size),
+    (100vw - 2 * var(--page-pad) - var(--page-gap) + 0.6 * var(--tray-gap)) * 15 / 31
+  );
+  --part-size: calc((var(--arena-height) - 4 * var(--tray-gap)) / 5);
 
   box-sizing: border-box;
   display: grid;
+  grid-template-columns: auto auto;
   grid-template-rows: auto auto;
-  gap: 3vmin;
+  gap: var(--page-gap);
   place-content: center;
   place-items: center;
   min-height: 100dvh;
   margin: 0;
-  padding: 3vmin;
+  padding: var(--page-pad);
   background: #e6dbc2;
+}
+
+.controls {
+  grid-column: 2;
 }
 
 .arenaBox {
@@ -24,10 +37,11 @@
 
 .arena {
   display: block;
-  width: min(94vw, calc((100dvh - 9vmin - var(--control-size)) * 5 / 3));
+  width: calc(var(--arena-height) * 5 / 3);
   aspect-ratio: 5 / 3;
   border-radius: 1.6vmin;
   box-shadow:
     0 0 0 0.7vmin #2d2a3a,
     0 1.4vmin 0 0.7vmin rgb(45 42 58 / 22%);
+  touch-action: manipulation;
 }

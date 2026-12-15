@@ -6,7 +6,7 @@ import {
   type Snapshot,
 } from '../../engine/index.ts'
 import { coreDestruction, type CoreDestructionRules } from '../../modes/index.ts'
-import { coreDestructionParts, sharedPartsBox } from '../../parts/index.ts'
+import { partKindsFor } from '../../parts/index.ts'
 
 const DEFAULT_CHECKPOINT_EVERY = 300
 
@@ -41,9 +41,7 @@ export async function runHeadless(match: HeadlessMatch): Promise<HeadlessResult>
   const engine = await createEngine({
     map: match.map,
     seed: match.seed,
-    kinds: [...sharedPartsBox(mode.rules), ...coreDestructionParts(mode.rules)].filter((kind) =>
-      mode.parts.includes(kind.name),
-    ),
+    kinds: partKindsFor(mode),
     mode,
   })
   try {

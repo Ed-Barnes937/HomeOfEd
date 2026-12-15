@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react'
+
 import { type Speed, SPEEDS } from '../runner/onScreen/index.ts'
 import { PauseIcon, PlayIcon, ResetIcon, SpeedIcon } from './icons.tsx'
 import styles from './RunControls.module.scss'
@@ -16,10 +18,26 @@ interface RunControlsProps {
 export function RunControls({ phase, speed, onPlay, onPause, onReset, onSpeed }: RunControlsProps) {
   const inRun = phase !== 'build'
   const over = phase === 'over'
+  const mainRef = useRef<HTMLButtonElement>(null)
+  const lastFocused = useRef<Element | null>(null)
+
+  useLayoutEffect(() => {
+    const last = lastFocused.current
+    if (last && !last.isConnected && document.activeElement === document.body) {
+      mainRef.current?.focus()
+    }
+  }, [inRun])
+
   return (
-    <div role="group" aria-label="Run controls" className={styles.controls}>
+    <div
+      role="group"
+      aria-label="Run controls"
+      className={styles.controls}
+      onFocus={(event) => (lastFocused.current = event.target)}
+    >
       {phase === 'running' || over ? (
         <button
+          ref={mainRef}
           type="button"
           aria-label="Pause"
           className={styles.button}
@@ -29,7 +47,13 @@ export function RunControls({ phase, speed, onPlay, onPause, onReset, onSpeed }:
           <PauseIcon className={styles.icon} />
         </button>
       ) : (
-        <button type="button" aria-label="Play" className={styles.button} onClick={onPlay}>
+        <button
+          ref={mainRef}
+          type="button"
+          aria-label="Play"
+          className={styles.button}
+          onClick={onPlay}
+        >
           <PlayIcon className={styles.icon} />
         </button>
       )}

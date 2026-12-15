@@ -1,15 +1,26 @@
 import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
 
-import { type Snapshot } from '../engine/index.ts'
+import { ARENA, type PartView, type Snapshot } from '../engine/index.ts'
 import { BOING_TEST_HOOK_KEY, type BoingTestHook } from '../runner/onScreen/testHook.ts'
 
 export type ControlName = 'Play' | 'Pause' | 'Reset' | '1x speed' | '2x speed' | '4x speed'
 
+export interface LimitRow {
+  readonly filled: readonly string[]
+  readonly hollow: number
+}
+
 export class HomePagePom extends BasePage {
+  private touch = false
   readonly arena = this.page.getByTestId('arena')
   readonly result = this.page.getByTestId('match-result')
   readonly resultMark = this.result.getByTestId('result-mark')
+  readonly tray = this.page.getByRole('group', { name: 'Parts' })
+
+  trayPart(name: string) {
+    return this.tray.getByRole('button', { name, exact: true })
+  }
 
   async verifyIsShown(): Promise<void> {
     await expect(this.page.getByTestId('game-page')).toBeAttached()
@@ -18,6 +29,41 @@ export class HomePagePom extends BasePage {
 
   control(name: ControlName) {
     return this.page.getByRole('button', { name, exact: true })
+  }
+
+  async pressPart(name: string): Promise<void> {
+    await this.trayPart(name).click()
+  }
+
+  async tapArena(x: number, y: number): Promise<void> {
+    const box = (await this.arena.boundingBox())!
+    const position = { x: (x / ARENA.width) * box.width, y: (y / ARENA.height) * box.height }
+    if (this.touch) await this.arena.tap({ position })
+    else await this.arena.click({ position })
+  }
+
+  useTouchTaps(): void {
+    this.touch = true
+  }
+
+  async limitDots(name: string): Promise<LimitRow[]> {
+    return this.trayPart(name)
+      .getByTestId('limit-row')
+      .evaluateAll((rows) =>
+        rows.map((row) => {
+          const fills = [...row.children].map((dot) => getComputedStyle(dot).backgroundColor)
+          const hollow = fills.filter((fill) => fill === 'rgba(0, 0, 0, 0)').length
+          return { filled: fills.filter((fill) => fill !== 'rgba(0, 0, 0, 0)'), hollow }
+        }),
+      )
+  }
+
+  async partIds(): Promise<Set<number>> {
+    return new Set((await this.snapshot()).parts.map((part) => part.id))
+  }
+
+  async partsSince(before: Set<number>): Promise<PartView[]> {
+    return (await this.snapshot()).parts.filter((part) => !before.has(part.id))
   }
 
   async press(name: ControlName): Promise<void> {

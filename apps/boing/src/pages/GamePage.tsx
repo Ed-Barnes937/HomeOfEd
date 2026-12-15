@@ -1,14 +1,20 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { type MouseEvent, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import { type Snapshot } from '../engine/index.ts'
+import { ARENA, type BoardMap, type Snapshot } from '../engine/index.ts'
+import { coreDestruction } from '../modes/index.ts'
+import { partKindsFor } from '../parts/index.ts'
 import { type OnScreenRun, playOnScreen, showBuild, type Speed } from '../runner/onScreen/index.ts'
 import { createStage, FIRST_OPEN_SIDES, type Stage, toyBox } from '../themes/index.ts'
+import { stamp, supplyOf } from './editor/build.ts'
+import { Tray } from './editor/Tray.tsx'
 import styles from './GamePage.module.scss'
 import { HAND_BUILT_MAP } from './handBuiltMap.ts'
 import { MatchResult } from './MatchResult.tsx'
 import { type Phase, RunControls } from './RunControls.tsx'
 import { SeedContext } from './seed.ts'
 import { winnerOf } from './winnerOf.ts'
+
+const SHAKE_MS = 400
 
 interface Play {
   readonly seed: number | undefined
@@ -25,6 +31,13 @@ export function GamePage() {
   const [phase, setPhase] = useState<Phase>('build')
   const [winner, setWinner] = useState<number | null>(null)
   const [speed, setSpeed] = useState<Speed>(1)
+  const [mode] = useState(coreDestruction)
+  const [kinds] = useState(() => new Map(partKindsFor(mode).map((kind) => [kind.name, kind])))
+  const [build, setBuild] = useState<BoardMap>(HAND_BUILT_MAP)
+  const [armed, setArmed] = useState<string | null>(null)
+  const [refused, setRefused] = useState<string | null>(null)
+  const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const icons = useMemo(() => toyBox.trayIcons(FIRST_OPEN_SIDES), [])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -43,7 +56,7 @@ export function GamePage() {
     if (!canvas || !stage) return
     const board = {
       canvas,
-      map: HAND_BUILT_MAP,
+      map: build,
       draw: (snapshot: Snapshot) => stage.draw(snapshot),
     }
     let left = false
@@ -79,7 +92,9 @@ export function GamePage() {
       left = true
       stop?.()
     }
-  }, [play])
+  }, [play, build])
+
+  useEffect(() => () => clearTimeout(refusalRef.current), [])
 
   function backToBuild() {
     pausedRef.current = false
@@ -88,7 +103,31 @@ export function GamePage() {
     setWinner(null)
   }
 
+  function onPick(kind: string) {
+    setArmed((was) => (was === kind ? null : kind))
+  }
+
+  function onArenaTap(event: MouseEvent<HTMLCanvasElement>) {
+    const kind = armed === null ? undefined : kinds.get(armed)
+    if (phase !== 'build' || !kind) return
+    const box = event.currentTarget.getBoundingClientRect()
+    const tap = {
+      x: ((event.clientX - box.left) / box.width) * ARENA.width,
+      y: ((event.clientY - box.top) / box.height) * ARENA.height,
+    }
+    const next = stamp(build, kind, tap, mode)
+    if (next) setBuild(next)
+    else refuse(kind.name)
+  }
+
+  function refuse(kind: string) {
+    clearTimeout(refusalRef.current)
+    setRefused(kind)
+    refusalRef.current = setTimeout(() => setRefused(null), SHAKE_MS)
+  }
+
   function onPlay() {
+    setArmed(null)
     pausedRef.current = false
     setPhase('running')
     if (phase === 'build') setPlay({ seed: nextSeed?.() })
@@ -109,18 +148,29 @@ export function GamePage() {
 
   return (
     <main data-testid="game-page" className={styles.page}>
+      <Tray
+        parts={mode.parts.map((kind) => ({ kind, supply: supplyOf(build, mode, kind) }))}
+        icons={icons}
+        sides={FIRST_OPEN_SIDES}
+        armed={armed}
+        refused={refused}
+        locked={phase !== 'build'}
+        onPick={onPick}
+      />
       <div className={styles.arenaBox}>
-        <canvas data-testid="arena" ref={canvasRef} className={styles.arena} />
+        <canvas data-testid="arena" ref={canvasRef} className={styles.arena} onClick={onArenaTap} />
         {phase === 'over' && <MatchResult winner={winner} sides={FIRST_OPEN_SIDES} />}
       </div>
-      <RunControls
-        phase={phase}
-        speed={speed}
-        onPlay={onPlay}
-        onPause={onPause}
-        onReset={backToBuild}
-        onSpeed={onSpeed}
-      />
+      <div className={styles.controls}>
+        <RunControls
+          phase={phase}
+          speed={speed}
+          onPlay={onPlay}
+          onPause={onPause}
+          onReset={backToBuild}
+          onSpeed={onSpeed}
+        />
+      </div>
     </main>
   )
 }

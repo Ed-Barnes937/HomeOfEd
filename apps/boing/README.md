@@ -78,6 +78,20 @@ the runner returns to the build after 3 s. Run controls and the result mark are 
 icons in `src/pages/icons.tsx`, drawn in `currentColor`. The iwft harness passes its own seeds
 through `SeedContext`, counting up from `FIRST_SEED`, and the test hook reports the run's seed.
 
+## The editor
+
+The build is the editor's own list of parts in the map's shape (`src/pages/editor/build.ts`),
+starting from the hand-built map; a run is made from it and never writes back. The tray down
+the left shows the mode's parts (`mode.parts`) as icon-only buttons with pictures the theme
+paints (`theme.trayIcons(sides)`, a side part drawn half in each side's colour). Tap a part to
+arm it (it wiggles), tap again to put it down; each arena tap stamps it, snapped to whole grid
+steps, or to the part kind's own `grid` (a block's is 2). A new part takes its kind's
+`startSize`. The mode's `sideOf` gives the half a part counts against; its `limitsPerSide` show
+as dots, one row per side, a used dot hollow. A side with none left, or a build at the part cap
+(`effectiveCaps`), refuses the stamp and the tray picture shakes. Wiggle and shake are shared
+motions (`src/pages/_motion.scss`) and stay still under reduced motion. The tray and arena are
+locked during a run.
+
 Drawing goes through a theme's baked sprites and the WebGL2 renderer in `src/themes`, through a
 view (the whole arena for now). Whole-frontend tests read the arena through the test hook on
 the arena canvas (`src/runner/onScreen/testHook.ts`, read by `HomePagePom.snapshot()`), never

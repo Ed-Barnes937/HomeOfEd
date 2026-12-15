@@ -5,6 +5,7 @@ const SHORTEST = 1
 export const wall = definePartKind({
   name: 'wall',
   layer: 'marble',
+  startSize: 16,
   shape: (part) => ({
     type: 'box',
     halfLength: Math.max(part.size, SHORTEST) / 2,

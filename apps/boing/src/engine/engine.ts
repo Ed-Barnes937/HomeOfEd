@@ -84,7 +84,7 @@ interface QueuedMarble {
   readonly queuedAt: number
 }
 
-function effectiveCaps(asked: Partial<Caps> = {}): Caps {
+export function effectiveCaps(asked: Partial<Caps> = {}): Caps {
   return {
     marbles: Math.min(ENGINE_CAPS.marbles, asked.marbles ?? ENGINE_CAPS.marbles),
     shots: Math.min(ENGINE_CAPS.shots, asked.shots ?? ENGINE_CAPS.shots),

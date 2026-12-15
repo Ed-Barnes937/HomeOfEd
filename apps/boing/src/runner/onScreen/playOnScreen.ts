@@ -1,6 +1,6 @@
 import { type BoardMap, createEngine, type Ranking, type Snapshot } from '../../engine/index.ts'
 import { coreDestruction, type CoreDestructionRules } from '../../modes/index.ts'
-import { coreDestructionParts, sharedPartsBox } from '../../parts/index.ts'
+import { partKindsFor } from '../../parts/index.ts'
 import { createOnScreenRunner, type Speed, type SteppingEngine } from './onScreenRunner.ts'
 import { BOING_TEST_HOOK_KEY, type BoingTestHook } from './testHook.ts'
 
@@ -38,9 +38,7 @@ async function startMatch(map: BoardMap, seed: number, rules?: Partial<CoreDestr
   const engine = await createEngine({
     map,
     seed,
-    kinds: [...sharedPartsBox(mode.rules), ...coreDestructionParts(mode.rules)].filter((kind) =>
-      mode.parts.includes(kind.name),
-    ),
+    kinds: partKindsFor(mode),
     mode,
   })
   return { mode, engine }
