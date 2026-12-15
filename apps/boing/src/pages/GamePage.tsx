@@ -11,13 +11,24 @@ import {
 import { coreDestruction } from '../modes/index.ts'
 import { partKindsFor } from '../parts/index.ts'
 import { type OnScreenRun, playOnScreen, showBuild, type Speed } from '../runner/onScreen/index.ts'
-import { createStage, FIRST_OPEN_SIDES, type Ghost, type Stage, toyBox } from '../themes/index.ts'
+import {
+  canTake,
+  choiceOf,
+  type ColourName,
+  createStage,
+  type Ghost,
+  sidesOf,
+  type Stage,
+  type Theme,
+  type ThemeChoice,
+} from '../themes/index.ts'
 import { ghostOf, stamp, supplyOf } from './editor/build.ts'
-import { type Refusal, Tray } from './editor/Tray.tsx'
+import { type Refusal, Tray, TrayTool } from './editor/Tray.tsx'
 import { useArenaPress } from './editor/useArenaPress.ts'
 import styles from './GamePage.module.scss'
-import { ShelfIcon } from './icons.tsx'
+import { PaintbrushIcon, ShelfIcon } from './icons.tsx'
 import { MatchResult } from './MatchResult.tsx'
+import { PaintPanel } from './PaintPanel.tsx'
 import { type Phase, RunControls } from './RunControls.tsx'
 import { SeedContext } from './seed.ts'
 import { type OwnMap, Shelf, SHELF_ID, type ShelfStarter } from './shelf/Shelf.tsx'
@@ -30,6 +41,7 @@ const STARTERS: readonly ShelfStarter[] = [
   { name: 'Plain starter', map: PLAIN_STARTER },
   { name: 'Empty arena', map: EMPTY_ARENA },
 ]
+const PAINT_PANEL_ID = 'paint-panel'
 
 interface Play {
   readonly seed: number | undefined
@@ -69,19 +81,27 @@ export function GamePage() {
     },
     stampAt,
   )
-  const icons = useMemo(() => toyBox.trayIcons(FIRST_OPEN_SIDES), [])
-  const pictures = useMemo(() => toyBox.pictures(FIRST_OPEN_SIDES), [])
+  const [choice, setChoice] = useState<ThemeChoice>(() => choiceOf(shelf.device()))
+  const [painting, setPainting] = useState(false)
+  const sides = useMemo(() => sidesOf(choice), [choice])
+  const firstBake = useRef({ theme: choice.theme, sides })
+  const icons = useMemo(() => choice.theme.trayIcons(sides), [choice.theme, sides])
+  const pictures = useMemo(() => choice.theme.pictures(sides), [choice.theme, sides])
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const stage = createStage(canvas, toyBox, FIRST_OPEN_SIDES)
+    const stage = createStage(canvas, firstBake.current.theme, firstBake.current.sides)
     stageRef.current = stage
     return () => {
       stageRef.current = null
       stage.destroy()
     }
   }, [])
+
+  useEffect(() => {
+    stageRef.current?.rebake(choice.theme, sides)
+  }, [choice.theme, sides])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -168,7 +188,7 @@ export function GamePage() {
   }
 
   function openMap(id: string, map: SavedMap) {
-    shelf.saveDevice({ ...shelf.device(), open: id })
+    shelf.saveDevice({ open: id })
     setOpenId(id)
     setBuild(map)
     setArmed(null)
@@ -198,13 +218,27 @@ export function GamePage() {
     refusalRef.current = setTimeout(() => setRefusal(null), SHAKE_MS)
   }
 
+  function onTheme(theme: Theme) {
+    setChoice({ ...choice, theme })
+    shelf.saveDevice({ theme: theme.name })
+  }
+
+  function onColour(side: number, colour: ColourName) {
+    const [left, right] = choice.pair
+    if (!canTake(colour, side === 0 ? right : left)) return
+    const pair = side === 0 ? ([colour, right] as const) : ([left, colour] as const)
+    setChoice({ ...choice, pair })
+    shelf.saveDevice({ sideColours: pair })
+  }
+
   function onPlay() {
     setArmed(null)
     setShelfOpen(false)
+    setPainting(false)
     pausedRef.current = false
     setPhase('running')
     if (phase === 'build') {
-      shelf.saveDevice({ ...shelf.device(), playedAMatch: true })
+      shelf.saveDevice({ playedAMatch: true })
       setPlay({ seed: nextSeed?.() })
     } else runRef.current?.resume()
   }
@@ -226,15 +260,29 @@ export function GamePage() {
       <Tray
         parts={mode.parts.map((kind) => ({ kind, supply: supplyOf(build, mode, kind) }))}
         icons={icons}
-        sides={FIRST_OPEN_SIDES}
+        sides={sides}
         armed={armed}
         refusal={refusal}
         locked={phase !== 'build'}
         onPick={onPick}
+        tools={
+          <TrayTool
+            label="Themes and colours"
+            expanded={painting}
+            controls={PAINT_PANEL_ID}
+            disabled={phase !== 'build'}
+            onPress={() => setPainting((was) => !was)}
+          >
+            <PaintbrushIcon />
+          </TrayTool>
+        }
       />
       <div className={styles.arenaBox}>
         <canvas data-testid="arena" ref={canvasRef} className={styles.arena} {...press} />
-        {phase === 'over' && <MatchResult winner={winner} sides={FIRST_OPEN_SIDES} />}
+        {painting && phase === 'build' && (
+          <PaintPanel id={PAINT_PANEL_ID} choice={choice} onTheme={onTheme} onColour={onColour} />
+        )}
+        {phase === 'over' && <MatchResult winner={winner} sides={sides} />}
         {shelfOpen && (
           <Shelf
             starters={STARTERS}

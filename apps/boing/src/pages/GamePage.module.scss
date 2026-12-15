@@ -9,9 +9,9 @@
   --tray-gap: 1vmin;
   --arena-height: min(
     100dvh - 2 * var(--page-pad) - var(--page-gap) - var(--control-size),
-    (100vw - 2 * var(--page-pad) - var(--page-gap) + 0.6 * var(--tray-gap)) * 15 / 31
+    (100vw - 2 * var(--page-pad) - var(--page-gap) + 2 / 3 * var(--tray-gap)) / 2
   );
-  --part-size: calc((var(--arena-height) - 4 * var(--tray-gap)) / 5);
+  --part-size: calc((var(--arena-height) - 5 * var(--tray-gap)) / 6);
 
   box-sizing: border-box;
   display: grid;

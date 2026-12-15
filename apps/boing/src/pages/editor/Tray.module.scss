@@ -1,11 +1,36 @@
 @use '../motion';
 
-.tray {
+.column {
   --part-face: #fffaf0;
   --part-edge: #2d2a3a;
   --part-armed: #f6c453;
   --part-refused: #d64545;
 
+  display: grid;
+  gap: var(--tray-gap);
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(2, var(--part-size));
+  grid-auto-rows: var(--part-size);
+  gap: var(--tray-gap);
+}
+
+.tool {
+  color: var(--part-edge);
+
+  &[aria-expanded='true'] {
+    background: var(--part-armed);
+  }
+
+  svg {
+    width: 62%;
+    height: 62%;
+  }
+}
+
+.tray {
   display: grid;
   grid-template-columns: repeat(2, var(--part-size));
   grid-auto-rows: var(--part-size);

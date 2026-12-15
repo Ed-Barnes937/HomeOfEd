@@ -1,3 +1,5 @@
+import { type ReactNode } from 'react'
+
 import { type SideColours, type TrayIcons } from '../../themes/index.ts'
 import { type Supply } from './build.ts'
 import styles from './Tray.module.scss'
@@ -20,48 +22,84 @@ interface TrayProps {
   readonly refusal: Refusal | null
   readonly locked: boolean
   readonly onPick: (kind: string) => void
+  readonly tools?: ReactNode
 }
 
-export function Tray({ parts, icons, sides, armed, refusal, locked, onPick }: TrayProps) {
+export function Tray({ parts, icons, sides, armed, refusal, locked, onPick, tools }: TrayProps) {
   return (
-    <div role="group" aria-label="Parts" className={styles.tray}>
-      {parts.map(({ kind, supply }) => (
-        <button
-          key={kind}
-          type="button"
-          aria-label={nameOf(kind)}
-          aria-pressed={armed === kind}
-          data-refused={refusal?.kind === kind || undefined}
-          disabled={locked}
-          className={styles.part}
-          onClick={() => onPick(kind)}
-        >
-          <img
-            key={refusal?.kind === kind ? refusal.count : 0}
-            src={iconOf(icons, kind)}
-            alt=""
-            draggable={false}
-            className={styles.icon}
-          />
-          {supply && (
-            <span className={styles.dots}>
-              {supply.left.map((left, side) => (
-                <span
-                  key={side}
-                  data-testid="limit-row"
-                  className={styles.row}
-                  style={{ color: sides[side] }}
-                >
-                  {Array.from({ length: supply.limit }, (_, dot) => (
-                    <span key={dot} className={dot < left ? styles.dot : styles.usedDot} />
-                  ))}
-                </span>
-              ))}
-            </span>
-          )}
-        </button>
-      ))}
+    <div className={styles.column}>
+      <div className={styles.tools}>{tools}</div>
+      <div role="group" aria-label="Parts" className={styles.tray}>
+        {parts.map(({ kind, supply }) => (
+          <button
+            key={kind}
+            type="button"
+            aria-label={nameOf(kind)}
+            aria-pressed={armed === kind}
+            data-refused={refusal?.kind === kind || undefined}
+            disabled={locked}
+            className={styles.part}
+            onClick={() => onPick(kind)}
+          >
+            <img
+              key={refusal?.kind === kind ? refusal.count : 0}
+              src={iconOf(icons, kind)}
+              alt=""
+              draggable={false}
+              className={styles.icon}
+            />
+            {supply && (
+              <span className={styles.dots}>
+                {supply.left.map((left, side) => (
+                  <span
+                    key={side}
+                    data-testid="limit-row"
+                    className={styles.row}
+                    style={{ color: sides[side] }}
+                  >
+                    {Array.from({ length: supply.limit }, (_, dot) => (
+                      <span key={dot} className={dot < left ? styles.dot : styles.usedDot} />
+                    ))}
+                  </span>
+                ))}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
     </div>
+  )
+}
+
+interface TrayToolProps {
+  readonly label: string
+  readonly expanded?: boolean
+  readonly controls?: string
+  readonly disabled: boolean
+  readonly onPress: () => void
+  readonly children: ReactNode
+}
+
+export function TrayTool({
+  label,
+  expanded,
+  controls,
+  disabled,
+  onPress,
+  children,
+}: TrayToolProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-expanded={expanded}
+      aria-controls={controls}
+      disabled={disabled}
+      className={`${styles.part} ${styles.tool}`}
+      onClick={onPress}
+    >
+      {children}
+    </button>
   )
 }
 

@@ -102,13 +102,34 @@ view (the whole arena for now). Whole-frontend tests read the arena through the 
 the arena canvas (`src/runner/onScreen/testHook.ts`, read by `HomePagePom.snapshot()`), never
 by comparing screenshots. See [ADR 0133](../../docs/adr/0133-boing-stack-box2d-own-shots-webgl2-main-thread.md).
 
+## Side colours and the paintbrush
+
+The eight side colours are names in wheel order (`COLOUR_NAMES` in `src/themes/sideColours.ts`);
+each theme maps a name to its own tone (`theme.colours`). The neighbour rule (`canTake`) bars
+the other side's colour and its two wheel neighbours, leaving 20 pairs (`allowedPairs`). The
+choice of theme and colours is device state, never map data; `choiceOf` reads it back and falls
+back to toy box and orange and teal for anything the rule or the theme list does not allow.
+
+The paintbrush sits in the tray's top row (`TrayTool`) and works only while building. It opens a
+wordless panel (`src/pages/PaintPanel.tsx`): a picture per theme, the shared tiny scene
+(`PICKER_SCENE`) drawn live by the theme, and a row of eight colour dots per side with the
+blocked ones greyed. A change rebakes the arena's stage in place (`stage.rebake`) and repaints
+the tray icons; the page's one `choice` is the source every picture follows.
+
+To judge the colours by eye, `node scripts/contactSheet.ts <out dir>` (in `apps/boing`) starts
+its own Vite server on port 3942 (`CONTACT_SHEET_PORT` overrides), draws a small toy box scene
+in all 20 pairs on the real GPU (Chromium, `--use-angle=metal`) at the arena's size on a
+1440 x 900 page, adds a shot of the panel open, and writes `contact-sheet.png`. It is not part
+of the test suite.
+
 ## Maps on the device
 
 A map is `{ format, mode, mirrorLink, parts }` in `src/maps`; a part is `{ id, kind, x, y, turn,
 size, setting?, twin? }`, all whole numbers. `loadMap` checks any map fully, runs upgrade steps up
 to `CURRENT_FORMAT` and never throws; a map it cannot read comes back as damaged, newer or too
 big. The shelf (`createShelf`) keeps one localStorage entry per map (`boing.map.<n>`) and one
-device entry (`boing.device`: the open map, whether a match has been played); an unreadable
+device entry (`boing.device`: the open map, whether a match has been played, the theme and the
+side colours; fields it does not know are kept on write); an unreadable
 entry is left in storage and keeps its slot. `inMemoryShelf` is the fake. The page opens on
 `openOnShelf` (the stored open map, else a copy of the plain starter) and saves every editor change;
 the iwft harness injects an in-memory shelf through `ShelfContext`. The stress map and the starters go through the same loader. See

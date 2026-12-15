@@ -1,0 +1,26 @@
+import { type SidePair, sidePairOf } from './sideColours.ts'
+import { type SideColours, sidesIn, type Theme } from './theme.ts'
+import { toyBox } from './toyBox/index.ts'
+
+export const THEMES: readonly Theme[] = [toyBox]
+
+export interface ThemeChoice {
+  readonly theme: Theme
+  readonly pair: SidePair
+}
+
+export interface StoredChoice {
+  readonly theme: string | null
+  readonly sideColours: readonly string[] | null
+}
+
+export function choiceOf(stored: StoredChoice): ThemeChoice {
+  return {
+    theme: THEMES.find((theme) => theme.name === stored.theme) ?? toyBox,
+    pair: sidePairOf(stored.sideColours),
+  }
+}
+
+export function sidesOf(choice: ThemeChoice): SideColours {
+  return sidesIn(choice.theme, choice.pair)
+}

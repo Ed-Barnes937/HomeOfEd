@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import { ARENA } from '../engine/index.ts'
-import { createStage, FIRST_OPEN_SIDES, toyBox } from '../themes/index.ts'
+import { createStage, FIRST_OPEN_PAIR, sidesIn, toyBox } from '../themes/index.ts'
 import { THEME_PROBE_KEY, type ThemeProbeApi } from './themeProbeApi.ts'
 
 const PX_PER_STEP = 4
@@ -14,7 +14,7 @@ export function ThemeProbe() {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const stage = createStage(canvas, toyBox, FIRST_OPEN_SIDES)
+    const stage = createStage(canvas, toyBox, sidesIn(toyBox, FIRST_OPEN_PAIR))
     const readBack = document.createElement('canvas')
     readBack.width = WIDTH
     readBack.height = HEIGHT

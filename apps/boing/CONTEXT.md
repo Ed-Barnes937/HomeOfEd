@@ -162,6 +162,9 @@ One of eight wheel colours a side takes.
 **Neighbour rule**:
 A side cannot take the other side's colour or either wheel neighbour of it.
 
+**Paintbrush**:
+The tray's top-row button that opens the theme pictures and the colour dots, only while building.
+
 **Bake**:
 Paint a theme's sprites once for the current side colours; done again when either changes.
 

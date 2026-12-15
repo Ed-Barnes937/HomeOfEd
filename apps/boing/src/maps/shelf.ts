@@ -10,6 +10,8 @@ export const OWN_MAP_ROOM = 6
 export interface DeviceState {
   readonly open: string | null
   readonly playedAMatch: boolean
+  readonly theme: string | null
+  readonly sideColours: readonly string[] | null
 }
 
 export type Slot =
@@ -22,7 +24,7 @@ export interface Shelf {
   save(id: string, map: SavedMap): boolean
   remove(id: string): void
   device(): DeviceState
-  saveDevice(state: DeviceState): boolean
+  saveDevice(state: Partial<DeviceState>): boolean
 }
 
 export interface KeyValueStorage {
@@ -33,7 +35,16 @@ export interface KeyValueStorage {
   removeItem(key: string): void
 }
 
-const NEW_DEVICE: DeviceState = { open: null, playedAMatch: false }
+const NEW_DEVICE: DeviceState = {
+  open: null,
+  playedAMatch: false,
+  theme: null,
+  sideColours: null,
+}
+
+function isStrings(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
 
 function mapIdOf(key: string): number | null {
   const id = key.startsWith(MAP_KEY_PREFIX) ? key.slice(MAP_KEY_PREFIX.length) : ''
@@ -111,10 +122,12 @@ export function createShelf(
     device() {
       const raw = storedDevice()
       if (raw === null) return NEW_DEVICE
-      const { open, playedAMatch } = raw
+      const { open, playedAMatch, theme, sideColours } = raw
       return {
         open: typeof open === 'string' ? open : null,
         playedAMatch: playedAMatch === true,
+        theme: typeof theme === 'string' ? theme : null,
+        sideColours: isStrings(sideColours) ? sideColours : null,
       }
     },
     saveDevice: (state) => write(DEVICE_KEY, JSON.stringify({ ...storedDevice(), ...state })),
