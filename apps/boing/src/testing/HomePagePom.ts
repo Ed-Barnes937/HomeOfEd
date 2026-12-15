@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+
 import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
 import { type CDPSession } from '@playwright/test'
@@ -90,6 +92,36 @@ export class HomePagePom extends BasePage {
           .map((slot) => slot.id),
       BOING_SHELF_KEY,
     )
+  }
+
+  async plantInStorage(slot: number, text: string): Promise<void> {
+    await this.page.evaluate(
+      ([key, id, value]) =>
+        (globalThis as unknown as Record<string, BoingShelfHook>)[key!]!.storage.setItem(
+          `boing.map.${id}`,
+          value!,
+        ),
+      [BOING_SHELF_KEY, String(slot), text],
+    )
+  }
+
+  async loadFiles(files: { name: string; text: string }[]): Promise<void> {
+    const chooser = this.page.waitForEvent('filechooser')
+    await this.shelfMap('Load maps').click()
+    await (await chooser).setFiles(
+      files.map(({ name, text }) => ({
+        name,
+        mimeType: 'application/json',
+        buffer: Buffer.from(text),
+      })),
+    )
+  }
+
+  async saveMapFile(name: string): Promise<string> {
+    const download = this.page.waitForEvent('download')
+    await this.shelfMap(name).click()
+    const path = await (await download).path()
+    return readFile(path, 'utf8')
   }
 
   async openMapId(): Promise<string | null> {

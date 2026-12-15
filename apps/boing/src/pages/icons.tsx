@@ -116,3 +116,21 @@ export function CrossIcon(props: IconProps) {
     </Icon>
   )
 }
+
+export function ArrowOutIcon(props: IconProps) {
+  return (
+    <Icon {...props} fill="none">
+      <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5" strokeWidth="2.8" />
+      <path d="M5 14v5h14v-5" strokeWidth="2.8" />
+    </Icon>
+  )
+}
+
+export function ArrowInIcon(props: IconProps) {
+  return (
+    <Icon {...props} fill="none">
+      <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5" strokeWidth="2.8" />
+      <path d="M5 14v5h14v-5" strokeWidth="2.8" />
+    </Icon>
+  )
+}
