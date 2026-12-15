@@ -203,3 +203,24 @@ describe('the caps', () => {
     )
   })
 })
+
+describe('watching a run', () => {
+  const oneDropper: BoardMap = { parts: [part(1, 'dropper', 60, 2)] }
+
+  it('times every step and offers a look at the board after each one', async () => {
+    const looked: number[] = []
+
+    const { stepMillis } = await runHeadless({
+      map: oneDropper,
+      seed: SEED,
+      steps: 30,
+      afterStep: (step, look) => {
+        if (look().step === step) looked.push(step)
+      },
+    })
+
+    expect(stepMillis).toHaveLength(30)
+    expect(stepMillis.every((millis) => millis >= 0)).toBe(true)
+    expect(looked).toHaveLength(30)
+  })
+})

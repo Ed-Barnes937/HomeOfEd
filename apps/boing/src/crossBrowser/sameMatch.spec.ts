@@ -1,7 +1,6 @@
 import { type BrowserType, chromium, expect, test, webkit } from '@playwright/test'
-import { createServer } from 'vite'
-
 import { compareRuns, describeDifference, type PlayedMatch } from './compareRuns.ts'
+import { startPageServer } from './pageServer.ts'
 
 async function playInBrowser(type: BrowserType, origin: string): Promise<PlayedMatch> {
   const browser = await type.launch()
@@ -19,16 +18,9 @@ async function playInBrowser(type: BrowserType, origin: string): Promise<PlayedM
 }
 
 test('the same match gives equal fingerprints and ranking in Chromium and WebKit', async () => {
-  const server = await createServer({
-    configFile: false,
-    root: process.cwd(),
-    server: { port: 0 },
-    optimizeDeps: { exclude: ['box2d3-wasm'] },
-    logLevel: 'warn',
-  })
-  await server.listen()
+  const server = await startPageServer()
   try {
-    const origin = server.resolvedUrls!.local[0]!.replace(/\/$/, '')
+    const { origin } = server
     const inChromium = await playInBrowser(chromium, origin)
     const inWebkit = await playInBrowser(webkit, origin)
 

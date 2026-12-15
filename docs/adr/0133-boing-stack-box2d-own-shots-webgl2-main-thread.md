@@ -93,3 +93,4 @@ worker against everything on the main thread.
   mode steers one.
 - **Vite** excludes `box2d3-wasm` from dependency pre-bundling, which otherwise breaks the
   WASM file's URL in dev.
+- **The tripwire** times the stress map (`apps/boing/src/stress/`) in Chromium and WebKit from `apps/boing/src/crossBrowser/stressTripwire.spec.ts` and fails at twice the figure in `apps/boing/src/crossBrowser/tripwireFigure.json`.
