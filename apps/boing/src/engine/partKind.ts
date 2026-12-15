@@ -52,6 +52,7 @@ export interface PartKind<State extends PartState = PartState> {
   readonly cannon?: CannonSpec
   readonly health?: number
   readonly settings?: PartSettings
+  readonly settingChoices?: Readonly<Record<string, readonly number[]>>
   readonly grid?: number
   readonly startSize?: number
   shape(part: PlacedPart): Shape | null

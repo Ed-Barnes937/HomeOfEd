@@ -8,6 +8,7 @@ export const spinner = definePartKind({
   layer: 'marble',
   startSize: 12,
   settings: { direction: 1 },
+  settingChoices: { direction: [1, -1] },
   shape: (part) => ({
     type: 'box',
     halfLength: Math.max(part.size, SHORTEST) / 2,

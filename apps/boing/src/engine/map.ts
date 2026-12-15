@@ -6,6 +6,7 @@ export interface MapPart {
   readonly turn: number
   readonly size: number
   readonly setting?: Readonly<Record<string, number | boolean>>
+  readonly twin?: number
 }
 
 export interface BoardMap {

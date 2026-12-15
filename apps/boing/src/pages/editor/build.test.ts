@@ -35,4 +35,30 @@ describe('stamping', () => {
     expect(stamp(pegs(2), peg, EMPTY_SPOT, lowered)?.parts).toHaveLength(3)
     expect(stamp(pegs(3), peg, EMPTY_SPOT, lowered)).toBeNull()
   })
+
+  it('keeps what else a saved map holds, so a stamp does not lose its mirror link or format', () => {
+    const saved = { ...pegs(1), format: 1, mode: 'coreDestruction', mirrorLink: true }
+
+    expect(stamp(saved, peg, EMPTY_SPOT, mode)).toMatchObject({ format: 1, mirrorLink: true })
+  })
+
+  it('on a map over a per-side limit refuses more of that kind there until it is under, and nothing else', () => {
+    const core = partKindsFor(mode).find((kind) => kind.name === 'core')!
+    const overLimit: BoardMap = {
+      parts: [1, 2, 3, 4, 5].map((id) => ({
+        id,
+        kind: 'core',
+        x: 10,
+        y: id * 10,
+        turn: 0,
+        size: 0,
+      })),
+    }
+
+    expect(stamp(overLimit, core, { x: 30, y: 60 }, mode)).toBeNull()
+    expect(stamp(overLimit, core, { x: 90, y: 60 }, mode)?.parts).toHaveLength(6)
+    expect(stamp(overLimit, peg, { x: 30, y: 60 }, mode)?.parts).toHaveLength(6)
+    const nowUnder = { parts: overLimit.parts.slice(0, 2) }
+    expect(stamp(nowUnder, core, { x: 30, y: 60 }, mode)?.parts).toHaveLength(3)
+  })
 })

@@ -27,7 +27,12 @@ export function supplyOf(build: BoardMap, mode: Mode, kind: string): Supply | nu
   return { limit, left }
 }
 
-export function stamp(build: BoardMap, kind: PartKind, tap: Point, mode: Mode): BoardMap | null {
+export function stamp<Build extends BoardMap>(
+  build: Build,
+  kind: PartKind,
+  tap: Point,
+  mode: Mode,
+): Build | null {
   const grid = kind.grid ?? FINEST_GRID
   const at = { x: snap(tap.x, grid, ARENA.width), y: snap(tap.y, grid, ARENA.height) }
   if (build.parts.some((part) => part.kind === kind.name && part.x === at.x && part.y === at.y)) {

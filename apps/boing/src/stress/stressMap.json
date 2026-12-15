@@ -1,4 +1,7 @@
 {
+  "format": 1,
+  "mode": "coreDestruction",
+  "mirrorLink": false,
   "parts": [
     {"id":1,"kind":"wall","x":30,"y":0,"turn":0,"size":60},
     {"id":2,"kind":"wall","x":30,"y":72,"turn":0,"size":60},

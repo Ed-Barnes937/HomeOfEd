@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { ENGINE_CAPS, type Moment } from '../engine/index.ts'
+import { coreDestructionMapContext, CURRENT_FORMAT, loadMap } from '../maps/index.ts'
 import { runHeadless } from '../runner/headless/index.ts'
+import stressMapFile from './stressMap.json'
 import { STRESS_CAPS_HELD_FROM_STEP, STRESS_STEPS, stressMatch } from './stressMatch.ts'
 
 const SAMPLE_EVERY = 50
@@ -40,6 +42,13 @@ describe('the stress map', () => {
     for (const part of parts) {
       expect([part.id, part.x, part.y, part.turn, part.size].every(Number.isInteger)).toBe(true)
     }
+  })
+
+  it('is in the saved format and loads through the same checks as any map, unchanged', () => {
+    const result = loadMap(stressMapFile, coreDestructionMapContext)
+
+    expect(result).toEqual({ ok: true, upgraded: false, map: stressMapFile })
+    expect(stressMapFile.format).toBe(CURRENT_FORMAT)
   })
 
   it('reaches the marble, shot and part caps and holds them', async () => {

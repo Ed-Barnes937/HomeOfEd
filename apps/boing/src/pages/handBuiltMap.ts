@@ -1,4 +1,5 @@
-import { type BoardMap, type MapPart } from '../engine/index.ts'
+import { type MapPart } from '../engine/index.ts'
+import { CORE_DESTRUCTION, CURRENT_FORMAT, type SavedMap } from '../maps/index.ts'
 
 const PEG_ROWS = 9
 
@@ -15,7 +16,10 @@ const pegs: MapPart[] = Array.from({ length: PEG_ROWS }, (_, row) =>
   .flat()
   .map(({ x, y }, i) => part(100 + i, 'peg', x, y))
 
-export const HAND_BUILT_MAP: BoardMap = {
+export const HAND_BUILT_MAP: SavedMap = {
+  format: CURRENT_FORMAT,
+  mode: CORE_DESTRUCTION,
+  mirrorLink: false,
   parts: [
     part(1, 'dropper', 46, 3),
     part(2, 'dropper', 74, 3),
