@@ -11,6 +11,7 @@ export {
   createStage,
   FIRST_OPEN_SIDES,
   type Ghost,
+  type PaintPicture,
   type SideColours,
   type Stage,
   type Theme,

@@ -5,7 +5,7 @@ import { test } from './testing/iwftTest.tsx'
 
 const ORANGE = 'rgb(242, 140, 40)'
 
-test('opens in the build on the hand-built map, where nothing moves', async ({
+test('opens in the build on the plain starter, where nothing moves', async ({
   mountApp,
   page,
 }) => {
@@ -14,7 +14,7 @@ test('opens in the build on the hand-built map, where nothing moves', async ({
 
   const board = await root.snapshot()
   expect(new Set(board.parts.map((part) => part.kind))).toEqual(
-    new Set(['dropper', 'peg', 'wall', 'collector', 'doubler', 'cannon', 'block', 'core']),
+    new Set(['dropper', 'peg', 'collector', 'cannon', 'block', 'core']),
   )
   expect(board).toMatchObject({ step: 0, marbles: [], shots: [] })
   expect(await root.seed()).toBeNull()

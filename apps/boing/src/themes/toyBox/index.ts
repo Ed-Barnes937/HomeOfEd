@@ -25,6 +25,7 @@ import {
   WALL_END,
   WALL_MIDDLE_OVERLAP,
 } from './sprites.ts'
+import { picturePainter } from './pictures.ts'
 import { isStretched, paintTrayIcons } from './trayIcons.ts'
 
 const PX_PER_STEP = 40
@@ -223,6 +224,8 @@ export const toyBox: Theme = {
       ...PART.raise,
       ...PART.face,
     ]),
+  pictures: (sides) =>
+    picturePainter(allSprites(sides), partDrawers, [...PART.shadow, ...PART.raise, ...PART.face]),
   bake(renderer, sides) {
     const drawings = allSprites(sides)
     const atlas = bakeAtlas(drawings, PX_PER_STEP)

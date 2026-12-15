@@ -12,5 +12,6 @@ export {
   type OnScreenRun,
   playOnScreen,
   showBuild,
+  stillOf,
 } from './playOnScreen.ts'
 export { BOING_TEST_HOOK_KEY, type BoingTestHook } from './testHook.ts'

@@ -118,10 +118,16 @@ _Avoid_: Play mode
 ### The shelf
 
 **Starter**:
-One of three ready-made maps. Opening one copies it.
+One of three ready-made maps. Opening one copies it into a new own map; the starter never changes.
+
+**Empty arena**:
+The map with no parts, on the shelf beside the starters. "New" opens a copy of it.
+
+**Own map**:
+One of up to six maps of the child's own, saved as they are built. The open map is one of them.
 
 **Shelf**:
-The interface over the maps kept on the device, one localStorage entry each, with a device-state entry beside them.
+The pictures of the starters, the empty arena and the own maps, and the interface over the maps kept on the device, one localStorage entry each, with a device-state entry beside them.
 
 **Map**:
 A saved document of whole numbers: a format number, its mode, whether its mirror link is on, and a list of parts. It holds no side, tuning, theme, colour, name, seed or picture.

@@ -7,6 +7,11 @@ import { BOING_TEST_HOOK_KEY, type BoingTestHook } from '../runner/onScreen/test
 import { BOING_RELOAD_KEY, BOING_SHELF_KEY, type BoingShelfHook } from './shelfProtocol.ts'
 import { type Ghost } from '../themes/index.ts'
 
+const PICTURE_SIDES = [
+  [242, 140, 40],
+  [31, 169, 156],
+]
+
 export type ControlName = 'Play' | 'Pause' | 'Reset' | '1x speed' | '2x speed' | '4x speed'
 
 const SLIDE_STEPS = 5
@@ -20,6 +25,13 @@ interface WatchedPart {
   readonly looks: { readonly seen: Set<string>; readonly now: string }
 }
 
+export interface PictureColours {
+  readonly orangeLeft: number
+  readonly orangeRight: number
+  readonly tealLeft: number
+  readonly tealRight: number
+}
+
 export class HomePagePom extends BasePage {
   private touch = false
   private cdp: CDPSession | null = null
@@ -28,6 +40,64 @@ export class HomePagePom extends BasePage {
   readonly result = this.page.getByTestId('match-result')
   readonly resultMark = this.result.getByTestId('result-mark')
   readonly tray = this.page.getByRole('group', { name: 'Parts' })
+  readonly shelfButton = this.page.getByRole('button', { name: 'Shelf', exact: true })
+  readonly shelf = this.page.getByRole('group', { name: 'Shelf' })
+
+  shelfMap(name: string) {
+    return this.shelf.getByRole('button', { name, exact: true })
+  }
+
+  async openShelf(): Promise<void> {
+    await this.shelfButton.click()
+    await expect(this.shelf).toBeVisible()
+  }
+
+  async shelfNames(): Promise<(string | null)[]> {
+    return this.shelf
+      .getByRole('button')
+      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')))
+  }
+
+  async pictureColours(name: string): Promise<PictureColours | null> {
+    return this.shelfMap(name)
+      .locator('img')
+      .evaluate(async (img: HTMLImageElement, [orange, teal]) => {
+        if (!img.src) return null
+        await img.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = img.naturalWidth
+        canvas.height = img.naturalHeight
+        const context = canvas.getContext('2d', { willReadFrequently: true })!
+        context.drawImage(img, 0, 0)
+        const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+        const near = (at: number, [r, g, b]: number[]) =>
+          Math.abs(data[at]! - r!) + Math.abs(data[at + 1]! - g!) + Math.abs(data[at + 2]! - b!) < 24
+        const counts = { orangeLeft: 0, orangeRight: 0, tealLeft: 0, tealRight: 0 }
+        for (let at = 0; at < data.length; at += 4) {
+          const left = (at / 4) % canvas.width < canvas.width / 2
+          if (near(at, orange!)) counts[left ? 'orangeLeft' : 'orangeRight'] += 1
+          if (near(at, teal!)) counts[left ? 'tealLeft' : 'tealRight'] += 1
+        }
+        return counts
+      }, PICTURE_SIDES)
+  }
+
+  async ownMapIds(): Promise<string[]> {
+    return this.page.evaluate(
+      (key) =>
+        (globalThis as unknown as Record<string, BoingShelfHook>)[key]!.shelf
+          .slots()
+          .map((slot) => slot.id),
+      BOING_SHELF_KEY,
+    )
+  }
+
+  async openMapId(): Promise<string | null> {
+    return this.page.evaluate(
+      (key) => (globalThis as unknown as Record<string, BoingShelfHook>)[key]!.shelf.device().open,
+      BOING_SHELF_KEY,
+    )
+  }
 
   trayPart(name: string) {
     return this.tray.getByRole('button', { name, exact: true })

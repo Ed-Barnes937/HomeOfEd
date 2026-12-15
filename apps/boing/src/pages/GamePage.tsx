@@ -1,7 +1,13 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type Point, type Snapshot } from '../engine/index.ts'
-import { openOnShelf, type SavedMap } from '../maps/index.ts'
+import {
+  EMPTY_ARENA,
+  openOnShelf,
+  PLAIN_STARTER,
+  type SavedMap,
+  type Slot,
+} from '../maps/index.ts'
 import { coreDestruction } from '../modes/index.ts'
 import { partKindsFor } from '../parts/index.ts'
 import { type OnScreenRun, playOnScreen, showBuild, type Speed } from '../runner/onScreen/index.ts'
@@ -10,14 +16,20 @@ import { ghostOf, stamp, supplyOf } from './editor/build.ts'
 import { type Refusal, Tray } from './editor/Tray.tsx'
 import { useArenaPress } from './editor/useArenaPress.ts'
 import styles from './GamePage.module.scss'
-import { HAND_BUILT_MAP } from './handBuiltMap.ts'
+import { ShelfIcon } from './icons.tsx'
 import { MatchResult } from './MatchResult.tsx'
 import { type Phase, RunControls } from './RunControls.tsx'
 import { SeedContext } from './seed.ts'
+import { type OwnMap, Shelf, SHELF_ID, type ShelfStarter } from './shelf/Shelf.tsx'
 import { browserShelf, ShelfContext } from './shelfContext.ts'
 import { winnerOf } from './winnerOf.ts'
 
 const SHAKE_MS = 400
+const SHELF_REFUSAL_MS = 1500
+const STARTERS: readonly ShelfStarter[] = [
+  { name: 'Plain starter', map: PLAIN_STARTER },
+  { name: 'Empty arena', map: EMPTY_ARENA },
+]
 
 interface Play {
   readonly seed: number | undefined
@@ -32,7 +44,12 @@ export function GamePage() {
   const nextSeed = useContext(SeedContext)
   const injectedShelf = useContext(ShelfContext)
   const [shelf] = useState(() => injectedShelf ?? browserShelf())
-  const [opened] = useState(() => openOnShelf(shelf, HAND_BUILT_MAP))
+  const [opened] = useState(() => openOnShelf(shelf, PLAIN_STARTER))
+  const [openId, setOpenId] = useState(opened.id)
+  const [shelfOpen, setShelfOpen] = useState(false)
+  const [ownMaps, setOwnMaps] = useState<OwnMap[]>([])
+  const [shelfRefused, setShelfRefused] = useState(false)
+  const shelfRefusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [play, setPlay] = useState<Play | null>(null)
   const [phase, setPhase] = useState<Phase>('build')
   const [winner, setWinner] = useState<number | null>(null)
@@ -53,6 +70,7 @@ export function GamePage() {
     stampAt,
   )
   const icons = useMemo(() => toyBox.trayIcons(FIRST_OPEN_SIDES), [])
+  const pictures = useMemo(() => toyBox.pictures(FIRST_OPEN_SIDES), [])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -113,7 +131,13 @@ export function GamePage() {
     }
   }, [play, build])
 
-  useEffect(() => () => clearTimeout(refusalRef.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(refusalRef.current)
+      clearTimeout(shelfRefusalRef.current)
+    },
+    [],
+  )
 
   function backToBuild() {
     pausedRef.current = false
@@ -135,7 +159,37 @@ export function GamePage() {
 
   function changeBuild(next: SavedMap) {
     setBuild(next)
-    if (opened.id !== null) shelf.save(opened.id, next)
+    if (openId !== null) shelf.save(openId, next)
+  }
+
+  function onShelfButton() {
+    if (!shelfOpen) setOwnMaps(ownMapsOn(shelf.slots()))
+    setShelfOpen(!shelfOpen)
+  }
+
+  function openMap(id: string, map: SavedMap) {
+    shelf.saveDevice({ ...shelf.device(), open: id })
+    setOpenId(id)
+    setBuild(map)
+    setArmed(null)
+    setShelfOpen(false)
+  }
+
+  function startFrom(map: SavedMap) {
+    const id = shelf.add(map)
+    if (id === null) refuseShelf()
+    else openMap(id, map)
+  }
+
+  function bin(id: string) {
+    shelf.remove(id)
+    setOwnMaps(ownMapsOn(shelf.slots()))
+  }
+
+  function refuseShelf() {
+    clearTimeout(shelfRefusalRef.current)
+    setShelfRefused(true)
+    shelfRefusalRef.current = setTimeout(() => setShelfRefused(false), SHELF_REFUSAL_MS)
   }
 
   function refuse(kind: string) {
@@ -146,6 +200,7 @@ export function GamePage() {
 
   function onPlay() {
     setArmed(null)
+    setShelfOpen(false)
     pausedRef.current = false
     setPhase('running')
     if (phase === 'build') {
@@ -180,6 +235,32 @@ export function GamePage() {
       <div className={styles.arenaBox}>
         <canvas data-testid="arena" ref={canvasRef} className={styles.arena} {...press} />
         {phase === 'over' && <MatchResult winner={winner} sides={FIRST_OPEN_SIDES} />}
+        {shelfOpen && (
+          <Shelf
+            starters={STARTERS}
+            own={ownMaps.map((own) => (own.id === openId ? { ...own, map: build } : own))}
+            openId={openId}
+            paint={pictures}
+            refused={shelfRefused}
+            onStart={startFrom}
+            onOpen={({ id, map }) => openMap(id, map)}
+            onNew={() => startFrom(EMPTY_ARENA)}
+            onBin={bin}
+          />
+        )}
+      </div>
+      <div className={styles.shelfControl}>
+        <button
+          type="button"
+          aria-label="Shelf"
+          aria-expanded={shelfOpen}
+          aria-controls={SHELF_ID}
+          disabled={phase !== 'build'}
+          className={styles.shelfButton}
+          onClick={onShelfButton}
+        >
+          <ShelfIcon className={styles.shelfIcon} />
+        </button>
       </div>
       <div className={styles.controls}>
         <RunControls
@@ -193,4 +274,8 @@ export function GamePage() {
       </div>
     </main>
   )
+}
+
+function ownMapsOn(slots: readonly Slot[]): OwnMap[] {
+  return slots.filter((slot): slot is Slot & OwnMap => 'map' in slot)
 }

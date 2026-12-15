@@ -16,10 +16,13 @@ export interface BakedTheme {
 
 export type TrayIcons = ReadonlyMap<string, string>
 
+export type PaintPicture = (snapshot: Snapshot) => string
+
 export interface Theme {
   readonly name: string
   bake(renderer: Renderer, sides: SideColours): BakedTheme
   trayIcons(sides: SideColours): TrayIcons
+  pictures(sides: SideColours): PaintPicture
 }
 
 export const FIRST_OPEN_SIDES: SideColours = ['#f28c28', '#1fa99c']
