@@ -27,6 +27,10 @@ function fifteenMarblesIntoOnePool(): MapPart[] {
   return [...droppers, part(16, 'collector', 24, 40, { size: 40 })]
 }
 
+const oneShot: BoardMap = {
+  parts: [part(1, 'dropper', 20, 2), part(2, 'collector', 20, 40), part(3, 'cannon', 20, 60)],
+}
+
 describe('cannons', () => {
   it("take turns drawing their side's pool on the beat, in shots worth 8, 4, 2 and 1", async () => {
     const map: BoardMap = {
@@ -75,13 +79,34 @@ describe('cannons', () => {
     expect(waiting.snapshot.shots).toHaveLength(2)
     expect(waiting.snapshot.pools).toEqual([3, 0])
   })
+
+  it('aim where the builder turned them, with a small sweep', async () => {
+    const map: BoardMap = {
+      parts: [...fifteenMarblesIntoOnePool(), part(17, 'cannon', 50, 10, { turn: 6 })],
+    }
+    const { moments } = await runHeadless({ map, seed: SEED, steps: 200, rules: ONE_MARBLE_EACH })
+    const first = firings(moments)[0]!.step
+
+    const { snapshot } = await runHeadless({
+      map,
+      seed: SEED,
+      steps: first + 50,
+      rules: ONE_MARBLE_EACH,
+    })
+
+    const degreesOffDown = (x: number, y: number) =>
+      (Math.atan2(y - 10, x - 50) * 180) / Math.PI - 90
+    const headings = snapshot.shots.map((shot) => degreesOffDown(shot.x, shot.y))
+    expect(headings).toHaveLength(4)
+    for (const heading of headings) expect(Math.abs(heading)).toBeLessThanOrEqual(7.5 + 1e-9)
+    expect(new Set(headings.map((h) => h.toFixed(3))).size).toBeGreaterThan(1)
+    const [cannon] = snapshot.cannons
+    expect(cannon).toMatchObject({ id: 17, side: 0 })
+    expect(Math.abs((cannon!.angle * 180) / Math.PI - 90)).toBeLessThanOrEqual(7.5 + 1e-9)
+  })
 })
 
 describe('a shot', () => {
-  const oneShot: BoardMap = {
-    parts: [part(1, 'dropper', 20, 2), part(2, 'collector', 20, 40), part(3, 'cannon', 20, 60)],
-  }
-
   async function firedAt(map: BoardMap, rules = {}): Promise<number> {
     const { moments } = await runHeadless({
       map,
@@ -169,5 +194,24 @@ describe('a shot', () => {
 
     expect((await run(fired + 19)).snapshot.shots).toHaveLength(1)
     expect((await run(fired + 20)).snapshot.shots).toEqual([])
+  })
+})
+
+describe('the fingerprint', () => {
+  it('covers shots: the same match twice agrees, a different shot speed parts once a shot flies', async () => {
+    const run = (shotSpeed: number) =>
+      runHeadless({
+        map: oneShot,
+        seed: SEED,
+        steps: 120,
+        checkpointEvery: 30,
+        rules: { ...ONE_MARBLE_EACH, shotSpeed },
+      })
+    const [first, again, slower] = await Promise.all([run(0.75), run(0.75), run(0.5)])
+
+    expect(firings(first.moments)[0]!.step).toBeGreaterThan(30)
+    expect(again.fingerprints).toEqual(first.fingerprints)
+    expect(slower.fingerprints[0]).toEqual(first.fingerprints[0])
+    expect(slower.fingerprints.at(-1)).not.toEqual(first.fingerprints.at(-1))
   })
 })

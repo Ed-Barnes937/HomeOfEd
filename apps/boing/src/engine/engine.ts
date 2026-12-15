@@ -219,6 +219,8 @@ class MarbleEngine implements Engine {
       hasher.word(marble.stillSteps)
       this.#hashBody(hasher, this.#physics.read(marble.body))
     }
+    this.#cannons.hash(hasher)
+    this.#shots.hash(hasher)
     return hasher.bigint(this.#physics.stateHash()).digest()
   }
 
