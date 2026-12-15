@@ -36,7 +36,18 @@ export interface PartMoment {
   readonly health: number
 }
 
-export type Moment = MarbleMoment | CannonFiredMoment | PartMoment
+export interface ShotsMetMoment {
+  readonly step: number
+  readonly kind: 'shotsMet'
+  readonly side: number
+  readonly at: Point
+  readonly shot: number
+  readonly value: number
+  readonly other: number
+  readonly otherValue: number
+}
+
+export type Moment = MarbleMoment | CannonFiredMoment | PartMoment | ShotsMetMoment
 
 export type MomentKind = Moment['kind']
 

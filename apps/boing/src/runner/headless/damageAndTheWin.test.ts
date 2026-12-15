@@ -93,14 +93,84 @@ describe('a shot', () => {
     const { moments } = await runHeadless({ map, seed: SEED, steps: 300, rules: ONE_MARBLE_EACH })
 
     const firstShot = moments.filter((m) => 'shot' in m && m.shot === 1)
-    expect(firstShot.map((m) => [m.kind, 'part' in m && m.part, 'damage' in m && m.damage])).toEqual(
-      [
-        ['cannonFired', false, false],
-        ['blockBroke', 18, 3],
-        ['blockBroke', 19, 3],
-        ['coreCracked', 20, 2],
-      ],
+    expect(
+      firstShot.map((m) => [m.kind, 'part' in m && m.part, 'damage' in m && m.damage]),
+    ).toEqual([
+      ['cannonFired', false, false],
+      ['blockBroke', 18, 3],
+      ['blockBroke', 19, 3],
+      ['coreCracked', 20, 2],
+    ])
+  })
+})
+
+describe('opposing shots that meet', () => {
+  function faceOff(leftDroppers: number): MapPart[] {
+    const left = Array.from({ length: leftDroppers }, (_, i) =>
+      part(1 + i, 'dropper', 19 + 2 * i, 2),
     )
+    return [
+      ...left,
+      part(10, 'collector', 20, 40),
+      part(11, 'cannon', 20, 60),
+      part(12, 'block', 10, 60),
+      part(20, 'dropper', 100, 2),
+      part(21, 'collector', 100, 40),
+      part(22, 'cannon', 100, 60, { turn: 12 }),
+      part(23, 'block', 110, 60),
+    ]
+  }
+
+  it('pop the smaller and shrink the bigger by that much', async () => {
+    const { moments, snapshot } = await runHeadless({
+      map: { parts: faceOff(2) },
+      seed: SEED,
+      steps: 300,
+      rules: ONE_MARBLE_EACH,
+    })
+
+    const fired = moments.filter((m) => m.kind === 'cannonFired')
+    expect(fired.map((m) => [m.side, m.value])).toEqual([
+      [0, 2],
+      [1, 1],
+    ])
+    expect(kindsOf(moments).slice(-2)).toEqual(['shotsMet', 'blockCracked'])
+    expect(moments.find((m) => m.kind === 'shotsMet')).toMatchObject({
+      side: 0,
+      at: { x: 60, y: 60 },
+      shot: 1,
+      value: 2,
+      other: 2,
+      otherValue: 1,
+    })
+    expect(moments.at(-1)).toMatchObject({ part: 23, shot: 1, damage: 1 })
+    expect(snapshot.parts.find((p) => p.id === 12)!.damage).toBe(0)
+  })
+
+  it('both pop when they are equal', async () => {
+    const { moments, snapshot } = await runHeadless({
+      map: { parts: faceOff(1) },
+      seed: SEED,
+      steps: 300,
+      rules: ONE_MARBLE_EACH,
+    })
+
+    expect(kindsOf(moments).slice(-1)).toEqual(['shotsMet'])
+    expect(moments.at(-1)).toMatchObject({ value: 1, otherValue: 1 })
+    expect(snapshot.shots).toEqual([])
+    expect(snapshot.parts.filter((p) => p.damage)).toEqual([])
+  })
+
+  it('still meet when they fly fast enough to cross within one step', async () => {
+    const { moments } = await runHeadless({
+      map: { parts: faceOff(1) },
+      seed: SEED,
+      steps: 300,
+      rules: { ...ONE_MARBLE_EACH, shotSpeed: 30 },
+    })
+
+    expect(kindsOf(moments).slice(-1)).toEqual(['shotsMet'])
+    expect(moments.at(-1)!.at).toEqual({ x: 60, y: 60 })
   })
 })
 

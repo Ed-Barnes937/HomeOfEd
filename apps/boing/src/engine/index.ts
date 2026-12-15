@@ -24,6 +24,7 @@ export {
   type PartMomentKind,
   type PartView,
   type QueuedView,
+  type ShotsMetMoment,
   type ShotView,
   type Snapshot,
 } from './output.ts'

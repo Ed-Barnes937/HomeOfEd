@@ -170,7 +170,18 @@ class MarbleEngine implements Engine {
     for (const part of this.#parts) part.kind.onStep?.(part.placed, part.state, this.#partWorld)
     this.#physics.step()
     this.#keepHouse()
-    this.#shots.step()
+    for (const { at, winner, loser } of this.#shots.step()) {
+      this.#moments.push({
+        step: this.#step,
+        kind: 'shotsMet',
+        side: winner.side,
+        at,
+        shot: winner.id,
+        value: winner.value,
+        other: loser.id,
+        otherValue: loser.value,
+      })
+    }
     this.#cannons.fire(this.#pools, (firing) => this.#launch(firing))
     return this.#moments
   }
