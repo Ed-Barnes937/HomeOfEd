@@ -62,3 +62,7 @@ modes, themes, runner. Nothing moves to a package until a second app wants it.
   a kind a side still has standing, retire this side (its cannons hold fire), and declare the
   winner (the `matchWon` moment). Core destruction retires a side when its last core breaks;
   both last cores on one step is a tie. A ranking is a list of places, each a list of sides.
+  Once the match is over the mode ignores later moments, so a retired side's shots still in
+  flight cannot retire the winner.
+- Within one step every shot flies its whole path and hurts what it hits first, then opposing
+  shots that crossed meet with whatever value they have left.
