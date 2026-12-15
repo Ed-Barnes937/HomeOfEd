@@ -5,7 +5,7 @@ import { coreDestruction } from '../modes/index.ts'
 import { partKindsFor } from '../parts/index.ts'
 import { type OnScreenRun, playOnScreen, showBuild, type Speed } from '../runner/onScreen/index.ts'
 import { createStage, FIRST_OPEN_SIDES, type Stage, toyBox } from '../themes/index.ts'
-import { stamp } from './editor/build.ts'
+import { stamp, supplyOf } from './editor/build.ts'
 import { Tray } from './editor/Tray.tsx'
 import styles from './GamePage.module.scss'
 import { HAND_BUILT_MAP } from './handBuiltMap.ts'
@@ -13,6 +13,8 @@ import { MatchResult } from './MatchResult.tsx'
 import { type Phase, RunControls } from './RunControls.tsx'
 import { SeedContext } from './seed.ts'
 import { winnerOf } from './winnerOf.ts'
+
+const SHAKE_MS = 400
 
 interface Play {
   readonly seed: number | undefined
@@ -33,6 +35,8 @@ export function GamePage() {
   const [kinds] = useState(() => new Map(partKindsFor(mode).map((kind) => [kind.name, kind])))
   const [build, setBuild] = useState<BoardMap>(HAND_BUILT_MAP)
   const [armed, setArmed] = useState<string | null>(null)
+  const [refused, setRefused] = useState<string | null>(null)
+  const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const icons = useMemo(() => toyBox.trayIcons(FIRST_OPEN_SIDES), [])
 
   useEffect(() => {
@@ -90,6 +94,8 @@ export function GamePage() {
     }
   }, [play, build])
 
+  useEffect(() => () => clearTimeout(refusalRef.current), [])
+
   function backToBuild() {
     pausedRef.current = false
     setPlay(null)
@@ -109,7 +115,15 @@ export function GamePage() {
       x: ((event.clientX - box.left) / box.width) * ARENA.width,
       y: ((event.clientY - box.top) / box.height) * ARENA.height,
     }
-    setBuild((was) => stamp(was, kind, tap))
+    const next = stamp(build, kind, tap, mode)
+    if (next) setBuild(next)
+    else refuse(kind.name)
+  }
+
+  function refuse(kind: string) {
+    clearTimeout(refusalRef.current)
+    setRefused(kind)
+    refusalRef.current = setTimeout(() => setRefused(null), SHAKE_MS)
   }
 
   function onPlay() {
@@ -134,7 +148,14 @@ export function GamePage() {
 
   return (
     <main data-testid="game-page" className={styles.page}>
-      <Tray parts={mode.parts} icons={icons} armed={armed} onPick={onPick} />
+      <Tray
+        parts={mode.parts.map((kind) => ({ kind, supply: supplyOf(build, mode, kind) }))}
+        icons={icons}
+        sides={FIRST_OPEN_SIDES}
+        armed={armed}
+        refused={refused}
+        onPick={onPick}
+      />
       <div className={styles.arenaBox}>
         <canvas data-testid="arena" ref={canvasRef} className={styles.arena} onClick={onArenaTap} />
         {phase === 'over' && <MatchResult winner={winner} sides={FIRST_OPEN_SIDES} />}

@@ -6,6 +6,11 @@ import { BOING_TEST_HOOK_KEY, type BoingTestHook } from '../runner/onScreen/test
 
 export type ControlName = 'Play' | 'Pause' | 'Reset' | '1x speed' | '2x speed' | '4x speed'
 
+export interface LimitRow {
+  readonly filled: readonly string[]
+  readonly hollow: number
+}
+
 export class HomePagePom extends BasePage {
   private touch = false
   readonly arena = this.page.getByTestId('arena')
@@ -39,6 +44,18 @@ export class HomePagePom extends BasePage {
 
   useTouchTaps(): void {
     this.touch = true
+  }
+
+  async limitDots(name: string): Promise<LimitRow[]> {
+    return this.trayPart(name)
+      .getByTestId('limit-row')
+      .evaluateAll((rows) =>
+        rows.map((row) => {
+          const fills = [...row.children].map((dot) => getComputedStyle(dot).backgroundColor)
+          const hollow = fills.filter((fill) => fill === 'rgba(0, 0, 0, 0)').length
+          return { filled: fills.filter((fill) => fill !== 'rgba(0, 0, 0, 0)'), hollow }
+        }),
+      )
   }
 
   async partIds(): Promise<Set<number>> {

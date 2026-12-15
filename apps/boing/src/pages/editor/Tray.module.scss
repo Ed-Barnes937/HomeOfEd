@@ -38,13 +38,53 @@
   }
 }
 
+.icon {
+  width: 80%;
+  height: 80%;
+  pointer-events: none;
+  user-select: none;
+}
+
 .part[aria-pressed='true'] .icon {
   @include motion.wiggle;
 }
 
-.icon {
-  width: 84%;
-  height: 84%;
+.part[data-refused] .icon {
+  @include motion.shake;
+}
+
+.dots {
+  position: absolute;
+  right: 0;
+  bottom: 5%;
+  left: 0;
+  display: flex;
+  gap: calc(var(--part-size) * 0.08);
+  justify-content: center;
   pointer-events: none;
-  user-select: none;
+}
+
+.row {
+  display: flex;
+  gap: calc(var(--part-size) * 0.025);
+}
+
+%dot {
+  box-sizing: border-box;
+  width: calc(var(--part-size) * 0.085);
+  height: calc(var(--part-size) * 0.085);
+  border: calc(var(--part-size) * 0.018) solid currentcolor;
+  border-radius: 50%;
+}
+
+.dot {
+  @extend %dot;
+
+  background: currentcolor;
+}
+
+.usedDot {
+  @extend %dot;
+
+  background: transparent;
 }

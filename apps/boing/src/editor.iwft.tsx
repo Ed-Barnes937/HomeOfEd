@@ -3,6 +3,9 @@ import { expect } from '@playwright/experimental-ct-react'
 import { test } from './testing/iwftTest.tsx'
 
 const WIGGLE = /wiggle/
+const SHAKE = /shake/
+const ORANGE = 'rgb(242, 140, 40)'
+const TEAL = 'rgb(31, 169, 156)'
 const SETTLE_MS = 300
 
 const TRAY = [
@@ -107,4 +110,59 @@ test('an armed part stamps on every tap of the arena, snapped to the grid, block
   await expect
     .poll(async () => (await root.partsSince(before)).filter((part) => part.kind === 'block'))
     .toMatchObject([{ kind: 'block', x: 22, y: 62 }])
+})
+
+test('limits show as dots, one row per side in its colour; a stamp uses up a dot of the half it lands in', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  expect(await root.limitDots('Peg')).toEqual([])
+  expect(await root.limitDots('Core')).toEqual([
+    { filled: [ORANGE, ORANGE], hollow: 1 },
+    { filled: [TEAL, TEAL], hollow: 1 },
+  ])
+
+  await root.pressPart('Core')
+  await root.tapArena(30, 40)
+  await expect
+    .poll(() => root.limitDots('Core'))
+    .toEqual([
+      { filled: [ORANGE], hollow: 2 },
+      { filled: [TEAL, TEAL], hollow: 1 },
+    ])
+
+  await root.tapArena(90, 40)
+  await expect
+    .poll(() => root.limitDots('Core'))
+    .toEqual([
+      { filled: [ORANGE], hollow: 2 },
+      { filled: [TEAL], hollow: 2 },
+    ])
+})
+
+test('with none left for a side the tray picture shakes and nothing is placed there', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  const core = root.trayPart('Core')
+
+  await root.pressPart('Core')
+  await root.tapArena(30, 40)
+  await root.tapArena(30, 50)
+  await expect
+    .poll(async () => (await root.limitDots('Core'))[0])
+    .toEqual({ filled: [], hollow: 3 })
+  const full = await root.partIds()
+
+  await root.tapArena(30, 60)
+  await expect(core.locator('img')).toHaveCSS('animation-name', SHAKE)
+  await page.waitForTimeout(SETTLE_MS)
+  expect(await root.partsSince(full)).toEqual([])
+
+  await root.tapArena(90, 60)
+  await expect.poll(() => root.partsSince(full)).toMatchObject([{ kind: 'core', x: 90, y: 60 }])
 })
