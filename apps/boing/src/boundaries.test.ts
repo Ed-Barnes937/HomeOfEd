@@ -5,37 +5,99 @@ import { describe, expect, it } from 'vitest'
 
 const appDir = fileURLToPath(new URL('..', import.meta.url))
 
-async function importProblems(file: string, source: string): Promise<string[]> {
+const restrictionRules = new Set([
+  'no-restricted-imports',
+  'no-restricted-globals',
+  'no-restricted-properties',
+  'no-restricted-syntax',
+])
+
+async function restrictionProblems(file: string, source: string): Promise<string[]> {
   const [result] = await eslint.lintText(source, { filePath: `${appDir}src/${file}` })
+  const fatal = result?.messages.find((message) => message.fatal)
+  if (fatal) throw new Error(fatal.message)
   return (result?.messages ?? [])
-    .filter((message) => message.ruleId === 'no-restricted-imports')
+    .filter((message) => message.ruleId !== null && restrictionRules.has(message.ruleId))
     .map((message) => message.message)
 }
 
-const forbidden: [string, string, string][] = [
-  ['engine', 'engine/world.ts', "import { peg } from '../parts/peg.ts'"],
-  ['engine', 'engine/world.ts', "import { coreClash } from '../modes/coreClash/index.ts'"],
-  ['engine', 'engine/world.ts', "import { toyBox } from '../themes/toyBox.ts'"],
-  ['engine', 'engine/world.ts', "import { run } from '../runner/headless/index.ts'"],
-  ['parts', 'parts/peg.ts', "import { stepWorld } from '../engine/world.ts'"],
-  ['parts', 'parts/peg.ts', "import { toyBox } from '../themes/toyBox.ts'"],
-  ['parts', 'parts/peg.ts', "import { frame } from '../runner/onScreen/frame.ts'"],
-  ['modes', 'modes/coreClash/rules.ts', "import { stepWorld } from '../../engine/world.ts'"],
-  ['modes', 'modes/coreClash/rules.ts', "import { toyBox } from '../../themes/toyBox.ts'"],
-  ['modes', 'modes/coreClash/rules.ts', "import { frame } from '../../runner/onScreen/frame.ts'"],
+const forbiddenCrossings: [string, string, string][] = [
+  ['engine', 'engine/lintFixture.ts', "import { peg } from '../parts/peg.ts'"],
+  ['engine', 'engine/lintFixture.ts', "import { coreClash } from '../modes/coreClash/index.ts'"],
+  ['engine', 'engine/lintFixture.ts', "import { toyBox } from '../themes/toyBox.ts'"],
+  ['engine', 'engine/lintFixture.ts', "import { run } from '../runner/headless/index.ts'"],
+  ['engine', 'engine/lintFixture.ts', "export const peg = import('../parts/peg.ts')"],
+  ['parts', 'parts/lintFixture.ts', "import { stepWorld } from '../engine/world.ts'"],
+  ['parts', 'parts/lintFixture.ts', "import { toyBox } from '../themes/toyBox.ts'"],
+  ['parts', 'parts/lintFixture.ts', "import { frame } from '../runner/onScreen/frame.ts'"],
+  ['parts', 'parts/lintFixture.ts', "export const world = import('../engine/world.ts')"],
+  ['modes', 'modes/coreClash/lintFixture.ts', "import { stepWorld } from '../../engine/world.ts'"],
+  ['modes', 'modes/coreClash/lintFixture.ts', "import { toyBox } from '../../themes/toyBox.ts'"],
+  [
+    'modes',
+    'modes/coreClash/lintFixture.ts',
+    "import { frame } from '../../runner/onScreen/frame.ts'",
+  ],
+  [
+    'modes',
+    'modes/coreClash/lintFixture.ts',
+    "export const toyBox = import('../../themes/toyBox.ts')",
+  ],
 ]
 
-const allowed: [string, string, string][] = [
-  ['engine', 'engine/world.ts', "import { step } from './step.ts'"],
-  ['parts', 'parts/peg.ts', "import { type Moment } from '../engine/index.ts'"],
-  ['modes', 'modes/coreClash/rules.ts', "import { type Moment } from '../../engine/index.ts'"],
-  ['modes', 'modes/coreClash/rules.ts', "import { peg } from '../../parts/peg.ts'"],
-  ['runner', 'runner/onScreen/frame.ts', "import { draw } from '../../themes/toyBox.ts'"],
-  ['runner', 'runner/headless/run.ts', "import { step } from '../../engine/world.ts'"],
-  ['themes', 'themes/toyBox.ts', "import { type Snapshot } from '../engine/index.ts'"],
+const allowedCrossings: [string, string, string][] = [
+  ['engine', 'engine/lintFixture.ts', "import { step } from './step.ts'"],
+  ['parts', 'parts/lintFixture.ts', "import { type Moment } from '../engine/index.ts'"],
+  [
+    'modes',
+    'modes/coreClash/lintFixture.ts',
+    "import { type Moment } from '../../engine/index.ts'",
+  ],
+  ['modes', 'modes/coreClash/lintFixture.ts', "import { peg } from '../../parts/peg.ts'"],
+  ['runner', 'runner/onScreen/lintFixture.ts', "import { draw } from '../../themes/toyBox.ts'"],
+  [
+    'runner',
+    'runner/onScreen/lintFixture.ts',
+    "export const toyBox = import('../../themes/toyBox.ts')",
+  ],
+  ['runner', 'runner/headless/lintFixture.ts', "import { step } from '../../engine/world.ts'"],
+  ['themes', 'themes/lintFixture.ts', "import { type Snapshot } from '../engine/index.ts'"],
 ]
 
-const sourceFiles = [...forbidden, ...allowed].map(([, file]) => `src/${file}`)
+const forbiddenChance: [string, string, string][] = [
+  ['engine', 'engine/lintFixture.ts', 'export const roll = Math.random()'],
+  ['engine', 'engine/lintFixture.ts', 'export const angle = Math.sin(1)'],
+  ['engine', 'engine/lintFixture.ts', 'const { atan2 } = Math\nexport const angle = atan2(1, 2)'],
+  ['engine', 'engine/lintFixture.ts', 'export const square = 3 ** 2'],
+  ['engine', 'engine/lintFixture.ts', 'export const now = globalThis.performance.now()'],
+  ['engine', 'engine/lintFixture.ts', "import box2d from 'box2d3-wasm'\nexport { box2d }"],
+  ['engine', 'engine/lintFixture.ts', "import box2d from 'box2d3-wasm/deluxe'\nexport { box2d }"],
+  ['parts', 'parts/lintFixture.ts', 'export const now = Date.now()'],
+  ['parts', 'parts/lintFixture.ts', 'export const angle = Math.cos(1)'],
+  ['parts', 'parts/lintFixture.ts', 'requestAnimationFrame(() => undefined)'],
+  ['parts', 'parts/lintFixture.ts', "import box2d from 'box2d3-wasm/compat'\nexport { box2d }"],
+  ['modes', 'modes/coreClash/lintFixture.ts', 'export const now = performance.now()'],
+  ['modes', 'modes/coreClash/lintFixture.ts', 'export const cube = Math.pow(2, 3)'],
+  ['modes', 'modes/coreClash/lintFixture.ts', 'setTimeout(() => undefined, 10)'],
+]
+
+const allowedChance: [string, string, string][] = [
+  ['engine', 'engine/lintFixture.ts', "import box2d from 'box2d3-wasm/compat'\nexport { box2d }"],
+  [
+    'engine',
+    'engine/lintFixture.ts',
+    'export const exact = Math.sqrt(2) + Math.imul(3, 4) + Math.floor(1.5)',
+  ],
+  ['runner', 'runner/headless/lintFixture.ts', 'export const now = performance.now()'],
+  ['themes', 'themes/lintFixture.ts', 'export const wobble = Math.sin(Math.random())'],
+]
+
+const sourceFiles = [
+  ...forbiddenCrossings,
+  ...allowedCrossings,
+  ...forbiddenChance,
+  ...allowedChance,
+].map(([, file]) => `src/${file}`)
 
 const eslint = new ESLint({
   cwd: appDir,
@@ -50,11 +112,30 @@ const eslint = new ESLint({
 })
 
 describe('folder boundaries', () => {
-  it.each(forbidden)('%s: a forbidden import fails (%s: %s)', async (_folder, file, source) => {
-    expect(await importProblems(file, source)).not.toEqual([])
-  })
+  it.each(forbiddenCrossings)(
+    '%s: a forbidden import fails (%s: %s)',
+    async (_folder, file, source) => {
+      expect(await restrictionProblems(file, source)).not.toEqual([])
+    },
+  )
 
-  it.each(allowed)('%s: a permitted import passes (%s: %s)', async (_folder, file, source) => {
-    expect(await importProblems(file, source)).toEqual([])
+  it.each(allowedCrossings)(
+    '%s: a permitted import passes (%s: %s)',
+    async (_folder, file, source) => {
+      expect(await restrictionProblems(file, source)).toEqual([])
+    },
+  )
+})
+
+describe('determinism rule', () => {
+  it.each(forbiddenChance)(
+    '%s: chance, time or loose maths fails (%s: %s)',
+    async (_folder, file, source) => {
+      expect(await restrictionProblems(file, source)).not.toEqual([])
+    },
+  )
+
+  it.each(allowedChance)('%s: exact code passes (%s: %s)', async (_folder, file, source) => {
+    expect(await restrictionProblems(file, source)).toEqual([])
   })
 })

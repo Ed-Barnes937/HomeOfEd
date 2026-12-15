@@ -94,7 +94,12 @@ export class Physics {
     const body = b2.b2CreateBody(this.#world, bodyDef)
     bodyDef.delete()
 
-    const shapeDef = this.#shapeDef(MARBLE, MARBLE | MARBLE_LAYER_PART, MARBLE_FRICTION, MARBLE_RESTITUTION)
+    const shapeDef = this.#shapeDef(
+      MARBLE,
+      MARBLE | MARBLE_LAYER_PART,
+      MARBLE_FRICTION,
+      MARBLE_RESTITUTION,
+    )
     const circle = new b2.b2Circle()
     circle.radius = MARBLE_RADIUS * METRES_PER_GRID
     b2.b2CreateCircleShape(body, shapeDef, circle)

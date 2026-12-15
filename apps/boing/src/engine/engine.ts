@@ -3,12 +3,7 @@ import { FingerprintHasher } from './fingerprint.ts'
 import { SeededGenerator } from './generator.ts'
 import { type BoardMap } from './map.ts'
 import { type Moment, type MomentKind, type Snapshot } from './output.ts'
-import {
-  type PartKind,
-  type PartState,
-  type PartWorld,
-  type PlacedPart,
-} from './partKind.ts'
+import { type PartKind, type PartState, type PartWorld, type PlacedPart } from './partKind.ts'
 import { type Body, type BodyState, Physics } from './physics.ts'
 
 const STILL_SPEED_SQUARED = 0.25 * 0.25
@@ -164,11 +159,7 @@ class MarbleEngine implements Engine {
   }
 
   #makePartWorld(): PartWorld {
-    const engine = this
     return {
-      get step() {
-        return engine.#step
-      },
       nextFraction: () => this.#generator.nextFraction(),
       releaseMarble: (from, sideways) => this.#releaseMarble(from, sideways),
     }

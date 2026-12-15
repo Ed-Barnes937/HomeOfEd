@@ -6,7 +6,13 @@ import { runHeadless } from './index.ts'
 const SEED = 20261215
 const ONE_MARBLE_ONLY = { dropperEverySteps: 10_000 }
 
-function part(id: number, kind: string, x: number, y: number, extra: Partial<MapPart> = {}): MapPart {
+function part(
+  id: number,
+  kind: string,
+  x: number,
+  y: number,
+  extra: Partial<MapPart> = {},
+): MapPart {
   return { id, kind, x, y, turn: 0, size: 0, ...extra }
 }
 
@@ -91,7 +97,12 @@ describe('determinism', () => {
       part(1, 'dropper', 50, 2),
       part(2, 'dropper', 70, 2),
       ...Array.from({ length: 40 }, (_, i) =>
-        part(10 + i, 'peg', 40 + (i % 8) * 5 + (Math.floor(i / 8) % 2) * 2, 12 + Math.floor(i / 8) * 6),
+        part(
+          10 + i,
+          'peg',
+          40 + (i % 8) * 5 + (Math.floor(i / 8) % 2) * 2,
+          12 + Math.floor(i / 8) * 6,
+        ),
       ),
       part(60, 'wall', 30, 50, { size: 20, turn: 2 }),
       part(61, 'wall', 90, 50, { size: 20, turn: -2 }),
@@ -175,10 +186,14 @@ describe('the caps', () => {
 
   it('refuses a map over the 500-part cap', async () => {
     const pegs = (count: number): BoardMap => ({
-      parts: Array.from({ length: count }, (_, i) => part(i + 1, 'peg', i % 120, 10 + Math.floor(i / 120) * 4)),
+      parts: Array.from({ length: count }, (_, i) =>
+        part(i + 1, 'peg', i % 120, 10 + Math.floor(i / 120) * 4),
+      ),
     })
 
     await expect(runHeadless({ map: pegs(500), seed: SEED, steps: 1 })).resolves.toBeDefined()
-    await expect(runHeadless({ map: pegs(501), seed: SEED, steps: 1 })).rejects.toThrow(/cap is 500/)
+    await expect(runHeadless({ map: pegs(501), seed: SEED, steps: 1 })).rejects.toThrow(
+      /cap is 500/,
+    )
   })
 })

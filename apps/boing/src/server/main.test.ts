@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 const ACCOUNT_URL = 'https://homeofed.com/account'
 const START_DEADLINE_MS = 10_000
-// Ungated: the index with a built dist/, 404 without one.
 const NOT_REDIRECTED = [200, 404]
 const appDir = fileURLToPath(new URL('../..', import.meta.url))
 const running: ChildProcess[] = []
@@ -27,7 +26,6 @@ function freePort(): Promise<number> {
   })
 }
 
-// The real entrypoint on a real port, with only the env this test names.
 async function startMain(env: Record<string, string>): Promise<string> {
   const port = await freePort()
   const child = spawn(process.execPath, ['src/server/main.ts'], {
@@ -43,7 +41,6 @@ async function startMain(env: Record<string, string>): Promise<string> {
     if (child.exitCode !== null) {
       throw new Error(`main.ts exited with ${child.exitCode}:\n${stderr}`)
     }
-    // Any answer means it is listening; a database-backed /health may be 503 here.
     const up = await fetch(`${base}/health`).then(
       () => true,
       () => false,

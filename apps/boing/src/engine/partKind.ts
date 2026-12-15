@@ -17,7 +17,6 @@ export interface PlacedPart {
 }
 
 export interface PartWorld {
-  readonly step: number
   nextFraction(): number
   releaseMarble(from: PlacedPart, sideways: number): boolean
 }
@@ -31,5 +30,5 @@ export interface PartKind<State extends PartState = PartState> {
 }
 
 export function definePartKind<State extends PartState>(kind: PartKind<State>): PartKind {
-  return kind as unknown as PartKind
+  return kind
 }
