@@ -6,6 +6,7 @@ file just means that context's domain model hasn't been written down yet.
 ## Apps (`apps/*`)
 
 - [`apps/armoury/CONTEXT.md`](apps/armoury/CONTEXT.md) - wand, sword, kind of sword, smithy, street, shop, params, the counter, the shelf, core, spell, flourish, glint, tag, ticket, shop number
+- [`apps/boing/CONTEXT.md`](apps/boing/CONTEXT.md) - mode, side, contestant, board, ranking, engine, part kind, runner, theme, sheet, bench, match, seed, fingerprint, map and the rest of the glossary for the boing marble-battle toy
 - `apps/boids/CONTEXT.md` — not yet written
 - [`apps/boop/CONTEXT.md`](apps/boop/CONTEXT.md) — tick vs step, beat event, hit, songPos(), kit manifest, role, pattern, creation
 - `apps/espy/CONTEXT.md` — not yet written

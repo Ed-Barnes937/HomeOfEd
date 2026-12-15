@@ -101,6 +101,19 @@ services:
     ports:
       - '8093:8080'
 
+  # boing has no database (ADR 0008) - one service, no depends_on, no migrate
+  # step. Marble-battle toy; maps live on the device.
+  boing:
+    build:
+      context: .
+      dockerfile: apps/boing/Dockerfile
+    command: node src/server/main.ts
+    environment:
+      FAMILY_ACCOUNT_URL: http://localhost:8080/account
+      FAMILY_TOKEN_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAkIl8hMdW/TAaWD80W/MlWswD1ULu8ykKkM05RS75jsM=\n-----END PUBLIC KEY-----\n'
+    ports:
+      - '8094:8080'
+
   # armoury has no database (ADR 0008) — one service, no depends_on, no migrate
   # step. Design-your-own wand toy; saved wands live in localStorage.
   armoury:

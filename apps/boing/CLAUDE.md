@@ -1,0 +1,40 @@
+# apps/boing - scoped rules
+
+A marble-battle toy at `boing.homeofed.com`: a child builds both sides of a machine and
+watches the match. Vocabulary: [`CONTEXT.md`](CONTEXT.md). Spec and tickets:
+`.scratch/core-clash/`.
+
+**Stateless** ([ADR 0008](../../docs/adr/0008-apps-without-a-database.md)); copy base was
+`templates/starter`. No `schema.ts`, `store.ts`, migrations or `@hoe/db`.
+
+## Layout
+
+```
+src/
+  engine/           the marble-battle engine; imports from no other boing folder
+  parts/            part kinds; import only engine/index.ts
+  modes/            modes (core destruction); import only engine/index.ts
+  themes/           the four themes
+  runner/headless/  the headless clock
+  runner/onScreen/  the on-screen clock
+  pages/            the game page and the hidden bench, sheet and sound board pages
+  router.tsx        routes: / , /bench , /sheet , /sound-board
+  server/           router.ts (createTRPC<void>), simulator.ts, main.ts (createAppServer,
+                    shallow /health, the estate gate), main.test.ts
+  testing/          IwftApp harness, iwft fixture, page objects
+eslint.boundaries.js  the folder boundaries; src/boundaries.test.ts proves them
+```
+
+## Commands
+
+- `pnpm dev --filter=boing` - simulator mode on port **3014**.
+- `pnpm --filter boing run test` - Vitest then Playwright CT (CT port 3114).
+- Prod (container): `pnpm build` then `pnpm start`; compose host port 8094.
+
+## Rules
+
+- Relative imports carry explicit `.ts`/`.tsx` extensions; server code sticks to erasable TS.
+- A new folder boundary is a new entry in `eslint.boundaries.js` and a case in
+  `src/boundaries.test.ts`.
+- Gated ([ADR 0093](../../docs/adr/0093-estate-gate.md)): in `ESTATE_APPS`, `fly.toml` sets
+  `FAMILY_ACCOUNT_URL`, compose carries the two `FAMILY_*` lines.
