@@ -1,0 +1,7 @@
+{
+  "status": "PROVISIONAL",
+  "measuredOn": "developer laptop, not the CI machine",
+  "meaning": "median of the mean step time in milliseconds over four 250-step windows after the caps are reached; the tripwire fails above twice this",
+  "replaceWith": "on the first CI run, green or red, copy the 'stress <browser>: mean step' line from the cross-browser test log into meanStepMillis for each browser and set status to RECORDED; this is the first recording on the CI machine, not a raise; after that the figure is never raised to pass a check",
+  "meanStepMillis": { "chromium": 4.3, "webkit": 2.5 }
+}

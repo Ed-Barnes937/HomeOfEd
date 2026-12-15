@@ -18,6 +18,7 @@ export interface HeadlessMatch {
   readonly steps: number
   readonly checkpointEvery?: number
   readonly rules?: Partial<HeadlessRules>
+  readonly afterStep?: (step: number, look: () => Snapshot) => void
 }
 
 export interface Fingerprint {
@@ -29,6 +30,7 @@ export interface HeadlessResult {
   readonly moments: readonly Moment[]
   readonly snapshot: Snapshot
   readonly fingerprints: readonly Fingerprint[]
+  readonly stepMillis: readonly number[]
   readonly over: boolean
   readonly ranking: Ranking
 }
@@ -47,8 +49,12 @@ export async function runHeadless(match: HeadlessMatch): Promise<HeadlessResult>
   try {
     const moments: Moment[] = []
     const fingerprints: Fingerprint[] = []
+    const stepMillis: number[] = []
     for (let step = 1; step <= match.steps; step++) {
+      const startedAt = performance.now()
       moments.push(...engine.step())
+      stepMillis.push(performance.now() - startedAt)
+      match.afterStep?.(step, () => engine.snapshot())
       const over = mode.isOver()
       if (over || step % checkpointEvery === 0 || step === match.steps) {
         fingerprints.push({ step, value: engine.fingerprint() })
@@ -59,6 +65,7 @@ export async function runHeadless(match: HeadlessMatch): Promise<HeadlessResult>
       moments,
       snapshot: engine.snapshot(),
       fingerprints,
+      stepMillis,
       over: mode.isOver(),
       ranking: mode.ranking(),
     }
