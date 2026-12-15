@@ -94,7 +94,9 @@ function checkedPart(entry: unknown, kinds: ReadonlyMap<string, PartKind>): MapP
   }
   const insideArena = x >= 0 && x <= ARENA.width && y >= 0 && y <= ARENA.height
   const turnsWithin = turn >= 0 && turn < TURNS_PER_CIRCLE
-  const sizeWithin = size >= 0 && size <= (kind.maxSize ?? 0)
+  const sizeWithin = kind.sizes
+    ? size >= kind.sizes.smallest && size <= kind.sizes.largest
+    : size === 0
   if (!insideArena || !turnsWithin || !sizeWithin) return null
   if (twin !== undefined && !isWhole(twin)) return null
   const setting = allowedSettings(kind, entry.setting)

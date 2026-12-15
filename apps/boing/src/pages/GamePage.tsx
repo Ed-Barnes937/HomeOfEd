@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { type PointerEvent, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type Point, type Snapshot } from '../engine/index.ts'
 import {
@@ -26,7 +26,16 @@ import {
   type Theme,
   type ThemeChoice,
 } from '../themes/index.ts'
-import { ghostOf, stamp, supplyOf } from './editor/build.ts'
+import {
+  change,
+  ghostOf,
+  partAt,
+  type RingButton,
+  ringOf,
+  stamp,
+  supplyOf,
+} from './editor/build.ts'
+import { Ring } from './editor/Ring.tsx'
 import { type Refusal, Tray, TrayTool } from './editor/Tray.tsx'
 import { useArenaPress } from './editor/useArenaPress.ts'
 import styles from './GamePage.module.scss'
@@ -79,16 +88,18 @@ export function GamePage() {
   const [kinds] = useState(() => new Map(partKindsFor(mode).map((kind) => [kind.name, kind])))
   const [build, setBuild] = useState<SavedMap>(opened.map)
   const [armed, setArmed] = useState<string | null>(null)
+  const [ringed, setRinged] = useState<number | null>(null)
+  const ringRef = useRef<HTMLDivElement | null>(null)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const ghostRef = useRef<Ghost | null>(null)
   const armedKind = armed === null ? undefined : kinds.get(armed)
   const press = useArenaPress(
-    () => phase === 'build' && armedKind !== undefined,
+    () => phase === 'build',
     (at) => {
       ghostRef.current = at && armedKind ? ghostOf(build, armedKind, at, mode) : null
     },
-    stampAt,
+    liftAt,
   )
   const [choice, setChoice] = useState<ThemeChoice>(() => choiceOf(shelf.device()))
   const [painting, setPainting] = useState(false)
@@ -96,6 +107,8 @@ export function GamePage() {
   const firstBake = useRef({ theme: choice.theme, sides })
   const icons = useMemo(() => choice.theme.trayIcons(sides), [choice.theme, sides])
   const pictures = useMemo(() => choice.theme.pictures(sides), [choice.theme, sides])
+  const ringedPart = build.parts.find((part) => part.id === ringed)
+  const ringedKind = ringedPart && kinds.get(ringedPart.kind)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -189,11 +202,13 @@ export function GamePage() {
 
   function onPick(kind: string) {
     sound.press('click')
+    setRinged(null)
     setArmed((was) => (was === kind ? null : kind))
   }
 
-  function stampAt(at: Point) {
-    if (phase !== 'build' || !armedKind) return
+  function liftAt(at: Point) {
+    if (phase !== 'build') return
+    if (!armedKind) return setRinged(partAt(build, kinds, at)?.id ?? null)
     const next = stamp(build, armedKind, at, mode)
     if (next) {
       sound.press('stamp')
@@ -202,6 +217,21 @@ export function GamePage() {
       sound.press('noneLeft')
       refuse(armedKind.name)
     }
+  }
+
+  function onRing(button: RingButton): boolean {
+    if (ringed === null || phase !== 'build') return false
+    const next = change(build, kinds, { ...button, part: ringed })
+    if (!next) return false
+    changeBuild(next)
+    if (button.type === 'bin') setRinged(null)
+    return true
+  }
+
+  function closeRingOutside(event: PointerEvent) {
+    const target = event.target as Node
+    if (target === canvasRef.current || ringRef.current?.contains(target)) return
+    setRinged(null)
   }
 
   function changeBuild(next: SavedMap) {
@@ -220,6 +250,7 @@ export function GamePage() {
     setOpenId(id)
     setBuild(map)
     setArmed(null)
+    setRinged(null)
     setShelfOpen(false)
   }
 
@@ -286,6 +317,7 @@ export function GamePage() {
     setArmed(null)
     setShelfOpen(false)
     setPainting(false)
+    setRinged(null)
     pausedRef.current = false
     setPhase('running')
     if (phase === 'build') {
@@ -327,7 +359,7 @@ export function GamePage() {
   }
 
   return (
-    <main data-testid="game-page" className={styles.page}>
+    <main data-testid="game-page" className={styles.page} onPointerDown={closeRingOutside}>
       <Tray
         parts={mode.parts.map((kind) => ({ kind, supply: supplyOf(build, mode, kind) }))}
         icons={icons}
@@ -363,6 +395,16 @@ export function GamePage() {
             onPress={() => sound.press('click')}
             onTheme={onTheme}
             onColour={onColour}
+          />
+        )}
+        {phase === 'build' && ringedPart && ringedKind && (
+          <Ring
+            ref={ringRef}
+            part={ringedPart}
+            kind={ringedKind}
+            buttons={ringOf(ringedKind)}
+            settings={{ ...ringedKind.settings, ...ringedPart.setting }}
+            onPress={onRing}
           />
         )}
         {phase === 'over' && <MatchResult winner={winner} sides={sides} />}

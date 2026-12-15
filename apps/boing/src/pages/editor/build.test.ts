@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { type BoardMap } from '../../engine/index.ts'
 import { coreDestruction } from '../../modes/index.ts'
 import { partKindsFor } from '../../parts/index.ts'
-import { keepInside, stamp } from './build.ts'
+import { change, keepInside, stamp } from './build.ts'
 
 const EMPTY_SPOT = { x: 60, y: 70 }
 
@@ -91,6 +91,74 @@ describe('a part at the arena edge', () => {
     expect(keepInside(spinner, { x: 1, y: 70, turn: 0, size: 12 })).toEqual({
       x: 7,
       y: 65,
+    })
+  })
+})
+
+describe('a change from the ring', () => {
+  const mode = coreDestruction()
+  const kinds = new Map(partKindsFor(mode).map((kind) => [kind.name, kind]))
+
+  function one(
+    kind: string,
+    placed: { x: number; y: number; turn?: number; size?: number },
+  ): BoardMap {
+    return { parts: [{ id: 7, kind, turn: 0, size: 0, ...placed }] }
+  }
+
+  it('turns in 24ths of a circle and wraps past a whole one either way', () => {
+    const wall = one('wall', { x: 60, y: 36, turn: 23, size: 16 })
+
+    expect(change(wall, kinds, { type: 'turn', part: 7, by: 1 })?.parts[0]?.turn).toBe(0)
+    const back = change(one('cannon', { x: 60, y: 36 }), kinds, { type: 'turn', part: 7, by: -1 })
+    expect(back?.parts[0]?.turn).toBe(23)
+  })
+
+  it('resizes in steps of its kind and refuses to pass its smallest or largest size', () => {
+    const shortest = one('wall', { x: 60, y: 36, size: 4 })
+
+    expect(change(shortest, kinds, { type: 'resize', part: 7, by: 1 })?.parts[0]?.size).toBe(8)
+    expect(change(shortest, kinds, { type: 'resize', part: 7, by: -1 })).toBeNull()
+    const longest = one('wall', { x: 60, y: 36, size: 72 })
+    expect(change(longest, kinds, { type: 'resize', part: 7, by: 1 })).toBeNull()
+  })
+
+  it('moves a part in from the edge when it grows or turns, so it stays wholly inside', () => {
+    const atEdge = one('wall', { x: 8, y: 1, size: 16 })
+
+    expect(change(atEdge, kinds, { type: 'resize', part: 7, by: 1 })?.parts[0]).toMatchObject({
+      x: 10,
+      y: 1,
+      size: 20,
+    })
+    expect(change(atEdge, kinds, { type: 'turn', part: 7, by: 1 })?.parts[0]).toMatchObject({
+      x: 8,
+      y: 3,
+      turn: 1,
+    })
+  })
+
+  it('flips an on or off setting and steps a setting with choices', () => {
+    const wall = one('wall', { x: 60, y: 36, size: 16 })
+    const spinner = one('spinner', { x: 60, y: 36, size: 12 })
+
+    expect(
+      change(wall, kinds, { type: 'flip', part: 7, setting: 'stopsShots' })?.parts[0]?.setting,
+    ).toEqual({ stopsShots: false })
+    const flipped = change(spinner, kinds, { type: 'flip', part: 7, setting: 'direction' })
+    expect(flipped?.parts[0]?.setting).toEqual({ direction: -1 })
+    expect(
+      change(flipped!, kinds, { type: 'flip', part: 7, setting: 'direction' })?.parts[0]?.setting,
+    ).toEqual({ direction: 1 })
+  })
+
+  it('flips a setting on a part hanging over the edge without moving it', () => {
+    const overhanging = one('wall', { x: 2, y: 1, size: 16 })
+
+    expect(change(overhanging, kinds, { type: 'flip', part: 7, setting: 'stopsShots' })).toEqual({
+      parts: [
+        { id: 7, kind: 'wall', x: 2, y: 1, turn: 0, size: 16, setting: { stopsShots: false } },
+      ],
     })
   })
 })

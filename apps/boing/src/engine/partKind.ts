@@ -14,6 +14,12 @@ export type PartSettings = Readonly<Record<string, SettingValue>>
 
 export type PartState = Record<string, number>
 
+export interface PartSizes {
+  readonly smallest: number
+  readonly largest: number
+  readonly step: number
+}
+
 export interface PlacedPart {
   readonly id: number
   readonly kind: string
@@ -55,7 +61,8 @@ export interface PartKind<State extends PartState = PartState> {
   readonly settingChoices?: Readonly<Record<string, readonly number[]>>
   readonly grid?: number
   readonly startSize?: number
-  readonly maxSize?: number
+  readonly sizes?: PartSizes
+  readonly turns?: boolean
   shape(part: PlacedPart): Shape | null
   spinStepsPerCircle?(part: PlacedPart): number
   region?(part: PlacedPart): Shape | null

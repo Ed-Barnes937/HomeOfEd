@@ -113,6 +113,18 @@ the ghost looks refused, and the tray picture shakes, again on every refusal. Wi
 are shared motions (`src/pages/_motion.scss`); under reduced motion they stay still and a
 refusal shows as a still outline instead. The tray and arena are locked during a run.
 
+With nothing armed, tapping a placed part opens its ring (`src/pages/editor/Ring.tsx`), plain
+HTML over the canvas, open until a tap anywhere else or a run. `ringLayout` keeps each button on
+its slot round the part; where a slot would leave the arena or cover the part, the buttons fan
+round the open side, stepping further out until they fit.
+`ringOf(kind)` holds only what the kind can do: turn left and right if it `turns` (wall,
+cannon), longer and shorter if it has `sizes` (smallest, largest, step: wall 4 to 72 by 4,
+spinner 6 to 24 by 3, collector and doubler 8 to 32 by 6), each of its settings as an on/off
+button, and a bin. Each press is one editor action (`change(build, kinds, action)`), saved like
+a stamp; a turn wraps within 0 to 23, a turn or resize is kept inside the arena like a stamp, a
+setting flip never moves the part, and a size past its bounds is refused: the button shakes and
+nothing changes. A stamp without a `startSize` takes the smallest size. The test hook's `build()` reads the build.
+
 Drawing goes through a theme's baked sprites and the WebGL2 renderer in `src/themes`, through a
 view (the whole arena for now). Whole-frontend tests read the arena through the test hook on
 the arena canvas (`src/runner/onScreen/testHook.ts`, read by `HomePagePom.snapshot()`), never
@@ -141,7 +153,8 @@ of the test suite.
 ## Maps on the device
 
 A map is `{ format, mode, mirrorLink, parts }` in `src/maps`; a part is `{ id, kind, x, y, turn,
-size, setting?, twin? }`, all whole numbers. `loadMap` checks any map fully, runs upgrade steps up
+size, setting?, twin? }`, all whole numbers; a size lies within the kind's `sizes`, or is 0 for a
+kind without them. `loadMap` checks any map fully, runs upgrade steps up
 to `CURRENT_FORMAT` and never throws; a map it cannot read comes back as damaged, newer or too
 big. The shelf (`createShelf`) keeps one localStorage entry per map (`boing.map.<n>`) and one
 device entry (`boing.device`: the open map, whether a match has been played, the theme and the

@@ -19,11 +19,21 @@ export type Side = 'Left' | 'Right'
 
 export type ControlName = 'Play' | 'Pause' | 'Reset' | '1x speed' | '2x speed' | '4x speed'
 
+export type RingButtonName =
+  'Turn left' | 'Turn right' | 'Longer' | 'Shorter' | 'Stops shots' | 'Spins clockwise' | 'Bin'
+
 const SLIDE_STEPS = 5
 
 export interface LimitRow {
   readonly filled: readonly string[]
   readonly hollow: number
+}
+
+export interface Box {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
 }
 
 interface WatchedPart {
@@ -45,6 +55,7 @@ export class HomePagePom extends BasePage {
   readonly result = this.page.getByTestId('match-result')
   readonly resultMark = this.result.getByTestId('result-mark')
   readonly tray = this.page.getByRole('group', { name: 'Parts' })
+  readonly ring = this.page.getByRole('group', { name: 'Ring' })
   readonly shelfButton = this.page.getByRole('button', { name: 'Shelf', exact: true })
   readonly shelf = this.page.getByRole('group', { name: 'Shelf' })
 
@@ -194,6 +205,46 @@ export class HomePagePom extends BasePage {
   async verifyIsShown(): Promise<void> {
     await expect(this.page.getByTestId('game-page')).toBeAttached()
     await expect(this.arena).toBeVisible()
+  }
+
+  ringButton(name: RingButtonName) {
+    return this.ring.getByRole('button', { name, exact: true })
+  }
+
+  async ringButtonNames(): Promise<(string | null)[]> {
+    return this.ring
+      .getByRole('button')
+      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')))
+  }
+
+  async ringButtonBoxes(): Promise<Box[]> {
+    return this.ring.getByRole('button').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { left, top, right, bottom } = button.getBoundingClientRect()
+        return { left, top, right, bottom }
+      }),
+    )
+  }
+
+  async onScreen(box: Box): Promise<Box> {
+    const topLeft = await this.onArena(box.left, box.top)
+    const bottomRight = await this.onArena(box.right, box.bottom)
+    return { left: topLeft.x, top: topLeft.y, right: bottomRight.x, bottom: bottomRight.y }
+  }
+
+  async pressRing(name: RingButtonName, times = 1): Promise<void> {
+    for (let press = 0; press < times; press++) await this.ringButton(name).click()
+  }
+
+  async buildPart(id: number): Promise<MapPart | undefined> {
+    await this.hookIsSet()
+    return this.arena.evaluate(
+      (el, { key, id }) =>
+        (el as unknown as Record<string, BoingTestHook>)
+          [key]!.build?.()
+          .parts.find((part) => part.id === id),
+      { key: BOING_TEST_HOOK_KEY, id },
+    )
   }
 
   control(name: ControlName) {

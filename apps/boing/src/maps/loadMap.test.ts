@@ -21,14 +21,34 @@ function loaded(raw: unknown): SavedMap {
 }
 
 describe('the bounds on turn and size', () => {
-  it('keeps the edges: turn 0 and 23, size 0 and the longest the kind allows', () => {
+  it('keeps the edges: turn 0 and 23, and the shortest and longest each kind allows', () => {
     const raw = mapOf([
       part(1, { turn: 23 }),
-      part(2, { kind: 'wall', x: 20, size: 120 }),
-      part(3, { kind: 'wall', x: 30, size: 0 }),
+      part(2, { kind: 'wall', x: 20, size: 72 }),
+      part(3, { kind: 'wall', x: 30, size: 4 }),
+      part(4, { kind: 'spinner', x: 40, size: 6 }),
+      part(5, { kind: 'spinner', x: 50, size: 24 }),
+      part(6, { kind: 'collector', x: 60, size: 8 }),
+      part(7, { kind: 'collector', x: 70, size: 32 }),
+      part(8, { kind: 'doubler', x: 80, size: 8 }),
+      part(9, { kind: 'doubler', x: 90, size: 32 }),
     ])
 
     expect(loaded(raw)).toEqual(raw)
+  })
+
+  it.each([
+    ['a wall', 'wall', 3, 73],
+    ['a spinner', 'spinner', 5, 25],
+    ['a collector', 'collector', 7, 33],
+    ['a doubler', 'doubler', 7, 33],
+  ])('calls %s shorter or longer than its kind allows damaged', (_name, kind, shorter, longer) => {
+    for (const size of [shorter, longer]) {
+      expect(loadMap(mapOf([part(1, { kind, size })]), context)).toEqual({
+        ok: false,
+        reason: 'damaged',
+      })
+    }
   })
 })
 
@@ -79,7 +99,6 @@ describe('loading a map', () => {
     ['a turn of a whole circle or more', mapOf([part(1, { turn: 24 })])],
     ['a turn of 1e300', mapOf([part(1, { turn: 1e300 })])],
     ['a size of 1e300', mapOf([part(1, { kind: 'wall', size: 1e300 })])],
-    ['a size beyond what the kind allows', mapOf([part(1, { kind: 'wall', size: 121 })])],
     ['a size on a kind that has none', mapOf([part(1, { size: 1 })])],
     ['a part left of the arena', mapOf([part(1, { x: -1 })])],
     ['a part right of the arena', mapOf([part(1, { x: 121 })])],
@@ -125,7 +144,7 @@ describe('settings in a loaded map', () => {
   it('keeps a setting the part kind allows', () => {
     const raw = mapOf([
       part(1, { kind: 'spinner', size: 12, setting: { direction: -1 } }),
-      part(2, { kind: 'wall', x: 30, setting: { stopsShots: false } }),
+      part(2, { kind: 'wall', x: 30, size: 16, setting: { stopsShots: false } }),
     ])
 
     expect(loaded(raw).parts.map((p) => p.setting)).toEqual([
@@ -142,14 +161,16 @@ describe('settings in a loaded map', () => {
     ['stops shots as a number', 'wall', { stopsShots: 1 }],
     ['stops shots as text', 'wall', { stopsShots: 'yes' }],
   ])('drops %s so the part falls back to its default', (_name, kind, setting) => {
-    expect(loaded(mapOf([part(1, { kind, setting })])).parts[0]).not.toHaveProperty('setting')
+    expect(loaded(mapOf([part(1, { kind, size: 12, setting })])).parts[0]).not.toHaveProperty(
+      'setting',
+    )
   })
 
   it('drops a setting the part kind does not have, and a setting that is not an object', () => {
     const raw = mapOf([
       part(1, { kind: 'peg', setting: { glow: 3, stopsShots: true } }),
       part(2, { kind: 'dropper', setting: { rate: 2 } }),
-      part(3, { kind: 'wall', x: 30, setting: 'fast' }),
+      part(3, { kind: 'wall', x: 30, size: 16, setting: 'fast' }),
     ])
 
     const parts = loaded(raw).parts

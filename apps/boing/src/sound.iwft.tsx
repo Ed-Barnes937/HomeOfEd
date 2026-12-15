@@ -1,6 +1,7 @@
 import { expect } from '@playwright/experimental-ct-react'
 
 import { MATCH_SOUNDS } from './sound/index.ts'
+import { type RingButtonName } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
 
 const GAP_PAST_STAMP_MS = 120
@@ -149,6 +150,43 @@ test('a full shelf refusing a new map plays the "none left" thud', async ({ moun
   await expect
     .poll(async () => (await root.soundsPlayed()).slice(before.length))
     .toEqual(['noneLeft'])
+})
+
+test('each ring button plays the shared click, a refused step plays noneLeft, and the bin plays bin', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.pressPart('Wall')
+  await root.tapArena(30, 62)
+  await root.pressPart('Wall')
+  await root.tapArena(30, 62)
+  await expect(root.ringButton('Bin')).toBeVisible()
+  await page.waitForTimeout(GAP_PAST_STAMP_MS)
+  const before = (await root.soundsPlayed()).length
+
+  const presses: [RingButtonName, string][] = [
+    ['Turn left', 'click'],
+    ['Turn right', 'click'],
+    ['Longer', 'click'],
+    ['Shorter', 'click'],
+    ['Stops shots', 'click'],
+    ['Shorter', 'click'],
+    ['Shorter', 'click'],
+    ['Shorter', 'click'],
+    ['Shorter', 'noneLeft'],
+    ['Bin', 'bin'],
+  ]
+  const heard: string[] = []
+  for (const [button, sound] of presses) {
+    await root.pressRing(button)
+    heard.push(sound)
+    await expect
+      .poll(async () => (await root.soundsPlayed()).slice(before))
+      .toEqual(heard)
+    await page.waitForTimeout(GAP_PAST_STAMP_MS)
+  }
 })
 
 test('a hidden tab is silent and sound comes back when it is shown again', async ({ mountApp }) => {
