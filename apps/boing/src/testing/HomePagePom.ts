@@ -5,6 +5,8 @@ import { ARENA, type MapPart, type PartView, type Snapshot } from '../engine/ind
 import { BOING_TEST_HOOK_KEY, type BoingTestHook } from '../runner/onScreen/testHook.ts'
 import { BOING_RELOAD_KEY, BOING_SHELF_KEY, type BoingShelfHook } from './shelfProtocol.ts'
 
+export type Side = 'Left' | 'Right'
+
 export type ControlName = 'Play' | 'Pause' | 'Reset' | '1x speed' | '2x speed' | '4x speed'
 
 export interface LimitRow {
@@ -18,6 +20,58 @@ export class HomePagePom extends BasePage {
   readonly result = this.page.getByTestId('match-result')
   readonly resultMark = this.result.getByTestId('result-mark')
   readonly tray = this.page.getByRole('group', { name: 'Parts' })
+  readonly paintbrush = this.page.getByRole('button', { name: 'Themes and colours', exact: true })
+  readonly paintPanel = this.page.getByRole('dialog', { name: 'Themes and colours' })
+
+  sideColours(side: Side) {
+    return this.paintPanel.getByRole('radiogroup', { name: `${side} side colour` })
+  }
+
+  colourDot(side: Side, colour: string) {
+    return this.sideColours(side).getByRole('radio', { name: colour, exact: true })
+  }
+
+  themePicture(theme: string) {
+    return this.paintPanel
+      .getByRole('radiogroup', { name: 'Themes' })
+      .getByRole('radio', { name: theme, exact: true })
+  }
+
+  async arenaSignature(side: Side): Promise<string> {
+    return this.arena.evaluate(
+      (arena, side) =>
+        new Promise<string>((resolve, reject) => {
+          const canvas = arena as HTMLCanvasElement
+          const tries = { left: 60 }
+          const read = () =>
+            requestAnimationFrame(() => {
+              const copy = document.createElement('canvas')
+              copy.width = canvas.width
+              copy.height = canvas.height
+              const context = copy.getContext('2d')!
+              context.drawImage(canvas, 0, 0)
+              const half = Math.floor(copy.width / 2)
+              const { data } = context.getImageData(
+                side === 'Left' ? 0 : half,
+                0,
+                half,
+                copy.height,
+              )
+              if (!data.some((byte) => byte !== 0)) {
+                tries.left -= 1
+                if (tries.left > 0) read()
+                else reject(new Error('the arena never drew'))
+                return
+              }
+              let hash = 0x811c9dc5
+              for (const byte of data) hash = Math.imul(hash ^ byte, 0x01000193) >>> 0
+              resolve(hash.toString(16))
+            })
+          read()
+        }),
+      side,
+    )
+  }
 
   trayPart(name: string) {
     return this.tray.getByRole('button', { name, exact: true })
@@ -74,6 +128,14 @@ export class HomePagePom extends BasePage {
       const slot = shelf.slots().find((found) => found.id === open)
       return slot && 'map' in slot ? [...slot.map.parts] : []
     }, BOING_SHELF_KEY)
+  }
+
+  async storedSideColours(): Promise<readonly string[] | null> {
+    return this.page.evaluate(
+      (key) =>
+        (globalThis as unknown as Record<string, BoingShelfHook>)[key]!.shelf.device().sideColours,
+      BOING_SHELF_KEY,
+    )
   }
 
   async playedAMatch(): Promise<boolean> {

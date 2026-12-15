@@ -96,7 +96,7 @@ test('an armed part stamps on every tap of the arena, snapped to the grid, block
 
   await root.pressPart('Peg')
   await root.tapArena(21.2, 61.3)
-  await root.tapArena(24.6, 50.2)
+  await root.tapArena(24.8, 50.2)
   await expect
     .poll(() => root.partsSince(before))
     .toMatchObject([

@@ -71,3 +71,15 @@ export function CrownIcon(props: IconProps) {
     </Icon>
   )
 }
+
+export function PaintbrushIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M19.4 3.4 11.3 11.5l1.6 1.6 8.1-8.1a1.13 1.13 0 0 0-1.6-1.6z" strokeWidth="1.4" />
+      <path
+        d="M10.1 12.8c-2.2-.3-4 1.2-4.3 3.4-.2 1.5-1 2.4-2.4 2.8 1.6 1.5 4.6 1.8 6.7.4 1.4-.9 2-2.6 1.6-4.2z"
+        strokeWidth="1.4"
+      />
+    </Icon>
+  )
+}

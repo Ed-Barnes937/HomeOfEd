@@ -5,18 +5,30 @@ import { openOnShelf, type SavedMap } from '../maps/index.ts'
 import { coreDestruction } from '../modes/index.ts'
 import { partKindsFor } from '../parts/index.ts'
 import { type OnScreenRun, playOnScreen, showBuild, type Speed } from '../runner/onScreen/index.ts'
-import { createStage, FIRST_OPEN_SIDES, type Stage, toyBox } from '../themes/index.ts'
+import {
+  canTake,
+  choiceOf,
+  type ColourName,
+  createStage,
+  sidesOf,
+  type Stage,
+  type Theme,
+  type ThemeChoice,
+} from '../themes/index.ts'
 import { stamp, supplyOf } from './editor/build.ts'
-import { Tray } from './editor/Tray.tsx'
+import { Tray, TrayTool } from './editor/Tray.tsx'
 import styles from './GamePage.module.scss'
 import { HAND_BUILT_MAP } from './handBuiltMap.ts'
+import { PaintbrushIcon } from './icons.tsx'
 import { MatchResult } from './MatchResult.tsx'
+import { PaintPanel } from './PaintPanel.tsx'
 import { type Phase, RunControls } from './RunControls.tsx'
 import { SeedContext } from './seed.ts'
 import { browserShelf, ShelfContext } from './shelfContext.ts'
 import { winnerOf } from './winnerOf.ts'
 
 const SHAKE_MS = 400
+const PAINT_PANEL_ID = 'paint-panel'
 
 interface Play {
   readonly seed: number | undefined
@@ -42,18 +54,26 @@ export function GamePage() {
   const [armed, setArmed] = useState<string | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
   const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const icons = useMemo(() => toyBox.trayIcons(FIRST_OPEN_SIDES), [])
+  const [choice, setChoice] = useState<ThemeChoice>(() => choiceOf(shelf.device()))
+  const [painting, setPainting] = useState(false)
+  const sides = useMemo(() => sidesOf(choice), [choice])
+  const firstBake = useRef({ theme: choice.theme, sides })
+  const icons = useMemo(() => choice.theme.trayIcons(sides), [choice.theme, sides])
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const stage = createStage(canvas, toyBox, FIRST_OPEN_SIDES)
+    const stage = createStage(canvas, firstBake.current.theme, firstBake.current.sides)
     stageRef.current = stage
     return () => {
       stageRef.current = null
       stage.destroy()
     }
   }, [])
+
+  useEffect(() => {
+    stageRef.current?.rebake(choice.theme, sides)
+  }, [choice.theme, sides])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -136,8 +156,22 @@ export function GamePage() {
     refusalRef.current = setTimeout(() => setRefused(null), SHAKE_MS)
   }
 
+  function onTheme(theme: Theme) {
+    setChoice({ ...choice, theme })
+    shelf.saveDevice({ theme: theme.name })
+  }
+
+  function onColour(side: number, colour: ColourName) {
+    const [left, right] = choice.pair
+    if (!canTake(colour, side === 0 ? right : left)) return
+    const pair = side === 0 ? ([colour, right] as const) : ([left, colour] as const)
+    setChoice({ ...choice, pair })
+    shelf.saveDevice({ sideColours: pair })
+  }
+
   function onPlay() {
     setArmed(null)
+    setPainting(false)
     pausedRef.current = false
     setPhase('running')
     if (phase === 'build') {
@@ -163,15 +197,29 @@ export function GamePage() {
       <Tray
         parts={mode.parts.map((kind) => ({ kind, supply: supplyOf(build, mode, kind) }))}
         icons={icons}
-        sides={FIRST_OPEN_SIDES}
+        sides={sides}
         armed={armed}
         refused={refused}
         locked={phase !== 'build'}
         onPick={onPick}
+        tools={
+          <TrayTool
+            label="Themes and colours"
+            expanded={painting}
+            controls={PAINT_PANEL_ID}
+            disabled={phase !== 'build'}
+            onPress={() => setPainting((was) => !was)}
+          >
+            <PaintbrushIcon />
+          </TrayTool>
+        }
       />
       <div className={styles.arenaBox}>
         <canvas data-testid="arena" ref={canvasRef} className={styles.arena} onClick={onArenaTap} />
-        {phase === 'over' && <MatchResult winner={winner} sides={FIRST_OPEN_SIDES} />}
+        {painting && phase === 'build' && (
+          <PaintPanel id={PAINT_PANEL_ID} choice={choice} onTheme={onTheme} onColour={onColour} />
+        )}
+        {phase === 'over' && <MatchResult winner={winner} sides={sides} />}
       </div>
       <div className={styles.controls}>
         <RunControls

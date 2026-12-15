@@ -4,6 +4,7 @@ import { coreDestructionMapContext } from './coreDestructionContext.ts'
 import { CURRENT_FORMAT, inMemoryShelf, openOnShelf, type SavedMap } from './index.ts'
 
 const context = coreDestructionMapContext
+const NEW_DEVICE = { open: null, playedAMatch: false, theme: null, sideColours: null }
 
 function mapOf(...ids: number[]): SavedMap {
   return {
@@ -73,8 +74,8 @@ describe('the shelf', () => {
 })
 
 describe('device state', () => {
-  it('starts with no open map and no match played', () => {
-    expect(inMemoryShelf(context).shelf.device()).toEqual({ open: null, playedAMatch: false })
+  it('starts with no open map, no match played, and no theme or side colours chosen', () => {
+    expect(inMemoryShelf(context).shelf.device()).toEqual(NEW_DEVICE)
   })
 
   it('keeps which map is open and whether a match has been played', () => {
@@ -82,21 +83,32 @@ describe('device state', () => {
 
     shelf.saveDevice({ open: '3', playedAMatch: true })
 
-    expect(shelf.device()).toEqual({ open: '3', playedAMatch: true })
+    expect(shelf.device()).toEqual({ ...NEW_DEVICE, open: '3', playedAMatch: true })
     expect(storage.keys()).toContain('boing.device')
+  })
+
+  it('keeps the chosen theme and side colours', () => {
+    const { shelf } = inMemoryShelf(context)
+
+    shelf.saveDevice({ ...shelf.device(), theme: 'toy box', sideColours: ['blue', 'orange'] })
+
+    expect(shelf.device()).toMatchObject({ theme: 'toy box', sideColours: ['blue', 'orange'] })
   })
 
   it('loads unknown fields, missing fields and wrong types as defaults and never throws', () => {
     const { shelf, storage } = inMemoryShelf(context)
 
-    storage.setItem('boing.device', JSON.stringify({ open: '2', theme: 'sunset', mute: true }))
-    expect(shelf.device()).toEqual({ open: '2', playedAMatch: false })
+    storage.setItem('boing.device', JSON.stringify({ open: '2', sunset: true, mute: true }))
+    expect(shelf.device()).toEqual({ ...NEW_DEVICE, open: '2' })
 
-    storage.setItem('boing.device', JSON.stringify({ open: 4, playedAMatch: 'yes' }))
-    expect(shelf.device()).toEqual({ open: null, playedAMatch: false })
+    storage.setItem(
+      'boing.device',
+      JSON.stringify({ open: 4, playedAMatch: 'yes', theme: 7, sideColours: ['blue', 3] }),
+    )
+    expect(shelf.device()).toEqual(NEW_DEVICE)
 
     storage.setItem('boing.device', 'not json')
-    expect(shelf.device()).toEqual({ open: null, playedAMatch: false })
+    expect(shelf.device()).toEqual(NEW_DEVICE)
   })
 
   it('keeps fields it does not understand when it writes the device state', () => {

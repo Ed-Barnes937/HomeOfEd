@@ -1,11 +1,11 @@
 import { expect } from '@playwright/experimental-ct-react'
 
 import { MatchResult } from './pages/MatchResult.tsx'
-import { FIRST_OPEN_SIDES } from './themes/index.ts'
+import { FIRST_OPEN_PAIR, sidesIn, toyBox } from './themes/index.ts'
 import { test } from './testing/iwftTest.tsx'
 
 test('a tie shows the mark in neither side colour', async ({ mount }) => {
-  const result = await mount(<MatchResult winner={null} sides={FIRST_OPEN_SIDES} />)
+  const result = await mount(<MatchResult winner={null} sides={sidesIn(toyBox, FIRST_OPEN_PAIR)} />)
 
   await expect(result).toHaveAccessibleName('A tie')
   await expect(result).toHaveText('')

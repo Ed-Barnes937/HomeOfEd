@@ -1,0 +1,88 @@
+.panel {
+  --panel-face: #fffaf0;
+  --panel-edge: #2d2a3a;
+  --panel-chosen: #f6c453;
+  --dot-size: clamp(24px, 4.6vmin, 44px);
+
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 2vmin;
+  padding: 2vmin;
+  border: 0.5vmin solid var(--panel-edge);
+  border-radius: 2vmin;
+  background: var(--panel-face);
+  box-shadow: 0 0.7vmin 0 var(--panel-edge);
+}
+
+.themes {
+  display: flex;
+  gap: 1.4vmin;
+}
+
+.theme {
+  position: relative;
+  display: block;
+  border: 0.5vmin solid var(--panel-edge);
+  border-radius: 1.4vmin;
+  overflow: hidden;
+  cursor: pointer;
+
+  &:has(.choice:checked) {
+    outline: 0.7vmin solid var(--panel-chosen);
+  }
+
+  &:has(.choice:focus-visible) {
+    outline: 0.7vmin solid var(--panel-edge);
+    outline-offset: 0.4vmin;
+  }
+}
+
+.choice {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.picture {
+  display: block;
+  width: calc(var(--dot-size) * 4);
+  aspect-ratio: 5 / 3;
+}
+
+.dots {
+  display: flex;
+  gap: 1.2vmin;
+}
+
+.dot {
+  box-sizing: border-box;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  margin: 0;
+  border: 0.5vmin solid var(--panel-edge);
+  border-radius: 50%;
+  appearance: none;
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:checked {
+    outline: 0.7vmin solid var(--panel-edge);
+    outline-offset: 0.4vmin;
+  }
+
+  &:focus-visible {
+    outline: 0.7vmin solid var(--panel-chosen);
+    outline-offset: 0.4vmin;
+  }
+
+  &:disabled {
+    cursor: default;
+    filter: grayscale(1);
+    opacity: 0.3;
+  }
+}
