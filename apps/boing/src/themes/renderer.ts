@@ -2,6 +2,14 @@ import { type View } from './view.ts'
 
 export type Blend = 'normal' | 'additive'
 
+export interface Tint {
+  readonly towards: readonly [red: number, green: number, blue: number]
+  readonly amount: number
+  readonly opacity: number
+}
+
+const NO_TINT: Tint = { towards: [0, 0, 0], amount: 0, opacity: 1 }
+
 export interface SpriteFrame {
   readonly u0: number
   readonly v0: number
@@ -43,9 +51,13 @@ const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 in vec2 v_uv;
 uniform sampler2D u_sheet;
+uniform vec4 u_tint;
+uniform float u_opacity;
 out vec4 colour;
 void main() {
-  colour = texture(u_sheet, v_uv);
+  vec4 texel = texture(u_sheet, v_uv);
+  texel.rgb = mix(texel.rgb, u_tint.rgb * texel.a, u_tint.a);
+  colour = texel * u_opacity;
 }`
 
 export class SpriteBatch {
@@ -106,6 +118,8 @@ export class Renderer {
   readonly #vertexArray: WebGLVertexArrayObject
   readonly #instances: WebGLBuffer
   readonly #viewUniform: WebGLUniformLocation | null
+  readonly #tintUniform: WebGLUniformLocation | null
+  readonly #opacityUniform: WebGLUniformLocation | null
   readonly #sheets: GlSheet[] = []
 
   private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
@@ -113,6 +127,8 @@ export class Renderer {
     this.#gl = gl
     this.#program = linkProgram(gl)
     this.#viewUniform = gl.getUniformLocation(this.#program, 'u_view')
+    this.#tintUniform = gl.getUniformLocation(this.#program, 'u_tint')
+    this.#opacityUniform = gl.getUniformLocation(this.#program, 'u_opacity')
     this.#instances = gl.createBuffer()
     this.#vertexArray = gl.createVertexArray()
     gl.bindVertexArray(this.#vertexArray)
@@ -184,12 +200,14 @@ export class Renderer {
     gl.uniform4f(this.#viewUniform, view.x, view.y, view.width, view.height)
   }
 
-  draw(sheet: Sheet, batch: SpriteBatch, blend: Blend = 'normal'): void {
+  draw(sheet: Sheet, batch: SpriteBatch, blend: Blend = 'normal', tint: Tint = NO_TINT): void {
     if (batch.count === 0) return
     const gl = this.#gl
     const loaded = this.#sheets.find((candidate) => candidate === sheet)
     if (!loaded) throw new Error('that sheet is not loaded in this renderer')
     gl.blendFunc(gl.ONE, blend === 'additive' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA)
+    gl.uniform4f(this.#tintUniform, ...tint.towards, tint.amount)
+    gl.uniform1f(this.#opacityUniform, tint.opacity)
     gl.bindTexture(gl.TEXTURE_2D, loaded.texture)
     gl.bindVertexArray(this.#vertexArray)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.#instances)

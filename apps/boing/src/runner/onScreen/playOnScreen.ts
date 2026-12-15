@@ -1,6 +1,7 @@
 import { type BoardMap, createEngine, type Ranking, type Snapshot } from '../../engine/index.ts'
 import { coreDestruction, type CoreDestructionRules } from '../../modes/index.ts'
 import { partKindsFor } from '../../parts/index.ts'
+import { type Ghost } from '../../themes/index.ts'
 import { createOnScreenRunner, type Speed, type SteppingEngine } from './onScreenRunner.ts'
 import { BOING_TEST_HOOK_KEY, type BoingTestHook } from './testHook.ts'
 
@@ -11,6 +12,10 @@ export interface OnScreenBoard {
   readonly canvas: HTMLCanvasElement
   readonly map: BoardMap
   draw(snapshot: Snapshot): void
+}
+
+export interface OnScreenBuild extends OnScreenBoard {
+  ghost(): Ghost | null
 }
 
 export interface OnScreenMatch extends OnScreenBoard {
@@ -44,11 +49,15 @@ async function startMatch(map: BoardMap, seed: number, rules?: Partial<CoreDestr
   return { mode, engine }
 }
 
-export async function showBuild(board: OnScreenBoard): Promise<() => void> {
+export async function showBuild(board: OnScreenBuild): Promise<() => void> {
   const { engine } = await startMatch(board.map, BUILD_SEED)
   const build = engine.snapshot()
   engine.destroy()
-  return showOnCanvas(board.canvas, { seed: null, snapshot: () => build }, () => board.draw(build))
+  return showOnCanvas(
+    board.canvas,
+    { seed: null, snapshot: () => build, ghost: () => board.ghost() },
+    () => board.draw(build),
+  )
 }
 
 export async function playOnScreen(match: OnScreenMatch): Promise<OnScreenRun> {

@@ -28,8 +28,8 @@ export function ThemeProbe() {
         const { data } = readContext.getImageData(x * PX_PER_STEP, y * PX_PER_STEP, 1, 1)
         return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0]
       },
-      signatureOf(snapshot) {
-        stage.draw(snapshot)
+      signatureOf(snapshot, ghost = null) {
+        stage.draw(snapshot, ghost)
         readContext.clearRect(0, 0, WIDTH, HEIGHT)
         readContext.drawImage(canvas, 0, 0, WIDTH, HEIGHT)
         const { data } = readContext.getImageData(0, 0, WIDTH, HEIGHT)

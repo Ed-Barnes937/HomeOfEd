@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { type BoardMap } from '../../engine/index.ts'
 import { coreDestruction } from '../../modes/index.ts'
 import { partKindsFor } from '../../parts/index.ts'
-import { stamp } from './build.ts'
+import { keepInside, stamp } from './build.ts'
 
 const EMPTY_SPOT = { x: 60, y: 70 }
 
@@ -60,5 +60,37 @@ describe('stamping', () => {
     expect(stamp(overLimit, peg, { x: 30, y: 60 }, mode)?.parts).toHaveLength(6)
     const nowUnder = { parts: overLimit.parts.slice(0, 2) }
     expect(stamp(nowUnder, core, { x: 30, y: 60 }, mode)?.parts).toHaveLength(3)
+  })
+})
+
+describe('a part at the arena edge', () => {
+  const mode = coreDestruction()
+  const kinds = new Map(partKindsFor(mode).map((kind) => [kind.name, kind]))
+  const wall = kinds.get('wall')!
+
+  it('is stamped wholly inside the arena by its size', () => {
+    const empty: BoardMap = { parts: [] }
+
+    expect(stamp(empty, wall, { x: 1, y: 0.2 }, mode)?.parts[0]).toMatchObject({ x: 8, y: 1 })
+    expect(stamp(empty, wall, { x: 119.6, y: 71.9 }, mode)?.parts[0]).toMatchObject({
+      x: 112,
+      y: 71,
+    })
+  })
+
+  it('is kept wholly inside by its turn', () => {
+    const upright = { x: 1, y: 1, turn: 6, size: 16 }
+
+    expect(keepInside(wall, upright)).toEqual({ x: 1, y: 8 })
+    expect(keepInside(wall, { ...upright, x: 119, y: 71 })).toEqual({ x: 119, y: 64 })
+  })
+
+  it('keeps a spinner inside the circle it sweeps', () => {
+    const spinner = kinds.get('spinner')!
+
+    expect(keepInside(spinner, { x: 1, y: 70, turn: 0, size: 12 })).toEqual({
+      x: 7,
+      y: 65,
+    })
   })
 })

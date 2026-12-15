@@ -29,3 +29,11 @@
     animation: shake 0.4s ease-in-out;
   }
 }
+
+@mixin still-refusal($colour) {
+  @media (prefers-reduced-motion: reduce) {
+    border-color: $colour;
+    outline: 0.6vmin solid $colour;
+    outline-offset: 0.4vmin;
+  }
+}

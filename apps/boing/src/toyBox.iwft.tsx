@@ -2,6 +2,7 @@ import { expect } from '@playwright/experimental-ct-react'
 import type { Page } from '@playwright/test'
 
 import { type PartView, type Snapshot } from './engine/index.ts'
+import { type Ghost } from './themes/index.ts'
 import { type Rgb } from './testing/rendererProbeApi.ts'
 import { ThemeProbe } from './testing/ThemeProbe.tsx'
 import { THEME_PROBE_KEY, type ThemeProbeApi } from './testing/themeProbeApi.ts'
@@ -21,12 +22,16 @@ function placed(kind: string, extra: Partial<PartView> = {}): PartView {
   return { id: 1, kind, side: 0, ...AT, angle: 0, size: 8, setting: {}, ...extra }
 }
 
-async function signatureOf(page: Page, snapshot: Snapshot): Promise<string> {
+async function signatureOf(
+  page: Page,
+  snapshot: Snapshot,
+  ghost: Ghost | null = null,
+): Promise<string> {
   await expect.poll(() => page.evaluate((key) => key in window, THEME_PROBE_KEY)).toBe(true)
   return page.evaluate(
-    ({ key, snapshot }) =>
-      (window as unknown as Record<string, ThemeProbeApi>)[key]!.signatureOf(snapshot),
-    { key: THEME_PROBE_KEY, snapshot },
+    ({ key, snapshot, ghost }) =>
+      (window as unknown as Record<string, ThemeProbeApi>)[key]!.signatureOf(snapshot, ghost),
+    { key: THEME_PROBE_KEY, snapshot, ghost },
   )
 }
 
@@ -58,22 +63,24 @@ for (const [kind, health] of [
   })
 }
 
+const TEN_KINDS = [
+  'core',
+  'block',
+  'cannon',
+  'dropper',
+  'collector',
+  'doubler',
+  'peg',
+  'spinner',
+  'wall',
+  'bumper',
+]
+
 test('toy box draws each of the ten part kinds', async ({ mount, page }) => {
   await mount(<ThemeProbe />)
   const table = await signatureOf(page, board([]))
 
-  for (const kind of [
-    'core',
-    'block',
-    'cannon',
-    'dropper',
-    'collector',
-    'doubler',
-    'peg',
-    'spinner',
-    'wall',
-    'bumper',
-  ]) {
+  for (const kind of TEN_KINDS) {
     expect(await signatureOf(page, board([placed(kind)])), kind).not.toEqual(table)
   }
 })
@@ -121,4 +128,31 @@ test('toy box marks a peg that stops shots beyond where a plain peg ends', async
 
   expect(plain).toEqual(table)
   expect(stopsShots).not.toEqual(table)
+})
+
+test('toy box draws a ghost of each of the ten part kinds, unlike the part once placed', async ({
+  mount,
+  page,
+}) => {
+  await mount(<ThemeProbe />)
+  const table = await signatureOf(page, board([]))
+
+  for (const kind of TEN_KINDS) {
+    const ghost = await signatureOf(page, board([]), { part: placed(kind), refused: false })
+    expect(ghost, kind).not.toEqual(table)
+    expect(ghost, kind).not.toEqual(await signatureOf(page, board([placed(kind)])))
+  }
+})
+
+test('toy box draws a ghost that would be refused differently from one that can land', async ({
+  mount,
+  page,
+}) => {
+  await mount(<ThemeProbe />)
+
+  for (const kind of TEN_KINDS) {
+    const lands = await signatureOf(page, board([]), { part: placed(kind), refused: false })
+    const refused = await signatureOf(page, board([]), { part: placed(kind), refused: true })
+    expect(refused, kind).not.toEqual(lands)
+  }
 })

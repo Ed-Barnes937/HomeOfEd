@@ -1,19 +1,29 @@
 import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
+import { type CDPSession } from '@playwright/test'
 
 import { ARENA, type MapPart, type PartView, type Snapshot } from '../engine/index.ts'
 import { BOING_TEST_HOOK_KEY, type BoingTestHook } from '../runner/onScreen/testHook.ts'
 import { BOING_RELOAD_KEY, BOING_SHELF_KEY, type BoingShelfHook } from './shelfProtocol.ts'
+import { type Ghost } from '../themes/index.ts'
 
 export type ControlName = 'Play' | 'Pause' | 'Reset' | '1x speed' | '2x speed' | '4x speed'
+
+const SLIDE_STEPS = 5
 
 export interface LimitRow {
   readonly filled: readonly string[]
   readonly hollow: number
 }
 
+interface WatchedPart {
+  readonly looks: { readonly seen: Set<string>; readonly now: string }
+}
+
 export class HomePagePom extends BasePage {
   private touch = false
+  private cdp: CDPSession | null = null
+  private pointer = { x: 0, y: 0 }
   readonly arena = this.page.getByTestId('arena')
   readonly result = this.page.getByTestId('match-result')
   readonly resultMark = this.result.getByTestId('result-mark')
@@ -43,6 +53,61 @@ export class HomePagePom extends BasePage {
     else await this.arena.click({ position })
   }
 
+  async pressArena(x: number, y: number): Promise<void> {
+    const at = await this.onArena(x, y)
+    this.pointer = at
+    if (this.touch) return this.touchEvent('touchStart', at)
+    await this.page.mouse.move(at.x, at.y)
+    await this.page.mouse.down()
+  }
+
+  async slideTo(x: number, y: number): Promise<void> {
+    const to = await this.onArena(x, y)
+    if (!this.touch) return this.page.mouse.move(to.x, to.y, { steps: SLIDE_STEPS })
+    const from = this.pointer
+    for (let step = 1; step <= SLIDE_STEPS; step++) {
+      const share = step / SLIDE_STEPS
+      await this.touchEvent('touchMove', {
+        x: from.x + (to.x - from.x) * share,
+        y: from.y + (to.y - from.y) * share,
+      })
+    }
+    this.pointer = to
+  }
+
+  async lift(): Promise<void> {
+    if (this.touch) return this.touchEvent('touchEnd')
+    await this.page.mouse.up()
+  }
+
+  async pxPerStep(): Promise<number> {
+    return (await this.arena.boundingBox())!.width / ARENA.width
+  }
+
+  private async touchEvent(
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    at?: { x: number; y: number },
+  ): Promise<void> {
+    this.cdp ??= await this.page.context().newCDPSession(this.page)
+    await this.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] })
+  }
+
+  async ghost(): Promise<Ghost | null> {
+    await this.hookIsSet()
+    return this.arena.evaluate(
+      (el, key) => (el as unknown as Record<string, BoingTestHook>)[key]!.ghost?.() ?? null,
+      BOING_TEST_HOOK_KEY,
+    )
+  }
+
+  private async onArena(x: number, y: number): Promise<{ x: number; y: number }> {
+    const box = (await this.arena.boundingBox())!
+    return {
+      x: box.x + (x / ARENA.width) * box.width,
+      y: box.y + (y / ARENA.height) * box.height,
+    }
+  }
+
   useTouchTaps(): void {
     this.touch = true
   }
@@ -57,6 +122,61 @@ export class HomePagePom extends BasePage {
           return { filled: fills.filter((fill) => fill !== 'rgba(0, 0, 0, 0)'), hollow }
         }),
       )
+  }
+
+  async tapArenaRepeatedly(x: number, y: number, times: number, apartMs: number): Promise<void> {
+    const box = (await this.arena.boundingBox())!
+    const at = {
+      x: box.x + (x / ARENA.width) * box.width,
+      y: box.y + (y / ARENA.height) * box.height,
+    }
+    for (let tap = 0; tap < times; tap++) {
+      if (tap > 0) await this.page.waitForTimeout(apartMs)
+      await this.page.mouse.click(at.x, at.y)
+    }
+  }
+
+  async watchShakes(name: string): Promise<void> {
+    await this.page.evaluate((name) => {
+      const shakes = { lastTap: Infinity, lastShake: -Infinity }
+      Object.assign(window, { shakes })
+      const arena = document.querySelector('[data-testid="arena"]')!
+      arena.addEventListener('click', (event) => (shakes.lastTap = event.timeStamp))
+      document.addEventListener('animationstart', (event) => {
+        const part = (event.target as Element).closest('button')?.getAttribute('aria-label')
+        if (part === name && event.animationName.includes('shake')) {
+          shakes.lastShake = event.timeStamp
+        }
+      })
+    }, name)
+  }
+
+  async shookSinceLastTap(): Promise<boolean> {
+    return this.page.evaluate(() => {
+      const { shakes } = window as unknown as { shakes: { lastTap: number; lastShake: number } }
+      return shakes.lastShake >= shakes.lastTap
+    })
+  }
+
+  async watchLooks(name: string): Promise<void> {
+    await this.trayPart(name).evaluate((part) => {
+      const looks = { seen: new Set<string>(), now: '' }
+      Object.assign(part, { looks })
+      requestAnimationFrame(function sample() {
+        const style = getComputedStyle(part)
+        looks.now = [style.outlineStyle, style.outlineColor, style.borderColor].join(' ')
+        looks.seen.add(looks.now)
+        requestAnimationFrame(sample)
+      })
+    })
+  }
+
+  async lookOf(name: string): Promise<string> {
+    return this.trayPart(name).evaluate((part) => (part as unknown as WatchedPart).looks.now)
+  }
+
+  async looksSeen(name: string): Promise<string[]> {
+    return this.trayPart(name).evaluate((part) => [...(part as unknown as WatchedPart).looks.seen])
   }
 
   async partIds(): Promise<Set<number>> {

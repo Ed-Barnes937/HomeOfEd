@@ -34,6 +34,9 @@ const TAPE_OUTER = 1.45
 const STRIPE_WIDTH = 0.26
 const TAPE = '#fbfaff'
 export const STRIPE_PERIOD = 0.85
+const REFUSED_MARK_SIZE = 2.6
+const REFUSED_MARK_INK = 0.7
+const REFUSED_RED = '#e0483e'
 export const TAU = 2 * Math.PI
 
 export interface Tones {
@@ -82,6 +85,7 @@ export function toyBoxSprites(sides: SideColours): SpriteDrawing[] {
     badge('collectorBadge', collectorBadge),
     wallStripe('wallStripe'),
     badge('doublerBadge', doublerBadge),
+    refusedMark('refusedMark'),
     sides.map((colour, side) => streakDot(`streak${side}`, colour)),
   )
 }
@@ -495,6 +499,31 @@ function mouth(c: CanvasRenderingContext2D, half: number, top: number): void {
   c.roundRect(-half + 0.5, top + 0.3, 2 * half - 1, RIM_HEIGHT - 0.6, (RIM_HEIGHT - 0.6) / 2)
   c.fillStyle = INK
   c.fill()
+}
+
+function refusedMark(name: string): SpriteDrawing {
+  const reach = REFUSED_MARK_SIZE / 2 - REFUSED_MARK_INK / 2
+  return {
+    name,
+    width: REFUSED_MARK_SIZE,
+    height: REFUSED_MARK_SIZE,
+    paint(c) {
+      c.lineCap = 'round'
+      for (const [width, colour] of [
+        [REFUSED_MARK_INK, INK],
+        [REFUSED_MARK_INK - OUTLINE * 1.5, REFUSED_RED],
+      ] as const) {
+        c.lineWidth = width
+        c.strokeStyle = colour
+        c.beginPath()
+        c.moveTo(-reach, -reach)
+        c.lineTo(reach, reach)
+        c.moveTo(reach, -reach)
+        c.lineTo(-reach, reach)
+        c.stroke()
+      }
+    },
+  }
 }
 
 function badge(name: string, paint: (c: CanvasRenderingContext2D) => void): SpriteDrawing {

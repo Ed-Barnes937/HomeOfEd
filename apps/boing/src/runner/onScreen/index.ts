@@ -7,6 +7,7 @@ export {
 } from './onScreenRunner.ts'
 export {
   type OnScreenBoard,
+  type OnScreenBuild,
   type OnScreenMatch,
   type OnScreenRun,
   playOnScreen,
