@@ -6,10 +6,12 @@ import {
   InMemoryBlobStore,
 } from '@hoe/backend-kit'
 import { testUserAuth } from '@hoe/test-kit/browser'
+import { useState } from 'react'
 
 import { App } from '../App.tsx'
 import { SeedContext } from '../pages/seed.ts'
 import { appRouter } from '../server/router.ts'
+import { FIRST_SEED } from './seeds.ts'
 
 exposeDispatcher(
   createDispatcher({
@@ -23,12 +25,15 @@ exposeDispatcher(
   }),
 )
 
-const FIXED_SEED = 20261215
-const fixedSeed = () => FIXED_SEED
+function seedsFrom(first: number): () => number {
+  let next = first
+  return () => next++
+}
 
 export function IwftApp() {
+  const [nextSeed] = useState(() => seedsFrom(FIRST_SEED))
   return (
-    <SeedContext value={fixedSeed}>
+    <SeedContext value={nextSeed}>
       <App />
     </SeedContext>
   )

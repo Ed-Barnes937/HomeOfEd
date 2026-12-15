@@ -1,0 +1,60 @@
+import { type Speed, SPEEDS } from '../runner/onScreen/index.ts'
+import { PauseIcon, PlayIcon, ResetIcon, SpeedIcon } from './icons.tsx'
+import styles from './RunControls.module.scss'
+
+export type Phase = 'build' | 'running' | 'paused' | 'over'
+
+interface RunControlsProps {
+  readonly phase: Phase
+  readonly speed: Speed
+  readonly onPlay: () => void
+  readonly onPause: () => void
+  readonly onReset: () => void
+  readonly onSpeed: (speed: Speed) => void
+}
+
+export function RunControls({ phase, speed, onPlay, onPause, onReset, onSpeed }: RunControlsProps) {
+  const inRun = phase !== 'build'
+  const over = phase === 'over'
+  return (
+    <div role="group" aria-label="Run controls" className={styles.controls}>
+      {phase === 'running' || over ? (
+        <button
+          type="button"
+          aria-label="Pause"
+          className={styles.button}
+          disabled={over}
+          onClick={onPause}
+        >
+          <PauseIcon className={styles.icon} />
+        </button>
+      ) : (
+        <button type="button" aria-label="Play" className={styles.button} onClick={onPlay}>
+          <PlayIcon className={styles.icon} />
+        </button>
+      )}
+      {inRun && (
+        <>
+          <button type="button" aria-label="Reset" className={styles.button} onClick={onReset}>
+            <ResetIcon className={styles.icon} />
+          </button>
+          <div className={styles.speeds}>
+            {SPEEDS.map((choice) => (
+              <button
+                key={choice}
+                type="button"
+                aria-label={`${choice}x speed`}
+                aria-pressed={choice === speed}
+                className={styles.button}
+                disabled={over}
+                onClick={() => onSpeed(choice)}
+              >
+                <SpeedIcon speed={choice} className={styles.icon} />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

@@ -69,8 +69,14 @@ place holding both. All match tests go through it.
 
 `playOnScreen` in `src/runner/onScreen` plays the same engine in the browser: a fixed 60 Hz
 step, at most 0.6 of a frame spent stepping (the match slows before frames drop), and
-marbles drawn between steps. The game page plays a hand-built map (`src/pages/handBuiltMap.ts`)
-in toy box with a fresh seed; the iwft harness fixes the seed through `SeedContext`.
+marbles drawn between steps, at 1x, 2x or 4x within the same budget. The game page opens in
+the build: `showBuild` draws the hand-built map (`src/pages/handBuiltMap.ts`) in toy box and
+nothing steps. Play starts a run from the map with a seed the runner picks (kept in memory
+only); Pause holds it; Reset throws the run away and redraws the build from the map. When the
+mode says the match is over, the page shows the winner's colour (or neither, for a tie) and
+the runner returns to the build after 3 s. Run controls and the result mark are inline SVG
+icons in `src/pages/icons.tsx`, drawn in `currentColor`. The iwft harness passes its own seeds
+through `SeedContext`, counting up from `FIRST_SEED`, and the test hook reports the run's seed.
 
 Drawing goes through a theme's baked sprites and the WebGL2 renderer in `src/themes`, through a
 view (the whole arena for now). Whole-frontend tests read the arena through the test hook on

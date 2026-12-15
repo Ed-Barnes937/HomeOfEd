@@ -1,8 +1,14 @@
 import { expect } from '@playwright/experimental-ct-react'
 
+import { FIRST_SEED } from './testing/seeds.ts'
 import { test } from './testing/iwftTest.tsx'
 
-test('opens on the hand-built map, with marbles appearing and falling', async ({ mountApp }) => {
+const ORANGE = 'rgb(242, 140, 40)'
+
+test('opens in the build on the hand-built map, where nothing moves', async ({
+  mountApp,
+  page,
+}) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
 
@@ -10,7 +16,24 @@ test('opens on the hand-built map, with marbles appearing and falling', async ({
   expect(new Set(board.parts.map((part) => part.kind))).toEqual(
     new Set(['dropper', 'peg', 'wall', 'collector', 'doubler', 'cannon', 'block', 'core']),
   )
+  expect(board).toMatchObject({ step: 0, marbles: [], shots: [] })
+  expect(await root.seed()).toBeNull()
+  await expect(root.control('Play')).toBeVisible()
+  await expect(root.control('Pause')).toBeHidden()
+  await expect(root.control('Reset')).toBeHidden()
 
+  await page.waitForTimeout(500)
+  expect(await root.snapshot()).toEqual(board)
+})
+
+test('Play starts a match from the build, with marbles appearing and falling', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.press('Play')
+
+  await expect.poll(() => root.seed()).toBe(FIRST_SEED)
   await expect.poll(async () => (await root.snapshot()).marbles.length).toBeGreaterThan(0)
   const [first] = (await root.snapshot()).marbles
   await expect
@@ -21,8 +44,76 @@ test('opens on the hand-built map, with marbles appearing and falling', async ({
 test('keeps playing once the cannons fire shots at the blocks and cores', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.press('Play')
 
   await expect.poll(async () => (await root.snapshot()).shots.length).toBeGreaterThan(0)
   const firing = await root.snapshot()
   await expect.poll(async () => (await root.snapshot()).step).toBeGreaterThan(firing.step + 60)
+})
+
+test('the run controls are buttons with a name and no words', async ({ mountApp }) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await expect(root.control('Play')).toHaveText('')
+  await root.press('Play')
+
+  for (const name of ['Pause', 'Reset', '1x speed', '2x speed', '4x speed'] as const) {
+    await expect(root.control(name)).toBeVisible()
+    await expect(root.control(name)).toHaveText('')
+  }
+  await expect(root.control('1x speed')).toHaveAttribute('aria-pressed', 'true')
+
+  await root.press('4x speed')
+  await expect(root.control('4x speed')).toHaveAttribute('aria-pressed', 'true')
+  await expect(root.control('1x speed')).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('Pause holds the match, Play carries on, Reset brings the build back exactly as it was and the next Play has a fresh seed', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  const build = await root.snapshot()
+
+  await root.press('Play')
+  await expect.poll(async () => (await root.snapshot()).step).toBeGreaterThan(30)
+  await root.press('Pause')
+  const held = await root.snapshot()
+  await page.waitForTimeout(300)
+  expect((await root.snapshot()).step).toBe(held.step)
+
+  await root.press('Play')
+  await expect.poll(async () => (await root.snapshot()).step).toBeGreaterThan(held.step)
+
+  await root.press('Reset')
+  await expect.poll(() => root.snapshot()).toEqual(build)
+  expect(await root.seed()).toBeNull()
+  await expect(root.control('Play')).toBeVisible()
+
+  await root.press('Play')
+  await expect.poll(() => root.seed()).toBe(FIRST_SEED + 1)
+})
+
+test('a finished match shows the winning side in its colour, then goes back to the build by itself', async ({
+  mountApp,
+}) => {
+  test.setTimeout(150_000)
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  const build = await root.snapshot()
+
+  await root.press('Play')
+  await root.press('4x speed')
+
+  await expect(root.result).toBeVisible({ timeout: 100_000 })
+  await expect(root.result).toHaveAccessibleName('Left side wins')
+  await expect(root.result).toHaveText('')
+  await expect(root.resultMark).toHaveCSS('color', ORANGE)
+  const end = await root.snapshot()
+  expect(end.parts.some((part) => part.kind === 'core' && part.damage === part.health)).toBe(true)
+
+  await expect(root.result).toBeHidden()
+  await expect.poll(() => root.snapshot()).toEqual(build)
+  await expect(root.control('Play')).toBeVisible()
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { type Moment, type Snapshot } from '../../engine/index.ts'
-import { createOnScreenRunner } from './onScreenRunner.ts'
+import { createOnScreenRunner, type Speed } from './onScreenRunner.ts'
 
 class FakeClock {
   now = 0
@@ -37,10 +37,11 @@ class FakeEngine {
   }
 }
 
-function playFrames(fps: number, seconds: number, stepCostMs = 0) {
+function playFrames(fps: number, seconds: number, stepCostMs = 0, speed: Speed = 1) {
   const clock = new FakeClock()
   const engine = new FakeEngine(clock, stepCostMs)
   const runner = createOnScreenRunner(engine, clock.read)
+  runner.setSpeed(speed)
   const busyPerFrame: number[] = []
   for (let frame = 0; frame <= fps * seconds; frame++) {
     clock.now = (frame * 1000) / fps
@@ -127,6 +128,69 @@ describe('the on-screen runner', () => {
     const drawn = runner.frame(25)
 
     expect(drawn.marbles[0]).toMatchObject({ x: 1, y: 2 })
+  })
+
+  it.each([
+    [2, 240],
+    [4, 480],
+  ] as const)('steps %ix as fast at %i steps in two seconds', (speed, steps) => {
+    const { engine } = playFrames(60, 2, 0, speed)
+
+    expect(engine.steps).toBe(steps)
+  })
+
+  it('at 4x the step budget still protects frames: 3 ms steps at 60 frames a second', () => {
+    const { engine, busyPerFrame } = playFrames(60, 1, 3, 4)
+
+    expect(Math.max(...busyPerFrame)).toBeLessThanOrEqual(10)
+    expect(engine.steps).toBe(180)
+  })
+
+  it('at 4x it does not race to catch up after a long gap', () => {
+    const clock = new FakeClock()
+    const engine = new FakeEngine(clock, 0)
+    const runner = createOnScreenRunner(engine, clock.read)
+    runner.setSpeed(4)
+
+    runner.frame(0)
+    clock.now = 5000
+    runner.frame(5000)
+
+    expect(engine.steps).toBeLessThanOrEqual(24)
+  })
+
+  it('holds the match while paused and carries on without catching up the paused time', () => {
+    const clock = new FakeClock()
+    const engine = new FakeEngine(clock, 0)
+    const runner = createOnScreenRunner(engine, clock.read)
+
+    runner.frame(0)
+    const before = runner.frame(50)
+    runner.pause()
+    const held = runner.frame(75)
+    runner.frame(1000)
+    runner.frame(2000)
+    expect(engine.steps).toBe(3)
+    expect(held.marbles).toEqual(before.marbles)
+
+    runner.resume()
+    runner.frame(2050)
+    expect(engine.steps).toBe(6)
+  })
+
+  it('stops stepping once the match is over', () => {
+    const clock = new FakeClock()
+    const engine = new FakeEngine(clock, 0)
+    const runner = createOnScreenRunner(engine, clock.read, () => engine.steps >= 4)
+
+    runner.frame(0)
+    runner.frame(50)
+    runner.frame(100)
+    runner.frame(150)
+
+    expect(engine.steps).toBe(4)
+    expect(runner.snapshot().step).toBe(4)
+    expect(runner.frame(200).marbles).toEqual(runner.snapshot().marbles)
   })
 
   it('reports the latest stepped snapshot, not the drawn picture', () => {
