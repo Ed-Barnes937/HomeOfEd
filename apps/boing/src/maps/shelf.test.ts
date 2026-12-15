@@ -61,6 +61,19 @@ describe('the shelf', () => {
     expect(storage.getItem('boing.map.8')).toContain(`"format":${CURRENT_FORMAT + 1}`)
   })
 
+  it('has room for six maps, counting unreadable ones, and refuses a seventh without dropping any', () => {
+    const { shelf, storage } = inMemoryShelf(context)
+    storage.setItem('boing.map.1', 'junk')
+    const added = [2, 3, 4, 5, 6].map((id) => shelf.add(mapOf(id)))
+
+    expect(added).not.toContain(null)
+    expect(shelf.add(mapOf(7))).toBeNull()
+    expect(shelf.slots().map((slot) => slot.id)).toEqual(['1', ...added])
+
+    shelf.remove(added[0]!)
+    expect(shelf.add(mapOf(7))).not.toBeNull()
+  })
+
   it('does not throw when the storage refuses a write, and says so', () => {
     const { shelf, storage } = inMemoryShelf(context)
     const id = shelf.add(mapOf(1))!

@@ -1,15 +1,15 @@
 import { expect } from '@playwright/experimental-ct-react'
 
+import { PLAIN_STARTER } from './maps/index.ts'
 import { test } from './testing/iwftTest.tsx'
 
-test('the first open starts as a saved copy of the page map', async ({ mountApp }) => {
+test('the first open starts as a saved copy of the plain starter', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
 
-  const shown = [...(await root.partIds())].sort((a, b) => a - b)
-  await expect
-    .poll(async () => (await root.savedParts()).map((part) => part.id).sort((a, b) => a - b))
-    .toEqual(shown)
+  const starterIds = PLAIN_STARTER.parts.map((part) => part.id).sort((a, b) => a - b)
+  expect([...(await root.partIds())].sort((a, b) => a - b)).toEqual(starterIds)
+  await expect.poll(() => root.savedParts()).toEqual(PLAIN_STARTER.parts)
 })
 
 test('every editor change is saved as it is made', async ({ mountApp }) => {

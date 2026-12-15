@@ -1,7 +1,7 @@
 import { type MouseEvent, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ARENA, type Snapshot } from '../engine/index.ts'
-import { openOnShelf, type SavedMap } from '../maps/index.ts'
+import { openOnShelf, PLAIN_STARTER, type SavedMap } from '../maps/index.ts'
 import { coreDestruction } from '../modes/index.ts'
 import { partKindsFor } from '../parts/index.ts'
 import { type OnScreenRun, playOnScreen, showBuild, type Speed } from '../runner/onScreen/index.ts'
@@ -9,7 +9,6 @@ import { createStage, FIRST_OPEN_SIDES, type Stage, toyBox } from '../themes/ind
 import { stamp, supplyOf } from './editor/build.ts'
 import { Tray } from './editor/Tray.tsx'
 import styles from './GamePage.module.scss'
-import { HAND_BUILT_MAP } from './handBuiltMap.ts'
 import { MatchResult } from './MatchResult.tsx'
 import { type Phase, RunControls } from './RunControls.tsx'
 import { SeedContext } from './seed.ts'
@@ -31,7 +30,7 @@ export function GamePage() {
   const nextSeed = useContext(SeedContext)
   const injectedShelf = useContext(ShelfContext)
   const [shelf] = useState(() => injectedShelf ?? browserShelf())
-  const [opened] = useState(() => openOnShelf(shelf, HAND_BUILT_MAP))
+  const [opened] = useState(() => openOnShelf(shelf, PLAIN_STARTER))
   const [play, setPlay] = useState<Play | null>(null)
   const [phase, setPhase] = useState<Phase>('build')
   const [winner, setWinner] = useState<number | null>(null)

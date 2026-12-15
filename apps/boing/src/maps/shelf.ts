@@ -5,6 +5,8 @@ import { CURRENT_LOADING } from './upgradeSteps.ts'
 const MAP_KEY_PREFIX = 'boing.map.'
 const DEVICE_KEY = 'boing.device'
 
+export const OWN_MAP_ROOM = 6
+
 export interface DeviceState {
   readonly open: string | null
   readonly playedAMatch: boolean
@@ -93,7 +95,9 @@ export function createShelf(
   return {
     slots: () => ids().map(slot),
     add(map) {
-      const id = Math.max(0, ...ids()) + 1
+      const taken = ids()
+      if (taken.length >= OWN_MAP_ROOM) return null
+      const id = Math.max(0, ...taken) + 1
       return write(`${MAP_KEY_PREFIX}${id}`, JSON.stringify(map)) ? String(id) : null
     },
     save: (id, map) => write(`${MAP_KEY_PREFIX}${id}`, JSON.stringify(map)),

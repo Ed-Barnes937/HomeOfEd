@@ -17,7 +17,9 @@ export {
   type KeyValueStorage,
   type OpenMap,
   openOnShelf,
+  OWN_MAP_ROOM,
   type Shelf,
   type Slot,
 } from './shelf.ts'
+export { EMPTY_ARENA, PLAIN_STARTER } from './starters.ts'
 export { CURRENT_LOADING } from './upgradeSteps.ts'
