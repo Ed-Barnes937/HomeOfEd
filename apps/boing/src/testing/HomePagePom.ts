@@ -9,6 +9,9 @@ import { type Ghost } from '../themes/index.ts'
 
 export type ControlName = 'Play' | 'Pause' | 'Reset' | '1x speed' | '2x speed' | '4x speed'
 
+export type RingButtonName =
+  'Turn left' | 'Turn right' | 'Longer' | 'Shorter' | 'Stops shots' | 'Spins clockwise' | 'Bin'
+
 const SLIDE_STEPS = 5
 
 export interface LimitRow {
@@ -28,6 +31,7 @@ export class HomePagePom extends BasePage {
   readonly result = this.page.getByTestId('match-result')
   readonly resultMark = this.result.getByTestId('result-mark')
   readonly tray = this.page.getByRole('group', { name: 'Parts' })
+  readonly ring = this.page.getByRole('group', { name: 'Ring' })
 
   trayPart(name: string) {
     return this.tray.getByRole('button', { name, exact: true })
@@ -36,6 +40,31 @@ export class HomePagePom extends BasePage {
   async verifyIsShown(): Promise<void> {
     await expect(this.page.getByTestId('game-page')).toBeAttached()
     await expect(this.arena).toBeVisible()
+  }
+
+  ringButton(name: RingButtonName) {
+    return this.ring.getByRole('button', { name, exact: true })
+  }
+
+  async ringButtonNames(): Promise<(string | null)[]> {
+    return this.ring
+      .getByRole('button')
+      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')))
+  }
+
+  async pressRing(name: RingButtonName, times = 1): Promise<void> {
+    for (let press = 0; press < times; press++) await this.ringButton(name).click()
+  }
+
+  async buildPart(id: number): Promise<MapPart | undefined> {
+    await this.hookIsSet()
+    return this.arena.evaluate(
+      (el, { key, id }) =>
+        (el as unknown as Record<string, BoingTestHook>)
+          [key]!.build?.()
+          .parts.find((part) => part.id === id),
+      { key: BOING_TEST_HOOK_KEY, id },
+    )
   }
 
   control(name: ControlName) {

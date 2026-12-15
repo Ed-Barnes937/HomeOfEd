@@ -55,7 +55,7 @@ export async function showBuild(board: OnScreenBuild): Promise<() => void> {
   engine.destroy()
   return showOnCanvas(
     board.canvas,
-    { seed: null, snapshot: () => build, ghost: () => board.ghost() },
+    { seed: null, snapshot: () => build, ghost: () => board.ghost(), build: () => board.map },
     () => board.draw(build),
   )
 }

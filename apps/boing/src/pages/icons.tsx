@@ -71,3 +71,61 @@ export function CrownIcon(props: IconProps) {
     </Icon>
   )
 }
+
+export function TurnIcon({ way, ...props }: IconProps & { way: 'left' | 'right' }) {
+  return (
+    <Icon {...props}>
+      <g transform={way === 'left' ? 'matrix(-1 0 0 1 24 0)' : undefined}>
+        <path d="M6.4 16.6A6.6 6.6 0 1 1 17.4 15" fill="none" strokeWidth="2.6" />
+        <path d="M20.2 12.2l-2.4 6-5-3.8z" strokeWidth="1.4" />
+      </g>
+    </Icon>
+  )
+}
+
+export function LongerIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 12h12" fill="none" strokeWidth="2.6" />
+      <path d="M2.5 12l5-4v8zM21.5 12l-5-4v8z" strokeWidth="1.4" />
+    </Icon>
+  )
+}
+
+export function ShorterIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 12h5M16.5 12h5" fill="none" strokeWidth="2.6" />
+      <path d="M11 12l-5-4v8zM13 12l5-4v8z" strokeWidth="1.4" />
+    </Icon>
+  )
+}
+
+export function ShieldIcon({ on, ...props }: IconProps & { on: boolean }) {
+  return (
+    <Icon {...props} fill={on ? 'currentColor' : 'none'}>
+      <path d="M12 3.2l7 2.6v5.4c0 4.4-3 7.8-7 9.6-4-1.8-7-5.2-7-9.6V5.8z" strokeWidth="2.2" />
+      {!on && <path d="M4.5 19.5l15-15" strokeWidth="2.4" />}
+    </Icon>
+  )
+}
+
+export function SpinIcon({ clockwise, ...props }: IconProps & { clockwise: boolean }) {
+  return (
+    <Icon {...props}>
+      <g transform={clockwise ? undefined : 'matrix(-1 0 0 1 24 0)'}>
+        <path d="M12 4.6A7.4 7.4 0 1 1 5.2 9.2" fill="none" strokeWidth="2.6" />
+        <path d="M12 1.2v7l4.4-3.5z" strokeWidth="1.4" />
+      </g>
+    </Icon>
+  )
+}
+
+export function BinIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4.5 6.5h15M9.5 6.5V4h5v2.5" fill="none" strokeWidth="2.2" />
+      <path d="M6.5 8.5h11l-1 11.5h-9z" strokeWidth="1.6" />
+    </Icon>
+  )
+}

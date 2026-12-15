@@ -1,0 +1,72 @@
+@use '../motion';
+
+.ring {
+  --ring-face: #fffaf0;
+  --ring-edge: #2d2a3a;
+  --ring-pressed: #f6c453;
+  --ring-refused: #d64545;
+  --ring-button: clamp(40px, 7.5vmin, 64px);
+  --ring-radius: calc(var(--ring-button) * 1.15);
+  --ring-reach: calc(var(--ring-radius) + var(--ring-button) / 2 + 0.7vmin);
+
+  position: absolute;
+  top: clamp(var(--ring-reach), var(--ring-y), 100% - var(--ring-reach));
+  left: clamp(var(--ring-reach), var(--ring-x), 100% - var(--ring-reach));
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.button {
+  position: absolute;
+  top: calc(sin(var(--slot) * 60deg) * var(--ring-radius));
+  left: calc(cos(var(--slot) * 60deg) * var(--ring-radius));
+  display: grid;
+  place-items: center;
+  width: var(--ring-button);
+  height: var(--ring-button);
+  padding: 0;
+  border: 0.5vmin solid var(--ring-edge);
+  border-radius: 50%;
+  color: var(--ring-edge);
+  background: var(--ring-face);
+  box-shadow: 0 0.6vmin 0 var(--ring-edge);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  translate: -50% -50%;
+
+  &:active {
+    box-shadow: 0 0.2vmin 0 var(--ring-edge);
+    transform: translateY(0.4vmin);
+  }
+
+  &:focus-visible {
+    outline: 0.6vmin solid var(--ring-pressed);
+    outline-offset: 0.4vmin;
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--ring-pressed);
+  }
+
+  &[data-refused] {
+    @include motion.still-refusal(var(--ring-refused));
+  }
+}
+
+.icon {
+  display: grid;
+  width: 62%;
+  height: 62%;
+  pointer-events: none;
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.button[data-refused] .icon {
+  @include motion.shake;
+}
