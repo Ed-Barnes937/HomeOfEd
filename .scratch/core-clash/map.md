@@ -61,12 +61,10 @@ separate hand-off to an orchestrator.
 - [Sound](issues/13-sound.md): sound effects and no music; recorded clicks (button-sounds, copied in) for what a finger presses and code-made sounds for ten match moments, one fixed list that every theme supplies; a sound never changes with value; ceilings keep a busy match bearable and sound is the first thing to give under load; one mute button; the actual sounds are chosen by ear in the build.
 - [Music we can host ourselves: what is there beyond NCS](issues/16-hostable-hype-music.md): only CC0 and CC BY music plainly may sit at a public address; chiptune is plentiful, club-style EDM under those licences is a small pool (TeknoAXE, Of Far Different Nature, Soft and Furious, Punch Deck), and most "free for creators" EDM bars games as NCS does; a shortlist of 20 is ready to listen to; nothing was heard and no licence page was read in full.
 - [Engine bake-off on the Air](issues/06-engine-bake-off.md): Box2D v3 with shots in our own swept-circle code, drawn with WebGL2, all on the main thread; the Air runs Safari and is often in Low Power Mode, so the bar is 30 frames a second there and 60 plugged in, and the chosen stack holds both up to 4x; speed did not separate the engines, Box2D won on shapes and maturity; the iPhone was not measured.
+- [The engine and mode seam](issues/09-engine-and-mode-seam.md): all inside `apps/boing`; a marble-battle engine that owns sides, marbles, shots, two fixed layers, the seed and the caps and hides Box2D; part kinds own their behaviour, one file each, with a shared box of five; a mode supplies parts, limits, tuning numbers, sides, its own state and the ranking; a separate runner owns the clock, on screen or headless; the outside only gets moments and a snapshot; the editor reads the mode through the seam.
 
 ## Not yet specified
 
-- **Map format and saving.** Shape of a saved map, versioning, local storage.
-  Hangs on the rules and the engine seam. Theme and side colours are device
-  settings, not map data.
 - **Growing the parts box.** The tray shows all ten parts at once and is full.
   How it grows when parts are added (tabs, pages, something else) was left
   open on purpose.
@@ -79,10 +77,6 @@ separate hand-off to an orchestrator.
   others to offer, and when, is open.
 - **Sharing by link.** A follow-on slice once runs are seeded; whether any of it
   needs designing in now (map encoding size, versioning).
-- **The theme contract and its checks.** Exactly what a theme must supply
-  (drawing, and every sound on the sound list), what the automatic checks
-  measure and their pass marks, and what a new part or a new mode owes every
-  theme. Hangs on the engine seam and the renderer.
 - **The spec and the build slices.** Written once the route is clear.
 
 ## Out of scope
