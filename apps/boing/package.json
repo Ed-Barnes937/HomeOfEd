@@ -10,6 +10,8 @@
     "start": "node src/server/main.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "balance": "node src/runner/balance/balance.cli.ts",
+    "balance:check": "vitest run -c vitest.balance.config.ts",
     "test": "vitest run && playwright test -c playwright-ct.config.ts && playwright test -c playwright-cross-browser.config.ts"
   },
   "dependencies": {

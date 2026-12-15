@@ -67,6 +67,16 @@ jobs:
           # Always set on pull_request, the workflow's only trigger.
           TURBO_SCM_BASE: origin/${{ github.base_ref }}
 
+      - name: Boing balance check (200 seeds per starter, about a minute each)
+        env:
+          TURBO_SCM_BASE: origin/${{ github.base_ref }}
+        run: |
+          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "boing")' > /dev/null; then
+            pnpm --filter boing run balance:check
+          else
+            echo "::notice::boing not affected - skipping the balance check."
+          fi
+
   postgres:
     name: real-Postgres suite
     runs-on: ubuntu-latest
