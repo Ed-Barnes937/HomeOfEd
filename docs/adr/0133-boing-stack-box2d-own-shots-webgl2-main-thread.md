@@ -66,19 +66,29 @@ worker against everything on the main thread.
 - **Interpolation.** The runner keeps the last two snapshots and draws marbles between them
   by how far the frame is into the next step; a marble new in the later snapshot is drawn
   where it is. Parts do not move yet, so they are drawn as they are.
-- **Only the runner reads time.** A lint rule bars the clock from `src/themes`; the clock is
-  injected into the runner, so its tests use a fake clock and a fake engine.
+- **Only the runner reads time.** A lint rule bars the clock from `src/themes`, as a bare
+  global and through `window`, `globalThis` or `self`; the clock is injected into the
+  runner, so its tests use a fake clock and a fake engine.
 - **The renderer** (`src/themes/renderer.ts`) is one WebGL2 program drawing instanced quads
   (centre, size, angle, sprite frame) through a view, in premultiplied alpha. A sprite sheet
   is loaded smooth (mipmapped, linear) or hard (nearest), and each draw blends normally or
   additively. A probe in a real browser proves both (`src/renderer.iwft.tsx`).
 - **Baked sprites.** A theme paints its sprites with Canvas 2D once into an atlas, from the
   side colours it is given, so a later ticket can rebake when a colour or the theme changes.
-  Toy box bakes at 40 px per grid step and its backdrop at 10.
-- **Toy box draws in three passes** (shadow, plastic base, face), each a separate instance
-  offset straight down the arena, so the light stays from above when a part turns. A wall is
-  three instances: two baked ends and a stretched middle sampled from its centre texel
-  column, which keeps the outline thickness the same at every length.
+  Each sprite sits in the atlas with a 4 px empty gutter around it, so a sample at its edge
+  never picks up a neighbour. Toy box bakes at 40 px per grid step and its backdrop at 10.
+- **Toy box is chunky plastic.** Every part and marble is drawn at its true size with an ink
+  outline 0.2 grid steps thick (40% of a peg's radius) inside its edge; the neutral parts are
+  a cool lilac white so they stand off the warm cream table. Each sprite has four layers:
+  shadow, edge (an ink silhouette), side (the darker plastic, inset by the outline) and face.
+  Shadows go first, then every part's edges, every part's sides and every part's faces, then
+  the same for marbles, so marbles draw above all parts. The raised side is three edge and
+  three side instances stepped down the arena, 0.34 steps deep for parts and 0.2 for
+  marbles, so it reads as a solid outlined extrusion. The shadow falls down and slightly
+  right: 0.18 right and 0.5 down for parts, 0.14 and 0.34 for marbles. All offsets are in
+  arena axes, not the part's, so the light stays from above when a part turns. A wall is
+  three instances per layer: two baked ends and a stretched middle sampled from its centre
+  texel column, which keeps the outline thickness the same at every length.
 - **The view** lives in `src/themes/view.ts`; the stage draws through the whole arena until a
   mode steers one.
 - **Vite** excludes `box2d3-wasm` from dependency pre-bundling, which otherwise breaks the
