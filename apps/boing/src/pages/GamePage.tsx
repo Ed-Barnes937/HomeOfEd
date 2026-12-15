@@ -210,6 +210,7 @@ export function GamePage() {
   }
 
   function onShelfButton() {
+    sound.press('click')
     if (!shelfOpen) setOwnMaps(ownMapsOn(shelf.slots()))
     setShelfOpen(!shelfOpen)
   }
@@ -224,11 +225,16 @@ export function GamePage() {
 
   function startFrom(map: SavedMap) {
     const id = shelf.add(map)
-    if (id === null) refuseShelf()
-    else openMap(id, map)
+    if (id === null) {
+      refuseShelf()
+      return
+    }
+    sound.press('click')
+    openMap(id, map)
   }
 
   function bin(id: string) {
+    sound.press('click')
     shelf.remove(id)
     setOwnMaps(ownMapsOn(shelf.slots()))
   }
@@ -246,13 +252,11 @@ export function GamePage() {
     const texts = await Promise.all(files.map(readMapFileText))
     const { refused } = takeMapFiles(shelf, texts, coreDestructionMapContext)
     setOwnMaps(ownMapsOn(shelf.slots()))
-    if (refused > 0) {
-      sound.press('noneLeft')
-      refuseShelf()
-    }
+    if (refused > 0) refuseShelf()
   }
 
   function refuseShelf() {
+    sound.press('noneLeft')
     clearTimeout(shelfRefusalRef.current)
     setShelfRefused(true)
     shelfRefusalRef.current = setTimeout(() => setShelfRefused(false), SHELF_REFUSAL_MS)
@@ -339,7 +343,10 @@ export function GamePage() {
               expanded={painting}
               controls={PAINT_PANEL_ID}
               disabled={phase !== 'build'}
-              onPress={() => setPainting((was) => !was)}
+              onPress={() => {
+                sound.press('click')
+                setPainting((was) => !was)
+              }}
             >
               <PaintbrushIcon />
             </TrayTool>
@@ -350,7 +357,13 @@ export function GamePage() {
       <div className={styles.arenaBox}>
         <canvas data-testid="arena" ref={canvasRef} className={styles.arena} {...press} />
         {painting && phase === 'build' && (
-          <PaintPanel id={PAINT_PANEL_ID} choice={choice} onTheme={onTheme} onColour={onColour} />
+          <PaintPanel
+            id={PAINT_PANEL_ID}
+            choice={choice}
+            onPress={() => sound.press('click')}
+            onTheme={onTheme}
+            onColour={onColour}
+          />
         )}
         {phase === 'over' && <MatchResult winner={winner} sides={sides} />}
         {shelfOpen && (
@@ -361,11 +374,15 @@ export function GamePage() {
             paint={pictures}
             refused={shelfRefused}
             onStart={startFrom}
-            onOpen={({ id, map }) => openMap(id, map)}
+            onOpen={({ id, map }) => {
+              sound.press('click')
+              openMap(id, map)
+            }}
             onNew={() => startFrom(EMPTY_ARENA)}
             onBin={bin}
             onSave={saveToFile}
             onLoad={(files) => void loadFromFiles(files)}
+            onPress={() => sound.press('click')}
           />
         )}
       </div>

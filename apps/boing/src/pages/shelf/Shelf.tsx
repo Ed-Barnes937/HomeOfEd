@@ -31,6 +31,7 @@ interface ShelfProps {
   readonly onBin: (id: string) => void
   readonly onSave: (map: SavedMap, position: number) => void
   readonly onLoad: (files: File[]) => void
+  readonly onPress: () => void
 }
 
 export function Shelf({
@@ -45,6 +46,7 @@ export function Shelf({
   onBin,
   onSave,
   onLoad,
+  onPress,
 }: ShelfProps) {
   const [asking, setAsking] = useState<string | null>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -91,7 +93,10 @@ export function Shelf({
                 type="button"
                 aria-label={`Save map ${at + 1}`}
                 className={styles.save}
-                onClick={() => onSave(map, at + 1)}
+                onClick={() => {
+                  onPress()
+                  onSave(map, at + 1)
+                }}
               >
                 <ArrowOutIcon className={styles.icon} />
               </button>
@@ -114,7 +119,10 @@ export function Shelf({
                     type="button"
                     aria-label="Keep it"
                     className={styles.cross}
-                    onClick={() => setAsking(null)}
+                    onClick={() => {
+                      onPress()
+                      setAsking(null)
+                    }}
                   >
                     <CrossIcon className={styles.icon} />
                   </button>
@@ -124,7 +132,10 @@ export function Shelf({
                   type="button"
                   aria-label={`Bin map ${at + 1}`}
                   className={styles.bin}
-                  onClick={() => setAsking(id)}
+                  onClick={() => {
+                    onPress()
+                    setAsking(id)
+                  }}
                 >
                   <BinIcon className={styles.icon} />
                 </button>
@@ -138,7 +149,10 @@ export function Shelf({
           type="button"
           aria-label="Load maps"
           className={styles.new}
-          onClick={() => picker.current?.click()}
+          onClick={() => {
+            onPress()
+            picker.current?.click()
+          }}
         >
           <ArrowInIcon className={styles.newIcon} />
         </button>
