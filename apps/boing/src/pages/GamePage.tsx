@@ -224,6 +224,7 @@ export function GamePage() {
   }
 
   function bin(id: string) {
+    sound.press('click')
     shelf.remove(id)
     setOwnMaps(ownMapsOn(shelf.slots()))
   }
@@ -316,7 +317,10 @@ export function GamePage() {
               expanded={painting}
               controls={PAINT_PANEL_ID}
               disabled={phase !== 'build'}
-              onPress={() => setPainting((was) => !was)}
+              onPress={() => {
+                sound.press('click')
+                setPainting((was) => !was)
+              }}
             >
               <PaintbrushIcon />
             </TrayTool>
@@ -327,7 +331,13 @@ export function GamePage() {
       <div className={styles.arenaBox}>
         <canvas data-testid="arena" ref={canvasRef} className={styles.arena} {...press} />
         {painting && phase === 'build' && (
-          <PaintPanel id={PAINT_PANEL_ID} choice={choice} onTheme={onTheme} onColour={onColour} />
+          <PaintPanel
+            id={PAINT_PANEL_ID}
+            choice={choice}
+            onPress={() => sound.press('click')}
+            onTheme={onTheme}
+            onColour={onColour}
+          />
         )}
         {phase === 'over' && <MatchResult winner={winner} sides={sides} />}
         {shelfOpen && (
@@ -344,6 +354,7 @@ export function GamePage() {
             }}
             onNew={() => startFrom(EMPTY_ARENA)}
             onBin={bin}
+            onPress={() => sound.press('click')}
           />
         )}
       </div>

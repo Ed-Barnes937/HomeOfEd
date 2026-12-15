@@ -60,7 +60,7 @@ test('the board runs a real match at 4x with sound, and stopping it stops the so
   await root.openSoundBoard()
 
   await page.getByRole('button', { name: '4x', exact: true }).click()
-  await page.getByRole('button', { name: 'Run the stress match', exact: true }).click()
+  await page.getByRole('button', { name: 'Run the starter match', exact: true }).click()
   await expect
     .poll(async () =>
       (await root.soundsPlayed()).filter((name) => MATCH_SOUND_NAMES.includes(name)),

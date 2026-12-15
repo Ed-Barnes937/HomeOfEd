@@ -90,6 +90,36 @@ test('the shelf button and every map button on the shelf play the shared click',
   expect(await root.ownMapIds()).toHaveLength(3)
 })
 
+test('the paintbrush, its themes and colours, and the shelf bin, keep and bin-it buttons play the shared click', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  const presses = [
+    () => root.paintbrush.click(),
+    () => root.themePicture('Toy box').click(),
+    () => root.colourDot('Left', 'Yellow').click(),
+    () => root.paintbrush.click(),
+    () => root.openShelf(),
+    () => root.shelfMap('Empty arena').click(),
+    () => root.openShelf(),
+    () => root.shelfMap('Bin map 1').click(),
+    () => root.shelfMap('Keep it').click(),
+    () => root.shelfMap('Bin map 1').click(),
+    () => root.shelfMap('Bin it').click(),
+  ]
+  for (const [at, press] of presses.entries()) {
+    await page.waitForTimeout(GAP_PAST_STAMP_MS)
+    await press()
+    await expect.poll(async () => (await root.soundsPlayed()).length).toBe(at + 1)
+  }
+  expect(await root.soundsPlayed()).toEqual(presses.map(() => 'click'))
+  await expect(root.colourDot('Left', 'Yellow')).toHaveCount(0)
+  expect(await root.ownMapIds()).toHaveLength(1)
+})
+
 test('a full shelf refusing a new map plays the "none left" thud', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()

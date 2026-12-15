@@ -29,6 +29,7 @@ interface ShelfProps {
   readonly onOpen: (own: OwnMap) => void
   readonly onNew: () => void
   readonly onBin: (id: string) => void
+  readonly onPress: () => void
 }
 
 export function Shelf({
@@ -41,6 +42,7 @@ export function Shelf({
   onOpen,
   onNew,
   onBin,
+  onPress,
 }: ShelfProps) {
   const [asking, setAsking] = useState<string | null>(null)
 
@@ -95,7 +97,10 @@ export function Shelf({
                     type="button"
                     aria-label="Keep it"
                     className={styles.cross}
-                    onClick={() => setAsking(null)}
+                    onClick={() => {
+                      onPress()
+                      setAsking(null)
+                    }}
                   >
                     <CrossIcon className={styles.icon} />
                   </button>
@@ -105,7 +110,10 @@ export function Shelf({
                   type="button"
                   aria-label={`Bin map ${at + 1}`}
                   className={styles.bin}
-                  onClick={() => setAsking(id)}
+                  onClick={() => {
+                    onPress()
+                    setAsking(id)
+                  }}
                 >
                   <BinIcon className={styles.icon} />
                 </button>

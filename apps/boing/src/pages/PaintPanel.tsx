@@ -14,11 +14,12 @@ const SIDE_NAMES = ['Left', 'Right'] as const
 interface PaintPanelProps {
   readonly id: string
   readonly choice: ThemeChoice
+  readonly onPress: () => void
   readonly onTheme: (theme: Theme) => void
   readonly onColour: (side: number, colour: ColourName) => void
 }
 
-export function PaintPanel({ id, choice, onTheme, onColour }: PaintPanelProps) {
+export function PaintPanel({ id, choice, onPress, onTheme, onColour }: PaintPanelProps) {
   return (
     <div id={id} role="dialog" aria-label="Themes and colours" className={styles.panel}>
       <div role="radiogroup" aria-label="Themes" className={styles.themes}>
@@ -30,6 +31,7 @@ export function PaintPanel({ id, choice, onTheme, onColour }: PaintPanelProps) {
               aria-label={nameOf(theme.name)}
               checked={theme === choice.theme}
               className={styles.choice}
+              onClick={onPress}
               onChange={() => onTheme(theme)}
             />
             <ThemePicture theme={theme} pair={choice.pair} className={styles.picture} />
@@ -55,6 +57,7 @@ export function PaintPanel({ id, choice, onTheme, onColour }: PaintPanelProps) {
                 disabled={!canTake(colour, other)}
                 className={styles.dot}
                 style={{ backgroundColor: choice.theme.colours[colour] }}
+                onClick={onPress}
                 onChange={() => onColour(side, colour)}
               />
             ))}
