@@ -54,7 +54,7 @@ export class Physics {
     return new Physics(await loadBox2D())
   }
 
-  addPart(at: Point, angle: number, shape: Shape): Body {
+  addAnchor(at: Point, angle: number): Body {
     const b2 = this.#b2
     const bodyDef = b2.b2DefaultBodyDef()
     bodyDef.position.x = at.x * METRES_PER_GRID
@@ -64,6 +64,24 @@ export class Physics {
     const body = b2.b2CreateBody(this.#world, bodyDef)
     rotation.delete()
     bodyDef.delete()
+    return body
+  }
+
+  contains(anchor: Body, shape: Shape, at: Point): boolean {
+    const b2 = this.#b2
+    const world = new b2.b2Vec2(at.x * METRES_PER_GRID, at.y * METRES_PER_GRID)
+    const local = b2.b2Body_GetLocalPoint(anchor, world)
+    const x = local.x * GRID_PER_METRE
+    const y = local.y * GRID_PER_METRE
+    world.delete()
+    local.delete()
+    if (shape.type === 'circle') return x * x + y * y <= shape.radius * shape.radius
+    return Math.abs(x) <= shape.halfLength && Math.abs(y) <= shape.halfThickness
+  }
+
+  addPart(at: Point, angle: number, shape: Shape): Body {
+    const b2 = this.#b2
+    const body = this.addAnchor(at, angle)
 
     const shapeDef = this.#shapeDef(MARBLE_LAYER_PART, MARBLE, PART_FRICTION, PART_RESTITUTION)
     if (shape.type === 'circle') {

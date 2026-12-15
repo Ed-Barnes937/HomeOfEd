@@ -1,16 +1,10 @@
-import {
-  type BoardMap,
-  createEngine,
-  type EngineRules,
-  type Moment,
-  type Snapshot,
-} from '../../engine/index.ts'
-import { sharedPartsBox, type SharedPartsRules } from '../../parts/index.ts'
+import { type BoardMap, createEngine, type Moment, type Snapshot } from '../../engine/index.ts'
+import { coreDestruction, type CoreDestructionRules } from '../../modes/index.ts'
+import { coreDestructionParts, sharedPartsBox } from '../../parts/index.ts'
 
-const STARTING_RULES = { dropperEverySteps: 42, stillStepsToFade: 180 }
 const DEFAULT_CHECKPOINT_EVERY = 300
 
-export type HeadlessRules = SharedPartsRules & EngineRules
+export type HeadlessRules = CoreDestructionRules
 
 export interface HeadlessMatch {
   readonly map: BoardMap
@@ -32,14 +26,15 @@ export interface HeadlessResult {
 }
 
 export async function runHeadless(match: HeadlessMatch): Promise<HeadlessResult> {
-  const rules: HeadlessRules = { ...STARTING_RULES, ...match.rules }
+  const mode = coreDestruction(match.rules)
   const checkpointEvery = match.checkpointEvery ?? DEFAULT_CHECKPOINT_EVERY
   const engine = await createEngine({
     map: match.map,
     seed: match.seed,
-    kinds: sharedPartsBox(rules),
-    rules,
-    sideOf: () => 0,
+    kinds: [...sharedPartsBox(mode.rules), ...coreDestructionParts()].filter((kind) =>
+      mode.parts.includes(kind.name),
+    ),
+    mode,
   })
   try {
     const moments: Moment[] = []

@@ -59,11 +59,14 @@ arrive.
 - **Determinism on the same device only.** Rejected: CI checks two browsers cheaply, and the
   bake-off saw Box2D's state hash match between Safari on the Air and Chrome on an M3 Pro.
 - **A review rule instead of a lint rule.** Rejected: a reviewer cannot spot a stray
-  `Math.random` in a hook, as silt learned.
+  `Math.random` in a hook.
 
 ## Consequences
 
 - If the cross-browser check breaks and cannot be fixed, it blocks the release until Ed
   decides: hold the change, or cut the promise back to "same device only". It is never
   silently switched off.
+- The lint rule is syntactic: it matches names and shapes in the source, so aliasing
+  (`const { random } = Math`, `const m = Math`) slips through. Review and the fingerprint
+  checks cover what it cannot see.
 - Engine code that needs an angle's sine asks Box2D or uses a fixed table, never `Math.sin`.

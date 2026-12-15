@@ -16,17 +16,28 @@ export interface PlacedPart {
   readonly size: number
 }
 
+export interface MarbleHandle {
+  readonly id: number
+  readonly value: number
+  readonly side: number
+  readonly dropper: number
+}
+
 export interface PartWorld {
   nextFraction(): number
   releaseMarble(from: PlacedPart, sideways: number): boolean
+  collect(marble: MarbleHandle, by: PlacedPart): void
+  sendBack(marble: MarbleHandle, by: PlacedPart): void
 }
 
 export interface PartKind<State extends PartState = PartState> {
   readonly name: string
   readonly layer: Layer
   shape(part: PlacedPart): Shape | null
+  region?(part: PlacedPart): Shape | null
   initialState(): State
   onStep?(part: PlacedPart, state: State, world: PartWorld): void
+  onMarbleInside?(part: PlacedPart, state: State, marble: MarbleHandle, world: PartWorld): void
 }
 
 export function definePartKind<State extends PartState>(kind: PartKind<State>): PartKind {
