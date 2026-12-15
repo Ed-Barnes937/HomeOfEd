@@ -312,7 +312,7 @@ destruction), themes, runner. Nothing moves to a package until a second app want
 - The engine knows no part by name. Parts and modes speak only the engine's words (shapes,
   layers, "push this", "remove that") and never touch Box2D.
 - Two fixed layers for every mode: the **marble layer** and the **shot layer**. A part says
-  which it is on; the "stops shots" setting puts a part on the shot layer.
+  which it is on; the "stops shots" setting puts a part on the shot layer as well as its own (ADR 0137).
 - Shot rules belong to the engine. A part only says "I can be hurt, with this much health"
   and hears "you were hit" and "you broke". New shot kinds are added in the engine.
 - The engine enforces the caps for every mode: 300 marbles, 1,500 shots, 500 parts. A mode
