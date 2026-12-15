@@ -7,17 +7,22 @@ export interface TrayPart {
   readonly supply: Supply | null
 }
 
+export interface Refusal {
+  readonly kind: string
+  readonly count: number
+}
+
 interface TrayProps {
   readonly parts: readonly TrayPart[]
   readonly icons: TrayIcons
   readonly sides: SideColours
   readonly armed: string | null
-  readonly refused: string | null
+  readonly refusal: Refusal | null
   readonly locked: boolean
   readonly onPick: (kind: string) => void
 }
 
-export function Tray({ parts, icons, sides, armed, refused, locked, onPick }: TrayProps) {
+export function Tray({ parts, icons, sides, armed, refusal, locked, onPick }: TrayProps) {
   return (
     <div role="group" aria-label="Parts" className={styles.tray}>
       {parts.map(({ kind, supply }) => (
@@ -26,12 +31,18 @@ export function Tray({ parts, icons, sides, armed, refused, locked, onPick }: Tr
           type="button"
           aria-label={nameOf(kind)}
           aria-pressed={armed === kind}
-          data-refused={refused === kind || undefined}
+          data-refused={refusal?.kind === kind || undefined}
           disabled={locked}
           className={styles.part}
           onClick={() => onPick(kind)}
         >
-          <img src={iconOf(icons, kind)} alt="" draggable={false} className={styles.icon} />
+          <img
+            key={refusal?.kind === kind ? refusal.count : 0}
+            src={iconOf(icons, kind)}
+            alt=""
+            draggable={false}
+            className={styles.icon}
+          />
           {supply && (
             <span className={styles.dots}>
               {supply.left.map((left, side) => (

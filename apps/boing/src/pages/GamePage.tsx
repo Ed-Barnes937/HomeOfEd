@@ -6,7 +6,7 @@ import { partKindsFor } from '../parts/index.ts'
 import { type OnScreenRun, playOnScreen, showBuild, type Speed } from '../runner/onScreen/index.ts'
 import { createStage, FIRST_OPEN_SIDES, type Stage, toyBox } from '../themes/index.ts'
 import { stamp, supplyOf } from './editor/build.ts'
-import { Tray } from './editor/Tray.tsx'
+import { type Refusal, Tray } from './editor/Tray.tsx'
 import styles from './GamePage.module.scss'
 import { HAND_BUILT_MAP } from './handBuiltMap.ts'
 import { MatchResult } from './MatchResult.tsx'
@@ -35,7 +35,7 @@ export function GamePage() {
   const [kinds] = useState(() => new Map(partKindsFor(mode).map((kind) => [kind.name, kind])))
   const [build, setBuild] = useState<BoardMap>(HAND_BUILT_MAP)
   const [armed, setArmed] = useState<string | null>(null)
-  const [refused, setRefused] = useState<string | null>(null)
+  const [refusal, setRefusal] = useState<Refusal | null>(null)
   const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const icons = useMemo(() => toyBox.trayIcons(FIRST_OPEN_SIDES), [])
 
@@ -122,8 +122,8 @@ export function GamePage() {
 
   function refuse(kind: string) {
     clearTimeout(refusalRef.current)
-    setRefused(kind)
-    refusalRef.current = setTimeout(() => setRefused(null), SHAKE_MS)
+    setRefusal((was) => ({ kind, count: (was?.count ?? 0) + 1 }))
+    refusalRef.current = setTimeout(() => setRefusal(null), SHAKE_MS)
   }
 
   function onPlay() {
@@ -153,7 +153,7 @@ export function GamePage() {
         icons={icons}
         sides={FIRST_OPEN_SIDES}
         armed={armed}
-        refused={refused}
+        refusal={refusal}
         locked={phase !== 'build'}
         onPick={onPick}
       />

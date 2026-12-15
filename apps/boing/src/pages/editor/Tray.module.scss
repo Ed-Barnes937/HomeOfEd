@@ -4,6 +4,7 @@
   --part-face: #fffaf0;
   --part-edge: #2d2a3a;
   --part-armed: #f6c453;
+  --part-refused: #d64545;
 
   display: grid;
   grid-template-columns: repeat(2, var(--part-size));
@@ -35,6 +36,10 @@
 
   &[aria-pressed='true'] {
     background: var(--part-armed);
+  }
+
+  &[data-refused] {
+    @include motion.still-refusal(var(--part-refused));
   }
 
   &:disabled {

@@ -7,6 +7,7 @@ const SHAKE = /shake/
 const ORANGE = 'rgb(242, 140, 40)'
 const TEAL = 'rgb(31, 169, 156)'
 const SETTLE_MS = 300
+const TAPS_APART_MS = 120
 
 const TRAY = [
   'Dropper',
@@ -165,6 +166,43 @@ test('with none left for a side the tray picture shakes and nothing is placed th
 
   await root.tapArena(90, 60)
   await expect.poll(() => root.partsSince(full)).toMatchObject([{ kind: 'core', x: 90, y: 60 }])
+})
+
+test('every refusal of a full part shakes the tray picture again', async ({ mountApp }) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.pressPart('Core')
+  await root.tapArena(30, 40)
+  await root.tapArena(30, 50)
+  await expect.poll(async () => (await root.limitDots('Core'))[0]?.filled).toEqual([])
+  const full = await root.partIds()
+
+  await root.watchShakes('Core')
+  await root.tapArenaRepeatedly(30, 60, 3, TAPS_APART_MS)
+
+  await expect.poll(() => root.shookSinceLastTap()).toBe(true)
+  expect(await root.partsSince(full)).toEqual([])
+})
+
+test('with reduced motion a refusal still shows, without moving', async ({ mountApp, page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  const core = root.trayPart('Core')
+  await root.pressPart('Core')
+  await root.tapArena(30, 40)
+  await root.tapArena(30, 50)
+  await expect.poll(async () => (await root.limitDots('Core'))[0]?.filled).toEqual([])
+  await root.watchLooks('Core')
+  await expect.poll(() => root.lookOf('Core')).not.toEqual('')
+  const calm = await root.lookOf('Core')
+
+  await root.tapArena(30, 60)
+  await expect
+    .poll(async () => (await root.looksSeen('Core')).filter((look) => look !== calm))
+    .not.toEqual([])
+  await expect(core.locator('img')).toHaveCSS('animation-name', 'none')
+  await expect.poll(() => root.lookOf('Core')).toEqual(calm)
 })
 
 test('a run plays the stamped build, the tray and arena are locked during it, and Reset brings the build back', async ({

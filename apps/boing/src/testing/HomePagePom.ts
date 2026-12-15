@@ -11,6 +11,10 @@ export interface LimitRow {
   readonly hollow: number
 }
 
+interface WatchedPart {
+  readonly looks: { readonly seen: Set<string>; readonly now: string }
+}
+
 export class HomePagePom extends BasePage {
   private touch = false
   readonly arena = this.page.getByTestId('arena')
@@ -56,6 +60,61 @@ export class HomePagePom extends BasePage {
           return { filled: fills.filter((fill) => fill !== 'rgba(0, 0, 0, 0)'), hollow }
         }),
       )
+  }
+
+  async tapArenaRepeatedly(x: number, y: number, times: number, apartMs: number): Promise<void> {
+    const box = (await this.arena.boundingBox())!
+    const at = {
+      x: box.x + (x / ARENA.width) * box.width,
+      y: box.y + (y / ARENA.height) * box.height,
+    }
+    for (let tap = 0; tap < times; tap++) {
+      if (tap > 0) await this.page.waitForTimeout(apartMs)
+      await this.page.mouse.click(at.x, at.y)
+    }
+  }
+
+  async watchShakes(name: string): Promise<void> {
+    await this.page.evaluate((name) => {
+      const shakes = { lastTap: Infinity, lastShake: -Infinity }
+      Object.assign(window, { shakes })
+      const arena = document.querySelector('[data-testid="arena"]')!
+      arena.addEventListener('click', (event) => (shakes.lastTap = event.timeStamp))
+      document.addEventListener('animationstart', (event) => {
+        const part = (event.target as Element).closest('button')?.getAttribute('aria-label')
+        if (part === name && event.animationName.includes('shake')) {
+          shakes.lastShake = event.timeStamp
+        }
+      })
+    }, name)
+  }
+
+  async shookSinceLastTap(): Promise<boolean> {
+    return this.page.evaluate(() => {
+      const { shakes } = window as unknown as { shakes: { lastTap: number; lastShake: number } }
+      return shakes.lastShake >= shakes.lastTap
+    })
+  }
+
+  async watchLooks(name: string): Promise<void> {
+    await this.trayPart(name).evaluate((part) => {
+      const looks = { seen: new Set<string>(), now: '' }
+      Object.assign(part, { looks })
+      requestAnimationFrame(function sample() {
+        const style = getComputedStyle(part)
+        looks.now = [style.outlineStyle, style.outlineColor, style.borderColor].join(' ')
+        looks.seen.add(looks.now)
+        requestAnimationFrame(sample)
+      })
+    })
+  }
+
+  async lookOf(name: string): Promise<string> {
+    return this.trayPart(name).evaluate((part) => (part as unknown as WatchedPart).looks.now)
+  }
+
+  async looksSeen(name: string): Promise<string[]> {
+    return this.trayPart(name).evaluate((part) => [...(part as unknown as WatchedPart).looks.seen])
   }
 
   async partIds(): Promise<Set<number>> {
