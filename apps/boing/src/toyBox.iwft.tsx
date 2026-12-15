@@ -14,7 +14,7 @@ function board(parts: PartView[]): Snapshot {
 }
 
 function hurtable(kind: string, damage: number, health: number): PartView {
-  return { id: 1, kind, ...AT, angle: 0, size: 0, damage, health }
+  return { id: 1, kind, ...AT, angle: 0, size: 0, damage, health, setting: {} }
 }
 
 async function colourAt(page: Page, snapshot: Snapshot): Promise<Rgb> {
