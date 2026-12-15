@@ -55,6 +55,7 @@ export interface PartKind<State extends PartState = PartState> {
   readonly settingChoices?: Readonly<Record<string, readonly number[]>>
   readonly grid?: number
   readonly startSize?: number
+  readonly maxSize?: number
   shape(part: PlacedPart): Shape | null
   spinStepsPerCircle?(part: PlacedPart): number
   region?(part: PlacedPart): Shape | null

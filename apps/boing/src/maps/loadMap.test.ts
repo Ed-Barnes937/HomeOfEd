@@ -20,9 +20,21 @@ function loaded(raw: unknown): SavedMap {
   return result.map
 }
 
+describe('the bounds on turn and size', () => {
+  it('keeps the edges: turn 0 and 23, size 0 and the longest the kind allows', () => {
+    const raw = mapOf([
+      part(1, { turn: 23 }),
+      part(2, { kind: 'wall', x: 20, size: 120 }),
+      part(3, { kind: 'wall', x: 30, size: 0 }),
+    ])
+
+    expect(loaded(raw)).toEqual(raw)
+  })
+})
+
 describe('loading a map', () => {
   it('keeps a well-formed map exactly as it is', () => {
-    const raw = mapOf([part(1), part(2, { kind: 'wall', x: 0, y: 72, turn: -5, size: 16 })], {
+    const raw = mapOf([part(1), part(2, { kind: 'wall', x: 0, y: 72, turn: 5, size: 16 })], {
       mirrorLink: true,
     })
 
@@ -63,6 +75,12 @@ describe('loading a map', () => {
     ['a place that is not a number', mapOf([part(1, { y: '10' })])],
     ['a fractional turn', mapOf([part(1, { turn: 0.5 })])],
     ['a negative size', mapOf([part(1, { size: -1 })])],
+    ['a negative turn', mapOf([part(1, { turn: -1 })])],
+    ['a turn of a whole circle or more', mapOf([part(1, { turn: 24 })])],
+    ['a turn of 1e300', mapOf([part(1, { turn: 1e300 })])],
+    ['a size of 1e300', mapOf([part(1, { kind: 'wall', size: 1e300 })])],
+    ['a size beyond what the kind allows', mapOf([part(1, { kind: 'wall', size: 121 })])],
+    ['a size on a kind that has none', mapOf([part(1, { size: 1 })])],
     ['a part left of the arena', mapOf([part(1, { x: -1 })])],
     ['a part right of the arena', mapOf([part(1, { x: 121 })])],
     ['a part above the arena', mapOf([part(1, { y: -1 })])],

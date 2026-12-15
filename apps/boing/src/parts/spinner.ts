@@ -1,4 +1,4 @@
-import { definePartKind } from '../engine/index.ts'
+import { ARENA, definePartKind } from '../engine/index.ts'
 
 const STEPS_PER_CIRCLE = 240
 const SHORTEST = 2
@@ -7,6 +7,7 @@ export const spinner = definePartKind({
   name: 'spinner',
   layer: 'marble',
   startSize: 12,
+  maxSize: ARENA.width,
   settings: { direction: 1 },
   settingChoices: { direction: [1, -1] },
   shape: (part) => ({

@@ -1,6 +1,7 @@
 import {
   ARENA,
   ENGINE_CAPS,
+  TURNS_PER_CIRCLE,
   type MapPart,
   type PartKind,
   type SettingValue,
@@ -92,7 +93,9 @@ function checkedPart(entry: unknown, kinds: ReadonlyMap<string, PartKind>): MapP
     return null
   }
   const insideArena = x >= 0 && x <= ARENA.width && y >= 0 && y <= ARENA.height
-  if (!insideArena || size < 0) return null
+  const turnsWithin = turn >= 0 && turn < TURNS_PER_CIRCLE
+  const sizeWithin = size >= 0 && size <= (kind.maxSize ?? 0)
+  if (!insideArena || !turnsWithin || !sizeWithin) return null
   if (twin !== undefined && !isWhole(twin)) return null
   const setting = allowedSettings(kind, entry.setting)
   return {
