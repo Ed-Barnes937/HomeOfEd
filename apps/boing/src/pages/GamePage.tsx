@@ -86,6 +86,7 @@ export function GamePage() {
           setPhase('over')
         },
         onMoments: (moments) => sound.hear(moments),
+        onStrain: () => sound.strain(),
         onDone: backToBuild,
       }).then((run) => {
         if (left) return run.stop()

@@ -1,5 +1,12 @@
 import { ARENA, type Moment } from '../engine/index.ts'
-import { CEILINGS, QUIETEST_SHARE, WHOLE_MIX_PER_SECOND, WINDOW_MS } from './ceilings.ts'
+import {
+  CEILINGS,
+  QUIETEST_SHARE,
+  STRAIN_MS,
+  STRAIN_SHARE,
+  WHOLE_MIX_PER_SECOND,
+  WINDOW_MS,
+} from './ceilings.ts'
 import { type SoundOutput } from './output.ts'
 import { type EditorSoundName, SOUND_LIST, type SoundName, soundOfMoment } from './soundList.ts'
 import { type SoundSet } from './voice.ts'
@@ -19,6 +26,7 @@ export interface SoundLayerOptions {
 export interface SoundLayer {
   hear(moments: readonly Moment[]): void
   press(name: EditorSoundName): void
+  strain(): void
   startMatch(): void
   endMatch(): void
   pause(): void
@@ -54,6 +62,7 @@ export function createSoundLayer(options: SoundLayerOptions): SoundLayer {
   let matchOver = false
   const recent = new Map<SoundName, number[]>()
   let wholeMix: number[] = []
+  let strainedUntil = -Infinity
 
   const withinWindow = (times: number[], now: number) => times.filter((at) => now - at < WINDOW_MS)
 
@@ -64,13 +73,16 @@ export function createSoundLayer(options: SoundLayerOptions): SoundLayer {
     wholeMix = withinWindow(wholeMix, now)
     let loudness = 1
     if (ceiling.perSecond !== null) {
+      const share = now < strainedUntil ? STRAIN_SHARE : 1
+      const perSecond = Math.max(1, Math.floor(ceiling.perSecond * share))
+      const wholeMixCap = Math.floor(WHOLE_MIX_PER_SECOND * share)
       const last = heard[heard.length - 1]
       const tooSoon = last !== undefined && now - last < ceiling.gapMs
-      if (tooSoon || heard.length >= ceiling.perSecond || wholeMix.length >= WHOLE_MIX_PER_SECOND) {
+      if (tooSoon || heard.length >= perSecond || wholeMix.length >= wholeMixCap) {
         recent.set(name, heard)
         return
       }
-      loudness = 1 - (1 - QUIETEST_SHARE) * (heard.length / ceiling.perSecond)
+      loudness = 1 - (1 - QUIETEST_SHARE) * (heard.length / perSecond)
       heard.push(now)
       wholeMix.push(now)
     }
@@ -103,7 +115,11 @@ export function createSoundLayer(options: SoundLayerOptions): SoundLayer {
     press(name) {
       if (!silent()) request(name, 0)
     },
+    strain() {
+      strainedUntil = clock() + STRAIN_MS
+    },
     startMatch() {
+      strainedUntil = -Infinity
       matchOver = false
       paused = false
       recent.clear()

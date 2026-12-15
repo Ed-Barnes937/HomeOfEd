@@ -27,3 +27,5 @@ export const CEILINGS: Readonly<Record<SoundName, Ceiling>> = {
 export const WINDOW_MS = 1000
 export const WHOLE_MIX_PER_SECOND = 20
 export const QUIETEST_SHARE = 0.35
+export const STRAIN_MS = 1000
+export const STRAIN_SHARE = 0.5

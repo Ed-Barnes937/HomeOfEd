@@ -4,6 +4,7 @@ import { type RecordedVoice, type Voice } from './voice.ts'
 export function createWebAudioOutput(): SoundOutput {
   const fetched = new Map<string, Promise<ArrayBuffer | null>>()
   const decoded = new Map<string, AudioBuffer>()
+  const decoding = new Map<string, Promise<void>>()
   let context: AudioContext | null = null
   let bus: GainNode | null = null
 
@@ -13,7 +14,7 @@ export function createWebAudioOutput(): SoundOutput {
     context = opened
     bus = opened.createGain()
     bus.connect(opened.destination)
-    for (const [file, bytes] of fetched) void decode(opened, file, bytes)
+    for (const [file, bytes] of fetched) decoding.set(file, decode(opened, file, bytes))
     return opened
   }
 
@@ -29,7 +30,13 @@ export function createWebAudioOutput(): SoundOutput {
 
   function playRecording(voice: RecordedVoice, request: SoundRequest, opened: AudioContext) {
     const buffer = decoded.get(voice.file)
-    if (!buffer || !bus) return
+    if (!buffer) {
+      void decoding.get(voice.file)?.then(() => {
+        if (decoded.has(voice.file)) playRecording(voice, request, opened)
+      })
+      return
+    }
+    if (!bus) return
     const take = voice.takes[Math.floor(request.chance * voice.takes.length)]!
     const source = opened.createBufferSource()
     source.buffer = buffer

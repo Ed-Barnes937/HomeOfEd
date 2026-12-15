@@ -29,6 +29,7 @@ export interface OnScreenMatch extends OnScreenBoard {
   readonly rules?: Partial<CoreDestructionRules>
   readonly wrapEngine?: (engine: SteppingEngine) => SteppingEngine
   readonly onMoments?: (moments: readonly Moment[]) => void
+  readonly onStrain?: () => void
   onOver(ranking: Ranking): void
   onDone(): void
 }
@@ -69,7 +70,7 @@ export async function playOnScreen(match: OnScreenMatch): Promise<OnScreenRun> {
   const isOver = () => mode.isOver()
   const wrapped = match.wrapEngine ? match.wrapEngine(engine) : engine
   const stepped = match.onMoments ? listening(wrapped, match.onMoments) : wrapped
-  const runner = createOnScreenRunner(stepped, () => performance.now(), isOver)
+  const runner = createOnScreenRunner(stepped, () => performance.now(), isOver, match.onStrain)
   let overAt: number | null = null
   let done = false
 

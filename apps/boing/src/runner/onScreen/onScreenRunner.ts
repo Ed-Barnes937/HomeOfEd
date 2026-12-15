@@ -46,6 +46,7 @@ export function createOnScreenRunner(
   engine: SteppingEngine,
   readClock: () => number,
   isOver: () => boolean = () => false,
+  onStrain: () => void = () => {},
 ): OnScreenRunner {
   let previous = engine.snapshot()
   let current = previous
@@ -61,6 +62,7 @@ export function createOnScreenRunner(
     while (owedSteps >= WHOLE_STEP && !isOver()) {
       if (stepped > 0 && readClock() - startedAt + lastStepMs > budgetMs) {
         owedSteps %= 1
+        onStrain()
         return
       }
       const stepStartedAt = readClock()

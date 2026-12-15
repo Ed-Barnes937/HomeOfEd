@@ -218,6 +218,33 @@ describe('the on-screen runner', () => {
   })
 })
 
+describe('reporting strain', () => {
+  function frames(stepCostMs: number, onStrain: () => void) {
+    const clock = new FakeClock()
+    const runner = createOnScreenRunner(
+      new FakeEngine(clock, stepCostMs),
+      clock.read,
+      () => false,
+      onStrain,
+    )
+    runner.frame(0)
+    clock.now = 100
+    runner.frame(100)
+  }
+
+  it('reports it when the step budget is hit with steps still owed', () => {
+    let strains = 0
+    frames(4, () => strains++)
+    expect(strains).toBe(1)
+  })
+
+  it('stays quiet when the steps fit the budget', () => {
+    let strains = 0
+    frames(0, () => strains++)
+    expect(strains).toBe(0)
+  })
+})
+
 describe('listening to a match', () => {
   it("hands every step's moments to the listener and changes nothing else", () => {
     const clock = new FakeClock()

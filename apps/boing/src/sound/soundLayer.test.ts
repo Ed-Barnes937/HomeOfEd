@@ -39,6 +39,21 @@ function playOverRealSeconds(
   }
 }
 
+const FLOOD_KINDS: readonly MomentKind[] = [
+  'marbleCollected',
+  'marbleDoubled',
+  'cannonFired',
+  'shotsMet',
+  'blockCracked',
+]
+
+function floodTheWholeMix({ layer, time }: ReturnType<typeof setup>): void {
+  for (let at = 0; at < 2000; at += 1) {
+    time.now = at / 4
+    layer.hear([moment(FLOOD_KINDS[at % FLOOD_KINDS.length]!)])
+  }
+}
+
 function busiestSecond(playedAt: readonly number[]): number {
   return Math.max(
     0,
@@ -152,14 +167,59 @@ describe('ceilings', () => {
 
   it.each(ALWAYS_PLAY)('always plays %s, at full level, in the middle of a flood', (kind) => {
     const run = setup()
-    playOverRealSeconds(run, 'marbleCollected', 500, 1)
-    for (let at = 0; at < 20; at += 1) {
-      run.layer.startMatch()
-      run.layer.hear([moment(kind)])
-    }
-    const heard = run.output.played.filter(({ sound }) => sound === kind)
-    expect(heard).toHaveLength(20)
+    floodTheWholeMix(run)
+    const before = run.output.played.length
+    const asked = kind === 'matchWon' ? 1 : 20
+    for (let at = 0; at < asked; at += 1) run.layer.hear([moment(kind)])
+    const heard = run.output.played.slice(before)
+    expect(heard.map(({ sound }) => sound)).toEqual(Array(asked).fill(kind))
     for (const { gain } of heard) expect(gain).toBe(MASTER_LEVEL)
+  })
+
+  it('thins out sooner while the runner is straining', () => {
+    const heardOver = (strained: boolean) => {
+      const run = setup()
+      if (strained) run.layer.strain()
+      playOverRealSeconds(run, 'marbleCollected', 500, 1)
+      return run.output.played.length
+    }
+    expect(heardOver(true)).toBeLessThan(heardOver(false))
+  })
+
+  it('goes back to the full ceilings once the strain has passed', () => {
+    const heardAfter = (strained: boolean) => {
+      const run = setup()
+      if (strained) run.layer.strain()
+      run.time.now = 5000
+      for (let at = 0; at < 500; at += 1) {
+        run.time.now = 5000 + at
+        run.layer.hear([moment('marbleCollected')])
+      }
+      return run.output.played.length
+    }
+    expect(heardAfter(true)).toBe(heardAfter(false))
+  })
+
+  it('thins the whole mix out sooner while straining', () => {
+    const heardOver = (strained: boolean) => {
+      const run = setup()
+      if (strained) run.layer.strain()
+      for (let at = 0; at < 1000; at += 1) {
+        run.time.now = at
+        run.layer.hear([moment(FLOOD_KINDS[at % FLOOD_KINDS.length]!)])
+      }
+      return run.output.played.length
+    }
+    expect(heardOver(true)).toBeLessThan(heardOver(false))
+  })
+
+  it('still plays the always-play three while straining', () => {
+    const run = setup()
+    floodTheWholeMix(run)
+    run.layer.strain()
+    const before = run.output.played.length
+    run.layer.hear([moment('coreCracked'), moment('coreBroke')])
+    expect(run.output.playedNames().slice(before)).toEqual(['coreCracked', 'coreBroke'])
   })
 
   it('thins the whole mix out before any one kind could', () => {
@@ -276,6 +336,13 @@ describe('mute, pause and a hidden tab', () => {
     layer.resume()
     layer.hear([moment('cannonFired')])
     expect(output.playedNames()).toEqual(['cannonFired'])
+  })
+
+  it('lets a press through while paused', () => {
+    const { layer, output } = setup()
+    layer.pause()
+    layer.press('click')
+    expect(output.playedNames()).toEqual(['click'])
   })
 
   it('starts a new match unpaused', () => {
