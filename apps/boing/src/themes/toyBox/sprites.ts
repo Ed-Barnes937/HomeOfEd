@@ -39,8 +39,8 @@ interface Tones {
 
 const NEUTRAL: Tones = { face: '#f7f5ff', shade: '#cdc8e2', base: '#9d96ba' }
 
-const VALUE_LIGHTNESS = [-0.05, 0, 0.11, 0.14]
-const VALUE_SATURATION = [-0.3, 0, 0.15, 0.3]
+const VALUE_LIGHTNESS = [-0.03, 0.05, 0.1, 0.18]
+const VALUE_SATURATION = [-0.1, 0, 0.12, 0.25]
 const LIGHTEST = 0.72
 
 function marbleTones(colour: string, step: number): Tones {
@@ -126,6 +126,7 @@ function disc(name: string, radius: number, layer: Layer, tones: Tones, shine = 
       trace()
       c.clip()
       fillCircle(c, -radius * 0.16, -radius * 0.18, inner * 0.86, tones.face)
+      if (shine === 2) band(c, inner, tones.face)
       if (shine >= 3) glow(c, inner, tones.face)
       c.restore()
       trace()
@@ -136,17 +137,18 @@ function disc(name: string, radius: number, layer: Layer, tones: Tones, shine = 
 }
 
 function gloss(c: CanvasRenderingContext2D, radius: number, shine: number): void {
+  if (shine === 0 || shine === 2) return
   c.fillStyle = SHINE
-  if (shine === 0) {
-    fillCircle(c, -radius * 0.32, -radius * 0.34, radius * 0.1, SHINE)
-    return
-  }
-  const grow = [1, 1, 1.35, 1.6][shine]!
+  const grow = shine === 1 ? 1.8 : 1.6
   c.beginPath()
   c.ellipse(-radius * 0.3, -radius * 0.32, radius * 0.22 * grow, radius * 0.14 * grow, -0.7, 0, TAU)
   c.fill()
-  if (shine >= 2) fillCircle(c, radius * 0.34, radius * 0.3, radius * 0.09, SHINE)
   if (shine >= 3) sparkle(c, radius * 0.12, radius * 0.02, radius * 0.3)
+}
+
+function band(c: CanvasRenderingContext2D, inner: number, colour: string): void {
+  c.fillStyle = mix(colour, WHITE, 0.85)
+  c.fillRect(-inner, -inner * 0.3, 2 * inner, inner * 0.6)
 }
 
 function glow(c: CanvasRenderingContext2D, inner: number, colour: string): void {
