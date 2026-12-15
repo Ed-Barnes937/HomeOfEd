@@ -5,9 +5,9 @@ import {
   type Point,
   type Snapshot,
 } from '../../engine/index.ts'
-import { type SpriteFrame, SpriteBatch } from '../renderer.ts'
+import { type Renderer, type SpriteFrame, SpriteBatch, type Tint } from '../renderer.ts'
 import { bakeAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
-import { type SideColours, type Theme } from '../theme.ts'
+import { type Ghost, type SideColours, type Theme } from '../theme.ts'
 import { barrier, battleParts, type DrawPart, drawShot, isBroken, type Put } from './battle.ts'
 import { battleSprites } from './battleSprites.ts'
 import { ARROW_LENGTH, spinnerAndBumperSprites, TRACK_RADIUS } from './spinnerAndBumperSprites.ts'
@@ -69,6 +69,9 @@ function passes(raise: number, shadow: Shift): Record<'shadow' | 'raise' | 'face
     face: [{ layer: 'face', shift: { x: 0, y: 0 } }],
   }
 }
+
+const GHOST: Tint = { towards: [1, 1, 1], amount: 0.3, opacity: 0.6 }
+const REFUSED_GHOST: Tint = { towards: [0.55, 0.55, 0.6], amount: 0.85, opacity: 0.5 }
 
 const PART = passes(0.34, { x: 0.18, y: 0.5 })
 const MARBLE = passes(0.2, { x: 0.14, y: 0.34 })
@@ -249,14 +252,34 @@ export const toyBox: Theme = {
       ARENA.height,
     )
     const batch = new SpriteBatch(4096)
+    const ghostBatch = new SpriteBatch(256)
+    const markBatch = new SpriteBatch(1)
 
-    const put: Put = (name, x, y, angle = 0, width) => {
-      const sprite = sprites.get(name)
-      if (!sprite) throw new Error(`toy box has no sprite called "${name}"`)
-      batch.add(sprite.frame, x, y, width ?? sprite.width, sprite.height, angle)
-    }
+    const putInto =
+      (into: SpriteBatch): Put =>
+      (name, x, y, angle = 0, width) => {
+        const sprite = sprites.get(name)
+        if (!sprite) throw new Error(`toy box has no sprite called "${name}"`)
+        into.add(sprite.frame, x, y, width ?? sprite.width, sprite.height, angle)
+      }
+    const put = putInto(batch)
 
     const parts = partDrawers(put)
+    const ghostParts = partDrawers(putInto(ghostBatch))
+
+    const drawGhost = (renderer: Renderer, snapshot: Snapshot, { part, refused }: Ghost) => {
+      const drawPart = ghostParts[part.kind]
+      if (!drawPart) throw new Error(`toy box cannot draw a ghost of a "${part.kind}"`)
+      ghostBatch.clear()
+      for (const pass of [...PART.raise, ...PART.face]) {
+        drawPart(part, pass.layer, part.x + pass.shift.x, part.y + pass.shift.y, snapshot)
+      }
+      renderer.draw(sheet, ghostBatch, 'normal', refused ? REFUSED_GHOST : GHOST)
+      if (!refused) return
+      markBatch.clear()
+      putInto(markBatch)('refusedMark', part.x, part.y)
+      renderer.draw(sheet, markBatch)
+    }
 
     const flights = new Map<string, Flight>()
     let lastStep = -1
@@ -305,7 +328,7 @@ export const toyBox: Theme = {
     }
 
     return {
-      draw(renderer, snapshot) {
+      draw(renderer, snapshot, _view, ghost) {
         renderer.draw(backdrop, backdropBatch)
         batch.clear()
         const drawParts = (pass: Pass) => {
@@ -345,6 +368,7 @@ export const toyBox: Theme = {
         SHOT.raise.forEach(drawShots)
         SHOT.face.forEach(drawShots)
         renderer.draw(sheet, batch)
+        if (ghost) drawGhost(renderer, snapshot, ghost)
       },
       release(renderer) {
         renderer.unloadSheet(sheet)

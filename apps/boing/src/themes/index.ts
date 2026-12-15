@@ -1,4 +1,11 @@
-export { type Blend, Renderer, type Sheet, SpriteBatch, type SpriteFrame } from './renderer.ts'
+export {
+  type Blend,
+  Renderer,
+  type Sheet,
+  SpriteBatch,
+  type SpriteFrame,
+  type Tint,
+} from './renderer.ts'
 export {
   type BakedTheme,
   createStage,
