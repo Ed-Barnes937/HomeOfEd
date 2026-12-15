@@ -29,6 +29,11 @@ const WALL_MIDDLE = 0.25
 const PICKUP_HEIGHT = 4
 const PICKUP_MIDDLE = 0.25
 const STREAK_RADIUS = 1
+const TAPE_INNER = 0.9
+const TAPE_OUTER = 1.45
+const STRIPE_WIDTH = 0.26
+const TAPE = '#fbfaff'
+export const STRIPE_PERIOD = 0.85
 export const TAU = 2 * Math.PI
 
 export interface Tones {
@@ -57,8 +62,10 @@ export function toyBoxSprites(sides: SideColours): SpriteDrawing[] {
     disc(`peg.${layer}`, PEG_RADIUS, layer, NEUTRAL),
     wallEnd(`wallEnd.${layer}`, layer, NEUTRAL),
     wallMiddle(`wallMiddle.${layer}`, layer, NEUTRAL),
-    dropper(`dropper.${layer}`, layer, NEUTRAL),
-    ...PICKUP_KINDS.flatMap((kind) => pickupSlices(kind, layer)),
+    ...sides.flatMap((colour, side) => [
+      dropper(`dropper${side}.${layer}`, layer, sideTones(colour)),
+      ...PICKUP_KINDS.flatMap((kind) => pickupSlices(kind, side, layer, sideTones(colour))),
+    ]),
     ...sides.flatMap((colour, side) =>
       MARBLE_VALUES.map((value, step) =>
         disc(
@@ -71,7 +78,9 @@ export function toyBoxSprites(sides: SideColours): SpriteDrawing[] {
       ),
     ),
   ]).concat(
+    pegTape('pegTape'),
     badge('collectorBadge', collectorBadge),
+    wallStripe('wallStripe'),
     badge('doublerBadge', doublerBadge),
     sides.map((colour, side) => streakDot(`streak${side}`, colour)),
   )
@@ -140,6 +149,30 @@ function disc(name: string, radius: number, layer: Layer, tones: Tones, shine = 
   }
 }
 
+function pegTape(name: string): SpriteDrawing {
+  const edge = OUTLINE / 2
+  const outer = TAPE_OUTER - edge / 2
+  const inner = TAPE_INNER + edge / 2
+  return {
+    name,
+    width: 2 * (TAPE_OUTER + PAD),
+    height: 2 * (TAPE_OUTER + PAD),
+    paint(c) {
+      const ring = () => {
+        c.beginPath()
+        c.arc(0, 0, outer, 0, TAU)
+        c.moveTo(inner, 0)
+        c.arc(0, 0, inner, TAU, 0, true)
+      }
+      stripes(c, ring, TAPE_OUTER)
+      ring()
+      c.lineWidth = edge
+      c.strokeStyle = INK
+      c.stroke()
+    },
+  }
+}
+
 function gloss(c: CanvasRenderingContext2D, radius: number, shine: number): void {
   if (shine === 0 || shine === 2) return
   c.fillStyle = SHINE
@@ -200,6 +233,26 @@ export function raised(
   c.stroke()
 }
 
+export function stripes(c: CanvasRenderingContext2D, trace: () => void, reach: number): void {
+  c.save()
+  trace()
+  c.clip()
+  c.fillStyle = TAPE
+  c.fill()
+  c.beginPath()
+  const reaches = Math.ceil((2 * reach) / STRIPE_PERIOD)
+  for (let stripe = -reaches; stripe < reaches; stripe++) {
+    const x = (stripe + 0.5) * STRIPE_PERIOD
+    c.moveTo(x - reach, reach)
+    c.lineTo(x + reach, -reach)
+  }
+  c.lineWidth = STRIPE_WIDTH
+  c.lineCap = 'butt'
+  c.strokeStyle = INK
+  c.stroke()
+  c.restore()
+}
+
 export function outline(c: CanvasRenderingContext2D): void {
   c.lineWidth = OUTLINE
   c.lineJoin = 'round'
@@ -227,6 +280,28 @@ function wallMiddle(name: string, layer: Layer, tones: Tones): SpriteDrawing {
     height: WALL_THICKNESS + 2 * PAD,
     paint(c) {
       wallBody(c, -1, 1, layer, tones, false)
+    },
+  }
+}
+
+function wallStripe(name: string): SpriteDrawing {
+  const half = WALL_THICKNESS / 2 - OUTLINE / 2
+  return {
+    name,
+    width: STRIPE_PERIOD,
+    height: WALL_THICKNESS,
+    paint(c) {
+      c.lineWidth = STRIPE_WIDTH
+      c.strokeStyle = INK
+      c.save()
+      c.beginPath()
+      c.rect(-STRIPE_PERIOD / 2, -half, STRIPE_PERIOD, 2 * half)
+      c.clip()
+      c.beginPath()
+      c.moveTo(-half, half)
+      c.lineTo(half, -half)
+      c.stroke()
+      c.restore()
     },
   }
 }
@@ -276,7 +351,7 @@ const HOLLOW: readonly [number, number][] = [
   [-0.48, 0.0],
 ]
 
-function dropper(name: string, layer: Layer, tones: Tones): SpriteDrawing {
+function dropper(name: string, layer: Layer, trim: Tones): SpriteDrawing {
   return {
     name,
     width: 3.4,
@@ -289,19 +364,19 @@ function dropper(name: string, layer: Layer, tones: Tones): SpriteDrawing {
           polygon(c, FUNNEL)
           rim()
         }
-        raised(c, trace, layer, tones)
+        raised(c, trace, layer, NEUTRAL)
         return
       }
       polygon(c, FUNNEL)
-      c.fillStyle = tones.face
+      c.fillStyle = NEUTRAL.face
       c.fill()
       outline(c)
       polygon(c, HOLLOW)
-      c.fillStyle = tones.shade
+      c.fillStyle = NEUTRAL.shade
       c.fill()
       c.beginPath()
       rim()
-      c.fillStyle = tones.face
+      c.fillStyle = trim.face
       c.fill()
       outline(c)
       c.beginPath()
@@ -316,17 +391,17 @@ const PICKUP_HALF = PICKUP_LENGTH / 2
 const PICKUP_TOP = -PICKUP_HEIGHT / 2
 const RIM_HEIGHT = 1.1
 
-function pickupSlices(kind: PickupKind, layer: Layer): SpriteDrawing[] {
+function pickupSlices(kind: PickupKind, side: number, layer: Layer, trim: Tones): SpriteDrawing[] {
   const paint = kind === 'collector' ? paintCollector : paintDoubler
   const height = PICKUP_HEIGHT + 2 * PAD
   const endCentre = PICKUP_HALF - (PICKUP_END - PAD) / 2
   const slice = (name: string, width: number, centre: number): SpriteDrawing => ({
-    name: `${kind}${name}.${layer}`,
+    name: `${kind}${side}${name}.${layer}`,
     width,
     height,
     paint(c) {
       c.translate(-centre, 0)
-      paint(c, layer)
+      paint(c, layer, trim)
     },
   })
   return [
@@ -336,7 +411,7 @@ function pickupSlices(kind: PickupKind, layer: Layer): SpriteDrawing[] {
   ]
 }
 
-function paintCollector(c: CanvasRenderingContext2D, layer: Layer): void {
+function paintCollector(c: CanvasRenderingContext2D, layer: Layer, trim: Tones): void {
   const inset = OUTLINE / 2
   const top = PICKUP_TOP + inset
   const bottom = -top
@@ -375,13 +450,13 @@ function paintCollector(c: CanvasRenderingContext2D, layer: Layer): void {
   c.fill()
   c.beginPath()
   rim()
-  c.fillStyle = NEUTRAL.face
+  c.fillStyle = trim.face
   c.fill()
   outline(c)
   mouth(c, half, top)
 }
 
-function paintDoubler(c: CanvasRenderingContext2D, layer: Layer): void {
+function paintDoubler(c: CanvasRenderingContext2D, layer: Layer, trim: Tones): void {
   const inset = OUTLINE / 2
   const top = PICKUP_TOP + inset
   const half = PICKUP_HALF - inset
@@ -401,6 +476,11 @@ function paintDoubler(c: CanvasRenderingContext2D, layer: Layer): void {
   c.beginPath()
   box()
   c.fillStyle = NEUTRAL.face
+  c.fill()
+  outline(c)
+  c.beginPath()
+  c.roundRect(-half, top, 2 * half, RIM_HEIGHT, [0.9, 0.9, 0, 0])
+  c.fillStyle = trim.face
   c.fill()
   outline(c)
   mouth(c, half, top)

@@ -28,6 +28,15 @@ export function ThemeProbe() {
         const { data } = readContext.getImageData(x * PX_PER_STEP, y * PX_PER_STEP, 1, 1)
         return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0]
       },
+      signatureOf(snapshot) {
+        stage.draw(snapshot)
+        readContext.clearRect(0, 0, WIDTH, HEIGHT)
+        readContext.drawImage(canvas, 0, 0, WIDTH, HEIGHT)
+        const { data } = readContext.getImageData(0, 0, WIDTH, HEIGHT)
+        let hash = 0x811c9dc5
+        for (const byte of data) hash = Math.imul(hash ^ byte, 0x01000193) >>> 0
+        return hash.toString(16)
+      },
     }
     ;(window as unknown as Record<string, ThemeProbeApi>)[THEME_PROBE_KEY] = api
     return () => {

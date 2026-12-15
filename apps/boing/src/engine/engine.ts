@@ -247,9 +247,10 @@ class MarbleEngine implements Engine {
         side,
         queuedAt,
       })),
-      parts: this.#parts.map(({ placed, kind, damage, radiansPerStep, turned }) => ({
+      parts: this.#parts.map(({ placed, kind, side, damage, radiansPerStep, turned }) => ({
         id: placed.id,
         kind: placed.kind,
+        side,
         x: placed.at.x,
         y: placed.at.y,
         angle: angleOfTurn(placed.turn),
