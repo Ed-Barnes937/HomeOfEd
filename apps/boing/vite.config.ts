@@ -6,4 +6,5 @@ import { createSimulatorDispatch } from './src/server/simulator'
 
 export default defineConfig({
   plugins: [react(), simulatorPlugin({ createDispatch: createSimulatorDispatch })],
+  optimizeDeps: { exclude: ['box2d3-wasm'] },
 })

@@ -141,6 +141,9 @@ One of eight wheel colours a side takes.
 **Neighbour rule**:
 A side cannot take the other side's colour or either wheel neighbour of it.
 
+**Bake**:
+Paint a theme's sprites once for the current side colours; done again when either changes.
+
 **Theme contract**:
 What a theme must supply; no default drawing.
 

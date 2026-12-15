@@ -14,16 +14,16 @@ src/
   engine/           the marble-battle engine; imports from no other boing folder
   parts/            part kinds; import only engine/index.ts
   modes/            modes (core destruction); import only engine/index.ts
-  themes/           the four themes
+  themes/           the WebGL2 renderer, the view, the sprite atlas and the themes (toy box)
   runner/headless/  the headless clock
-  runner/onScreen/  the on-screen clock
+  runner/onScreen/  the on-screen clock and the arena test hook
   pages/            the game page and the hidden bench, sheet and sound board pages
   router.tsx        routes: / , /bench , /sheet , /sound-board
   server/           router.ts (createTRPC<void>), simulator.ts, main.ts (createAppServer,
                     shallow /health, the estate gate), main.test.ts
-  testing/          IwftApp harness, iwft fixture, page objects
-eslint.boundaries.js  the folder boundaries and the determinism rule; src/boundaries.test.ts
-                      proves them
+  testing/          IwftApp harness (fixed seed), iwft fixture, page objects, renderer probe
+eslint.boundaries.js  the folder boundaries, the determinism rule and the themes' clock bar;
+                      src/boundaries.test.ts proves them
 ```
 
 ## Commands

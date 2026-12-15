@@ -42,3 +42,15 @@ up to half a turn step either side of it, a quarter of a turn step per shot.
 `runHeadless({ map, seed, steps })` in `src/runner/headless` plays a map with no canvas and no
 sound, as fast as the processor allows, and returns every moment, the final snapshot and a
 fingerprint every 300 steps and at the end. All match tests go through it.
+
+## On screen
+
+`playOnScreen` in `src/runner/onScreen` plays the same engine in the browser: a fixed 60 Hz
+step, at most 0.6 of a frame spent stepping (the match slows before frames drop), and
+marbles drawn between steps. The game page plays a hand-built map (`src/pages/handBuiltMap.ts`)
+in toy box with a fresh seed; the iwft harness fixes the seed through `SeedContext`.
+
+Drawing goes through a theme's baked sprites and the WebGL2 renderer in `src/themes`, through a
+view (the whole arena for now). Whole-frontend tests read the arena through the test hook on
+the arena canvas (`src/runner/onScreen/testHook.ts`, read by `HomePagePom.snapshot()`), never
+by comparing screenshots. See [ADR 0133](../../docs/adr/0133-boing-stack-box2d-own-shots-webgl2-main-thread.md).

@@ -60,6 +60,10 @@ const clocks = [
   'crypto',
 ].map((name) => ({ name, message: 'Only the runner reads time or chance.' }))
 
+const clocksThroughTheGlobal = ['window', 'globalThis', 'self'].flatMap((object) =>
+  clocks.map(({ name, message }) => ({ object, property: name, message })),
+)
+
 export const folderBoundaries = [
   {
     files: ['src/engine/**'],
@@ -77,6 +81,13 @@ export const folderBoundaries = [
         'error',
         { patterns: [toEngineInsides, toThemes, toOnScreenRunner, box2dStaysInTheEngine] },
       ],
+    },
+  },
+  {
+    files: ['src/themes/**'],
+    rules: {
+      'no-restricted-globals': ['error', ...clocks],
+      'no-restricted-properties': ['error', ...clocksThroughTheGlobal],
     },
   },
   {
