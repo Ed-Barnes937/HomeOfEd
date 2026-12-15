@@ -7,7 +7,7 @@ import {
 } from '../../engine/index.ts'
 import { sharedPartsBox, type SharedPartsRules } from '../../parts/index.ts'
 
-const STARTING_RULES = { dropperEverySteps: 42, stillStepsToFade: 180 }
+export const STARTING_RULES = { dropperEverySteps: 42, stillStepsToFade: 180 }
 const DEFAULT_CHECKPOINT_EVERY = 300
 
 export type HeadlessRules = SharedPartsRules & EngineRules

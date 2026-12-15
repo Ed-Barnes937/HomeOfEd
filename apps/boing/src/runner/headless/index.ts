@@ -4,4 +4,5 @@ export {
   type HeadlessResult,
   type HeadlessRules,
   runHeadless,
+  STARTING_RULES,
 } from './runHeadless.ts'

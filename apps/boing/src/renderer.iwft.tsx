@@ -26,10 +26,7 @@ async function overlap(page: Page, blend: 'normal' | 'additive'): Promise<Rgb> {
   )
 }
 
-test('draws hard pixels without smoothing, ready for the pixels theme', async ({
-  mount,
-  page,
-}) => {
+test('draws hard pixels without smoothing, ready for the pixels theme', async ({ mount, page }) => {
   await mount(<RendererProbe />)
 
   const hard = await stretch(page, false)

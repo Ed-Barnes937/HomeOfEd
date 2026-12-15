@@ -1,0 +1,23 @@
+:global(body) {
+  margin: 0;
+}
+
+.page {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 3vmin;
+  background: #e6dbc2;
+}
+
+.arena {
+  display: block;
+  width: min(94vw, calc((100dvh - 6vmin) * 5 / 3));
+  aspect-ratio: 5 / 3;
+  border-radius: 1.6vmin;
+  box-shadow:
+    0 0 0 0.7vmin #2d2a3a,
+    0 1.4vmin 0 0.7vmin rgb(45 42 58 / 22%);
+}
