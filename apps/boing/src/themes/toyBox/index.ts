@@ -1,4 +1,10 @@
-import { ARENA, type PartView } from '../../engine/index.ts'
+import {
+  ARENA,
+  MARBLE_RADIUS,
+  type PartView,
+  type Point,
+  type Snapshot,
+} from '../../engine/index.ts'
 import { type SpriteFrame, SpriteBatch } from '../renderer.ts'
 import { bakeAtlas } from '../spriteAtlas.ts'
 import { type Theme } from '../theme.ts'
@@ -7,6 +13,10 @@ import {
   type Layer,
   PAD,
   paintBackdrop,
+  PICKUP_END,
+  PICKUP_LENGTH,
+  PICKUP_MIDDLE_OVERLAP,
+  type PickupKind,
   toyBoxSprites,
   WALL_END,
   WALL_MIDDLE_OVERLAP,
@@ -17,6 +27,12 @@ const BACKDROP_PX_PER_STEP = 10
 const SHORTEST_WALL = 1
 
 const RAISE_STEPS = 3
+const FLIGHT_STEPS = 24
+const TRAIL_LAG_STEPS = 9
+const TRAIL_SPACING = 0.3
+const TRAIL_MOST_DOTS = 160
+const TRAIL_TAIL_RADIUS = 0.2
+const ARC_BOW = 0.22
 
 interface Shift {
   readonly x: number
@@ -46,6 +62,54 @@ function passes(raise: number, shadow: Shift): Record<'shadow' | 'raise' | 'face
 const PART = passes(0.34, { x: 0.18, y: 0.5 })
 const MARBLE = passes(0.2, { x: 0.14, y: 0.34 })
 
+interface Flight {
+  readonly from: Point
+  readonly bend: Point
+  readonly to: Point
+  readonly side: number
+  readonly value: number
+  readonly queuedAt: number
+}
+
+interface InFlight {
+  readonly flight: Flight
+  readonly tail: number
+  readonly head: number
+  readonly queued: boolean
+}
+
+interface Puck {
+  readonly side: number
+  readonly value: number
+  readonly x: number
+  readonly y: number
+}
+
+function easeOut(t: number): number {
+  return 1 - (1 - t) ** 3
+}
+
+function clamp01(t: number): number {
+  return Math.min(1, Math.max(0, t))
+}
+
+function along(flight: Flight, t: number): Point {
+  const u = 1 - t
+  return {
+    x: u * u * flight.from.x + 2 * u * t * flight.bend.x + t * t * flight.to.x,
+    y: u * u * flight.from.y + 2 * u * t * flight.bend.y + t * t * flight.to.y,
+  }
+}
+
+function arc(from: Point, to: Point): Point {
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+  const outward = middle.x < ARENA.width / 2 ? -1 : 1
+  const sign = Math.sign(-dy * outward) || 1
+  return { x: middle.x - dy * ARC_BOW * sign, y: middle.y + dx * ARC_BOW * sign }
+}
+
 interface Sprite {
   readonly frame: SpriteFrame
   readonly width: number
@@ -64,7 +128,7 @@ export const toyBox: Theme = {
     const sprites = new Map<string, Sprite>()
     for (const drawing of drawings) {
       const rect = atlas.rects.get(drawing.name)!
-      const stretched = drawing.name.startsWith('wallMiddle.')
+      const stretched = drawing.name.includes('Middle.')
       sprites.set(drawing.name, {
         frame: stretched
           ? sheet.frame(rect.x + rect.width / 2 - 0.5, rect.y, 1, rect.height)
@@ -90,6 +154,18 @@ export const toyBox: Theme = {
       batch.add(sprite.frame, x, y, width ?? sprite.width, sprite.height, angle)
     }
 
+    const pickup = (kind: PickupKind) => (part: PartView, layer: Layer, x: number, y: number) => {
+      const length = Math.max(part.size, PICKUP_LENGTH)
+      const cos = Math.cos(part.angle)
+      const sin = Math.sin(part.angle)
+      const middle = length - 2 * PICKUP_END + 2 * PICKUP_MIDDLE_OVERLAP
+      put(`${kind}Middle.${layer}`, x, y, part.angle, middle)
+      const toEnd = length / 2 - (PICKUP_END - PAD) / 2
+      put(`${kind}Left.${layer}`, x - cos * toEnd, y - sin * toEnd, part.angle)
+      put(`${kind}Right.${layer}`, x + cos * toEnd, y + sin * toEnd, part.angle)
+      if (layer === 'face') put(`${kind}Badge`, x, y, part.angle)
+    }
+
     const parts: Record<string, (part: PartView, layer: Layer, x: number, y: number) => void> = {
       peg: (_part, layer, x, y) => put(`peg.${layer}`, x, y),
       dropper: (_part, layer, x, y) => put(`dropper.${layer}`, x, y + DROPPER_CENTRE_Y),
@@ -103,6 +179,54 @@ export const toyBox: Theme = {
         put(`wallEnd.${layer}`, x - cos * toEnd, y - sin * toEnd, part.angle)
         put(`wallEnd.${layer}`, x + cos * toEnd, y + sin * toEnd, part.angle + Math.PI)
       },
+      collector: pickup('collector'),
+      doubler: pickup('doubler'),
+    }
+
+    const flights = new Map<string, Flight>()
+    let lastStep = -1
+
+    const fly = (snapshot: Snapshot) => {
+      if (snapshot.step < lastStep) flights.clear()
+      lastStep = snapshot.step
+      const partsById = new Map(snapshot.parts.map((part) => [part.id, part]))
+      const waiting = new Set<string>()
+      for (const queued of snapshot.queued) {
+        const key = `${queued.dropper}:${queued.by}:${queued.queuedAt}:${queued.value}`
+        waiting.add(key)
+        if (flights.has(key)) continue
+        const doubler = partsById.get(queued.by)
+        const dropper = partsById.get(queued.dropper)
+        if (!doubler || !dropper) continue
+        const from = { x: doubler.x, y: doubler.y }
+        const to = { x: dropper.x, y: dropper.y }
+        flights.set(key, { ...queued, from, to, bend: arc(from, to) })
+      }
+      const inFlight: InFlight[] = []
+      for (const [key, flight] of flights) {
+        const age = snapshot.step - flight.queuedAt
+        const queued = waiting.has(key)
+        const tail = easeOut(clamp01((age - TRAIL_LAG_STEPS) / FLIGHT_STEPS))
+        if (!queued && tail >= 1) {
+          flights.delete(key)
+          continue
+        }
+        const head = queued ? easeOut(clamp01(age / FLIGHT_STEPS)) : 1
+        inFlight.push({ flight, tail, head, queued })
+      }
+      return inFlight
+    }
+
+    const trail = (flight: Flight, tail: number, head: number) => {
+      const reach = Math.hypot(flight.to.x - flight.from.x, flight.to.y - flight.from.y)
+      const dots = Math.min(TRAIL_MOST_DOTS, Math.ceil(((head - tail) * reach) / TRAIL_SPACING))
+      for (let dot = 0; dot <= dots; dot++) {
+        const share = dots === 0 ? 1 : dot / dots
+        const at = along(flight, tail + (head - tail) * share)
+        const radius = TRAIL_TAIL_RADIUS + (MARBLE_RADIUS * 1.25 - TRAIL_TAIL_RADIUS) * share
+        const sprite = sprites.get(`streak${flight.side}`)!
+        batch.add(sprite.frame, at.x, at.y, 2 * radius, 2 * radius)
+      }
     }
 
     return {
@@ -116,10 +240,14 @@ export const toyBox: Theme = {
             drawPart(part, pass.layer, part.x + pass.shift.x, part.y + pass.shift.y)
           }
         }
+        const inFlight = fly(snapshot)
+        const pucks: Puck[] = inFlight
+          .filter(({ queued }) => queued)
+          .map(({ flight, head }) => ({ ...flight, ...along(flight, head) }))
         const drawMarbles = (pass: Pass) => {
-          for (const marble of snapshot.marbles) {
+          for (const marble of [...snapshot.marbles, ...pucks]) {
             put(
-              `marble${marble.side}.${pass.layer}`,
+              `marble${marble.side}x${marble.value}.${pass.layer}`,
               marble.x + pass.shift.x,
               marble.y + pass.shift.y,
             )
@@ -129,6 +257,7 @@ export const toyBox: Theme = {
         MARBLE.shadow.forEach(drawMarbles)
         PART.raise.forEach(drawParts)
         PART.face.forEach(drawParts)
+        for (const { flight, tail, head } of inFlight) trail(flight, tail, head)
         MARBLE.raise.forEach(drawMarbles)
         MARBLE.face.forEach(drawMarbles)
         renderer.draw(sheet, batch)

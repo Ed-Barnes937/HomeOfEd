@@ -19,6 +19,10 @@ export const HAND_BUILT_MAP: BoardMap = {
   parts: [
     part(1, 'dropper', 46, 3),
     part(2, 'dropper', 74, 3),
+    part(3, 'doubler', 40, 56),
+    part(4, 'doubler', 80, 56),
+    part(5, 'collector', 54, 70),
+    part(6, 'collector', 66, 70),
     ...pegs,
     part(10, 'wall', 40, 62, 24, 2),
     part(11, 'wall', 80, 62, 24, -2),

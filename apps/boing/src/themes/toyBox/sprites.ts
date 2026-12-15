@@ -10,14 +10,25 @@ export const WALL_END = 0.6
 export const WALL_MIDDLE_OVERLAP = 0.05
 export const DROPPER_CENTRE_Y = -0.75
 export const PAD = 0.06
+export const MARBLE_VALUES = [1, 2, 4, 8] as const
+export const PICKUP_LENGTH = 8
+export const PICKUP_END = 1.4
+export const PICKUP_MIDDLE_OVERLAP = 0.05
+export const PICKUP_KINDS = ['collector', 'doubler'] as const
+export type PickupKind = (typeof PICKUP_KINDS)[number]
 
 const INK = '#2d2a3a'
+const WHITE = '#ffffff'
+const GOLD = '#ffc83a'
 const TABLE = '#f3ead6'
 const SHADOW = '#d6c8aa'
 const SHINE = 'rgba(255, 255, 255, 0.9)'
 const OUTLINE = 0.2
 const WALL_THICKNESS = 0.6
 const WALL_MIDDLE = 0.25
+const PICKUP_HEIGHT = 4
+const PICKUP_MIDDLE = 0.25
+const STREAK_RADIUS = 1
 const TAU = 2 * Math.PI
 
 interface Tones {
@@ -28,8 +39,12 @@ interface Tones {
 
 const NEUTRAL: Tones = { face: '#f7f5ff', shade: '#cdc8e2', base: '#9d96ba' }
 
-function sideTones(colour: string): Tones {
-  return { face: colour, shade: mix(colour, INK, 0.2), base: mix(colour, INK, 0.45) }
+const VALUE_LIFT = [-0.22, 0, 0.36, 0.64]
+
+function marbleTones(colour: string, step: number): Tones {
+  const lift = VALUE_LIFT[step]!
+  const face = lift < 0 ? mix(colour, INK, -lift) : mix(colour, WHITE, lift)
+  return { face, shade: mix(face, INK, 0.22), base: mix(face, INK, 0.45) }
 }
 
 export function toyBoxSprites(sides: SideColours): SpriteDrawing[] {
@@ -38,10 +53,23 @@ export function toyBoxSprites(sides: SideColours): SpriteDrawing[] {
     wallEnd(`wallEnd.${layer}`, layer, NEUTRAL),
     wallMiddle(`wallMiddle.${layer}`, layer, NEUTRAL),
     dropper(`dropper.${layer}`, layer, NEUTRAL),
-    ...sides.map((colour, side) =>
-      disc(`marble${side}.${layer}`, MARBLE_RADIUS, layer, sideTones(colour)),
+    ...PICKUP_KINDS.flatMap((kind) => pickupSlices(kind, layer)),
+    ...sides.flatMap((colour, side) =>
+      MARBLE_VALUES.map((value, step) =>
+        disc(
+          `marble${side}x${value}.${layer}`,
+          MARBLE_RADIUS,
+          layer,
+          marbleTones(colour, step),
+          step,
+        ),
+      ),
     ),
-  ])
+  ]).concat(
+    badge('collectorBadge', collectorBadge),
+    badge('doublerBadge', doublerBadge),
+    sides.map((colour, side) => streakDot(`streak${side}`, colour)),
+  )
 }
 
 export function paintBackdrop(pxPerStep: number): HTMLCanvasElement {
@@ -76,7 +104,7 @@ export function paintBackdrop(pxPerStep: number): HTMLCanvasElement {
   return image
 }
 
-function disc(name: string, radius: number, layer: Layer, tones: Tones): SpriteDrawing {
+function disc(name: string, radius: number, layer: Layer, tones: Tones, shine = 1): SpriteDrawing {
   const size = 2 * (radius + PAD)
   const inner = radius - OUTLINE / 2
   return {
@@ -100,12 +128,35 @@ function disc(name: string, radius: number, layer: Layer, tones: Tones): SpriteD
       c.restore()
       trace()
       outline(c)
-      c.beginPath()
-      c.ellipse(-radius * 0.3, -radius * 0.32, radius * 0.22, radius * 0.14, -0.7, 0, TAU)
-      c.fillStyle = SHINE
-      c.fill()
+      gloss(c, radius, shine)
     },
   }
+}
+
+function gloss(c: CanvasRenderingContext2D, radius: number, shine: number): void {
+  c.fillStyle = SHINE
+  if (shine === 0) {
+    fillCircle(c, -radius * 0.32, -radius * 0.34, radius * 0.1, SHINE)
+    return
+  }
+  const grow = [1, 1, 1.35, 1.6][shine]!
+  c.beginPath()
+  c.ellipse(-radius * 0.3, -radius * 0.32, radius * 0.22 * grow, radius * 0.14 * grow, -0.7, 0, TAU)
+  c.fill()
+  if (shine >= 2) fillCircle(c, radius * 0.34, radius * 0.3, radius * 0.09, SHINE)
+  if (shine >= 3) sparkle(c, radius * 0.1, -radius * 0.05, radius * 0.42)
+}
+
+function sparkle(c: CanvasRenderingContext2D, x: number, y: number, reach: number): void {
+  const waist = reach * 0.22
+  c.beginPath()
+  c.moveTo(x, y - reach)
+  c.quadraticCurveTo(x + waist * 0.3, y - waist * 0.3, x + reach, y)
+  c.quadraticCurveTo(x + waist * 0.3, y + waist * 0.3, x, y + reach)
+  c.quadraticCurveTo(x - waist * 0.3, y + waist * 0.3, x - reach, y)
+  c.quadraticCurveTo(x - waist * 0.3, y - waist * 0.3, x, y - reach)
+  c.fillStyle = WHITE
+  c.fill()
 }
 
 function raised(c: CanvasRenderingContext2D, trace: () => void, layer: Layer, tones: Tones): void {
@@ -239,6 +290,168 @@ function dropper(name: string, layer: Layer, tones: Tones): SpriteDrawing {
   }
 }
 
+const PICKUP_HALF = PICKUP_LENGTH / 2
+const PICKUP_TOP = -PICKUP_HEIGHT / 2
+const RIM_HEIGHT = 1.1
+
+function pickupSlices(kind: PickupKind, layer: Layer): SpriteDrawing[] {
+  const paint = kind === 'collector' ? paintCollector : paintDoubler
+  const height = PICKUP_HEIGHT + 2 * PAD
+  const endCentre = PICKUP_HALF - (PICKUP_END - PAD) / 2
+  const slice = (name: string, width: number, centre: number): SpriteDrawing => ({
+    name: `${kind}${name}.${layer}`,
+    width,
+    height,
+    paint(c) {
+      c.translate(-centre, 0)
+      paint(c, layer)
+    },
+  })
+  return [
+    slice('Left', PICKUP_END + PAD, -endCentre),
+    slice('Middle', PICKUP_MIDDLE, 0),
+    slice('Right', PICKUP_END + PAD, endCentre),
+  ]
+}
+
+function paintCollector(c: CanvasRenderingContext2D, layer: Layer): void {
+  const inset = OUTLINE / 2
+  const top = PICKUP_TOP + inset
+  const bottom = -top
+  const half = PICKUP_HALF - inset
+  const foot = half - 0.7
+  const tub = () => {
+    c.beginPath()
+    c.moveTo(-half + 0.2, top + RIM_HEIGHT / 2)
+    c.lineTo(half - 0.2, top + RIM_HEIGHT / 2)
+    c.lineTo(foot, bottom - 0.45)
+    c.quadraticCurveTo(foot - 0.05, bottom, foot - 0.5, bottom)
+    c.lineTo(-foot + 0.5, bottom)
+    c.quadraticCurveTo(-foot + 0.05, bottom, -foot, bottom - 0.45)
+    c.closePath()
+  }
+  const rim = () => c.roundRect(-half, top, 2 * half, RIM_HEIGHT, RIM_HEIGHT / 2)
+  if (layer !== 'face') {
+    raised(
+      c,
+      () => {
+        tub()
+        rim()
+      },
+      layer,
+      NEUTRAL,
+    )
+    return
+  }
+  tub()
+  c.fillStyle = NEUTRAL.face
+  c.fill()
+  outline(c)
+  c.beginPath()
+  c.roundRect(-half + 0.55, top + RIM_HEIGHT + 0.25, 2 * half - 1.1, 0.5, 0.25)
+  c.fillStyle = NEUTRAL.shade
+  c.fill()
+  c.beginPath()
+  rim()
+  c.fillStyle = NEUTRAL.face
+  c.fill()
+  outline(c)
+  mouth(c, half, top)
+}
+
+function paintDoubler(c: CanvasRenderingContext2D, layer: Layer): void {
+  const inset = OUTLINE / 2
+  const top = PICKUP_TOP + inset
+  const half = PICKUP_HALF - inset
+  const box = () => c.roundRect(-half, top, 2 * half, PICKUP_HEIGHT - OUTLINE, 0.9)
+  if (layer !== 'face') {
+    raised(
+      c,
+      () => {
+        c.beginPath()
+        box()
+      },
+      layer,
+      NEUTRAL,
+    )
+    return
+  }
+  c.beginPath()
+  box()
+  c.fillStyle = NEUTRAL.face
+  c.fill()
+  outline(c)
+  mouth(c, half, top)
+  c.beginPath()
+  c.roundRect(-half + 0.5, -top - 0.75, 2 * half - 1, 0.32, 0.16)
+  c.fillStyle = NEUTRAL.shade
+  c.fill()
+}
+
+function mouth(c: CanvasRenderingContext2D, half: number, top: number): void {
+  c.beginPath()
+  c.roundRect(-half + 0.5, top + 0.3, 2 * half - 1, RIM_HEIGHT - 0.6, (RIM_HEIGHT - 0.6) / 2)
+  c.fillStyle = INK
+  c.fill()
+}
+
+function badge(name: string, paint: (c: CanvasRenderingContext2D) => void): SpriteDrawing {
+  return { name, width: 4, height: PICKUP_HEIGHT, paint }
+}
+
+function collectorBadge(c: CanvasRenderingContext2D): void {
+  chevron(c, 0, 0.55, 0.9, 1, NEUTRAL.shade)
+}
+
+function doublerBadge(c: CanvasRenderingContext2D): void {
+  chevron(c, 0, 0.15, 1.05, -1, GOLD)
+  chevron(c, 0, 1.15, 1.05, -1, GOLD)
+}
+
+function chevron(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  half: number,
+  pointing: 1 | -1,
+  fill: string,
+): void {
+  const depth = half * 0.55 * pointing
+  c.beginPath()
+  c.moveTo(x - half, y - depth / 2)
+  c.lineTo(x, y + depth / 2)
+  c.lineTo(x + half, y - depth / 2)
+  c.lineCap = 'round'
+  c.lineJoin = 'round'
+  c.lineWidth = 0.62
+  c.strokeStyle = INK
+  c.stroke()
+  c.lineWidth = 0.3
+  c.strokeStyle = fill
+  c.stroke()
+}
+
+function streakDot(name: string, colour: string): SpriteDrawing {
+  const size = 2 * STREAK_RADIUS
+  return {
+    name,
+    width: size,
+    height: size,
+    paint(c) {
+      const glow = c.createRadialGradient(0, 0, 0, 0, 0, STREAK_RADIUS)
+      glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)')
+      glow.addColorStop(0.35, withAlpha(mix(colour, WHITE, 0.3), 0.85))
+      glow.addColorStop(1, withAlpha(colour, 0))
+      c.fillStyle = glow
+      c.fillRect(-STREAK_RADIUS, -STREAK_RADIUS, size, size)
+    },
+  }
+}
+
+function withAlpha(hex: string, alpha: number): string {
+  return `rgba(${channels(hex).join(', ')}, ${alpha})`
+}
+
 function polygon(c: CanvasRenderingContext2D, points: readonly [number, number][]): void {
   c.beginPath()
   for (const [x, y] of points) c.lineTo(x, y)
@@ -258,10 +471,13 @@ function fillCircle(
   c.fill()
 }
 
+function channels(hex: string): number[] {
+  return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+}
+
 function mix(from: string, to: string, amount: number): string {
-  const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
   const a = channels(from)
   const b = channels(to)
   const mixed = a.map((value, i) => Math.round(value + (b[i]! - value) * amount))
-  return `rgb(${mixed.join(', ')})`
+  return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`
 }

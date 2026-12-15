@@ -7,7 +7,9 @@ test('opens on the hand-built map, with marbles appearing and falling', async ({
   await root.verifyIsShown()
 
   const board = await root.snapshot()
-  expect(new Set(board.parts.map((part) => part.kind))).toEqual(new Set(['dropper', 'peg', 'wall']))
+  expect(new Set(board.parts.map((part) => part.kind))).toEqual(
+    new Set(['collector', 'doubler', 'dropper', 'peg', 'wall']),
+  )
 
   await expect.poll(async () => (await root.snapshot()).marbles.length).toBeGreaterThan(0)
   const [first] = (await root.snapshot()).marbles
