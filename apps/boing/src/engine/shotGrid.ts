@@ -120,7 +120,8 @@ function touchOf({ at, axis, shape }: Obstacle, from: Point, motion: Point): Tou
 function touchOfCircle(from: Point, motion: Point, radius: number): Touch | null {
   const along = from.x * motion.x + from.y * motion.y
   const outside = from.x * from.x + from.y * from.y - radius * radius
-  if (outside < 0 || along >= 0) return null
+  if (along >= 0) return null
+  if (outside < 0) return { fraction: 0, normal: unit(from) }
   const speedSquared = motion.x * motion.x + motion.y * motion.y
   const discriminant = along * along - speedSquared * outside
   if (discriminant < 0) return null
@@ -141,7 +142,10 @@ function touchOfRoundedBox(
   halfLength: number,
   halfThickness: number,
 ): Touch | null {
-  if (insideRoundedBox(from, halfLength, halfThickness)) return null
+  if (insideRoundedBox(from, halfLength, halfThickness)) {
+    const normal = outwardFromInside(from, halfLength, halfThickness)
+    return normal.x * motion.x + normal.y * motion.y < 0 ? { fraction: 0, normal } : null
+  }
   const touches = [
     touchOfFace(from.x, motion.x, halfLength + SHOT_RADIUS, from.y, motion.y, halfThickness),
     swap(touchOfFace(from.y, motion.y, halfThickness + SHOT_RADIUS, from.x, motion.x, halfLength)),
@@ -185,6 +189,22 @@ function insideRoundedBox(at: Point, halfLength: number, halfThickness: number):
   const x = Math.max(Math.abs(at.x) - halfLength, 0)
   const y = Math.max(Math.abs(at.y) - halfThickness, 0)
   return x * x + y * y < SHOT_RADIUS * SHOT_RADIUS
+}
+
+function outwardFromInside(at: Point, halfLength: number, halfThickness: number): Point {
+  const beyond = {
+    x: at.x - Math.min(Math.max(at.x, -halfLength), halfLength),
+    y: at.y - Math.min(Math.max(at.y, -halfThickness), halfThickness),
+  }
+  if (beyond.x !== 0 || beyond.y !== 0) return unit(beyond)
+  return halfThickness - Math.abs(at.y) <= halfLength - Math.abs(at.x)
+    ? { x: 0, y: at.y < 0 ? -1 : 1 }
+    : { x: at.x < 0 ? -1 : 1, y: 0 }
+}
+
+function unit(v: Point): Point {
+  const length = Math.sqrt(v.x * v.x + v.y * v.y)
+  return { x: v.x / length, y: v.y / length }
 }
 
 function toLocal(axis: Point, v: Point): Point {
