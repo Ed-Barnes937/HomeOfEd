@@ -58,6 +58,8 @@ interface QueuedMarble {
   readonly value: number
   readonly side: number
   readonly dropper: number
+  readonly by: number
+  readonly queuedAt: number
 }
 
 function effectiveCaps(asked: Partial<Caps> = {}): Caps {
@@ -137,7 +139,13 @@ class MarbleEngine implements Engine {
     return {
       step: this.#step,
       pools: [...this.#pools],
-      queued: this.#queued.map(({ dropper, value }) => ({ dropper, value })),
+      queued: this.#queued.map(({ dropper, value, by, side, queuedAt }) => ({
+        dropper,
+        value,
+        by,
+        side,
+        queuedAt,
+      })),
       parts: this.#parts.map(({ placed }) => ({
         id: placed.id,
         kind: placed.kind,
@@ -165,6 +173,7 @@ class MarbleEngine implements Engine {
     for (const pool of this.#pools) hasher.word(pool)
     for (const queued of this.#queued) {
       hasher.word(queued.id).word(queued.value).word(queued.side).word(queued.dropper)
+      hasher.word(queued.by).word(queued.queuedAt)
     }
     for (const value of Object.values(this.#setup.mode.state)) hasher.float(value)
     for (const part of this.#parts) {
@@ -230,7 +239,14 @@ class MarbleEngine implements Engine {
 
   #sendBack(marble: Marble, by: PlacedPart): void {
     const value = Math.min(marble.value * 2, HIGHEST_MARBLE_VALUE)
-    this.#queued.push({ id: marble.id, value, side: marble.side, dropper: marble.dropper })
+    this.#queued.push({
+      id: marble.id,
+      value,
+      side: marble.side,
+      dropper: marble.dropper,
+      by: by.id,
+      queuedAt: this.#step,
+    })
     this.#takeOut(marble, 'marbleDoubled', by.at, value)
   }
 

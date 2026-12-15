@@ -33,6 +33,9 @@ export interface MarbleView {
 export interface QueuedView {
   readonly dropper: number
   readonly value: number
+  readonly by: number
+  readonly side: number
+  readonly queuedAt: number
 }
 
 export interface Snapshot {

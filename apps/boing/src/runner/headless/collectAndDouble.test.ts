@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { type BoardMap, type MapPart, type Moment } from '../../engine/index.ts'
+import { type BoardMap, createEngine, type MapPart, type Moment } from '../../engine/index.ts'
+import { coreDestruction } from '../../modes/index.ts'
+import { coreDestructionParts, sharedPartsBox } from '../../parts/index.ts'
 import { runHeadless } from './index.ts'
 
 const SEED = 20261215
@@ -100,8 +102,27 @@ describe('a doubler', () => {
   it('shows the doubled marble waiting at its dropper until it is released', async () => {
     const { snapshot } = await runHeadless({ map: dropperOverDoubler, seed: SEED, steps: 38 })
 
-    expect(snapshot.queued).toEqual([{ dropper: 1, value: 2 }])
+    expect(snapshot.queued).toMatchObject([{ dropper: 1, value: 2, by: 2, side: 0 }])
     expect(snapshot.marbles).toEqual([])
+  })
+
+  it('names the doubling doubler, side and step on the queued marble until it is released', async () => {
+    const map: BoardMap = {
+      parts: [
+        part(1, 'dropper', 90, 2),
+        part(2, 'doubler', 20, 20),
+        part(3, 'doubler', 90, 20),
+      ],
+    }
+
+    const queuedAt = (await runHeadless({ map, seed: SEED, steps: 38 })).snapshot.queued
+    expect(queuedAt).toHaveLength(1)
+    expect(queuedAt[0]).toMatchObject({ dropper: 1, value: 2, by: 3, side: 1 })
+    const doubledStep = queuedAt[0]!.queuedAt
+
+    const { moments, snapshot } = await runHeadless({ map, seed: SEED, steps: 60 })
+    expect(momentsOf(moments, 'marbleDoubled')[0]!.step).toBe(doubledStep)
+    expect(snapshot.queued).toEqual([])
   })
 
   it('keeps each dropper to its own returning marbles', async () => {
@@ -142,5 +163,30 @@ describe('collecting and doubling together', () => {
 
     expect(second.fingerprints).toEqual(first.fingerprints)
     expect(first.snapshot.pools[1]).toBeGreaterThan(0)
+  })
+})
+
+describe('the fingerprint', () => {
+  it('tells apart two matches whose only difference is which pool was fed', async () => {
+    const map: BoardMap = { parts: [part(1, 'dropper', 30, 2), part(2, 'collector', 30, 40)] }
+
+    async function fingerprintFeeding(side: number): Promise<string> {
+      const mode = { ...coreDestruction(ONE_MARBLE_ONLY), sideOf: () => side }
+      const engine = await createEngine({
+        map,
+        seed: SEED,
+        kinds: [...sharedPartsBox(mode.rules), ...coreDestructionParts()],
+        mode,
+      })
+      try {
+        for (let step = 0; step < 120; step++) engine.step()
+        expect(engine.snapshot().pools[side]).toBe(1)
+        return engine.fingerprint()
+      } finally {
+        engine.destroy()
+      }
+    }
+
+    expect(await fingerprintFeeding(0)).not.toBe(await fingerprintFeeding(1))
   })
 })
