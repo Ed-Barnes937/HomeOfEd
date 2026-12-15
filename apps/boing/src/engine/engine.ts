@@ -1,5 +1,6 @@
 import { angleOfTurn, ARENA, type Caps, ENGINE_CAPS, MARBLE_RADIUS, type Point } from './arena.ts'
 import { Cannons, type Firing } from './cannons.ts'
+import { directionOfTurn } from './directions.ts'
 import { FingerprintHasher } from './fingerprint.ts'
 import { SeededGenerator } from './generator.ts'
 import { type BoardMap } from './map.ts'
@@ -14,6 +15,7 @@ import {
   type Shape,
 } from './partKind.ts'
 import { type Body, type BodyState, Physics } from './physics.ts'
+import { type Obstacle, ShotGrid } from './shotGrid.ts'
 import { ShotField } from './shots.ts'
 
 const STILL_SPEED_SQUARED = 0.25 * 0.25
@@ -87,6 +89,13 @@ export async function createEngine(setup: EngineSetup): Promise<Engine> {
   return new MarbleEngine(await Physics.create(), setup, kinds, caps)
 }
 
+function shotLayerObstacle({ placed, kind }: LivePart): Obstacle[] {
+  const shape = kind.stopsShots?.(placed) ? kind.shape(placed) : null
+  return shape
+    ? [{ part: placed.id, at: placed.at, axis: directionOfTurn(placed.turn), shape }]
+    : []
+}
+
 class MarbleEngine implements Engine {
   readonly #physics: Physics
   readonly #setup: EngineSetup
@@ -140,10 +149,10 @@ class MarbleEngine implements Engine {
       setup.mode.sides,
       rules.cannonBeatSteps,
     )
-    this.#shots = new ShotField({
-      speed: rules.shotSpeed,
-      flightSteps: rules.shotFlightSteps,
-    })
+    this.#shots = new ShotField(
+      { speed: rules.shotSpeed, flightSteps: rules.shotFlightSteps },
+      new ShotGrid(this.#parts.flatMap(shotLayerObstacle)),
+    )
   }
 
   step(): readonly Moment[] {

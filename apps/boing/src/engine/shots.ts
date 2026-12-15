@@ -1,6 +1,9 @@
 import { ARENA, type Point, SHOT_RADIUS } from './arena.ts'
 import { type FingerprintHasher } from './fingerprint.ts'
 import { type ShotView } from './output.ts'
+import { type ShotGrid } from './shotGrid.ts'
+
+const MOST_CONTACTS_PER_STEP = 4
 
 export interface ShotRules {
   readonly speed: number
@@ -29,11 +32,13 @@ interface Shot {
 
 export class ShotField {
   readonly #rules: ShotRules
+  readonly #grid: ShotGrid
   #shots: Shot[] = []
   #nextId = 1
 
-  constructor(rules: ShotRules) {
+  constructor(rules: ShotRules, grid: ShotGrid) {
     this.#rules = rules
+    this.#grid = grid
   }
 
   get count(): number {
@@ -42,8 +47,7 @@ export class ShotField {
 
   step(): void {
     this.#shots = this.#shots.filter((shot) => {
-      shot.x += shot.vx
-      shot.y += shot.vy
+      this.#fly(shot)
       shot.age++
       return inArena(shot) && shot.age < this.#rules.flightSteps
     })
@@ -63,6 +67,26 @@ export class ShotField {
       age: 0,
     })
     return id
+  }
+
+  #fly(shot: Shot): void {
+    let left = 1
+    for (let contacts = 0; contacts < MOST_CONTACTS_PER_STEP; contacts++) {
+      const motion = { x: shot.vx * left, y: shot.vy * left }
+      const contact = this.#grid.firstContact(shot, motion)
+      if (!contact) {
+        shot.x += motion.x
+        shot.y += motion.y
+        return
+      }
+      shot.x += motion.x * contact.fraction
+      shot.y += motion.y * contact.fraction
+      const { normal } = contact
+      const into = shot.vx * normal.x + shot.vy * normal.y
+      shot.vx -= 2 * into * normal.x
+      shot.vy -= 2 * into * normal.y
+      left *= 1 - contact.fraction
+    }
   }
 
   views(): ShotView[] {

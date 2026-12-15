@@ -33,6 +33,10 @@ export function directionOfAimStep(aimStep: number): Point {
   return DIRECTIONS[wrapped]!
 }
 
+export function directionOfTurn(turn: number): Point {
+  return directionOfAimStep(turn * AIM_STEPS_PER_TURN)
+}
+
 export function angleOfAimStep(aimStep: number): number {
   return aimStep * ((2 * Math.PI) / AIM_STEPS_PER_CIRCLE)
 }

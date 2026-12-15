@@ -36,6 +36,7 @@ export interface PartKind<State extends PartState = PartState> {
   readonly layer: Layer
   readonly cannon?: CannonSpec
   shape(part: PlacedPart): Shape | null
+  stopsShots?(part: PlacedPart): boolean
   region?(part: PlacedPart): Shape | null
   initialState(): State
   onStep?(part: PlacedPart, state: State, world: PartWorld): void

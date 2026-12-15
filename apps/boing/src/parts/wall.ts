@@ -10,5 +10,6 @@ export const wall = definePartKind({
     halfLength: Math.max(part.size, SHORTEST) / 2,
     halfThickness: 0.3,
   }),
+  stopsShots: () => true,
   initialState: () => ({}),
 })

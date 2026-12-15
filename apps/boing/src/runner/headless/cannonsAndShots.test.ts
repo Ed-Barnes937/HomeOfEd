@@ -119,6 +119,44 @@ describe('a shot', () => {
     expect((await run(fired + 140)).snapshot.shots).toEqual([])
   })
 
+  it('bounces off a wall', async () => {
+    const map: BoardMap = {
+      parts: [...oneShot.parts, part(4, 'wall', 40, 60, { turn: 3, size: 10 })],
+    }
+    const fired = await firedAt(map)
+    const wallFaceAt = 40 - 0.7 * Math.SQRT2
+
+    const { snapshot } = await runHeadless({
+      map,
+      seed: SEED,
+      steps: fired + 30,
+      rules: ONE_MARBLE_EACH,
+    })
+
+    const [shot] = snapshot.shots
+    expect(shot!.x).toBeCloseTo(wallFaceAt, 6)
+    expect(shot!.y).toBeCloseTo(60 + 30 * 0.75 - (wallFaceAt - 20), 6)
+  })
+
+  it('cannot tunnel through a thin wall however fast it flies', async () => {
+    const map: BoardMap = {
+      parts: [...oneShot.parts, part(4, 'wall', 40, 60, { turn: 6, size: 10 })],
+    }
+    const rules = { shotSpeed: 30 }
+    const fired = await firedAt(map, rules)
+
+    const { snapshot } = await runHeadless({
+      map,
+      seed: SEED,
+      steps: fired + 1,
+      rules: { ...ONE_MARBLE_EACH, ...rules },
+    })
+
+    const [shot] = snapshot.shots
+    expect(shot!.x).toBeCloseTo(39.3 - (30 - 19.3), 6)
+    expect(shot!.y).toBeCloseTo(60, 6)
+  })
+
   it('fades after the set number of steps in flight', async () => {
     const fired = await firedAt(oneShot)
     const run = (steps: number) =>
