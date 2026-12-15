@@ -1,0 +1,21 @@
+# 45 - Neon
+
+**What to build:** The neon theme. Glowing outlines on near-black, with additive blending. It supplies the whole theme contract, including its own
+code-made match sounds and its treatment of the shared recordings, and changes nothing about
+how a match plays. See [name and look](11-name-and-look.md); the look prototype (branch
+`core-clash-look-prototype`) is the reference for how it should feel.
+
+**Blocked by:** 43 (Theme contract, checks and the sheet)
+
+**Status:** ready-for-agent
+
+- [ ] The theme supplies everything on the theme contract; the completeness check passes
+- [ ] The tell-apart checks pass for all 20 pairs with the recorded pass marks unchanged; a failure is fixed in the theme
+- [ ] Orange and teal pass the colour-blind run; the report is updated
+- [ ] The theme appears in the paintbrush panel and on the sheet
+- [ ] The page furniture is restyled
+- [ ] The seven-line watch test from the spec holds
+- [ ] Sizes and behaviour in the match are unchanged from toy box
+- [ ] Glow that adds up where things overlap is assumed fine at 1,500 shots; there is no check for it and any problem is fixed forward
+
+**Notes:** After this lands, the performance guard's trigger applies: a new theme means an Air check is due, and the bench should use the heaviest theme.
