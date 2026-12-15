@@ -16,25 +16,35 @@ export interface SteppingEngine {
   snapshot(): Snapshot
 }
 
+export type Speed = 1 | 2 | 4
+
+export const SPEEDS: readonly Speed[] = [1, 2, 4]
+
 export interface OnScreenRunner {
   frame(at: number): Snapshot
   snapshot(): Snapshot
+  setSpeed(speed: Speed): void
+  pause(): void
+  resume(): void
 }
 
 export function createOnScreenRunner(
   engine: SteppingEngine,
   readClock: () => number,
+  isOver: () => boolean = () => false,
 ): OnScreenRunner {
   let previous = engine.snapshot()
   let current = previous
   let owedSteps = 0
   let lastFrameAt: number | null = null
+  let speed: Speed = 1
+  let paused = false
 
   function stepWithin(budgetMs: number): void {
     const startedAt = readClock()
     let lastStepMs = 0
     let stepped = 0
-    while (owedSteps >= WHOLE_STEP) {
+    while (owedSteps >= WHOLE_STEP && !isOver()) {
       if (stepped > 0 && readClock() - startedAt + lastStepMs > budgetMs) {
         owedSteps %= 1
         return
@@ -51,16 +61,25 @@ export function createOnScreenRunner(
 
   return {
     frame(at) {
-      if (lastFrameAt !== null) {
+      if (lastFrameAt !== null && !paused) {
         const elapsedMs = Math.min(at - lastFrameAt, LONGEST_CATCH_UP_MS)
         const frameMs = Math.min(Math.max(elapsedMs, SHORTEST_FRAME_MS), LONGEST_FRAME_MS)
-        owedSteps += (elapsedMs * STEPS_PER_SECOND) / 1000
+        owedSteps += (elapsedMs * STEPS_PER_SECOND * speed) / 1000
         stepWithin(frameMs * STEP_BUDGET_SHARE)
       }
       lastFrameAt = at
-      return between(previous, current, owedSteps)
+      return isOver() ? current : between(previous, current, owedSteps)
     },
     snapshot: () => current,
+    setSpeed(next) {
+      speed = next
+    },
+    pause() {
+      paused = true
+    },
+    resume() {
+      paused = false
+    },
   }
 }
 
