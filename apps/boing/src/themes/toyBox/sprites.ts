@@ -11,24 +11,24 @@ export const WALL_MIDDLE_OVERLAP = 0.05
 export const DROPPER_CENTRE_Y = -0.75
 export const PAD = 0.06
 
-const INK = '#2d2a3a'
+export const INK = '#2d2a3a'
 const TABLE = '#f3ead6'
 const SHADOW = '#d6c8aa'
-const SHINE = 'rgba(255, 255, 255, 0.9)'
-const OUTLINE = 0.2
+export const SHINE = 'rgba(255, 255, 255, 0.9)'
+export const OUTLINE = 0.2
 const WALL_THICKNESS = 0.6
 const WALL_MIDDLE = 0.25
-const TAU = 2 * Math.PI
+export const TAU = 2 * Math.PI
 
-interface Tones {
+export interface Tones {
   readonly face: string
   readonly shade: string
   readonly base: string
 }
 
-const NEUTRAL: Tones = { face: '#f7f5ff', shade: '#cdc8e2', base: '#9d96ba' }
+export const NEUTRAL: Tones = { face: '#f7f5ff', shade: '#cdc8e2', base: '#9d96ba' }
 
-function sideTones(colour: string): Tones {
+export function sideTones(colour: string): Tones {
   return { face: colour, shade: mix(colour, INK, 0.2), base: mix(colour, INK, 0.45) }
 }
 
@@ -108,7 +108,12 @@ function disc(name: string, radius: number, layer: Layer, tones: Tones): SpriteD
   }
 }
 
-function raised(c: CanvasRenderingContext2D, trace: () => void, layer: Layer, tones: Tones): void {
+export function raised(
+  c: CanvasRenderingContext2D,
+  trace: () => void,
+  layer: Layer,
+  tones: Tones,
+): void {
   trace()
   c.lineWidth = OUTLINE
   c.lineJoin = 'round'
@@ -127,7 +132,7 @@ function raised(c: CanvasRenderingContext2D, trace: () => void, layer: Layer, to
   c.stroke()
 }
 
-function outline(c: CanvasRenderingContext2D): void {
+export function outline(c: CanvasRenderingContext2D): void {
   c.lineWidth = OUTLINE
   c.lineJoin = 'round'
   c.strokeStyle = INK
@@ -239,13 +244,13 @@ function dropper(name: string, layer: Layer, tones: Tones): SpriteDrawing {
   }
 }
 
-function polygon(c: CanvasRenderingContext2D, points: readonly [number, number][]): void {
+export function polygon(c: CanvasRenderingContext2D, points: readonly [number, number][]): void {
   c.beginPath()
   for (const [x, y] of points) c.lineTo(x, y)
   c.closePath()
 }
 
-function fillCircle(
+export function fillCircle(
   c: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -258,7 +263,7 @@ function fillCircle(
   c.fill()
 }
 
-function mix(from: string, to: string, amount: number): string {
+export function mix(from: string, to: string, amount: number): string {
   const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
   const a = channels(from)
   const b = channels(to)
