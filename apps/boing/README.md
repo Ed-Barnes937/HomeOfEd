@@ -70,7 +70,7 @@ place holding both. All match tests go through it.
 `playOnScreen` in `src/runner/onScreen` plays the same engine in the browser: a fixed 60 Hz
 step, at most 0.6 of a frame spent stepping (the match slows before frames drop), and
 marbles drawn between steps, at 1x, 2x or 4x within the same budget. The game page opens in
-the build: `showBuild` draws the hand-built map (`src/pages/handBuiltMap.ts`) in toy box and
+the build: `showBuild` draws the open map in toy box and
 nothing steps. Play starts a run from the map with a seed the runner picks (kept in memory
 only); Pause holds it; Reset throws the run away and redraws the build from the map. When the
 mode says the match is over, the page shows the winner's colour (or neither, for a tie) and
@@ -81,7 +81,7 @@ through `SeedContext`, counting up from `FIRST_SEED`, and the test hook reports 
 ## The editor
 
 The build is the editor's own list of parts in the map's shape (`src/pages/editor/build.ts`),
-starting from the hand-built map; a run is made from it and never writes back. The tray down
+starting from the open map; a run is made from it and never writes back. The tray down
 the left shows the mode's parts (`mode.parts`) as icon-only buttons with pictures the theme
 paints (`theme.trayIcons(sides)`, a side part drawn half in each side's colour). Tap a part to
 arm it (it wiggles), tap again to put it down; each arena tap stamps it, snapped to whole grid
@@ -105,9 +105,20 @@ to `CURRENT_FORMAT` and never throws; a map it cannot read comes back as damaged
 big. The shelf (`createShelf`) keeps one localStorage entry per map (`boing.map.<n>`) and one
 device entry (`boing.device`: the open map, whether a match has been played); an unreadable
 entry is left in storage and keeps its slot. `inMemoryShelf` is the fake. The page opens on
-`openOnShelf` (the stored open map, else a copy of the page map) and saves every editor change;
-the iwft harness injects an in-memory shelf through `ShelfContext`. The stress map and the page map go through the same loader. See
+`openOnShelf` (the stored open map, else a copy of the plain starter) and saves every editor change;
+the iwft harness injects an in-memory shelf through `ShelfContext`. The stress map and the starters go through the same loader. See
 [ADR 0138](../../docs/adr/0138-boing-maps-on-the-device-behind-a-shelf-interface.md).
+
+Starters live in `src/maps/starters.ts`: the plain starter is `src/maps/starters/plain.json` in
+the saved shape, mirrored about the centre line with twins linked, loaded through `loadMap` (a
+starter that stops loading fails `starters.test.ts`); the empty arena has no parts. The shelf
+button under the tray opens the shelf over the arena (`src/pages/shelf`): the starters and the
+empty arena in one row, the own maps (`OWN_MAP_ROOM`, six; an unreadable map keeps its slot)
+and "new" below. Each picture is the map's still (`stillOf`) painted by the theme
+(`theme.pictures(sides)`), so it follows the theme and side colours. A starter, the empty arena
+or "new" adds an own map and opens it; an own map opens as it was left; neither asks. Each own
+map but the open one has a bin that asks with a tick and a cross. A full shelf refuses: it
+shakes and the bins wiggle (`shelf.add` returns null, nothing is dropped).
 
 ## The bench
 
