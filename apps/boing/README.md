@@ -146,8 +146,9 @@ or "new" adds an own map and opens it; an own map opens as it was left; neither 
 map but the open one has a bin that asks with a tick and a cross. A full shelf refuses: it
 shakes and the bins wiggle (`shelf.add` returns null, nothing is dropped).
 Arrow out on an own map saves it as one file in the saved shape (starters have none). Arrow in
-takes several files, each checked by the map loader; refused files shake the shelf and as many
-as fit are added.
+takes several files, each checked by the map loader; refused files shake the shelf and play the none-left thud once per load, and as many
+as fit are added. A file over `MAP_FILE_MAX_BYTES` (96 KiB, about 1.6 times the largest legal
+map) is refused before its text is read.
 
 ## Sound
 

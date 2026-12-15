@@ -1,6 +1,12 @@
 export { coreDestructionMapContext } from './coreDestructionContext.ts'
 export { loadMap, loadMapText } from './loadMap.ts'
-export { mapFileText, takeMapFiles, type TakenFiles } from './mapFiles.ts'
+export {
+  MAP_FILE_MAX_BYTES,
+  mapFileText,
+  readMapFileText,
+  takeMapFiles,
+  type TakenFiles,
+} from './mapFiles.ts'
 export { inMemoryShelf, MemoryStorage } from './memoryStorage.ts'
 export {
   CORE_DESTRUCTION,

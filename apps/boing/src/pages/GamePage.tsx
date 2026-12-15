@@ -7,6 +7,7 @@ import {
   mapFileText,
   openOnShelf,
   PLAIN_STARTER,
+  readMapFileText,
   type SavedMap,
   type Slot,
   takeMapFiles,
@@ -242,10 +243,13 @@ export function GamePage() {
   }
 
   async function loadFromFiles(files: File[]) {
-    const texts = await Promise.all(files.map((file) => file.text().catch(() => '')))
+    const texts = await Promise.all(files.map(readMapFileText))
     const { refused } = takeMapFiles(shelf, texts, coreDestructionMapContext)
     setOwnMaps(ownMapsOn(shelf.slots()))
-    if (refused > 0) refuseShelf()
+    if (refused > 0) {
+      sound.press('noneLeft')
+      refuseShelf()
+    }
   }
 
   function refuseShelf() {

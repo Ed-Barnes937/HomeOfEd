@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ENGINE_CAPS } from '../engine/index.ts'
 import { coreDestructionMapContext } from './coreDestructionContext.ts'
 import { loadMapText } from './loadMap.ts'
-import { mapFileText, takeMapFiles } from './mapFiles.ts'
+import { MAP_FILE_MAX_BYTES, mapFileText, readMapFileText, takeMapFiles } from './mapFiles.ts'
 import { inMemoryShelf } from './memoryStorage.ts'
 import { CURRENT_FORMAT, type SavedMap } from './savedMap.ts'
 import { OWN_MAP_ROOM } from './shelf.ts'
@@ -111,5 +111,51 @@ describe('taking map files onto the shelf', () => {
     storage.refuseWrites()
 
     expect(takeMapFiles(shelf, [mapFileText(pegs(2))], context)).toEqual({ added: 0, refused: 1 })
+  })
+})
+
+describe('reading a map file', () => {
+  function fileOf(size: number, text: () => Promise<string>) {
+    return { size, text }
+  }
+
+  it('gives the text of a file within the size cap', async () => {
+    const text = mapFileText(PLAIN_STARTER)
+
+    expect(await readMapFileText(fileOf(text.length, () => Promise.resolve(text)))).toBe(text)
+  })
+
+  it('refuses a file over the cap without reading its text', async () => {
+    let read = false
+    const huge = fileOf(MAP_FILE_MAX_BYTES + 1, () => {
+      read = true
+      return Promise.resolve(mapFileText(PLAIN_STARTER))
+    })
+
+    expect(await readMapFileText(huge)).toBeNull()
+    expect(read).toBe(false)
+  })
+
+  it('refuses a file whose text cannot be read', async () => {
+    const unreadable = fileOf(10, () => Promise.reject(new Error('gone')))
+
+    expect(await readMapFileText(unreadable)).toBeNull()
+  })
+
+  it('keeps the cap above the largest legal map and within a few times it', () => {
+    const widest = Array.from({ length: ENGINE_CAPS.parts }, (_, at) => ({
+      id: at + 1,
+      kind: 'collector',
+      x: 100,
+      y: 100,
+      turn: 11,
+      size: 100,
+      setting: { stopsShots: false, direction: -1 },
+      twin: at + 1,
+    }))
+    const largest = JSON.stringify({ ...pegs(0), parts: widest }).length
+
+    expect(MAP_FILE_MAX_BYTES).toBeGreaterThan(largest)
+    expect(MAP_FILE_MAX_BYTES).toBeLessThanOrEqual(largest * 2)
   })
 })

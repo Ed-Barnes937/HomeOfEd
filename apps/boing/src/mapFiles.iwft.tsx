@@ -101,6 +101,32 @@ test('a bad file is refused with the shake and adds nothing, whatever is wrong w
   await expect(root.shelf).toBeVisible()
 })
 
+test('a refused file load thuds once, however many of its files are refused, and a good load is silent', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.openShelf()
+  const thuds = async () => (await root.soundsPlayed()).filter((name) => name === 'noneLeft')
+  const oversized = mapFile([{ id: 1, x: 30, y: 30, ...PEG }], { padding: 'x'.repeat(200_000) })
+
+  await root.loadFiles([onePeg(30)])
+  await expect.poll(() => root.ownMapIds()).toHaveLength(2)
+  expect(await thuds()).toEqual([])
+
+  await root.loadFiles([{ name: 'bad.json', text: 'not a map at all' }])
+  await expect.poll(thuds).toEqual(['noneLeft'])
+
+  await root.loadFiles([
+    { name: 'bad.json', text: '' },
+    { name: 'big.json', text: oversized },
+    onePeg(31),
+  ])
+  await expect.poll(() => root.ownMapIds()).toHaveLength(3)
+  await expect.poll(thuds).toEqual(['noneLeft', 'noneLeft'])
+  await expect(root.shelf).toHaveCSS('animation-name', 'none')
+})
+
 test('a file over a part limit is accepted', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
