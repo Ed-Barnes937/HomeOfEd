@@ -100,7 +100,7 @@ Place the armed part where the child taps.
 The see-through armed part that follows a press and slide, showing where it will land. It lands on lift.
 
 **Ring**:
-The buttons around a placed part: turn, longer, shorter, its setting, bin.
+The buttons around a placed part: turn, longer, shorter, its setting, bin. It shows only what that part can do.
 
 **Mirror link**:
 The centre-line switch that builds the other side for you. It is editor and map data; the engine does not know it.

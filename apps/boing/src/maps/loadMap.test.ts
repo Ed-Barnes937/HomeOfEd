@@ -161,7 +161,9 @@ describe('settings in a loaded map', () => {
     ['stops shots as a number', 'wall', { stopsShots: 1 }],
     ['stops shots as text', 'wall', { stopsShots: 'yes' }],
   ])('drops %s so the part falls back to its default', (_name, kind, setting) => {
-    expect(loaded(mapOf([part(1, { kind, size: 12, setting })])).parts[0]).not.toHaveProperty('setting')
+    expect(loaded(mapOf([part(1, { kind, size: 12, setting })])).parts[0]).not.toHaveProperty(
+      'setting',
+    )
   })
 
   it('drops a setting the part kind does not have, and a setting that is not an object', () => {
