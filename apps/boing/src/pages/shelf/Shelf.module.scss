@@ -131,6 +131,18 @@
   }
 }
 
+.save {
+  @extend %round;
+
+  position: absolute;
+  top: calc(var(--bin-size) * -0.3);
+  left: calc(var(--bin-size) * -0.3);
+  width: var(--bin-size);
+  height: var(--bin-size);
+  color: var(--shelf-ink);
+  background: var(--shelf-face);
+}
+
 .ask {
   position: absolute;
   inset: 0;

@@ -1,7 +1,16 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type Point, type Snapshot } from '../engine/index.ts'
-import { EMPTY_ARENA, openOnShelf, PLAIN_STARTER, type SavedMap, type Slot } from '../maps/index.ts'
+import {
+  coreDestructionMapContext,
+  EMPTY_ARENA,
+  mapFileText,
+  openOnShelf,
+  PLAIN_STARTER,
+  type SavedMap,
+  type Slot,
+  takeMapFiles,
+} from '../maps/index.ts'
 import { coreDestruction } from '../modes/index.ts'
 import { partKindsFor } from '../parts/index.ts'
 import { type OnScreenRun, playOnScreen, showBuild, type Speed } from '../runner/onScreen/index.ts'
@@ -223,6 +232,22 @@ export function GamePage() {
     setOwnMaps(ownMapsOn(shelf.slots()))
   }
 
+  function saveToFile(map: SavedMap, position: number) {
+    const link = document.createElement('a')
+    const url = URL.createObjectURL(new Blob([mapFileText(map)], { type: 'application/json' }))
+    link.href = url
+    link.download = `boing-map-${position}.json`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  async function loadFromFiles(files: File[]) {
+    const texts = await Promise.all(files.map((file) => file.text().catch(() => '')))
+    const { refused } = takeMapFiles(shelf, texts, coreDestructionMapContext)
+    setOwnMaps(ownMapsOn(shelf.slots()))
+    if (refused > 0) refuseShelf()
+  }
+
   function refuseShelf() {
     clearTimeout(shelfRefusalRef.current)
     setShelfRefused(true)
@@ -335,6 +360,8 @@ export function GamePage() {
             onOpen={({ id, map }) => openMap(id, map)}
             onNew={() => startFrom(EMPTY_ARENA)}
             onBin={bin}
+            onSave={saveToFile}
+            onLoad={(files) => void loadFromFiles(files)}
           />
         )}
       </div>
@@ -366,5 +393,5 @@ export function GamePage() {
 }
 
 function ownMapsOn(slots: readonly Slot[]): OwnMap[] {
-  return slots.filter((slot): slot is Slot & OwnMap => 'map' in slot)
+  return slots.map((slot) => ({ id: slot.id, map: 'map' in slot ? slot.map : null }))
 }

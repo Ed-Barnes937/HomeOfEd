@@ -57,6 +57,7 @@ describe('the starters', () => {
       const twin = byId.get(part.twin!)
       expect(twin?.twin).toBe(part.id)
       expect(twin).toMatchObject(mirror(part))
+      expect(twin?.setting).toEqual(part.setting)
     }
   })
 })

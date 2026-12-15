@@ -15,7 +15,14 @@ test('the shelf shows the plain starter, the empty arena, the open map and new, 
 
   await root.openShelf()
 
-  expect(await root.shelfNames()).toEqual(['Plain starter', 'Empty arena', 'Map 1', 'New map'])
+  expect(await root.shelfNames()).toEqual([
+    'Plain starter',
+    'Empty arena',
+    'Map 1',
+    'Save map 1',
+    'New map',
+    'Load maps',
+  ])
   await expect(root.shelf).toHaveText('')
   await expect(root.shelfMap('Map 1')).toHaveAttribute('aria-current', 'true')
 })
@@ -97,9 +104,12 @@ test('the empty arena and new each start an empty map, and the map that was open
     'Plain starter',
     'Empty arena',
     'Map 1',
+    'Save map 1',
     'Bin map 1',
     'Map 2',
+    'Save map 2',
     'New map',
+    'Load maps',
   ])
   await root.shelfMap('New map').click()
 
@@ -164,7 +174,14 @@ test('a bin asks with a tick and a cross: the cross keeps the map, the tick bins
   await root.shelfMap('Bin it').click()
 
   await expect.poll(() => root.ownMapIds()).toEqual([open])
-  expect(await root.shelfNames()).toEqual(['Plain starter', 'Empty arena', 'Map 1', 'New map'])
+  expect(await root.shelfNames()).toEqual([
+    'Plain starter',
+    'Empty arena',
+    'Map 1',
+    'Save map 1',
+    'New map',
+    'Load maps',
+  ])
   await expect(root.shelfMap('Map 1')).toHaveAttribute('aria-current', 'true')
   expect(await root.openMapId()).toBe(open)
 })

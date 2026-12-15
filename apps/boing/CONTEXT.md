@@ -125,6 +125,7 @@ The map with no parts, on the shelf beside the starters. "New" opens a copy of i
 
 **Own map**:
 One of up to six maps of the child's own, saved as they are built. The open map is one of them.
+Arrow out saves one as a single file in the saved shape; arrow in takes several files, each checked by the map loader, and adds as many as fit.
 
 **Shelf**:
 The pictures of the starters, the empty arena and the own maps, and the interface over the maps kept on the device, one localStorage entry each, with a device-state entry beside them.

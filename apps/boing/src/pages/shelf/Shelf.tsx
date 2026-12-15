@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { type Snapshot } from '../../engine/index.ts'
 import { type SavedMap } from '../../maps/index.ts'
 import { stillOf } from '../../runner/onScreen/index.ts'
 import { type PaintPicture } from '../../themes/index.ts'
-import { BinIcon, CrossIcon, NewIcon, TickIcon } from '../icons.tsx'
+import { ArrowInIcon, ArrowOutIcon, BinIcon, CrossIcon, NewIcon, TickIcon } from '../icons.tsx'
 import styles from './Shelf.module.scss'
 
 export const SHELF_ID = 'shelf'
@@ -16,7 +16,7 @@ export interface ShelfStarter {
 
 export interface OwnMap {
   readonly id: string
-  readonly map: SavedMap
+  readonly map: SavedMap | null
 }
 
 interface ShelfProps {
@@ -26,9 +26,11 @@ interface ShelfProps {
   readonly paint: PaintPicture
   readonly refused: boolean
   readonly onStart: (map: SavedMap) => void
-  readonly onOpen: (own: OwnMap) => void
+  readonly onOpen: (own: { readonly id: string; readonly map: SavedMap }) => void
   readonly onNew: () => void
   readonly onBin: (id: string) => void
+  readonly onSave: (map: SavedMap, position: number) => void
+  readonly onLoad: (files: File[]) => void
 }
 
 export function Shelf({
@@ -41,8 +43,11 @@ export function Shelf({
   onOpen,
   onNew,
   onBin,
+  onSave,
+  onLoad,
 }: ShelfProps) {
   const [asking, setAsking] = useState<string | null>(null)
+  const picker = useRef<HTMLInputElement>(null)
 
   return (
     <div
@@ -68,15 +73,29 @@ export function Shelf({
       <div className={styles.row}>
         {own.map(({ id, map }, at) => (
           <div key={id} className={styles.slot}>
-            <button
-              type="button"
-              aria-label={`Map ${at + 1}`}
-              aria-current={id === openId || undefined}
-              className={styles.map}
-              onClick={() => onOpen({ id, map })}
-            >
-              <Picture map={map} paint={paint} />
-            </button>
+            {map ? (
+              <button
+                type="button"
+                aria-label={`Map ${at + 1}`}
+                aria-current={id === openId || undefined}
+                className={styles.map}
+                onClick={() => onOpen({ id, map })}
+              >
+                <Picture map={map} paint={paint} />
+              </button>
+            ) : (
+              <span className={styles.map} />
+            )}
+            {map && (
+              <button
+                type="button"
+                aria-label={`Save map ${at + 1}`}
+                className={styles.save}
+                onClick={() => onSave(map, at + 1)}
+              >
+                <ArrowOutIcon className={styles.icon} />
+              </button>
+            )}
             {id !== openId &&
               (asking === id ? (
                 <div className={styles.ask}>
@@ -115,6 +134,25 @@ export function Shelf({
         <button type="button" aria-label="New map" className={styles.new} onClick={onNew}>
           <NewIcon className={styles.newIcon} />
         </button>
+        <button
+          type="button"
+          aria-label="Load maps"
+          className={styles.new}
+          onClick={() => picker.current?.click()}
+        >
+          <ArrowInIcon className={styles.newIcon} />
+        </button>
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          accept=".json,application/json"
+          hidden
+          onChange={(event) => {
+            onLoad([...(event.target.files ?? [])])
+            event.target.value = ''
+          }}
+        />
       </div>
     </div>
   )
@@ -136,9 +174,11 @@ function Picture({ map, paint }: { readonly map: SavedMap; readonly paint: Paint
 
   useEffect(() => {
     let showing = true
-    void stillFor(map).then((still) => {
-      if (showing) setSrc(paint(still))
-    })
+    stillFor(map)
+      .then((still) => {
+        if (showing) setSrc(paint(still))
+      })
+      .catch(() => undefined)
     return () => {
       showing = false
     }

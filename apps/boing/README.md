@@ -145,6 +145,9 @@ and "new" below. Each picture is the map's still (`stillOf`) painted by the them
 or "new" adds an own map and opens it; an own map opens as it was left; neither asks. Each own
 map but the open one has a bin that asks with a tick and a cross. A full shelf refuses: it
 shakes and the bins wiggle (`shelf.add` returns null, nothing is dropped).
+Arrow out on an own map saves it as one file in the saved shape (starters have none). Arrow in
+takes several files, each checked by the map loader; refused files shake the shelf and as many
+as fit are added.
 
 ## Sound
 

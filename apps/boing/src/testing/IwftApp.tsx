@@ -32,8 +32,8 @@ exposeDispatcher(
   }),
 )
 
-const { shelf } = inMemoryShelf(coreDestructionMapContext)
-const shelfHook: BoingShelfHook = { shelf }
+const { shelf, storage } = inMemoryShelf(coreDestructionMapContext)
+const shelfHook: BoingShelfHook = { shelf, storage }
 ;(globalThis as unknown as Record<string, unknown>)[BOING_SHELF_KEY] = shelfHook
 
 function seedsFrom(first: number): () => number {
