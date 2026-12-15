@@ -98,6 +98,20 @@ describe('device state', () => {
     storage.setItem('boing.device', 'not json')
     expect(shelf.device()).toEqual({ open: null, playedAMatch: false })
   })
+
+  it('keeps fields it does not understand when it writes the device state', () => {
+    const { shelf, storage } = inMemoryShelf(context)
+    storage.setItem('boing.device', JSON.stringify({ open: '2', theme: 'sunset', mute: true }))
+
+    shelf.saveDevice({ open: '3', playedAMatch: true })
+
+    expect(JSON.parse(storage.getItem('boing.device')!)).toEqual({
+      open: '3',
+      playedAMatch: true,
+      theme: 'sunset',
+      mute: true,
+    })
+  })
 })
 
 describe('opening a map', () => {

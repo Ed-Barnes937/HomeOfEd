@@ -79,6 +79,17 @@ export function createShelf(
     return { id: String(id), map: result.map }
   }
 
+  const storedDevice = (): Record<string, unknown> | null => {
+    try {
+      const raw: unknown = JSON.parse(storage.getItem(DEVICE_KEY) ?? 'null')
+      return typeof raw === 'object' && raw !== null && !Array.isArray(raw)
+        ? (raw as Record<string, unknown>)
+        : null
+    } catch {
+      return null
+    }
+  }
+
   return {
     slots: () => ids().map(slot),
     add(map) {
@@ -94,19 +105,15 @@ export function createShelf(
       }
     },
     device() {
-      try {
-        const raw: unknown = JSON.parse(storage.getItem(DEVICE_KEY) ?? 'null')
-        if (typeof raw !== 'object' || raw === null) return NEW_DEVICE
-        const { open, playedAMatch } = raw as Record<string, unknown>
-        return {
-          open: typeof open === 'string' ? open : null,
-          playedAMatch: playedAMatch === true,
-        }
-      } catch {
-        return NEW_DEVICE
+      const raw = storedDevice()
+      if (raw === null) return NEW_DEVICE
+      const { open, playedAMatch } = raw
+      return {
+        open: typeof open === 'string' ? open : null,
+        playedAMatch: playedAMatch === true,
       }
     },
-    saveDevice: (state) => write(DEVICE_KEY, JSON.stringify(state)),
+    saveDevice: (state) => write(DEVICE_KEY, JSON.stringify({ ...storedDevice(), ...state })),
   }
 }
 
