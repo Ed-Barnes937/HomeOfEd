@@ -32,6 +32,11 @@ A marble's radius is 0.6 grid steps and a peg's 0.5, so two pegs 2 grid steps ap
 marble and 4 apart let it through. Box2D sees a grid step as 0.2 m
 ([ADR 0133](../../docs/adr/0133-boing-stack-box2d-own-shots-webgl2-main-thread.md)).
 
+Shots are not in Box2D: a shot is a circle of radius 0.4 grid steps swept straight each step
+over a grid of the parts that stop shots, so it cannot tunnel. Its speed (0.75 grid steps a
+step) and flight time are in the mode's rules object. A cannon aims along its turn and sweeps
+up to half a turn step either side of it, a quarter of a turn step per shot.
+
 ## The headless runner
 
 `runHeadless({ map, seed, steps })` in `src/runner/headless` plays a map with no canvas and no
