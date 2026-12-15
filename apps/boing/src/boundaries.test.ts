@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 
 import { ESLint } from 'eslint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 const appDir = fileURLToPath(new URL('..', import.meta.url))
 
@@ -136,6 +136,12 @@ const eslint = new ESLint({
     },
   },
 })
+
+const coldStartTimeout = 60_000
+
+beforeAll(async () => {
+  await restrictionProblems('engine/lintFixture.ts', 'export {}')
+}, coldStartTimeout)
 
 describe('folder boundaries', () => {
   it.each(forbiddenCrossings)(
