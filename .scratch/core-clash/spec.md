@@ -716,8 +716,8 @@ checks are in; the other three themes follow after launch (Ed, 2026-12-15). Buil
   [ticket 11](issues/11-name-and-look.md).
 - Bake-off harness: branch `prototype/core-clash-bake-off`, with its brief and the script
   that serves a page to another device and collects results.
-- Research notes are local files under `research/` beside this spec (not committed); the
-  tickets' answers carry what matters from them.
+- Research notes are under `research/` beside this spec. Most are committed; the Safari
+  storage findings are a local file only. The tickets' answers carry what matters from them.
 
 **Originality.** The mechanics are inspired by MIKAN-style marble simulations. The name, art,
 maps and sounds are boing's own. Do not recreate a specific video or map.
