@@ -1,6 +1,6 @@
 import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
-import { type CDPSession } from '@playwright/test'
+import { type CDPSession, type Locator } from '@playwright/test'
 
 import { ARENA, type MapPart, type PartView, type Snapshot } from '../engine/index.ts'
 import { BOING_TEST_HOOK_KEY, type BoingTestHook } from '../runner/onScreen/testHook.ts'
@@ -177,6 +177,38 @@ export class HomePagePom extends BasePage {
       (key) => (globalThis as unknown as Record<string, BoingSoundHook>)[key]!.output.playedNames(),
       BOING_SOUND_KEY,
     )
+  }
+
+  async soundPans(): Promise<number[]> {
+    return this.page.evaluate(
+      (key) =>
+        (globalThis as unknown as Record<string, BoingSoundHook>)[key]!.output.played.map(
+          ({ pan }) => pan,
+        ),
+      BOING_SOUND_KEY,
+    )
+  }
+
+  async setTabHidden(hidden: boolean): Promise<void> {
+    await this.page.evaluate((next) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => next })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, hidden)
+  }
+
+  async openSoundBoard(): Promise<void> {
+    await this.page.evaluate(() => {
+      window.history.pushState({}, '', '/sound-board')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    await expect(this.page.getByTestId('sound-board-page')).toBeVisible()
+  }
+
+  soundBoardButton(sound: string, button: string): Locator {
+    return this.page.getByRole('group', { name: sound, exact: true }).getByRole('button', {
+      name: button,
+      exact: true,
+    })
   }
 
   async pressPart(name: string): Promise<void> {

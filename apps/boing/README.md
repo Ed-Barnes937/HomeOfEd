@@ -157,11 +157,19 @@ throws on a theme missing one), a real-time clock and a source of chance. A matc
 gets quieter as it fills, and core cracks, core breaks and the win always play. Overall level is
 a third of full (`MASTER_LEVEL`); a side leans gently to its own speaker. Pause, a hidden tab and
 mute silence at once; match sounds stop after the win. The editor presses `layer.press`: stamp,
-the shared click on every other button, and "none left" on every refusal ("bin" is ready for
-ticket 34). The speaker button is `pages/SpeakerButton.tsx`; its on or off is `muted` in the
-device state. The four editor recordings are in `public/sound` with their notice
-(`ATTRIBUTION.txt`, `LICENSE.txt`); toy box's ten match voices in `themes/toyBox/sounds.ts` are
-code-made placeholders until they are chosen by ear.
+the shared click on every other button, and "none left" on every refusal (a stamp with none left
+and a full shelf; "bin" is ready for ticket 34). The speaker button is `pages/SpeakerButton.tsx`;
+its on or off is `muted` in the device state. The four editor recordings are in `public/sound`
+with their notice (`ATTRIBUTION.txt`, `LICENSE.txt`), copied in and served from boing's own
+origin ([ADR 0139](../../docs/adr/0139-boing-recordings-copied-in-own-sound-layer.md)); toy box's
+ten match voices in `themes/toyBox/sounds.ts` are code-made placeholders until they are chosen by
+ear.
+
+The sound board (`/sound-board`, `pages/soundBoard/`) plays every sound on the list through the
+real layer, unmuted. A match sound plays from the left or right side (it builds a moment of that
+kind and hands it to `layer.hear`, as a match does); an editor sound through `layer.press`.
+**Burst** fires one kind once a step for a second, as busy as a wedged bumper, so its ceiling and
+its fading are heard. It also runs the starter or the stress match at 1x, 2x or 4x with sound.
 
 ## The bench
 

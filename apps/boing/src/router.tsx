@@ -8,7 +8,8 @@ import {
 
 import { GamePage } from './pages/GamePage.tsx'
 import { BenchPage } from './pages/bench/BenchPage.tsx'
-import { SheetPage, SoundBoardPage } from './pages/ToolPages.tsx'
+import { SoundBoardPage } from './pages/soundBoard/SoundBoardPage.tsx'
+import { SheetPage } from './pages/ToolPages.tsx'
 
 const rootRoute = createRootRoute({ component: Outlet })
 

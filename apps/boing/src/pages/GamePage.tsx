@@ -224,6 +224,7 @@ export function GamePage() {
   }
 
   function refuseShelf() {
+    sound.press('noneLeft')
     clearTimeout(shelfRefusalRef.current)
     setShelfRefused(true)
     shelfRefusalRef.current = setTimeout(() => setShelfRefused(false), SHELF_REFUSAL_MS)

@@ -65,3 +65,33 @@ test('a stamp, a refused stamp, Play and Pause each sound, and a run is heard un
   await page.waitForTimeout(GAP_PAST_STAMP_MS * 4)
   expect(await root.soundsPlayed()).toEqual(paused)
 })
+
+test('a full shelf refusing a new map plays the "none left" thud', async ({ mountApp }) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.openShelf()
+  for (let made = 2; made <= 6; made++) {
+    await root.shelfMap('New map').click()
+    await expect.poll(() => root.ownMapIds()).toHaveLength(made)
+    await root.openShelf()
+  }
+  const before = await root.soundsPlayed()
+
+  await root.shelfMap('New map').click()
+  await expect
+    .poll(async () => (await root.soundsPlayed()).slice(before.length))
+    .toEqual(['noneLeft'])
+})
+
+test('a hidden tab is silent and sound comes back when it is shown again', async ({ mountApp }) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  await root.setTabHidden(true)
+  await root.pressPart('Peg')
+  expect(await root.soundsPlayed()).toEqual([])
+
+  await root.setTabHidden(false)
+  await root.pressPart('Peg')
+  await expect.poll(() => root.soundsPlayed()).toEqual(['click'])
+})
