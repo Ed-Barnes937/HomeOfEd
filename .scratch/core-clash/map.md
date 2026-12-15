@@ -64,6 +64,10 @@ separate hand-off to an orchestrator.
 - [The engine and mode seam](issues/09-engine-and-mode-seam.md): all inside `apps/boing`; a marble-battle engine that owns sides, marbles, shots, two fixed layers, the seed and the caps and hides Box2D; part kinds own their behaviour, one file each, with a shared box of five; a mode supplies parts, limits, tuning numbers, sides, its own state and the ranking; a separate runner owns the clock, on screen or headless; the outside only gets moments and a snapshot; the editor reads the mode through the seam.
 - [Kid-proofing: starters, first build and maps that cannot work](issues/12-kid-proofing.md): boing opens on a plain starter that already works; three starters and an empty arena sit with up to six self-saving maps of the child's own on one picture shelf; no tutorial, only a tray wiggle for the part needed next; Play is blocked only for a side with no core, every other broken map runs; decided before any child has tried the editor.
 - [Determinism: what boing promises about repeatable matches](issues/17-determinism.md): same map, seed and release give the same match on any device, checked in CI in two browsers by comparing fingerprints of the engine state; no promise across releases; every Play is a fresh seed; a match is counted in steps, never seconds; a lint rule bars the clock, `Math.random`, browser trig and the threaded Box2D build from the engine, parts and modes.
+- [Performance guard: keeping the bar after launch](issues/18-performance-guard.md): a CI tripwire times the headless runner on a fixed stress map in two browsers and blocks a merge at about 2x a recorded figure; the real check is a hidden bench page in boing that Ed runs on the Air (about 10 minutes, with a 5-minute soak) before launch and when a part kind, theme or engine change lands; pass marks are margins and a missed one is Ed's call each time; runs are logged in the repo; nothing is measured from real play.
+- [Map format and saving](issues/19-map-format-and-saving.md): a map is a format number, a mode and a list of parts in whole numbers of steps, twins as two entries pointing at each other; kept in localStorage behind a shelf interface, brought forward by upgrade steps, and a later release never silently deletes a child's work; Safari wipes a site's data after a week of Safari use without a visit, so Ed adds boing to the Air's Dock and a map can be saved to a file and loaded back; nothing was tried on a real Safari.
+- [The theme contract and its checks](issues/20-theme-contract-and-checks.md): a theme supplies a backdrop, every part kind in every state (ghost, tray icon, three damage stages, stops shots), four marbles, one shot design at eight sizes, the mode layer, an effect entry and a sound per moment, and a restyle of the page furniture; checks on the baked pictures at the Air's size block a merge if sides, marble values or parts fail to tell apart in any of the 20 pairs, with marks calibrated from red against pink; the colour-blind run is a report; a new part lands in every theme at once; a hidden sheet page shows it all, and nothing waits for Ed's eye.
+- [Balance and fairness harness](issues/22-balance-and-fairness-harness.md): a harness ships; CI plays the three starters over 200 fixed seeds each and fails if a side wins more than 60% or more than 5% stall; a by-hand command reports wins, ties, stalls, match length and swapped sides for any map; a stall is 10 minutes of steps at 1x, capped in the harness only; a child's lopsided map is never judged; every number is a starting mark, no match has been played yet.
 
 ## Not yet specified
 
@@ -72,13 +76,17 @@ separate hand-off to an orchestrator.
   open on purpose.
 - **Overtime and stalled matches.** The first release has no clock and no
   overtime. Whether matches stall often enough to need one, and what shape it
-  takes, waits until there is something to play.
+  takes, waits until there is something to play. The harness's stall counts
+  and match lengths are the evidence for it.
 - **Cannon firing styles.** One style ships, stored as a cannon setting. Which
   others to offer, and when, is open.
 - **Sharing by link.** A follow-on slice. Sharing a map needs no promise;
-  sharing a match is map plus seed within one release. What needs designing in
-  now (encoding size, versioning) is asked on the map format ticket.
-- **The spec and the build slices.** Written once the route is clear.
+  sharing a match is map plus seed within one release. Nothing more needs
+  designing in now; the link's packing is this slice's job (estimates are on
+  the map format ticket).
+- **The spec and the build slices.** Written: [spec.md](spec.md) and build
+  tickets 23 to 49 in [issues/](issues/). The build is a hand-off to an
+  orchestrator.
 
 ## Out of scope
 
@@ -93,3 +101,7 @@ separate hand-off to an orchestrator.
   too complicated to settle now. The design so far is on the ticket.
 - Economy-style modes (gold and shop, unit and defence, growth battles): the
   seam is not sized against them.
+- [Watch the kids use the editor prototype](issues/21-watch-the-kids-use-the-editor.md):
+  closed without being done; Ed chose not to hold the spec for it. Trackpad
+  dragging, the mirror twin and the ring setting are untested with a child and
+  go into the spec as open risks.

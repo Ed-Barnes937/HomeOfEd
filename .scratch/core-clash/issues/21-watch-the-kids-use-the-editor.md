@@ -1,7 +1,7 @@
 # Watch the kids use the editor prototype
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: none
 
 ## Question
@@ -19,3 +19,13 @@ this. Record what happened for each of:
 What each answer could change is listed under "Not tested" in
 [Kid-proofing](12-kid-proofing.md). Does not block the other tickets; it
 should be done before the spec is written.
+
+## Answer
+
+Closed without being done, on Ed's call, 2026-12-15. No child has tried the
+editor prototype. The four questions above are unanswered, and the editor and
+kid-proofing decisions stand as made on Ed's own judgement.
+
+What each answer could still change is listed under "Not tested" in
+[Kid-proofing](12-kid-proofing.md). The spec carries those as open risks, to
+be watched for on the real build.
