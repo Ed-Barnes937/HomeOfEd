@@ -4,7 +4,7 @@ import { coreDestructionMapContext } from './coreDestructionContext.ts'
 import { CURRENT_FORMAT, inMemoryShelf, openOnShelf, type SavedMap } from './index.ts'
 
 const context = coreDestructionMapContext
-const NEW_DEVICE = { open: null, playedAMatch: false, theme: null, sideColours: null }
+const NEW_DEVICE = { open: null, playedAMatch: false, theme: null, sideColours: null, muted: false }
 
 function mapOf(...ids: number[]): SavedMap {
   return {
@@ -108,6 +108,20 @@ describe('device state', () => {
     expect(shelf.device()).toMatchObject({ theme: 'toy box', sideColours: ['blue', 'orange'] })
   })
 
+  it('keeps whether sound is muted, on at first open, beside the colours and theme', () => {
+    const { shelf } = inMemoryShelf(context)
+    expect(shelf.device().muted).toBe(false)
+
+    shelf.saveDevice({ theme: 'toy box', sideColours: ['blue', 'orange'] })
+    shelf.saveDevice({ muted: true })
+
+    expect(shelf.device()).toMatchObject({
+      muted: true,
+      theme: 'toy box',
+      sideColours: ['blue', 'orange'],
+    })
+  })
+
   it('loads unknown fields, missing fields and wrong types as defaults and never throws', () => {
     const { shelf, storage } = inMemoryShelf(context)
 
@@ -163,10 +177,10 @@ describe('opening a map', () => {
     const { shelf, storage } = inMemoryShelf(context)
     storage.setItem('boing.map.1', 'junk')
     const good = shelf.add(mapOf(4))!
-    shelf.saveDevice({ open: '1', playedAMatch: false })
+    shelf.saveDevice({ open: '1', playedAMatch: false, muted: false })
 
     expect(openOnShelf(shelf, mapOf(9)).id).toBe(good)
-    shelf.saveDevice({ open: '42', playedAMatch: false })
+    shelf.saveDevice({ open: '42', playedAMatch: false, muted: false })
     expect(openOnShelf(shelf, mapOf(9)).id).toBe(good)
     expect(storage.getItem('boing.map.1')).toBe('junk')
   })

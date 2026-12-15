@@ -1,5 +1,6 @@
 export {
   createOnScreenRunner,
+  listening,
   type OnScreenRunner,
   type Speed,
   SPEEDS,

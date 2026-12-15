@@ -26,6 +26,7 @@ import {
   WALL_MIDDLE_OVERLAP,
 } from './sprites.ts'
 import { picturePainter } from './pictures.ts'
+import { toyBoxSounds } from './sounds.ts'
 import { isStretched, paintTrayIcons } from './trayIcons.ts'
 
 const PX_PER_STEP = 40
@@ -228,6 +229,7 @@ export const toyBox: Theme = {
     pink: '#e2489f',
     red: '#e0383a',
   },
+  sounds: toyBoxSounds,
   trayIcons: (sides) =>
     paintTrayIcons(sides.length, allSprites(sides), partDrawers, [
       ...PART.shadow,

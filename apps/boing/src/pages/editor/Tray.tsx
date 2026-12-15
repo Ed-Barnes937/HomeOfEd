@@ -75,6 +75,7 @@ interface TrayToolProps {
   readonly label: string
   readonly expanded?: boolean
   readonly controls?: string
+  readonly switchedOn?: boolean
   readonly disabled: boolean
   readonly onPress: () => void
   readonly children: ReactNode
@@ -84,6 +85,7 @@ export function TrayTool({
   label,
   expanded,
   controls,
+  switchedOn,
   disabled,
   onPress,
   children,
@@ -94,6 +96,8 @@ export function TrayTool({
       aria-label={label}
       aria-expanded={expanded}
       aria-controls={controls}
+      role={switchedOn === undefined ? undefined : 'switch'}
+      aria-checked={switchedOn}
       disabled={disabled}
       className={`${styles.part} ${styles.tool}`}
       onClick={onPress}

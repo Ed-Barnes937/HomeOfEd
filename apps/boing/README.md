@@ -146,6 +146,23 @@ or "new" adds an own map and opens it; an own map opens as it was left; neither 
 map but the open one has a bin that asks with a tick and a cross. A full shelf refuses: it
 shakes and the bins wiggle (`shelf.add` returns null, nothing is dropped).
 
+## Sound
+
+`src/sound` is boing's own sound layer; there is no sound library. `createSoundLayer` takes a
+`SoundOutput` (the Web Audio one in the app, `FakeSoundOutput` in tests), a theme's `SoundSet`
+(a voice for every name on the fixed list of ten match sounds and four editor sounds; the layer
+throws on a theme missing one), a real-time clock and a source of chance. A match only listens:
+`playOnScreen`'s `onMoments` hands each step's moments to `layer.hear`, and nothing returns.
+`ceilings.ts` holds each kind's ceiling per second and shortest gap; extras are dropped, a kind
+gets quieter as it fills, and core cracks, core breaks and the win always play. Overall level is
+a third of full (`MASTER_LEVEL`); a side leans gently to its own speaker. Pause, a hidden tab and
+mute silence at once; match sounds stop after the win. The editor presses `layer.press`: stamp,
+the shared click on every other button, and "none left" on every refusal ("bin" is ready for
+ticket 34). The speaker button is `pages/SpeakerButton.tsx`; its on or off is `muted` in the
+device state. The four editor recordings are in `public/sound` with their notice
+(`ATTRIBUTION.txt`, `LICENSE.txt`); toy box's ten match voices in `themes/toyBox/sounds.ts` are
+code-made placeholders until they are chosen by ear.
+
 ## The bench
 
 `/bench` (`src/pages/bench`) plays the stress map (`src/stress/stressMatch.ts`) with the real
@@ -156,7 +173,7 @@ finished run joins one results block; "Copy all runs" copies the block in one ta
 starts a new one. `/bench?seconds=5` replaces every run's length, for a quick check. A match
 that ends is restarted from the same seed, so a long run keeps the caps busy. The commit in
 the block is the git head at dev start or build time (`BOING_COMMIT` overrides it).
-`switchOnSoundForBench` in `src/pages/bench/benchSound.ts` is where ticket 41 turns sound on.
+The bench runs with sound on: `switchOnSoundForBench` in `src/pages/bench/benchSound.ts` feeds the match's moments to the real sound layer, whatever the speaker button says.
 
 Paste a block into `src/pages/bench/BENCH_LOG.md` as a dated entry.
 

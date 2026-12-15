@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { type Moment, type Snapshot } from '../../engine/index.ts'
-import { createOnScreenRunner, type Speed } from './onScreenRunner.ts'
+import { createOnScreenRunner, listening, type Speed } from './onScreenRunner.ts'
 
 class FakeClock {
   now = 0
@@ -215,5 +215,51 @@ describe('the on-screen runner', () => {
     runner.frame(25)
 
     expect(runner.snapshot()).toMatchObject({ step: 1, marbles: [{ x: 1, y: 2 }] })
+  })
+})
+
+describe('reporting strain', () => {
+  function frames(stepCostMs: number, onStrain: () => void) {
+    const clock = new FakeClock()
+    const runner = createOnScreenRunner(
+      new FakeEngine(clock, stepCostMs),
+      clock.read,
+      () => false,
+      onStrain,
+    )
+    runner.frame(0)
+    clock.now = 100
+    runner.frame(100)
+  }
+
+  it('reports it when the step budget is hit with steps still owed', () => {
+    let strains = 0
+    frames(4, () => strains++)
+    expect(strains).toBe(1)
+  })
+
+  it('stays quiet when the steps fit the budget', () => {
+    let strains = 0
+    frames(0, () => strains++)
+    expect(strains).toBe(0)
+  })
+})
+
+describe('listening to a match', () => {
+  it("hands every step's moments to the listener and changes nothing else", () => {
+    const clock = new FakeClock()
+    const engine = new FakeEngine(clock, 0)
+    const boing = { step: 3, kind: 'bumperBoing' } as unknown as Moment
+    const stepsWith = (moments: readonly Moment[]) => ({
+      step: () => moments,
+      snapshot: () => engine.snapshot(),
+    })
+    const heard: (readonly Moment[])[] = []
+
+    const heardEngine = listening(stepsWith([boing]), (moments) => heard.push(moments))
+
+    expect(heardEngine.step()).toEqual([boing])
+    expect(heard).toEqual([[boing]])
+    expect(heardEngine.snapshot()).toEqual(engine.snapshot())
   })
 })

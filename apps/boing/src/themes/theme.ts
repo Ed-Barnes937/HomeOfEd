@@ -1,4 +1,5 @@
 import { type PartView, type Snapshot } from '../engine/index.ts'
+import { type SoundSet } from '../sound/index.ts'
 import { Renderer } from './renderer.ts'
 import { type ColourName, type SidePair } from './sideColours.ts'
 import { type View, WHOLE_ARENA } from './view.ts'
@@ -22,6 +23,7 @@ export type PaintPicture = (snapshot: Snapshot) => string
 export interface Theme {
   readonly name: string
   readonly colours: Readonly<Record<ColourName, string>>
+  readonly sounds: SoundSet
   bake(renderer: Renderer, sides: SideColours): BakedTheme
   trayIcons(sides: SideColours): TrayIcons
   pictures(sides: SideColours): PaintPicture

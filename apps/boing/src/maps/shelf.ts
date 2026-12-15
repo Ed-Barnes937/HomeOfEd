@@ -12,6 +12,7 @@ export interface DeviceState {
   readonly playedAMatch: boolean
   readonly theme: string | null
   readonly sideColours: readonly string[] | null
+  readonly muted: boolean
 }
 
 export type Slot =
@@ -40,6 +41,7 @@ const NEW_DEVICE: DeviceState = {
   playedAMatch: false,
   theme: null,
   sideColours: null,
+  muted: false,
 }
 
 function isStrings(value: unknown): value is string[] {
@@ -122,12 +124,13 @@ export function createShelf(
     device() {
       const raw = storedDevice()
       if (raw === null) return NEW_DEVICE
-      const { open, playedAMatch, theme, sideColours } = raw
+      const { open, playedAMatch, theme, sideColours, muted } = raw
       return {
         open: typeof open === 'string' ? open : null,
         playedAMatch: playedAMatch === true,
         theme: typeof theme === 'string' ? theme : null,
         sideColours: isStrings(sideColours) ? sideColours : null,
+        muted: muted === true,
       }
     },
     saveDevice: (state) => write(DEVICE_KEY, JSON.stringify({ ...storedDevice(), ...state })),

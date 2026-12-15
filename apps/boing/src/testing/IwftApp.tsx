@@ -6,15 +6,19 @@ import {
   InMemoryBlobStore,
 } from '@hoe/backend-kit'
 import { testUserAuth } from '@hoe/test-kit/browser'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { App } from '../App.tsx'
 import { coreDestructionMapContext, inMemoryShelf } from '../maps/index.ts'
 import { SeedContext } from '../pages/seed.ts'
 import { ShelfContext } from '../pages/shelfContext.ts'
+import { SoundContext } from '../pages/soundContext.ts'
 import { appRouter } from '../server/router.ts'
+import { createSoundLayer, FakeSoundOutput } from '../sound/index.ts'
+import { toyBox } from '../themes/index.ts'
 import { FIRST_SEED } from './seeds.ts'
 import { BOING_RELOAD_KEY, BOING_SHELF_KEY, type BoingShelfHook } from './shelfProtocol.ts'
+import { BOING_SOUND_KEY, type BoingSoundHook } from './soundProtocol.ts'
 
 exposeDispatcher(
   createDispatcher({
@@ -29,8 +33,8 @@ exposeDispatcher(
 )
 
 const { shelf } = inMemoryShelf(coreDestructionMapContext)
-const hook: BoingShelfHook = { shelf }
-;(globalThis as unknown as Record<string, unknown>)[BOING_SHELF_KEY] = hook
+const shelfHook: BoingShelfHook = { shelf }
+;(globalThis as unknown as Record<string, unknown>)[BOING_SHELF_KEY] = shelfHook
 
 function seedsFrom(first: number): () => number {
   let next = first
@@ -44,11 +48,25 @@ export function IwftApp() {
     ;(globalThis as unknown as Record<string, unknown>)[BOING_RELOAD_KEY] = () =>
       setVisit((count) => count + 1)
   }, [])
+  const heard = useMemo(() => {
+    const output = new FakeSoundOutput()
+    const layer = createSoundLayer({
+      output,
+      sounds: toyBox.sounds,
+      clock: () => performance.now(),
+      random: Math.random,
+    })
+    return { output, layer, visit }
+  }, [visit])
+  const hook: BoingSoundHook = { output: heard.output }
+  ;(globalThis as unknown as Record<string, unknown>)[BOING_SOUND_KEY] = hook
   return (
     <ShelfContext value={shelf}>
-      <SeedContext value={nextSeed}>
-        <App key={visit} />
-      </SeedContext>
+      <SoundContext value={heard.layer}>
+        <SeedContext value={nextSeed}>
+          <App key={visit} />
+        </SeedContext>
+      </SoundContext>
     </ShelfContext>
   )
 }

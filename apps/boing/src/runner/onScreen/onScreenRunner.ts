@@ -16,6 +16,20 @@ export interface SteppingEngine {
   snapshot(): Snapshot
 }
 
+export function listening(
+  engine: SteppingEngine,
+  onMoments: (moments: readonly Moment[]) => void,
+): SteppingEngine {
+  return {
+    step() {
+      const moments = engine.step()
+      onMoments(moments)
+      return moments
+    },
+    snapshot: () => engine.snapshot(),
+  }
+}
+
 export type Speed = 1 | 2 | 4
 
 export const SPEEDS: readonly Speed[] = [1, 2, 4]
@@ -32,6 +46,7 @@ export function createOnScreenRunner(
   engine: SteppingEngine,
   readClock: () => number,
   isOver: () => boolean = () => false,
+  onStrain: () => void = () => {},
 ): OnScreenRunner {
   let previous = engine.snapshot()
   let current = previous
@@ -47,6 +62,7 @@ export function createOnScreenRunner(
     while (owedSteps >= WHOLE_STEP && !isOver()) {
       if (stepped > 0 && readClock() - startedAt + lastStepMs > budgetMs) {
         owedSteps %= 1
+        onStrain()
         return
       }
       const stepStartedAt = readClock()

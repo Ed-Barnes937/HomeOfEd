@@ -6,6 +6,7 @@ import { ARENA, type MapPart, type PartView, type Snapshot } from '../engine/ind
 import { BOING_TEST_HOOK_KEY, type BoingTestHook } from '../runner/onScreen/testHook.ts'
 import { BOING_RELOAD_KEY, BOING_SHELF_KEY, type BoingShelfHook } from './shelfProtocol.ts'
 import { type Ghost } from '../themes/index.ts'
+import { BOING_SOUND_KEY, type BoingSoundHook } from './soundProtocol.ts'
 
 const PICTURE_SIDES = [
   [242, 140, 40],
@@ -165,6 +166,17 @@ export class HomePagePom extends BasePage {
 
   control(name: ControlName) {
     return this.page.getByRole('button', { name, exact: true })
+  }
+
+  get speaker() {
+    return this.page.getByRole('switch', { name: 'Sound' })
+  }
+
+  async soundsPlayed(): Promise<string[]> {
+    return this.page.evaluate(
+      (key) => (globalThis as unknown as Record<string, BoingSoundHook>)[key]!.output.playedNames(),
+      BOING_SOUND_KEY,
+    )
   }
 
   async pressPart(name: string): Promise<void> {
