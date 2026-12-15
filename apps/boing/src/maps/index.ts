@@ -21,5 +21,5 @@ export {
   type Shelf,
   type Slot,
 } from './shelf.ts'
-export { EMPTY_ARENA, PLAIN_STARTER } from './starters.ts'
+export { EMPTY_ARENA, PLAIN_STARTER, STARTERS } from './starters.ts'
 export { CURRENT_LOADING } from './upgradeSteps.ts'

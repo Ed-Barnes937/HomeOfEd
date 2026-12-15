@@ -65,6 +65,22 @@ every moment, the final snapshot, a fingerprint every 300 steps and at the end, 
 match is `over`, and the `ranking`: places best first, each a list of sides, so a tie is one
 place holding both. All match tests go through it.
 
+## The balance harness
+
+`src/runner/balance` plays one map over a list of seeds and collects each ranking. A stall is a
+match that reaches 10 minutes at 1x (36000 steps); the cap lives only in the harness. A tie is
+never given to a side. Nothing in the app shows a fairness figure.
+
+- By hand: `pnpm --filter boing run balance <starter name | map file> [seed count]` prints side A,
+  side B, tie and stall, the shortest, middle and longest match, then the same with the builds
+  swapped across the arena. The map file is a saved map (JSON).
+- In CI: `pnpm --filter boing run balance:check` plays every entry of `STARTERS` over 200 fixed
+  seeds and fails if either side wins more than 60% or more than 5% stall. It takes about a
+  minute per starter, so it is its own CI step, not part of `test`. A new starter joins by
+  being added to `STARTERS` in `src/maps/starters.ts`.
+- On a failure look for a left/right bug in the engine first; swap the seed list only if there
+  is none.
+
 ## On screen
 
 `playOnScreen` in `src/runner/onScreen` plays the same engine in the browser: a fixed 60 Hz

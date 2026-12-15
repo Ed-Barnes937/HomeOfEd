@@ -11,6 +11,8 @@ function starter(name: string, raw: unknown): SavedMap {
 
 export const PLAIN_STARTER = starter('plain', plain)
 
+export const STARTERS: Readonly<Record<string, SavedMap>> = { plain: PLAIN_STARTER }
+
 export const EMPTY_ARENA: SavedMap = {
   format: CURRENT_FORMAT,
   mode: CORE_DESTRUCTION,
