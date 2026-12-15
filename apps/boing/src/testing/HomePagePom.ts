@@ -19,6 +19,13 @@ export interface LimitRow {
   readonly hollow: number
 }
 
+export interface Box {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+}
+
 interface WatchedPart {
   readonly looks: { readonly seen: Set<string>; readonly now: string }
 }
@@ -50,6 +57,21 @@ export class HomePagePom extends BasePage {
     return this.ring
       .getByRole('button')
       .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')))
+  }
+
+  async ringButtonBoxes(): Promise<Box[]> {
+    return this.ring.getByRole('button').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { left, top, right, bottom } = button.getBoundingClientRect()
+        return { left, top, right, bottom }
+      }),
+    )
+  }
+
+  async onScreen(box: Box): Promise<Box> {
+    const topLeft = await this.onArena(box.left, box.top)
+    const bottomRight = await this.onArena(box.right, box.bottom)
+    return { left: topLeft.x, top: topLeft.y, right: bottomRight.x, bottom: bottomRight.y }
   }
 
   async pressRing(name: RingButtonName, times = 1): Promise<void> {

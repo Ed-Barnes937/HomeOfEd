@@ -214,6 +214,7 @@ export function GamePage() {
           <Ring
             ref={ringRef}
             part={ringedPart}
+            kind={ringedKind}
             buttons={ringOf(ringedKind)}
             settings={{ ...ringedKind.settings, ...ringedPart.setting }}
             onPress={onRing}

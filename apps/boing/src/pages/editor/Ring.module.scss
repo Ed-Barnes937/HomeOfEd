@@ -6,21 +6,23 @@
   --ring-pressed: #f6c453;
   --ring-refused: #d64545;
   --ring-button: clamp(40px, 7.5vmin, 64px);
-  --ring-radius: calc(var(--ring-button) * 1.15);
-  --ring-reach: calc(var(--ring-radius) + var(--ring-button) / 2 + 0.7vmin);
 
   position: absolute;
-  top: clamp(var(--ring-reach), var(--ring-y), 100% - var(--ring-reach));
-  left: clamp(var(--ring-reach), var(--ring-x), 100% - var(--ring-reach));
+  top: var(--ring-y);
+  left: var(--ring-x);
   width: 0;
   height: 0;
   pointer-events: none;
+
+  &:not([data-measured]) {
+    visibility: hidden;
+  }
 }
 
 .button {
   position: absolute;
-  top: calc(sin(var(--slot) * 60deg) * var(--ring-radius));
-  left: calc(cos(var(--slot) * 60deg) * var(--ring-radius));
+  top: var(--dy, 0);
+  left: var(--dx, 0);
   display: grid;
   place-items: center;
   width: var(--ring-button);

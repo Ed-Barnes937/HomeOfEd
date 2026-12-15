@@ -156,7 +156,9 @@ describe('a change from the ring', () => {
     const overhanging = one('wall', { x: 2, y: 1, size: 16 })
 
     expect(change(overhanging, kinds, { type: 'flip', part: 7, setting: 'stopsShots' })).toEqual({
-      parts: [{ id: 7, kind: 'wall', x: 2, y: 1, turn: 0, size: 16, setting: { stopsShots: false } }],
+      parts: [
+        { id: 7, kind: 'wall', x: 2, y: 1, turn: 0, size: 16, setting: { stopsShots: false } },
+      ],
     })
   })
 })

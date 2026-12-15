@@ -1,15 +1,27 @@
-import { type CSSProperties, type ReactNode, type Ref, useEffect, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 
-import { ARENA, type MapPart, type PartSettings } from '../../engine/index.ts'
+import { ARENA, type MapPart, type PartKind, type PartSettings } from '../../engine/index.ts'
 import { BinIcon, LongerIcon, ShieldIcon, ShorterIcon, SpinIcon, TurnIcon } from '../icons.tsx'
-import { type RingButton } from './build.ts'
+import { gapTo, type RingButton } from './build.ts'
 import styles from './Ring.module.scss'
+import { ringLayout } from './ringLayout.ts'
 
 const SHAKE_MS = 400
+const DEGREES_PER_SLOT = 60
 
 interface RingProps {
   readonly ref: Ref<HTMLDivElement>
   readonly part: MapPart
+  readonly kind: PartKind
   readonly buttons: readonly RingButton[]
   readonly settings: PartSettings
   readonly onPress: (button: RingButton) => boolean
@@ -23,15 +35,38 @@ interface Face {
   readonly pressed?: boolean
 }
 
+interface Measured {
+  readonly arena: number
+  readonly button: number
+}
+
 interface Refusal {
   readonly key: string
   readonly count: number
 }
 
-export function Ring({ ref, part, buttons, settings, onPress }: RingProps) {
+export function Ring({ ref, part, kind, buttons, settings, onPress }: RingProps) {
   const [refusal, setRefusal] = useState<Refusal | null>(null)
+  const [measured, setMeasured] = useState<Measured | null>(null)
   const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const groupRef = useRef<HTMLDivElement>(null)
+  useImperativeHandle(ref, () => groupRef.current!, [])
   useEffect(() => () => clearTimeout(refusalRef.current), [])
+
+  useLayoutEffect(() => {
+    const group = groupRef.current
+    const arena = group?.parentElement
+    if (!group || !arena) return
+    const measure = () =>
+      setMeasured({
+        arena: arena.clientWidth,
+        button: group.querySelector('button')?.offsetWidth ?? 0,
+      })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(arena)
+    return () => observer.disconnect()
+  }, [])
 
   function press(button: RingButton, key: string) {
     if (onPress(button)) return
@@ -45,10 +80,30 @@ export function Ring({ ref, part, buttons, settings, onPress }: RingProps) {
     '--ring-y': `${(part.y / ARENA.height) * 100}%`,
   } as CSSProperties
 
+  const faces = buttons.map((button) => faceOf(button, settings))
+  const perUnit = measured ? measured.arena / ARENA.width : 0
+  const spots =
+    measured && measured.button > 0
+      ? ringLayout({
+          at: part,
+          button: measured.button / perUnit,
+          angles: faces.map((face) => face.slot * DEGREES_PER_SLOT),
+          gapToPart: (spot) => gapTo(kind, part, spot),
+        })
+      : null
+
   return (
-    <div ref={ref} role="group" aria-label="Ring" className={styles.ring} style={at}>
-      {buttons.map((button) => {
-        const face = faceOf(button, settings)
+    <div
+      ref={groupRef}
+      role="group"
+      aria-label="Ring"
+      className={styles.ring}
+      style={at}
+      data-measured={spots !== null || undefined}
+    >
+      {buttons.map((button, i) => {
+        const face = faces[i]!
+        const spot = spots?.[i]
         const refused = refusal?.key === face.key
         return (
           <button
@@ -58,7 +113,13 @@ export function Ring({ ref, part, buttons, settings, onPress }: RingProps) {
             aria-pressed={face.pressed}
             data-refused={refused || undefined}
             className={styles.button}
-            style={{ '--slot': face.slot } as CSSProperties}
+            style={
+              spot &&
+              ({
+                '--dx': `${spot.x * perUnit}px`,
+                '--dy': `${spot.y * perUnit}px`,
+              } as CSSProperties)
+            }
             onClick={() => press(button, face.key)}
           >
             <span key={refused ? refusal.count : 0} className={styles.icon}>

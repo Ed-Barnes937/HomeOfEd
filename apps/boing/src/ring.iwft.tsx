@@ -1,5 +1,7 @@
 import { expect } from '@playwright/experimental-ct-react'
 
+import { ARENA } from './engine/index.ts'
+import { type Box } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
 
 const LEFT_WALL = { id: 12, x: 18, y: 40 }
@@ -9,7 +11,14 @@ const LEFT_CORE = { id: 22, x: 8, y: 10 }
 const MIDDLE_COLLECTOR = { id: 6, x: 66, y: 69 }
 const FIRST_PEG = { id: 100, x: 30, y: 12 }
 const FIRST_DROPPER = { id: 1, x: 46, y: 3 }
+const LEFT_DOUBLER = { id: 3, x: 42, y: 55 }
 const EMPTY_SPOT = { x: 100, y: 62 }
+const DRAWN_PARTS = [
+  { at: MIDDLE_COLLECTOR, drawn: { left: 62, top: 66.5, right: 70, bottom: 71.5 } },
+  { at: LEFT_CANNON, drawn: { left: 6, top: 23, right: 10, bottom: 27 } },
+  { at: FIRST_DROPPER, drawn: { left: 44, top: 0.5, right: 48, bottom: 4.5 } },
+  { at: LEFT_DOUBLER, drawn: { left: 38, top: 52.5, right: 46, bottom: 57.5 } },
+]
 const ORANGE = 'rgb(242, 140, 40)'
 const SHAKE = /shake/
 const SETTLE_MS = 300
@@ -173,24 +182,44 @@ test('the bin removes the part, frees its limit dot and closes the ring', async 
   expect((await root.savedParts()).map((part) => part.id)).not.toContain(LEFT_CORE.id)
 })
 
-test('a part at the arena edge still shows its whole ring on screen', async ({ mountApp }) => {
-  const { root } = await mountApp()
-  await root.verifyIsShown()
-  const arena = (await root.arena.boundingBox())!
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 720 },
+]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport })
 
-  for (const part of [LEFT_CANNON, MIDDLE_COLLECTOR, FIRST_DROPPER]) {
-    await root.tapArena(part.x, part.y)
-    await expect(root.ringButton('Bin')).toBeVisible()
-    for (const button of await root.ring.getByRole('button').all()) {
-      await expect(button).toBeInViewport({ ratio: 1 })
-      const box = (await button.boundingBox())!
-      expect(box.x).toBeGreaterThanOrEqual(arena.x)
-      expect(box.y).toBeGreaterThanOrEqual(arena.y)
-      expect(box.x + box.width).toBeLessThanOrEqual(arena.x + arena.width)
-      expect(box.y + box.height).toBeLessThanOrEqual(arena.y + arena.height)
-    }
-  }
-})
+    test('a ring sits beside its part, never over it, and wholly inside the arena', async ({
+      mountApp,
+    }) => {
+      const { root } = await mountApp()
+      await root.verifyIsShown()
+      const arena = await root.onScreen({
+        left: 0,
+        top: 0,
+        right: ARENA.width,
+        bottom: ARENA.height,
+      })
+
+      for (const { at, drawn } of DRAWN_PARTS) {
+        await root.tapArena(at.x, at.y)
+        await expect(root.ringButton('Bin')).toBeVisible()
+        const part = await root.onScreen(drawn)
+        for (const button of await root.ringButtonBoxes()) {
+          expect(overlaps(button, part), `a button over the part at ${at.x},${at.y}`).toBe(false)
+          expect(button.left).toBeGreaterThanOrEqual(arena.left)
+          expect(button.top).toBeGreaterThanOrEqual(arena.top)
+          expect(button.right).toBeLessThanOrEqual(arena.right)
+          expect(button.bottom).toBeLessThanOrEqual(arena.bottom)
+        }
+      }
+    })
+  })
+}
+
+function overlaps(a: Box, b: Box): boolean {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+}
 
 test('during a run the ring closes and a tapped part opens none', async ({ mountApp, page }) => {
   const { root } = await mountApp()

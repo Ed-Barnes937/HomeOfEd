@@ -98,14 +98,16 @@ are shared motions (`src/pages/_motion.scss`); under reduced motion they stay st
 refusal shows as a still outline instead. The tray and arena are locked during a run.
 
 With nothing armed, tapping a placed part opens its ring (`src/pages/editor/Ring.tsx`), plain
-HTML over the canvas, kept wholly inside the arena box, open until a tap anywhere else or a run.
+HTML over the canvas, open until a tap anywhere else or a run. `ringLayout` keeps each button on
+its slot round the part; where a slot would leave the arena or cover the part, the buttons fan
+round the open side, stepping further out until they fit.
 `ringOf(kind)` holds only what the kind can do: turn left and right if it `turns` (wall,
 cannon), longer and shorter if it has `sizes` (smallest, largest, step: wall 4 to 72 by 4,
 spinner 6 to 24 by 3, collector and doubler 8 to 32 by 6), each of its settings as an on/off
 button, and a bin. Each press is one editor action (`change(build, kinds, action)`), saved like
-a stamp; a turn wraps within 0 to 23, a change is kept inside the arena like a stamp, and a
-size past its bounds is refused: the button shakes and nothing changes. A stamp without a
-`startSize` takes the smallest size. The test hook's `build()` reads the build.
+a stamp; a turn wraps within 0 to 23, a turn or resize is kept inside the arena like a stamp, a
+setting flip never moves the part, and a size past its bounds is refused: the button shakes and
+nothing changes. A stamp without a `startSize` takes the smallest size. The test hook's `build()` reads the build.
 
 Drawing goes through a theme's baked sprites and the WebGL2 renderer in `src/themes`, through a
 view (the whole arena for now). Whole-frontend tests read the arena through the test hook on

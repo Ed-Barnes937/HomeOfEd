@@ -180,7 +180,7 @@ export function partAt(
   return nearest?.part ?? null
 }
 
-function gapTo(kind: PartKind, part: MapPart, tap: Point): number {
+export function gapTo(kind: PartKind, part: MapPart, tap: Point): number {
   const shape = shapeOf(kind, part)
   const dx = tap.x - part.x
   const dy = tap.y - part.y
