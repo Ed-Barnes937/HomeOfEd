@@ -37,8 +37,16 @@ over a grid of the parts that stop shots, so it cannot tunnel. Its speed (0.75 g
 step) and flight time are in the mode's rules object. A cannon aims along its turn and sweeps
 up to half a turn step either side of it, a quarter of a turn step per shot.
 
+Blocks (a 2 by 2 square) and cores (radius 1.5) sit on the shot layer only. A shot passes its
+own side's, takes what it can from the first enemy one it touches, and carries on with what is
+left. Shots of opposite sides are swept against each other too, so they meet however fast they
+fly. A shot that starts inside a wall's reach and heads in bounces straight off it. The
+snapshot gives each block and core its `damage` and `health`.
+
 ## The headless runner
 
 `runHeadless({ map, seed, steps })` in `src/runner/headless` plays a map with no canvas and no
-sound, as fast as the processor allows, and returns every moment, the final snapshot and a
-fingerprint every 300 steps and at the end. All match tests go through it.
+sound, as fast as the processor allows, until the match is over or `steps` run out. It returns
+every moment, the final snapshot, a fingerprint every 300 steps and at the end, whether the
+match is `over`, and the `ranking`: places best first, each a list of sides, so a tie is one
+place holding both. All match tests go through it.
