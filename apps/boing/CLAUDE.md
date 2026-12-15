@@ -15,6 +15,7 @@ src/
   parts/            part kinds; import only engine/index.ts
   modes/            modes (core destruction); import only engine/index.ts
   maps/             the saved map format, its loader, upgrade steps and the shelf; imports only engine/index.ts, modes and parts
+  sound/            the sound layer: the fixed sound list, ceilings, mute, outputs; imports only engine/index.ts
   themes/           the WebGL2 renderer, the view, the sprite atlas and the themes (toy box)
   runner/headless/  the headless clock
   runner/onScreen/  the on-screen clock and the arena test hook

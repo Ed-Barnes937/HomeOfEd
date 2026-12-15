@@ -68,46 +68,60 @@ describe('the shelf', () => {
 
     expect(shelf.save(id, mapOf(2))).toBe(false)
     expect(shelf.add(mapOf(3))).toBeNull()
-    expect(shelf.saveDevice({ open: id, playedAMatch: true })).toBe(false)
+    expect(shelf.saveDevice({ open: id, playedAMatch: true, muted: false })).toBe(false)
   })
 })
 
 describe('device state', () => {
   it('starts with no open map and no match played', () => {
-    expect(inMemoryShelf(context).shelf.device()).toEqual({ open: null, playedAMatch: false })
+    expect(inMemoryShelf(context).shelf.device()).toEqual({
+      open: null,
+      playedAMatch: false,
+      muted: false,
+    })
   })
 
   it('keeps which map is open and whether a match has been played', () => {
     const { shelf, storage } = inMemoryShelf(context)
 
-    shelf.saveDevice({ open: '3', playedAMatch: true })
+    shelf.saveDevice({ open: '3', playedAMatch: true, muted: false })
 
-    expect(shelf.device()).toEqual({ open: '3', playedAMatch: true })
+    expect(shelf.device()).toEqual({ open: '3', playedAMatch: true, muted: false })
     expect(storage.keys()).toContain('boing.device')
+  })
+
+  it('keeps whether sound is muted, on at first open', () => {
+    const { shelf } = inMemoryShelf(context)
+    expect(shelf.device().muted).toBe(false)
+
+    shelf.saveDevice({ ...shelf.device(), muted: true })
+
+    expect(shelf.device().muted).toBe(true)
   })
 
   it('loads unknown fields, missing fields and wrong types as defaults and never throws', () => {
     const { shelf, storage } = inMemoryShelf(context)
 
     storage.setItem('boing.device', JSON.stringify({ open: '2', theme: 'sunset', mute: true }))
-    expect(shelf.device()).toEqual({ open: '2', playedAMatch: false })
+    expect(shelf.device()).toEqual({ open: '2', playedAMatch: false, muted: false })
 
     storage.setItem('boing.device', JSON.stringify({ open: 4, playedAMatch: 'yes' }))
-    expect(shelf.device()).toEqual({ open: null, playedAMatch: false })
+    expect(shelf.device()).toEqual({ open: null, playedAMatch: false, muted: false })
 
     storage.setItem('boing.device', 'not json')
-    expect(shelf.device()).toEqual({ open: null, playedAMatch: false })
+    expect(shelf.device()).toEqual({ open: null, playedAMatch: false, muted: false })
   })
 
   it('keeps fields it does not understand when it writes the device state', () => {
     const { shelf, storage } = inMemoryShelf(context)
     storage.setItem('boing.device', JSON.stringify({ open: '2', theme: 'sunset', mute: true }))
 
-    shelf.saveDevice({ open: '3', playedAMatch: true })
+    shelf.saveDevice({ open: '3', playedAMatch: true, muted: false })
 
     expect(JSON.parse(storage.getItem('boing.device')!)).toEqual({
       open: '3',
       playedAMatch: true,
+      muted: false,
       theme: 'sunset',
       mute: true,
     })
@@ -138,10 +152,10 @@ describe('opening a map', () => {
     const { shelf, storage } = inMemoryShelf(context)
     storage.setItem('boing.map.1', 'junk')
     const good = shelf.add(mapOf(4))!
-    shelf.saveDevice({ open: '1', playedAMatch: false })
+    shelf.saveDevice({ open: '1', playedAMatch: false, muted: false })
 
     expect(openOnShelf(shelf, mapOf(9)).id).toBe(good)
-    shelf.saveDevice({ open: '42', playedAMatch: false })
+    shelf.saveDevice({ open: '42', playedAMatch: false, muted: false })
     expect(openOnShelf(shelf, mapOf(9)).id).toBe(good)
     expect(storage.getItem('boing.map.1')).toBe('junk')
   })

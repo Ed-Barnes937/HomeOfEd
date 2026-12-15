@@ -16,6 +16,20 @@ export interface SteppingEngine {
   snapshot(): Snapshot
 }
 
+export function listening(
+  engine: SteppingEngine,
+  onMoments: (moments: readonly Moment[]) => void,
+): SteppingEngine {
+  return {
+    step() {
+      const moments = engine.step()
+      onMoments(moments)
+      return moments
+    },
+    snapshot: () => engine.snapshot(),
+  }
+}
+
 export type Speed = 1 | 2 | 4
 
 export const SPEEDS: readonly Speed[] = [1, 2, 4]

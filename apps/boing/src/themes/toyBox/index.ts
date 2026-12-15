@@ -25,6 +25,7 @@ import {
   WALL_END,
   WALL_MIDDLE_OVERLAP,
 } from './sprites.ts'
+import { toyBoxSounds } from './sounds.ts'
 import { isStretched, paintTrayIcons } from './trayIcons.ts'
 
 const PX_PER_STEP = 40
@@ -214,6 +215,7 @@ function allSprites(sides: SideColours): SpriteDrawing[] {
 
 export const toyBox: Theme = {
   name: 'toy box',
+  sounds: toyBoxSounds,
   trayIcons: (sides) =>
     paintTrayIcons(sides.length, allSprites(sides), partDrawers, [
       ...PART.shadow,

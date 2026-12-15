@@ -1,0 +1,28 @@
+Editor sounds - recordings from button-sounds
+
+Four of the sound sheets from button-sounds by Josh Comeau, copied into boing as they
+are (the mp3 files in this folder, served from /sound/). They are played by boing's own sound layer
+(src/sound); the library's player, its CDN and its npm package are not used, and no
+request leaves for a third party.
+
+Source repository   https://github.com/joshwcomeau/button-sounds
+Commit              0bd72bd34e58ad6a7f2c1d4f2e42102b6bc62802 (main, 2026-12-03)
+Licence             MIT, Copyright (c) 2026-present Josh Comeau. The repository's LICENSE
+                    file at that commit is copied verbatim into LICENSE.txt beside this
+                    file. The README states no separate licence for the audio.
+Fetched             2026-12-15, once, from raw.githubusercontent.com at that commit
+
+Files (paths in the source repository, copied unchanged)
+
+  package/assets/sd-clicky.mp3     click        shared by every other button
+  package/assets/lock-closed.mp3   stamp
+  package/assets/popper-empty.mp3  bin
+  package/assets/low-thumps.mp3    none left
+
+Each sheet holds several takes of one press. Per the source's sprite map
+(package/src/core/sprite-data.ts at the same commit), take N starts at N seconds: the
+press ("downN") runs 190 ms from N s, the release ("upN") runs 790 ms from N.2 s.
+The click plays the press alone; the other three play press and release together
+(990 ms). The takes used per file are listed in src/sound/recordings.ts.
+
+The choice of these four is a placeholder, to be made by ear (ticket 47).

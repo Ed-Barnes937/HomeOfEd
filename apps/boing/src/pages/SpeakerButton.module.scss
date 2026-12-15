@@ -1,0 +1,29 @@
+.button {
+  display: grid;
+  place-items: center;
+  width: var(--control-size);
+  height: var(--control-size);
+  padding: 0;
+  border: 0.5vmin solid #2d2a3a;
+  border-radius: 2vmin;
+  color: #2d2a3a;
+  background: #fffaf0;
+  box-shadow: 0 0.7vmin 0 #2d2a3a;
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:active {
+    box-shadow: 0 0.2vmin 0 #2d2a3a;
+    transform: translateY(0.5vmin);
+  }
+
+  &:focus-visible {
+    outline: 0.6vmin solid #f6c453;
+    outline-offset: 0.4vmin;
+  }
+}
+
+.icon {
+  width: 62%;
+  height: 62%;
+}

@@ -33,6 +33,8 @@ const forbiddenCrossings: [string, string, string][] = [
   ['parts', 'parts/lintFixture.ts', "export const world = import('../engine/world.ts')"],
   ['maps', 'maps/lintFixture.ts', "import { stepWorld } from '../engine/world.ts'"],
   ['maps', 'maps/lintFixture.ts', "import { toyBox } from '../themes/toyBox.ts'"],
+  ['sound', 'sound/lintFixture.ts', "import { stepWorld } from '../engine/world.ts'"],
+  ['sound', 'sound/lintFixture.ts', "import { toyBox } from '../themes/toyBox.ts'"],
   ['modes', 'modes/coreClash/lintFixture.ts', "import { stepWorld } from '../../engine/world.ts'"],
   ['modes', 'modes/coreClash/lintFixture.ts', "import { toyBox } from '../../themes/toyBox.ts'"],
   [
@@ -51,6 +53,7 @@ const allowedCrossings: [string, string, string][] = [
   ['engine', 'engine/lintFixture.ts', "import { step } from './step.ts'"],
   ['parts', 'parts/lintFixture.ts', "import { type Moment } from '../engine/index.ts'"],
   ['maps', 'maps/lintFixture.ts', "import { peg } from '../parts/peg.ts'"],
+  ['sound', 'sound/lintFixture.ts', "import { type Moment } from '../engine/index.ts'"],
   [
     'modes',
     'modes/coreClash/lintFixture.ts',
@@ -125,7 +128,10 @@ const eslint = new ESLint({
     languageOptions: {
       parserOptions: {
         tsconfigRootDir: appDir,
-        projectService: { allowDefaultProject: [...new Set(sourceFiles)] },
+        projectService: {
+          allowDefaultProject: [...new Set(sourceFiles)],
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 20,
+        },
       },
     },
   },

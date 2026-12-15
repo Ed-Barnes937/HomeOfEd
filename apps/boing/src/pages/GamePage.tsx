@@ -14,6 +14,8 @@ import { MatchResult } from './MatchResult.tsx'
 import { type Phase, RunControls } from './RunControls.tsx'
 import { SeedContext } from './seed.ts'
 import { browserShelf, ShelfContext } from './shelfContext.ts'
+import { browserSound, SoundContext } from './soundContext.ts'
+import { SpeakerButton } from './SpeakerButton.tsx'
 import { winnerOf } from './winnerOf.ts'
 
 const SHAKE_MS = 400
@@ -31,6 +33,9 @@ export function GamePage() {
   const nextSeed = useContext(SeedContext)
   const injectedShelf = useContext(ShelfContext)
   const [shelf] = useState(() => injectedShelf ?? browserShelf())
+  const injectedSound = useContext(SoundContext)
+  const [sound] = useState(() => injectedSound ?? browserSound())
+  const [muted, setMuted] = useState(() => shelf.device().muted)
   const [opened] = useState(() => openOnShelf(shelf, HAND_BUILT_MAP))
   const [play, setPlay] = useState<Play | null>(null)
   const [phase, setPhase] = useState<Phase>('build')
@@ -80,6 +85,7 @@ export function GamePage() {
           setWinner(winnerOf(ranking))
           setPhase('over')
         },
+        onMoments: (moments) => sound.hear(moments),
         onDone: backToBuild,
       }).then((run) => {
         if (left) return run.stop()
@@ -97,11 +103,21 @@ export function GamePage() {
       left = true
       stop?.()
     }
-  }, [play, build])
+  }, [play, build, sound])
 
   useEffect(() => () => clearTimeout(refusalRef.current), [])
 
+  useEffect(() => sound.setMuted(muted), [sound, muted])
+
+  useEffect(() => {
+    const follow = () => sound.setHidden(document.hidden)
+    follow()
+    document.addEventListener('visibilitychange', follow)
+    return () => document.removeEventListener('visibilitychange', follow)
+  }, [sound])
+
   function backToBuild() {
+    sound.endMatch()
     pausedRef.current = false
     setPlay(null)
     setPhase('build')
@@ -109,6 +125,7 @@ export function GamePage() {
   }
 
   function onPick(kind: string) {
+    sound.press('click')
     setArmed((was) => (was === kind ? null : kind))
   }
 
@@ -121,8 +138,13 @@ export function GamePage() {
       y: ((event.clientY - box.top) / box.height) * ARENA.height,
     }
     const next = stamp(build, kind, tap, mode)
-    if (next) changeBuild(next)
-    else refuse(kind.name)
+    if (next) {
+      sound.press('stamp')
+      changeBuild(next)
+    } else {
+      sound.press('noneLeft')
+      refuse(kind.name)
+    }
   }
 
   function changeBuild(next: SavedMap) {
@@ -137,22 +159,43 @@ export function GamePage() {
   }
 
   function onPlay() {
+    sound.press('click')
     setArmed(null)
     pausedRef.current = false
     setPhase('running')
     if (phase === 'build') {
       shelf.saveDevice({ ...shelf.device(), playedAMatch: true })
+      sound.startMatch()
       setPlay({ seed: nextSeed?.() })
-    } else runRef.current?.resume()
+    } else {
+      sound.resume()
+      runRef.current?.resume()
+    }
   }
 
   function onPause() {
+    sound.pause()
+    sound.press('click')
     pausedRef.current = true
     setPhase('paused')
     runRef.current?.pause()
   }
 
+  function onReset() {
+    backToBuild()
+    sound.press('click')
+  }
+
+  function onToggleSound() {
+    const next = !muted
+    shelf.saveDevice({ ...shelf.device(), muted: next })
+    sound.setMuted(next)
+    setMuted(next)
+    sound.press('click')
+  }
+
   function onSpeed(next: Speed) {
+    sound.press('click')
     speedRef.current = next
     setSpeed(next)
     runRef.current?.setSpeed(next)
@@ -179,9 +222,10 @@ export function GamePage() {
           speed={speed}
           onPlay={onPlay}
           onPause={onPause}
-          onReset={backToBuild}
+          onReset={onReset}
           onSpeed={onSpeed}
         />
+        <SpeakerButton muted={muted} onToggle={onToggleSound} />
       </div>
     </main>
   )

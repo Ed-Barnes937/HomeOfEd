@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { type Moment, type Snapshot } from '../../engine/index.ts'
-import { createOnScreenRunner, type Speed } from './onScreenRunner.ts'
+import { createOnScreenRunner, listening, type Speed } from './onScreenRunner.ts'
 
 class FakeClock {
   now = 0
@@ -215,5 +215,24 @@ describe('the on-screen runner', () => {
     runner.frame(25)
 
     expect(runner.snapshot()).toMatchObject({ step: 1, marbles: [{ x: 1, y: 2 }] })
+  })
+})
+
+describe('listening to a match', () => {
+  it("hands every step's moments to the listener and changes nothing else", () => {
+    const clock = new FakeClock()
+    const engine = new FakeEngine(clock, 0)
+    const boing = { step: 3, kind: 'bumperBoing' } as unknown as Moment
+    const stepsWith = (moments: readonly Moment[]) => ({
+      step: () => moments,
+      snapshot: () => engine.snapshot(),
+    })
+    const heard: (readonly Moment[])[] = []
+
+    const heardEngine = listening(stepsWith([boing]), (moments) => heard.push(moments))
+
+    expect(heardEngine.step()).toEqual([boing])
+    expect(heard).toEqual([[boing]])
+    expect(heardEngine.snapshot()).toEqual(engine.snapshot())
   })
 })

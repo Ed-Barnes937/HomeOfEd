@@ -27,7 +27,10 @@
 }
 
 .controls {
+  display: flex;
   grid-column: 2;
+  gap: 4vmin;
+  align-items: center;
 }
 
 .arenaBox {

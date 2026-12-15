@@ -24,7 +24,7 @@ export async function runBench({
 }: BenchRunSettings): Promise<BenchRunResult> {
   const measurement = createMeasurement(readClock, speed)
   const stage = createStage(canvas, toyBox, FIRST_OPEN_SIDES)
-  const stopSound = switchOnSoundForBench()
+  const benchSound = switchOnSoundForBench()
   let visibleThroughout = !document.hidden
   const onVisibility = () => {
     if (document.hidden) visibleThroughout = false
@@ -46,6 +46,7 @@ export async function runBench({
       seed: stressMatch.seed,
       rules: stressMatch.rules,
       wrapEngine: (engine) => measurement.timeSteps(engine),
+      onMoments: benchSound.hear,
       draw(snapshot) {
         stage.draw(snapshot)
         measurement.frame(snapshot.step)
@@ -71,6 +72,7 @@ export async function runBench({
     playing.run?.stop()
     playing.run = null
     measurement.matchRestarted()
+    benchSound.restart()
     await startMatch()
   }
 
@@ -78,7 +80,7 @@ export async function runBench({
   await startMatch()
   await allDone
   playing.run?.stop()
-  stopSound()
+  benchSound.stop()
   stage.destroy()
   document.removeEventListener('visibilitychange', onVisibility)
   return { stats: measurement.result(), visibleThroughout }

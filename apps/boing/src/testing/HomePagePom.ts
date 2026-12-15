@@ -4,6 +4,7 @@ import { expect } from '@playwright/experimental-ct-react'
 import { ARENA, type MapPart, type PartView, type Snapshot } from '../engine/index.ts'
 import { BOING_TEST_HOOK_KEY, type BoingTestHook } from '../runner/onScreen/testHook.ts'
 import { BOING_RELOAD_KEY, BOING_SHELF_KEY, type BoingShelfHook } from './shelfProtocol.ts'
+import { BOING_SOUND_KEY, type BoingSoundHook } from './soundProtocol.ts'
 
 export type ControlName = 'Play' | 'Pause' | 'Reset' | '1x speed' | '2x speed' | '4x speed'
 
@@ -30,6 +31,17 @@ export class HomePagePom extends BasePage {
 
   control(name: ControlName) {
     return this.page.getByRole('button', { name, exact: true })
+  }
+
+  get speaker() {
+    return this.page.getByRole('switch', { name: 'Sound' })
+  }
+
+  async soundsPlayed(): Promise<string[]> {
+    return this.page.evaluate(
+      (key) => (globalThis as unknown as Record<string, BoingSoundHook>)[key]!.output.playedNames(),
+      BOING_SOUND_KEY,
+    )
   }
 
   async pressPart(name: string): Promise<void> {

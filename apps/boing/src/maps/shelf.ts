@@ -8,6 +8,7 @@ const DEVICE_KEY = 'boing.device'
 export interface DeviceState {
   readonly open: string | null
   readonly playedAMatch: boolean
+  readonly muted: boolean
 }
 
 export type Slot =
@@ -31,7 +32,7 @@ export interface KeyValueStorage {
   removeItem(key: string): void
 }
 
-const NEW_DEVICE: DeviceState = { open: null, playedAMatch: false }
+const NEW_DEVICE: DeviceState = { open: null, playedAMatch: false, muted: false }
 
 function mapIdOf(key: string): number | null {
   const id = key.startsWith(MAP_KEY_PREFIX) ? key.slice(MAP_KEY_PREFIX.length) : ''
@@ -107,10 +108,11 @@ export function createShelf(
     device() {
       const raw = storedDevice()
       if (raw === null) return NEW_DEVICE
-      const { open, playedAMatch } = raw
+      const { open, playedAMatch, muted } = raw
       return {
         open: typeof open === 'string' ? open : null,
         playedAMatch: playedAMatch === true,
+        muted: muted === true,
       }
     },
     saveDevice: (state) => write(DEVICE_KEY, JSON.stringify({ ...storedDevice(), ...state })),

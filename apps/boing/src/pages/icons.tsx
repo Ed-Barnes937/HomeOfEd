@@ -64,6 +64,23 @@ export function SpeedIcon({ speed, ...props }: IconProps & { speed: Speed }) {
   )
 }
 
+export function SpeakerIcon({ muted, ...props }: IconProps & { muted: boolean }) {
+  return (
+    <Icon {...props}>
+      <path d="M4.5 9.5h3.5l5-4v13l-5-4H4.5z" strokeWidth="1.6" />
+      {muted ? (
+        <path d="M16 9.5l5 5m0-5l-5 5" fill="none" strokeWidth="2.4" />
+      ) : (
+        <path
+          d="M16.2 9a4.2 4.2 0 0 1 0 6m2.6-8.6a8 8 0 0 1 0 11.2"
+          fill="none"
+          strokeWidth="2.2"
+        />
+      )}
+    </Icon>
+  )
+}
+
 export function CrownIcon(props: IconProps) {
   return (
     <Icon {...props}>
