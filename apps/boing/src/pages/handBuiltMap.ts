@@ -7,8 +7,8 @@ function part(id: number, kind: string, x: number, y: number, size = 0, turn = 0
 }
 
 const pegs: MapPart[] = Array.from({ length: PEG_ROWS }, (_, row) =>
-  Array.from({ length: 11 }, (_, column) => ({
-    x: 28 + (row % 2) * 3 + column * 6,
+  Array.from({ length: 11 - (row % 2) }, (_, column) => ({
+    x: 30 + (row % 2) * 3 + column * 6,
     y: 12 + row * 5,
   })),
 )
@@ -28,12 +28,12 @@ export const HAND_BUILT_MAP: BoardMap = {
     part(11, 'wall', 80, 60, 24, -2),
     part(12, 'wall', 18, 40, 16, 5),
     part(13, 'wall', 102, 40, 16, -5),
-    part(21, 'cannon', 8, 30, 0, 0),
+    part(21, 'cannon', 8, 25, 0, 0),
     part(22, 'core', 8, 10),
     part(23, 'block', 13, 4),
     part(24, 'block', 13, 10),
     part(25, 'block', 13, 16),
-    part(31, 'cannon', 112, 30, 0, 12),
+    part(31, 'cannon', 112, 25, 0, 12),
     part(32, 'core', 112, 10),
     part(33, 'block', 107, 4),
     part(34, 'block', 107, 10),
