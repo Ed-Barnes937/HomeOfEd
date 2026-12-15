@@ -40,7 +40,7 @@ void main() {
 }`
 
 const FRAGMENT_SHADER = `#version 300 es
-precision mediump float;
+precision highp float;
 in vec2 v_uv;
 uniform sampler2D u_sheet;
 out vec4 colour;
