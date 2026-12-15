@@ -55,6 +55,7 @@ export function coreDestruction(tuning: Partial<CoreDestructionRules> = {}): Cor
     state,
     sideOf: (at: Point) => (at.x < CENTRE_LINE ? 0 : 1),
     onStep(moments, world) {
+      if (isOver()) return
       let lastCore: Point | null = null
       for (const moment of moments) {
         if (moment.kind !== 'coreBroke' || isOut(moment.side)) continue

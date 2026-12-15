@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { type BoardMap, type MapPart, type Moment } from '../../engine/index.ts'
+import { type BoardMap, createEngine, type MapPart, type Moment } from '../../engine/index.ts'
+import { coreDestruction } from '../../modes/index.ts'
+import { coreDestructionParts, sharedPartsBox } from '../../parts/index.ts'
 import { runHeadless } from './index.ts'
 
 const SEED = 20261215
@@ -246,6 +248,39 @@ describe('the match', () => {
     expect(over).toBe(true)
     expect(ranking).toEqual([[0, 1]])
     expect(snapshot.step).toBe(broke[0]!.step)
+  })
+  it("stays won when the loser's shot still in flight breaks the winner's last core", async () => {
+    const map: BoardMap = {
+      parts: [
+        ...oneShotRight,
+        part(4, 'core', 50, 50),
+        part(5, 'dropper', 100, 2),
+        part(6, 'collector', 100, 40),
+        part(7, 'cannon', 100, 50, { turn: 12 }),
+        part(8, 'core', 90, 60),
+      ],
+    }
+    const mode = coreDestruction(ONE_HIT_CORES)
+    const engine = await createEngine({
+      map,
+      seed: SEED,
+      kinds: [...sharedPartsBox(mode.rules), ...coreDestructionParts(mode.rules)],
+      mode,
+    })
+    try {
+      const moments: Moment[] = []
+      for (let step = 0; step < 300; step++) moments.push(...engine.step())
+
+      const broke = moments.filter((m) => m.kind === 'coreBroke')
+      expect(broke.map((m) => m.side)).toEqual([0, 1])
+      expect(broke[1]!.step).toBeGreaterThan(broke[0]!.step)
+      expect(moments.filter((m) => m.kind === 'matchWon')).toMatchObject([{ side: 1 }])
+      expect(mode.ranking()).toEqual([[1], [0]])
+      expect(mode.isOut(1)).toBe(false)
+      expect(mode.state).toEqual({ side0OutAt: broke[0]!.step, side1OutAt: 0 })
+    } finally {
+      engine.destroy()
+    }
   })
 })
 
