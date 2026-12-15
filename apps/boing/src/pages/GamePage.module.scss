@@ -3,8 +3,13 @@
 }
 
 .page {
+  --control-size: clamp(48px, 10vmin, 84px);
+
   box-sizing: border-box;
   display: grid;
+  grid-template-rows: auto auto;
+  gap: 3vmin;
+  place-content: center;
   place-items: center;
   min-height: 100dvh;
   margin: 0;
@@ -12,9 +17,14 @@
   background: #e6dbc2;
 }
 
+.arenaBox {
+  position: relative;
+  border-radius: 1.6vmin;
+}
+
 .arena {
   display: block;
-  width: min(94vw, calc((100dvh - 6vmin) * 5 / 3));
+  width: min(94vw, calc((100dvh - 9vmin - var(--control-size)) * 5 / 3));
   aspect-ratio: 5 / 3;
   border-radius: 1.6vmin;
   box-shadow:

@@ -1,0 +1,57 @@
+.controls {
+  --control-face: #fffaf0;
+  --control-ink: #2d2a3a;
+  --control-edge: #2d2a3a;
+  --control-pressed: #f6c453;
+
+  display: flex;
+  gap: 2vmin;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-size);
+}
+
+.speeds {
+  display: flex;
+  gap: 1vmin;
+  margin-inline-start: 2vmin;
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  width: var(--control-size);
+  height: var(--control-size);
+  padding: 0;
+  border: 0.5vmin solid var(--control-edge);
+  border-radius: 2vmin;
+  color: var(--control-ink);
+  background: var(--control-face);
+  box-shadow: 0 0.7vmin 0 var(--control-edge);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:active:not(:disabled) {
+    box-shadow: 0 0.2vmin 0 var(--control-edge);
+    transform: translateY(0.5vmin);
+  }
+
+  &:focus-visible {
+    outline: 0.6vmin solid var(--control-pressed);
+    outline-offset: 0.4vmin;
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--control-pressed);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+.icon {
+  width: 62%;
+  height: 62%;
+}
