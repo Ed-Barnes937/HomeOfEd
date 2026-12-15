@@ -193,6 +193,19 @@ describe('the on-screen runner', () => {
     expect(runner.frame(200).marbles).toEqual(runner.snapshot().marbles)
   })
 
+  it('owes no steps for the time it spends over', () => {
+    const clock = new FakeClock()
+    const engine = new FakeEngine(clock, 0)
+    let over = true
+    const runner = createOnScreenRunner(engine, clock.read, () => over)
+
+    for (let at = 0; at <= 1000; at += 50) runner.frame(at)
+    over = false
+    runner.frame(1050)
+
+    expect(engine.steps).toBe(3)
+  })
+
   it('reports the latest stepped snapshot, not the drawn picture', () => {
     const clock = new FakeClock()
     const engine = new FakeEngine(clock, 0)
