@@ -1,4 +1,11 @@
-import { ARENA, type Caps, type Mode, type Point } from '../engine/index.ts'
+import {
+  ARENA,
+  type Caps,
+  type Mode,
+  type ModeState,
+  type Point,
+  type Ranking,
+} from '../engine/index.ts'
 
 export interface CoreDestructionRules {
   readonly dropperEverySteps: number
@@ -25,6 +32,8 @@ export const STARTING_RULES: CoreDestructionRules = {
 
 const SIDES = 2
 const CENTRE_LINE = ARENA.width / 2
+const ALL_SIDES = Array.from({ length: SIDES }, (_, side) => side)
+const STILL_IN = 0
 
 export interface CoreDestruction extends Mode {
   readonly rules: CoreDestructionRules
@@ -32,14 +41,49 @@ export interface CoreDestruction extends Mode {
 
 export function coreDestruction(tuning: Partial<CoreDestructionRules> = {}): CoreDestruction {
   const rules = { ...STARTING_RULES, ...tuning }
+  const state: ModeState = Object.fromEntries(ALL_SIDES.map((side) => [outAtKey(side), STILL_IN]))
+  const outAt = (side: number) => state[outAtKey(side)] ?? STILL_IN
+  const isOut = (side: number) => outAt(side) !== STILL_IN
+  const sidesIn = () => ALL_SIDES.filter((side) => !isOut(side))
+  const isOver = () => sidesIn().length <= 1
+
   return {
-    parts: ['dropper', 'collector', 'doubler', 'cannon', 'peg', 'wall'],
+    parts: ['dropper', 'collector', 'doubler', 'cannon', 'block', 'core', 'peg', 'wall'],
     limitsPerSide: rules.limitsPerSide,
     rules,
     sides: SIDES,
-    state: {},
+    state,
     sideOf: (at: Point) => (at.x < CENTRE_LINE ? 0 : 1),
-    isOut: () => false,
-    ranking: () => [],
+    onStep(moments, world) {
+      if (isOver()) return
+      let lastCore: Point | null = null
+      for (const moment of moments) {
+        if (moment.kind !== 'coreBroke' || isOut(moment.side)) continue
+        if (world.standing('core', moment.side) > 0) continue
+        state[outAtKey(moment.side)] = moment.step
+        world.retire(moment.side)
+        lastCore = moment.at
+      }
+      const [winner, ...others] = sidesIn()
+      if (lastCore && winner !== undefined && others.length === 0) {
+        world.declareWinner(winner, lastCore)
+      }
+    },
+    isOut,
+    isOver,
+    ranking: (): Ranking => {
+      const standing = (side: number) => (isOut(side) ? outAt(side) : Infinity)
+      const places: number[][] = []
+      for (const side of [...ALL_SIDES].sort((a, b) => standing(b) - standing(a) || a - b)) {
+        const place = places.at(-1)
+        if (place && standing(place[0]!) === standing(side)) place.push(side)
+        else places.push([side])
+      }
+      return places
+    },
   }
+}
+
+function outAtKey(side: number): string {
+  return `side${side}OutAt`
 }

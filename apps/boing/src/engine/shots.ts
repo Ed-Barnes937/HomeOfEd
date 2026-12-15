@@ -1,7 +1,8 @@
 import { ARENA, type Point, SHOT_RADIUS } from './arena.ts'
 import { type FingerprintHasher } from './fingerprint.ts'
 import { type ShotView } from './output.ts'
-import { type ShotGrid } from './shotGrid.ts'
+import { type Obstacle, type ShotGrid } from './shotGrid.ts'
+import { findMeetings, type Path, type Piece } from './shotMeetings.ts'
 
 const MOST_CONTACTS_PER_STEP = 4
 
@@ -18,9 +19,24 @@ export interface Launch {
   readonly cannon: number
 }
 
-interface Shot {
+export interface ShotInFlight {
   readonly id: number
   readonly side: number
+  readonly value: number
+}
+
+export interface ShotTargets {
+  passes(shot: ShotInFlight, obstacle: Obstacle): boolean
+  strike(shot: ShotInFlight, obstacle: Obstacle): number
+}
+
+export interface ShotsMet {
+  readonly at: Point
+  readonly winner: ShotInFlight
+  readonly loser: ShotInFlight
+}
+
+interface Shot extends ShotInFlight {
   readonly cannon: number
   value: number
   x: number
@@ -33,24 +49,30 @@ interface Shot {
 export class ShotField {
   readonly #rules: ShotRules
   readonly #grid: ShotGrid
+  readonly #targets: ShotTargets
   #shots: Shot[] = []
   #nextId = 1
 
-  constructor(rules: ShotRules, grid: ShotGrid) {
+  constructor(rules: ShotRules, grid: ShotGrid, targets: ShotTargets) {
     this.#rules = rules
     this.#grid = grid
+    this.#targets = targets
   }
 
   get count(): number {
     return this.#shots.length
   }
 
-  step(): void {
+  step(): ShotsMet[] {
+    const flown = this.#shots
+      .map((shot) => ({ shot, side: shot.side, pieces: this.#fly(shot) }))
+      .filter(({ shot }) => shot.value > 0)
+    const met = this.#meet(flown)
     this.#shots = this.#shots.filter((shot) => {
-      this.#fly(shot)
       shot.age++
-      return inArena(shot) && shot.age < this.#rules.flightSteps
+      return shot.value > 0 && inArena(shot) && shot.age < this.#rules.flightSteps
     })
+    return met
   }
 
   launch({ from, aim, value, side, cannon }: Launch): number {
@@ -69,24 +91,58 @@ export class ShotField {
     return id
   }
 
-  #fly(shot: Shot): void {
-    let left = 1
+  #fly(shot: Shot): Piece[] {
+    const pieces: Piece[] = []
+    let time = 0
+    const moveTo = (fraction: number, x: number, y: number) => {
+      const start = { x: shot.x, y: shot.y }
+      const to = time + (1 - time) * fraction
+      pieces.push({ from: time, to, start, end: { x, y } })
+      shot.x = x
+      shot.y = y
+      time = to
+    }
     for (let contacts = 0; contacts < MOST_CONTACTS_PER_STEP; contacts++) {
+      const left = 1 - time
       const motion = { x: shot.vx * left, y: shot.vy * left }
-      const contact = this.#grid.firstContact(shot, motion)
+      const contact = this.#grid.firstContact(shot, motion, (obstacle) =>
+        this.#targets.passes(shot, obstacle),
+      )
       if (!contact) {
-        shot.x += motion.x
-        shot.y += motion.y
-        return
+        moveTo(1, shot.x + motion.x, shot.y + motion.y)
+        return pieces
       }
-      shot.x += motion.x * contact.fraction
-      shot.y += motion.y * contact.fraction
+      moveTo(
+        contact.fraction,
+        shot.x + motion.x * contact.fraction,
+        shot.y + motion.y * contact.fraction,
+      )
+      if (contact.obstacle.target) {
+        shot.value -= this.#targets.strike(shot, contact.obstacle)
+        if (shot.value <= 0) return pieces
+        continue
+      }
       const { normal } = contact
       const into = shot.vx * normal.x + shot.vy * normal.y
       shot.vx -= 2 * into * normal.x
       shot.vy -= 2 * into * normal.y
-      left *= 1 - contact.fraction
     }
+    moveTo(1, shot.x, shot.y)
+    return pieces
+  }
+
+  #meet(flown: readonly (Path & { readonly shot: Shot })[]): ShotsMet[] {
+    const met: ShotsMet[] = []
+    for (const { first, second, at } of findMeetings(flown)) {
+      const a = flown[first]!.shot
+      const b = flown[second]!.shot
+      if (a.value <= 0 || b.value <= 0) continue
+      const [winner, loser] = b.value > a.value ? [b, a] : [a, b]
+      met.push({ at, winner: { ...winner }, loser: { ...loser } })
+      winner.value -= loser.value
+      loser.value = 0
+    }
+    return met
   }
 
   views(): ShotView[] {

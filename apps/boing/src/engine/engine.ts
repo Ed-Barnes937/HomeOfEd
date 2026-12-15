@@ -4,9 +4,10 @@ import { directionOfTurn } from './directions.ts'
 import { FingerprintHasher } from './fingerprint.ts'
 import { SeededGenerator } from './generator.ts'
 import { type BoardMap } from './map.ts'
-import { type Mode } from './mode.ts'
-import { type MarbleMomentKind, type Moment, type Snapshot } from './output.ts'
+import { type Mode, type ModeWorld } from './mode.ts'
+import { type MarbleMomentKind, type Moment, type PartMomentKind, type Snapshot } from './output.ts'
 import {
+  type Hit,
   type MarbleHandle,
   type PartKind,
   type PartState,
@@ -16,7 +17,7 @@ import {
 } from './partKind.ts'
 import { type Body, type BodyState, Physics } from './physics.ts'
 import { type Obstacle, ShotGrid } from './shotGrid.ts'
-import { ShotField } from './shots.ts'
+import { ShotField, type ShotInFlight, type ShotTargets } from './shots.ts'
 
 const STILL_SPEED_SQUARED = 0.25 * 0.25
 const FRESH_MARBLE_VALUE = 1
@@ -51,6 +52,8 @@ interface LivePart {
   readonly body: Body | null
   readonly anchor: Body | null
   readonly region: Shape | null
+  readonly side: number
+  damage: number
 }
 
 interface Marble extends MarbleHandle {
@@ -90,9 +93,11 @@ export async function createEngine(setup: EngineSetup): Promise<Engine> {
 }
 
 function shotLayerObstacle({ placed, kind }: LivePart): Obstacle[] {
-  const shape = kind.stopsShots?.(placed) ? kind.shape(placed) : null
+  const bounces = kind.stopsShots?.(placed) ?? false
+  const target = !bounces && kind.health !== undefined
+  const shape = bounces || target ? kind.shape(placed) : null
   return shape
-    ? [{ part: placed.id, at: placed.at, axis: directionOfTurn(placed.turn), shape }]
+    ? [{ part: placed.id, at: placed.at, axis: directionOfTurn(placed.turn), shape, target }]
     : []
 }
 
@@ -102,8 +107,11 @@ class MarbleEngine implements Engine {
   readonly #caps: Caps
   readonly #generator: SeededGenerator
   readonly #parts: readonly LivePart[]
+  readonly #partsById: ReadonlyMap<number, LivePart>
   readonly #partWorld: PartWorld
   readonly #pools: number[]
+  readonly #retired: boolean[]
+  readonly #modeWorld: ModeWorld
   readonly #cannons: Cannons
   readonly #shots: ShotField
   #queued: QueuedMarble[] = []
@@ -123,6 +131,7 @@ class MarbleEngine implements Engine {
     this.#caps = caps
     this.#generator = new SeededGenerator(setup.seed)
     this.#pools = Array.from({ length: setup.mode.sides }, () => 0)
+    this.#retired = Array.from({ length: setup.mode.sides }, () => false)
     this.#parts = [...setup.map.parts]
       .sort((a, b) => a.id - b.id)
       .map((part) => {
@@ -138,9 +147,12 @@ class MarbleEngine implements Engine {
         const body = shape ? physics.addPart(placed.at, angleOfTurn(placed.turn), shape) : null
         const region = kind.region?.(placed) ?? null
         const anchor = region ? physics.addAnchor(placed.at, angleOfTurn(placed.turn)) : null
-        return { placed, kind, state: kind.initialState(), body, anchor, region }
+        const side = setup.mode.sideOf(placed.at)
+        return { placed, kind, state: kind.initialState(), body, anchor, region, side, damage: 0 }
       })
+    this.#partsById = new Map(this.#parts.map((part) => [part.placed.id, part]))
     this.#partWorld = this.#makePartWorld()
+    this.#modeWorld = this.#makeModeWorld()
     const { rules } = setup.mode
     this.#cannons = new Cannons(
       this.#parts.flatMap(({ placed, kind }) =>
@@ -152,6 +164,7 @@ class MarbleEngine implements Engine {
     this.#shots = new ShotField(
       { speed: rules.shotSpeed, flightSteps: rules.shotFlightSteps },
       new ShotGrid(this.#parts.flatMap(shotLayerObstacle)),
+      this.#makeShotTargets(),
     )
   }
 
@@ -161,8 +174,20 @@ class MarbleEngine implements Engine {
     for (const part of this.#parts) part.kind.onStep?.(part.placed, part.state, this.#partWorld)
     this.#physics.step()
     this.#keepHouse()
-    this.#shots.step()
+    for (const { at, winner, loser } of this.#shots.step()) {
+      this.#moments.push({
+        step: this.#step,
+        kind: 'shotsMet',
+        side: winner.side,
+        at,
+        shot: winner.id,
+        value: winner.value,
+        other: loser.id,
+        otherValue: loser.value,
+      })
+    }
     this.#cannons.fire(this.#pools, (firing) => this.#launch(firing))
+    this.#setup.mode.onStep?.(this.#moments, this.#modeWorld)
     return this.#moments
   }
 
@@ -177,13 +202,14 @@ class MarbleEngine implements Engine {
         side,
         queuedAt,
       })),
-      parts: this.#parts.map(({ placed }) => ({
+      parts: this.#parts.map(({ placed, kind, damage }) => ({
         id: placed.id,
         kind: placed.kind,
         x: placed.at.x,
         y: placed.at.y,
         angle: angleOfTurn(placed.turn),
         size: placed.size,
+        ...(kind.health === undefined ? {} : { damage, health: kind.health }),
       })),
       marbles: this.#marbles.map((marble) => ({
         id: marble.id,
@@ -204,13 +230,14 @@ class MarbleEngine implements Engine {
       .word(this.#generator.state)
       .word(this.#nextMarbleId)
     for (const pool of this.#pools) hasher.word(pool)
+    for (const retired of this.#retired) hasher.word(retired ? 1 : 0)
     for (const queued of this.#queued) {
       hasher.word(queued.id).word(queued.value).word(queued.side).word(queued.dropper)
       hasher.word(queued.by).word(queued.queuedAt)
     }
     for (const value of Object.values(this.#setup.mode.state)) hasher.float(value)
     for (const part of this.#parts) {
-      hasher.word(part.placed.id)
+      hasher.word(part.placed.id).word(part.damage)
       for (const value of Object.values(part.state)) hasher.float(value)
       if (part.body) this.#hashBody(hasher, this.#physics.read(part.body))
     }
@@ -234,7 +261,56 @@ class MarbleEngine implements Engine {
       releaseMarble: (from, sideways) => this.#releaseMarble(from, sideways),
       collect: (marble, by) => this.#collect(this.#liveMarble(marble), by),
       sendBack: (marble, by) => this.#sendBack(this.#liveMarble(marble), by),
+      announce: (kind, part, hit) => this.#announce(kind, part, hit),
     }
+  }
+
+  #makeModeWorld(): ModeWorld {
+    return {
+      standing: (kind, side) =>
+        this.#parts.filter(
+          (part) => part.placed.kind === kind && part.side === side && !isBroken(part),
+        ).length,
+      retire: (side) => {
+        this.#retired[side] = true
+      },
+      declareWinner: (side, at) => {
+        this.#moments.push({ step: this.#step, kind: 'matchWon', side, at })
+      },
+    }
+  }
+
+  #makeShotTargets(): ShotTargets {
+    return {
+      passes: (shot, obstacle) => {
+        const part = this.#partsById.get(obstacle.part)!
+        return obstacle.target && (part.side === shot.side || isBroken(part))
+      },
+      strike: (shot, obstacle) => this.#strike(shot, this.#partsById.get(obstacle.part)!),
+    }
+  }
+
+  #strike(shot: ShotInFlight, part: LivePart): number {
+    const health = part.kind.health ?? 0
+    const damage = Math.min(shot.value, health - part.damage)
+    part.damage += damage
+    const hit: Hit = { shot: shot.id, damage: part.damage, health }
+    if (isBroken(part)) part.kind.onBroke?.(part.placed, part.state, hit, this.#partWorld)
+    else part.kind.onHit?.(part.placed, part.state, hit, this.#partWorld)
+    return damage
+  }
+
+  #announce(kind: PartMomentKind, placed: PlacedPart, hit: Hit): void {
+    this.#moments.push({
+      step: this.#step,
+      kind,
+      side: this.#partsById.get(placed.id)!.side,
+      at: placed.at,
+      part: placed.id,
+      shot: hit.shot,
+      damage: hit.damage,
+      health: hit.health,
+    })
   }
 
   #releaseMarble(from: PlacedPart, sideways: number): boolean {
@@ -257,7 +333,7 @@ class MarbleEngine implements Engine {
   }
 
   #launch({ cannon, side, aim, value }: Firing): boolean {
-    if (this.#shots.count >= this.#caps.shots) return false
+    if (this.#retired[side] || this.#shots.count >= this.#caps.shots) return false
     const shot = this.#shots.launch({ from: cannon.at, aim, value, side, cannon: cannon.id })
     this.#moments.push({
       step: this.#step,
@@ -358,4 +434,8 @@ class MarbleEngine implements Engine {
     hasher.float(state.x).float(state.y).float(state.vx).float(state.vy)
     hasher.float(state.cos).float(state.sin).float(state.spin)
   }
+}
+
+function isBroken({ kind, damage }: LivePart): boolean {
+  return kind.health !== undefined && damage >= kind.health
 }

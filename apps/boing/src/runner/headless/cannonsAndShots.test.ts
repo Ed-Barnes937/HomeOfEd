@@ -182,6 +182,24 @@ describe('a shot', () => {
     expect(shot!.y).toBeCloseTo(60, 6)
   })
 
+  it('cannot pass through a wall it starts right beside', async () => {
+    const map: BoardMap = {
+      parts: [...oneShot.parts, part(4, 'wall', 20.5, 60, { turn: 6, size: 10 })],
+    }
+    const fired = await firedAt(map)
+
+    const { snapshot } = await runHeadless({
+      map,
+      seed: SEED,
+      steps: fired + 10,
+      rules: ONE_MARBLE_EACH,
+    })
+
+    const [shot] = snapshot.shots
+    expect(shot!.x).toBeCloseTo(20 - 10 * 0.75, 6)
+    expect(shot!.y).toBeCloseTo(60, 6)
+  })
+
   it('fades after the set number of steps in flight', async () => {
     const fired = await firedAt(oneShot)
     const run = (steps: number) =>

@@ -183,7 +183,7 @@ describe('the fingerprint', () => {
       const engine = await createEngine({
         map,
         seed: SEED,
-        kinds: [...sharedPartsBox(mode.rules), ...coreDestructionParts()],
+        kinds: [...sharedPartsBox(mode.rules), ...coreDestructionParts(mode.rules)],
         mode,
       })
       try {

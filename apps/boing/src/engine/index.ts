@@ -10,7 +10,7 @@ export {
 } from './arena.ts'
 export { type CannonSpec, type FiringStyle } from './cannons.ts'
 export { createEngine, type Engine, type EngineRules, type EngineSetup } from './engine.ts'
-export { type Mode, type ModeState } from './mode.ts'
+export { type Mode, type ModeState, type ModeWorld, type Ranking } from './mode.ts'
 export { type BoardMap, type MapPart } from './map.ts'
 export {
   type CannonFiredMoment,
@@ -18,15 +18,20 @@ export {
   type MarbleMoment,
   type MarbleMomentKind,
   type MarbleView,
+  type MatchWonMoment,
   type Moment,
   type MomentKind,
+  type PartMoment,
+  type PartMomentKind,
   type PartView,
   type QueuedView,
+  type ShotsMetMoment,
   type ShotView,
   type Snapshot,
 } from './output.ts'
 export {
   definePartKind,
+  type Hit,
   type Layer,
   type MarbleHandle,
   type PartKind,

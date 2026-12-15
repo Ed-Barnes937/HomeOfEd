@@ -1,6 +1,8 @@
 import { type PartKind } from '../engine/index.ts'
+import { block } from './block.ts'
 import { cannon } from './cannon.ts'
 import { collector } from './collector.ts'
+import { core } from './core.ts'
 import { doubler } from './doubler.ts'
 import { dropper } from './dropper.ts'
 import { peg } from './peg.ts'
@@ -14,6 +16,11 @@ export function sharedPartsBox(rules: SharedPartsRules): readonly PartKind[] {
   return [dropper(rules.dropperEverySteps), peg, wall]
 }
 
-export function coreDestructionParts(): readonly PartKind[] {
-  return [collector, doubler, cannon]
+export interface CoreDestructionPartsRules {
+  readonly coreHealth: number
+  readonly blockHealth: number
+}
+
+export function coreDestructionParts(rules: CoreDestructionPartsRules): readonly PartKind[] {
+  return [collector, doubler, cannon, block(rules.blockHealth), core(rules.coreHealth)]
 }
