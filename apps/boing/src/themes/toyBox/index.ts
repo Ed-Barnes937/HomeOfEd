@@ -227,7 +227,10 @@ export const toyBox: Theme = {
     }
 
     const parts: Record<string, DrawPart> = {
-      peg: (part, layer, x, y) => put(`peg${barrier(part)}.${layer}`, x, y),
+      peg: (part, layer, x, y) => {
+        if (layer === 'shadow' && barrier(part) !== '') put('pegTape', part.x, part.y)
+        put(`peg.${layer}`, x, y)
+      },
       bumper: (part, layer, x, y) => put(`bumper${barrier(part)}.${layer}`, x, y),
       dropper: (part, layer, x, y) => put(`dropper${part.side}.${layer}`, x, y + DROPPER_CENTRE_Y),
       wall: (part, layer, x, y) =>

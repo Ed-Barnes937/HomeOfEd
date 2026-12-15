@@ -29,6 +29,8 @@ const WALL_MIDDLE = 0.25
 const PICKUP_HEIGHT = 4
 const PICKUP_MIDDLE = 0.25
 const STREAK_RADIUS = 1
+const TAPE_INNER = 0.9
+const TAPE_OUTER = 1.45
 const STRIPE_WIDTH = 0.26
 const TAPE = '#fbfaff'
 export const STRIPE_PERIOD = 0.85
@@ -58,7 +60,6 @@ function marbleTones(colour: string, step: number): Tones {
 export function toyBoxSprites(sides: SideColours): SpriteDrawing[] {
   return LAYERS.flatMap((layer) => [
     disc(`peg.${layer}`, PEG_RADIUS, layer, NEUTRAL),
-    disc(`peg.barrier.${layer}`, PEG_RADIUS, layer, NEUTRAL, 1, true),
     wallEnd(`wallEnd.${layer}`, layer, NEUTRAL),
     wallMiddle(`wallMiddle.${layer}`, layer, NEUTRAL),
     ...sides.flatMap((colour, side) => [
@@ -77,6 +78,7 @@ export function toyBoxSprites(sides: SideColours): SpriteDrawing[] {
       ),
     ),
   ]).concat(
+    pegTape('pegTape'),
     badge('collectorBadge', collectorBadge),
     wallStripe('wallStripe'),
     badge('doublerBadge', doublerBadge),
@@ -116,14 +118,7 @@ export function paintBackdrop(pxPerStep: number): HTMLCanvasElement {
   return image
 }
 
-function disc(
-  name: string,
-  radius: number,
-  layer: Layer,
-  tones: Tones,
-  shine = 1,
-  barrier = false,
-): SpriteDrawing {
+function disc(name: string, radius: number, layer: Layer, tones: Tones, shine = 1): SpriteDrawing {
   const size = 2 * (radius + PAD)
   const inner = radius - OUTLINE / 2
   return {
@@ -146,11 +141,34 @@ function disc(
       fillCircle(c, -radius * 0.16, -radius * 0.18, inner * 0.86, tones.face)
       if (shine === 2) band(c, inner, tones.face)
       if (shine >= 3) glow(c, inner, tones.face)
-      if (barrier) stripes(c, trace, radius)
       c.restore()
       trace()
       outline(c)
       gloss(c, radius, shine)
+    },
+  }
+}
+
+function pegTape(name: string): SpriteDrawing {
+  const edge = OUTLINE / 2
+  const outer = TAPE_OUTER - edge / 2
+  const inner = TAPE_INNER + edge / 2
+  return {
+    name,
+    width: 2 * (TAPE_OUTER + PAD),
+    height: 2 * (TAPE_OUTER + PAD),
+    paint(c) {
+      const ring = () => {
+        c.beginPath()
+        c.arc(0, 0, outer, 0, TAU)
+        c.moveTo(inner, 0)
+        c.arc(0, 0, inner, TAU, 0, true)
+      }
+      stripes(c, ring, TAPE_OUTER)
+      ring()
+      c.lineWidth = edge
+      c.strokeStyle = INK
+      c.stroke()
     },
   }
 }

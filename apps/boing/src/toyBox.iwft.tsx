@@ -30,12 +30,12 @@ async function signatureOf(page: Page, snapshot: Snapshot): Promise<string> {
   )
 }
 
-async function colourAt(page: Page, snapshot: Snapshot): Promise<Rgb> {
+async function colourAt(page: Page, snapshot: Snapshot, at = AT): Promise<Rgb> {
   await expect.poll(() => page.evaluate((key) => key in window, THEME_PROBE_KEY)).toBe(true)
   return page.evaluate(
     ({ key, snapshot, at }) =>
       (window as unknown as Record<string, ThemeProbeApi>)[key]!.colourAt(snapshot, at.x, at.y),
-    { key: THEME_PROBE_KEY, snapshot, at: AT },
+    { key: THEME_PROBE_KEY, snapshot, at },
   )
 }
 
@@ -102,4 +102,23 @@ test('toy box draws a part that stops shots differently from one that does not',
     const off = await signatureOf(page, board([placed(kind, { setting: { stopsShots: false } })]))
     expect(on, kind).not.toEqual(off)
   }
+})
+
+test('toy box marks a peg that stops shots beyond where a plain peg ends', async ({
+  mount,
+  page,
+}) => {
+  await mount(<ThemeProbe />)
+  const outsidePeg = { x: AT.x, y: AT.y - 1 }
+
+  const table = await colourAt(page, board([]), outsidePeg)
+  const plain = await colourAt(page, board([placed('peg')]), outsidePeg)
+  const stopsShots = await colourAt(
+    page,
+    board([placed('peg', { setting: { stopsShots: true } })]),
+    outsidePeg,
+  )
+
+  expect(plain).toEqual(table)
+  expect(stopsShots).not.toEqual(table)
 })
