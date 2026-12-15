@@ -8,7 +8,7 @@ import {
 import { type SpriteFrame, SpriteBatch } from '../renderer.ts'
 import { bakeAtlas } from '../spriteAtlas.ts'
 import { type Theme } from '../theme.ts'
-import { battleParts, type DrawPart, drawShot, isBroken, type Put, steel } from './battle.ts'
+import { barrier, battleParts, type DrawPart, drawShot, isBroken, type Put } from './battle.ts'
 import { battleSprites } from './battleSprites.ts'
 import { ARROW_LENGTH, spinnerAndBumperSprites, TRACK_RADIUS } from './spinnerAndBumperSprites.ts'
 import {
@@ -19,6 +19,7 @@ import {
   PICKUP_END,
   PICKUP_LENGTH,
   PICKUP_MIDDLE_OVERLAP,
+  STRIPE_PERIOD,
   type PickupKind,
   toyBoxSprites,
   WALL_END,
@@ -29,6 +30,7 @@ const PX_PER_STEP = 40
 const BACKDROP_PX_PER_STEP = 10
 const SHORTEST_WALL = 1
 const SHORTEST_SPINNER = 2
+const STRIPE_CLEAR = 0.45
 const TRACK_SPACING = 0.1
 const TRACK_LONGEST = 2.6
 const TRACK_SHARE = 0.9
@@ -181,7 +183,7 @@ export const toyBox: Theme = {
     }
 
     const bar = (
-      finish: string,
+      striped: boolean,
       layer: Layer,
       x: number,
       y: number,
@@ -191,10 +193,16 @@ export const toyBox: Theme = {
       const cos = Math.cos(angle)
       const sin = Math.sin(angle)
       const middle = length - 2 * WALL_END + 2 * WALL_MIDDLE_OVERLAP
-      if (middle > 0) put(`wallMiddle${finish}.${layer}`, x, y, angle, middle)
+      if (middle > 0) put(`wallMiddle.${layer}`, x, y, angle, middle)
       const toEnd = length / 2 - (WALL_END - PAD) / 2
-      put(`wallEnd${finish}.${layer}`, x - cos * toEnd, y - sin * toEnd, angle)
-      put(`wallEnd${finish}.${layer}`, x + cos * toEnd, y + sin * toEnd, angle + Math.PI)
+      put(`wallEnd.${layer}`, x - cos * toEnd, y - sin * toEnd, angle)
+      put(`wallEnd.${layer}`, x + cos * toEnd, y + sin * toEnd, angle + Math.PI)
+      if (!striped || layer !== 'face') return
+      const count = Math.max(1, Math.floor((length - 2 * STRIPE_CLEAR) / STRIPE_PERIOD) + 1)
+      for (let stripe = 0; stripe < count; stripe++) {
+        const along = (stripe - (count - 1) / 2) * STRIPE_PERIOD
+        put('wallStripe', x + cos * along, y + sin * along, angle)
+      }
     }
 
     const track = (part: PartView, angle: number, length: number) => {
@@ -219,16 +227,16 @@ export const toyBox: Theme = {
     }
 
     const parts: Record<string, DrawPart> = {
-      peg: (part, layer, x, y) => put(`peg${steel(part)}.${layer}`, x, y),
-      bumper: (part, layer, x, y) => put(`bumper${steel(part)}.${layer}`, x, y),
+      peg: (part, layer, x, y) => put(`peg${barrier(part)}.${layer}`, x, y),
+      bumper: (part, layer, x, y) => put(`bumper${barrier(part)}.${layer}`, x, y),
       dropper: (part, layer, x, y) => put(`dropper${part.side}.${layer}`, x, y + DROPPER_CENTRE_Y),
       wall: (part, layer, x, y) =>
-        bar(steel(part), layer, x, y, part.angle, Math.max(part.size, SHORTEST_WALL)),
+        bar(barrier(part) !== '', layer, x, y, part.angle, Math.max(part.size, SHORTEST_WALL)),
       spinner: (part, layer, x, y) => {
         const angle = part.angle + (part.turned ?? 0)
         const length = Math.max(part.size, SHORTEST_SPINNER)
         if (layer === 'shadow') track(part, angle, length)
-        bar('', layer, x, y, angle, length)
+        bar(false, layer, x, y, angle, length)
         if (layer === 'face') put('spinnerHub', x, y)
       },
       ...battleParts(put),

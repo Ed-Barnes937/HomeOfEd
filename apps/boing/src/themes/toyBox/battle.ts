@@ -14,8 +14,8 @@ export type DrawPart = (
 
 const FILL_FROM_POOL = [1, 5, 9, 25]
 
-export function steel(part: PartView): string {
-  return part.setting.stopsShots === true ? '.steel' : ''
+export function barrier(part: PartView): string {
+  return part.setting.stopsShots === true ? '.barrier' : ''
 }
 
 export function isBroken(part: PartView): boolean {
@@ -26,9 +26,9 @@ export function battleParts(put: Put): Record<string, DrawPart> {
   return {
     cannon: (part, layer, x, y, snapshot) => {
       const view = snapshot.cannons.find((cannon) => cannon.id === part.id)
-      put(`cannonBarrel${part.side}.${layer}`, x, y, view?.angle ?? part.angle)
+      put(`cannonBarrel${part.side}${barrier(part)}.${layer}`, x, y, view?.angle ?? part.angle)
       const fill = fillOf(snapshot.pools[part.side] ?? 0)
-      put(`cannon${part.side}.${fill}${steel(part)}.${layer}`, x, y)
+      put(`cannon${part.side}.${fill}${barrier(part)}.${layer}`, x, y)
     },
     block: (part, layer, x, y) =>
       put(`block${part.side}.${stageOf(part)}.${layer}`, x, y, part.angle),

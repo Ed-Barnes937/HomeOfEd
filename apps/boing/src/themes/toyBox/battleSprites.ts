@@ -13,7 +13,7 @@ import {
   raised,
   SHINE,
   sideTones,
-  STEEL,
+  stripes,
   TAU,
   type Tones,
 } from './sprites.ts'
@@ -60,10 +60,11 @@ export function battleSprites(sides: SideColours): SpriteDrawing[] {
     sides.flatMap((colour, side) => {
       const tones = look(colour)
       return [
-        barrel(`cannonBarrel${side}.${layer}`, layer, tones),
+        barrel(`cannonBarrel${side}.${layer}`, layer, tones, false),
+        barrel(`cannonBarrel${side}.barrier.${layer}`, layer, tones, true),
         ...range(CANNON_FILL_LEVELS).flatMap((fill) => [
-          cannon(`cannon${side}.${fill}.${layer}`, fill, layer, tones, tones),
-          cannon(`cannon${side}.${fill}.steel.${layer}`, fill, layer, tones, STEEL),
+          cannon(`cannon${side}.${fill}.${layer}`, fill, layer, tones, false),
+          cannon(`cannon${side}.${fill}.barrier.${layer}`, fill, layer, tones, true),
         ]),
         ...range(DAMAGE_STAGES).map((stage) =>
           block(`block${side}.${stage}.${layer}`, stage, layer, tones),
@@ -83,7 +84,7 @@ function range(length: number): number[] {
   return Array.from({ length }, (_, i) => i)
 }
 
-function barrel(name: string, layer: Layer, tones: Look): SpriteDrawing {
+function barrel(name: string, layer: Layer, tones: Look, barrier: boolean): SpriteDrawing {
   const reach = BARREL_REACH + PAD
   return {
     name,
@@ -124,6 +125,18 @@ function barrel(name: string, layer: Layer, tones: Look): SpriteDrawing {
       tube()
       c.fillStyle = tones.face
       c.fill()
+      if (barrier) {
+        stripes(
+          c,
+          () => {
+            c.beginPath()
+            tube()
+          },
+          BARREL_REACH,
+        )
+        c.beginPath()
+        tube()
+      }
       outline(c)
       c.beginPath()
       c.roundRect(0.4, -0.2, BARREL_REACH - MUZZLE_LENGTH - 0.5, 0.08, 0.04)
@@ -131,14 +144,20 @@ function barrel(name: string, layer: Layer, tones: Look): SpriteDrawing {
       c.fill()
       c.beginPath()
       muzzle()
-      c.fillStyle = tones.shade
+      c.fillStyle = barrier ? tones.face : tones.shade
       c.fill()
       outline(c)
     },
   }
 }
 
-function cannon(name: string, fill: number, layer: Layer, tones: Look, body: Tones): SpriteDrawing {
+function cannon(
+  name: string,
+  fill: number,
+  layer: Layer,
+  tones: Look,
+  barrier: boolean,
+): SpriteDrawing {
   const size = 2 * (CANNON_RADIUS + PAD)
   const inner = CANNON_RADIUS - OUTLINE / 2
   return {
@@ -151,10 +170,11 @@ function cannon(name: string, fill: number, layer: Layer, tones: Look, body: Ton
         c.arc(0, 0, inner, 0, TAU)
       }
       if (layer !== 'face') {
-        raised(c, trace, layer, body)
+        raised(c, trace, layer, tones)
         return
       }
-      shadedDisc(c, inner, CANNON_RADIUS, body)
+      shadedDisc(c, inner, CANNON_RADIUS, tones)
+      if (barrier) stripes(c, trace, CANNON_RADIUS)
       trace()
       outline(c)
       fillCircle(c, 0, 0, HOPPER_RADIUS, tones.hollow)

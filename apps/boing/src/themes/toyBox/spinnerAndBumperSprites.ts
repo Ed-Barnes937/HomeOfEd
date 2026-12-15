@@ -10,7 +10,7 @@ import {
   PAD,
   raised,
   SHINE,
-  STEEL,
+  stripes,
   TAU,
   type Tones,
 } from './sprites.ts'
@@ -23,12 +23,12 @@ const TRACK = '#a09994'
 
 export function spinnerAndBumperSprites(): SpriteDrawing[] {
   return LAYERS.flatMap((layer) => [
-    bumper(`bumper.${layer}`, layer, NEUTRAL),
-    bumper(`bumper.steel.${layer}`, layer, STEEL),
+    bumper(`bumper.${layer}`, layer, NEUTRAL, false),
+    bumper(`bumper.barrier.${layer}`, layer, NEUTRAL, true),
   ]).concat(hub('spinnerHub'), trackDot('spinnerTrack'), arrowHead('spinnerArrow'))
 }
 
-function bumper(name: string, layer: Layer, tones: Tones): SpriteDrawing {
+function bumper(name: string, layer: Layer, tones: Tones, barrier: boolean): SpriteDrawing {
   const size = 2 * (BUMPER_RADIUS + PAD)
   const inner = BUMPER_RADIUS - OUTLINE / 2
   return {
@@ -45,13 +45,14 @@ function bumper(name: string, layer: Layer, tones: Tones): SpriteDrawing {
         return
       }
       fillCircle(c, 0, 0, inner, tones.face)
-      trace()
-      outline(c)
       c.beginPath()
       c.arc(0, 0, 0.84, 0, TAU)
       c.lineWidth = 0.26
       c.strokeStyle = tones.shade
       c.stroke()
+      if (barrier) stripes(c, trace, BUMPER_RADIUS)
+      trace()
+      outline(c)
       fillCircle(c, 0.05, 0.1, 0.6, tones.base)
       fillCircle(c, 0, 0, 0.6, tones.face)
       c.beginPath()

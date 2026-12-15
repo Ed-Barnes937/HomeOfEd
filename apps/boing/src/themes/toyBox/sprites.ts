@@ -29,6 +29,9 @@ const WALL_MIDDLE = 0.25
 const PICKUP_HEIGHT = 4
 const PICKUP_MIDDLE = 0.25
 const STREAK_RADIUS = 1
+const STRIPE_WIDTH = 0.26
+const TAPE = '#fbfaff'
+export const STRIPE_PERIOD = 0.85
 export const TAU = 2 * Math.PI
 
 export interface Tones {
@@ -38,7 +41,6 @@ export interface Tones {
 }
 
 export const NEUTRAL: Tones = { face: '#f7f5ff', shade: '#cdc8e2', base: '#9d96ba' }
-export const STEEL: Tones = { face: '#9aa4b6', shade: '#6c7689', base: '#474e60' }
 
 export function sideTones(colour: string): Tones {
   return { face: colour, shade: mix(colour, INK, 0.2), base: mix(colour, INK, 0.45) }
@@ -56,11 +58,9 @@ function marbleTones(colour: string, step: number): Tones {
 export function toyBoxSprites(sides: SideColours): SpriteDrawing[] {
   return LAYERS.flatMap((layer) => [
     disc(`peg.${layer}`, PEG_RADIUS, layer, NEUTRAL),
-    disc(`peg.steel.${layer}`, PEG_RADIUS, layer, STEEL),
+    disc(`peg.barrier.${layer}`, PEG_RADIUS, layer, NEUTRAL, 1, true),
     wallEnd(`wallEnd.${layer}`, layer, NEUTRAL),
     wallMiddle(`wallMiddle.${layer}`, layer, NEUTRAL),
-    wallEnd(`wallEnd.steel.${layer}`, layer, STEEL),
-    wallMiddle(`wallMiddle.steel.${layer}`, layer, STEEL),
     ...sides.flatMap((colour, side) => [
       dropper(`dropper${side}.${layer}`, layer, sideTones(colour)),
       ...PICKUP_KINDS.flatMap((kind) => pickupSlices(kind, side, layer, sideTones(colour))),
@@ -78,6 +78,7 @@ export function toyBoxSprites(sides: SideColours): SpriteDrawing[] {
     ),
   ]).concat(
     badge('collectorBadge', collectorBadge),
+    wallStripe('wallStripe'),
     badge('doublerBadge', doublerBadge),
     sides.map((colour, side) => streakDot(`streak${side}`, colour)),
   )
@@ -115,7 +116,14 @@ export function paintBackdrop(pxPerStep: number): HTMLCanvasElement {
   return image
 }
 
-function disc(name: string, radius: number, layer: Layer, tones: Tones, shine = 1): SpriteDrawing {
+function disc(
+  name: string,
+  radius: number,
+  layer: Layer,
+  tones: Tones,
+  shine = 1,
+  barrier = false,
+): SpriteDrawing {
   const size = 2 * (radius + PAD)
   const inner = radius - OUTLINE / 2
   return {
@@ -138,6 +146,7 @@ function disc(name: string, radius: number, layer: Layer, tones: Tones, shine = 
       fillCircle(c, -radius * 0.16, -radius * 0.18, inner * 0.86, tones.face)
       if (shine === 2) band(c, inner, tones.face)
       if (shine >= 3) glow(c, inner, tones.face)
+      if (barrier) stripes(c, trace, radius)
       c.restore()
       trace()
       outline(c)
@@ -206,6 +215,26 @@ export function raised(
   c.stroke()
 }
 
+export function stripes(c: CanvasRenderingContext2D, trace: () => void, reach: number): void {
+  c.save()
+  trace()
+  c.clip()
+  c.fillStyle = TAPE
+  c.fill()
+  c.beginPath()
+  const reaches = Math.ceil((2 * reach) / STRIPE_PERIOD)
+  for (let stripe = -reaches; stripe < reaches; stripe++) {
+    const x = (stripe + 0.5) * STRIPE_PERIOD
+    c.moveTo(x - reach, reach)
+    c.lineTo(x + reach, -reach)
+  }
+  c.lineWidth = STRIPE_WIDTH
+  c.lineCap = 'butt'
+  c.strokeStyle = INK
+  c.stroke()
+  c.restore()
+}
+
 export function outline(c: CanvasRenderingContext2D): void {
   c.lineWidth = OUTLINE
   c.lineJoin = 'round'
@@ -233,6 +262,28 @@ function wallMiddle(name: string, layer: Layer, tones: Tones): SpriteDrawing {
     height: WALL_THICKNESS + 2 * PAD,
     paint(c) {
       wallBody(c, -1, 1, layer, tones, false)
+    },
+  }
+}
+
+function wallStripe(name: string): SpriteDrawing {
+  const half = WALL_THICKNESS / 2 - OUTLINE / 2
+  return {
+    name,
+    width: STRIPE_PERIOD,
+    height: WALL_THICKNESS,
+    paint(c) {
+      c.lineWidth = STRIPE_WIDTH
+      c.strokeStyle = INK
+      c.save()
+      c.beginPath()
+      c.rect(-STRIPE_PERIOD / 2, -half, STRIPE_PERIOD, 2 * half)
+      c.clip()
+      c.beginPath()
+      c.moveTo(-half, half)
+      c.lineTo(half, -half)
+      c.stroke()
+      c.restore()
     },
   }
 }
