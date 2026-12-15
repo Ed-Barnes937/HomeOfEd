@@ -8,12 +8,12 @@ and a marble. Sprites are baked, so later tickets can rebake per side colour.
 
 **Blocked by:** 24 (A marble falls, headless)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Opening boing shows marbles falling through pegs in the toy box theme
-- [ ] The runner steps at a fixed 60 Hz whatever the frame rate, and when stepping cannot keep up, sim speed gives way before frames do
-- [ ] Only the runner reads time; the engine is unchanged by this ticket except where the snapshot needs it
-- [ ] Drawing goes through a view (the whole arena for now)
-- [ ] The renderer can draw without smoothing and can blend additively, proven by a small test or fixture, ready for pixels and neon
-- [ ] A test hook reports the current snapshot so whole-frontend tests can read the arena without comparing screenshots (prior art: fleet's board test hook)
-- [ ] An iwft test loads the page with a fixed seed and sees marbles appear and move
+- [x] Opening boing shows marbles falling through pegs in the toy box theme
+- [x] The runner steps at a fixed 60 Hz whatever the frame rate, and when stepping cannot keep up, sim speed gives way before frames do
+- [x] Only the runner reads time; the engine is unchanged by this ticket except where the snapshot needs it
+- [x] Drawing goes through a view (the whole arena for now)
+- [x] The renderer can draw without smoothing and can blend additively, proven by a small test or fixture, ready for pixels and neon
+- [x] A test hook reports the current snapshot so whole-frontend tests can read the arena without comparing screenshots (prior art: fleet's board test hook)
+- [x] An iwft test loads the page with a fixed seed and sees marbles appear and move
