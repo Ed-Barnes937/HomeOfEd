@@ -1,10 +1,5 @@
 import { loadMapText } from './loadMap.ts'
-import {
-  type Loading,
-  type MapContext,
-  type SavedMap,
-  type Unreadable,
-} from './savedMap.ts'
+import { type Loading, type MapContext, type SavedMap, type Unreadable } from './savedMap.ts'
 import { CURRENT_LOADING } from './upgradeSteps.ts'
 
 const MAP_KEY_PREFIX = 'boing.map.'

@@ -75,7 +75,7 @@ export const folderBoundaries = [
     },
   },
   {
-    files: ['src/parts/**', 'src/modes/**'],
+    files: ['src/parts/**', 'src/modes/**', 'src/maps/**'],
     rules: {
       'no-restricted-imports': [
         'error',

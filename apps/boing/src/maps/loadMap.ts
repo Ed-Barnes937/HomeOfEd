@@ -128,7 +128,8 @@ function withAgreedTwins(parts: readonly MapPart[]): MapPart[] {
     if (part.twin === undefined) return part
     const partner = byId.get(part.twin)
     if (partner && partner.id !== part.id && partner.twin === part.id) return part
-    const { twin: _dropped, ...plain } = part
+    const plain: { -readonly [Key in keyof MapPart]: MapPart[Key] } = { ...part }
+    delete plain.twin
     return plain
   })
 }

@@ -6,7 +6,7 @@ import { CURRENT_FORMAT, loadMap, loadMapText, type SavedMap } from './index.ts'
 
 const context = coreDestructionMapContext
 
-function mapOf(parts: unknown[], extra: Record<string, unknown> = {}) {
+function mapOf(parts: unknown, extra: Record<string, unknown> = {}) {
   return { format: CURRENT_FORMAT, mode: 'coreDestruction', mirrorLink: false, parts, ...extra }
 }
 

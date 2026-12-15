@@ -1,8 +1,9 @@
 import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
 
-import { ARENA, type PartView, type Snapshot } from '../engine/index.ts'
+import { ARENA, type MapPart, type PartView, type Snapshot } from '../engine/index.ts'
 import { BOING_TEST_HOOK_KEY, type BoingTestHook } from '../runner/onScreen/testHook.ts'
+import { BOING_RELOAD_KEY, BOING_SHELF_KEY, type BoingShelfHook } from './shelfProtocol.ts'
 
 export type ControlName = 'Play' | 'Pause' | 'Reset' | '1x speed' | '2x speed' | '4x speed'
 
@@ -64,6 +65,30 @@ export class HomePagePom extends BasePage {
 
   async partsSince(before: Set<number>): Promise<PartView[]> {
     return (await this.snapshot()).parts.filter((part) => !before.has(part.id))
+  }
+
+  async savedParts(): Promise<MapPart[]> {
+    return this.page.evaluate((key) => {
+      const { shelf } = (globalThis as unknown as Record<string, BoingShelfHook>)[key]!
+      const open = shelf.device().open
+      const slot = shelf.slots().find((found) => found.id === open)
+      return slot && 'map' in slot ? [...slot.map.parts] : []
+    }, BOING_SHELF_KEY)
+  }
+
+  async playedAMatch(): Promise<boolean> {
+    return this.page.evaluate(
+      (key) =>
+        (globalThis as unknown as Record<string, BoingShelfHook>)[key]!.shelf.device().playedAMatch,
+      BOING_SHELF_KEY,
+    )
+  }
+
+  async reopen(): Promise<void> {
+    await this.page.evaluate((key) => {
+      ;(globalThis as unknown as Record<string, () => void>)[key]!()
+    }, BOING_RELOAD_KEY)
+    await this.verifyIsShown()
   }
 
   async press(name: ControlName): Promise<void> {

@@ -114,7 +114,7 @@ describe('opening a map', () => {
   it('reopens the map that was open, as it was saved', () => {
     const { shelf } = inMemoryShelf(context)
     const first = openOnShelf(shelf, mapOf(1))
-    shelf.save(first.id, mapOf(1, 2, 3))
+    shelf.save(first.id!, mapOf(1, 2, 3))
 
     expect(openOnShelf(shelf, mapOf(9))).toEqual({ id: first.id, map: mapOf(1, 2, 3) })
     expect(shelf.slots()).toHaveLength(1)

@@ -31,6 +31,8 @@ const forbiddenCrossings: [string, string, string][] = [
   ['parts', 'parts/lintFixture.ts', "import { toyBox } from '../themes/toyBox.ts'"],
   ['parts', 'parts/lintFixture.ts', "import { frame } from '../runner/onScreen/frame.ts'"],
   ['parts', 'parts/lintFixture.ts', "export const world = import('../engine/world.ts')"],
+  ['maps', 'maps/lintFixture.ts', "import { stepWorld } from '../engine/world.ts'"],
+  ['maps', 'maps/lintFixture.ts', "import { toyBox } from '../themes/toyBox.ts'"],
   ['modes', 'modes/coreClash/lintFixture.ts', "import { stepWorld } from '../../engine/world.ts'"],
   ['modes', 'modes/coreClash/lintFixture.ts', "import { toyBox } from '../../themes/toyBox.ts'"],
   [
@@ -48,6 +50,7 @@ const forbiddenCrossings: [string, string, string][] = [
 const allowedCrossings: [string, string, string][] = [
   ['engine', 'engine/lintFixture.ts', "import { step } from './step.ts'"],
   ['parts', 'parts/lintFixture.ts', "import { type Moment } from '../engine/index.ts'"],
+  ['maps', 'maps/lintFixture.ts', "import { peg } from '../parts/peg.ts'"],
   [
     'modes',
     'modes/coreClash/lintFixture.ts',

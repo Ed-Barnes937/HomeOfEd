@@ -118,7 +118,19 @@ _Avoid_: Play mode
 One of three ready-made maps. Opening one copies it.
 
 **Shelf**:
-The interface over the maps kept on the device.
+The interface over the maps kept on the device, one localStorage entry each, with a device-state entry beside them.
+
+**Map**:
+A saved document of whole numbers: a format number, its mode, whether its mirror link is on, and a list of parts. It holds no side, tuning, theme, colour, name, seed or picture.
+
+**Format number**:
+The version of the saved shape, one per map.
+
+**Upgrade step**:
+A small function that brings a map from one format number to the next on load.
+
+**Map file**:
+One map in the saved shape, loaded through the same checks as a stored map.
 
 **Own map**:
 One of a child's up to six saved maps.

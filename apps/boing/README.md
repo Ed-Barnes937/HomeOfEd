@@ -97,6 +97,18 @@ view (the whole arena for now). Whole-frontend tests read the arena through the 
 the arena canvas (`src/runner/onScreen/testHook.ts`, read by `HomePagePom.snapshot()`), never
 by comparing screenshots. See [ADR 0133](../../docs/adr/0133-boing-stack-box2d-own-shots-webgl2-main-thread.md).
 
+## Maps on the device
+
+A map is `{ format, mode, mirrorLink, parts }` in `src/maps`; a part is `{ id, kind, x, y, turn,
+size, setting?, twin? }`, all whole numbers. `loadMap` checks any map fully, runs upgrade steps up
+to `CURRENT_FORMAT` and never throws; a map it cannot read comes back as damaged, newer or too
+big. The shelf (`createShelf`) keeps one localStorage entry per map (`boing.map.<n>`) and one
+device entry (`boing.device`: the open map, whether a match has been played); an unreadable
+entry is left in storage and keeps its slot. `inMemoryShelf` is the fake. The page opens on
+`openOnShelf` (the stored open map, else a copy of the page map) and saves every editor change;
+the iwft harness injects an in-memory shelf through `ShelfContext`. The stress map and the page map go through the same loader. See
+[ADR 0138](../../docs/adr/0138-boing-maps-on-the-device-behind-a-shelf-interface.md).
+
 ## The bench
 
 `/bench` (`src/pages/bench`) plays the stress map (`src/stress/stressMatch.ts`) with the real

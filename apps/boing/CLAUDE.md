@@ -14,6 +14,7 @@ src/
   engine/           the marble-battle engine; imports from no other boing folder
   parts/            part kinds; import only engine/index.ts
   modes/            modes (core destruction); import only engine/index.ts
+  maps/             the saved map format, its loader, upgrade steps and the shelf; imports only engine/index.ts, modes and parts
   themes/           the WebGL2 renderer, the view, the sprite atlas and the themes (toy box)
   runner/headless/  the headless clock
   runner/onScreen/  the on-screen clock and the arena test hook

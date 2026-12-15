@@ -1,6 +1,7 @@
 import { type MouseEvent, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import { ARENA, type BoardMap, type Snapshot } from '../engine/index.ts'
+import { ARENA, type Snapshot } from '../engine/index.ts'
+import { openOnShelf, type SavedMap } from '../maps/index.ts'
 import { coreDestruction } from '../modes/index.ts'
 import { partKindsFor } from '../parts/index.ts'
 import { type OnScreenRun, playOnScreen, showBuild, type Speed } from '../runner/onScreen/index.ts'
@@ -12,6 +13,7 @@ import { HAND_BUILT_MAP } from './handBuiltMap.ts'
 import { MatchResult } from './MatchResult.tsx'
 import { type Phase, RunControls } from './RunControls.tsx'
 import { SeedContext } from './seed.ts'
+import { browserShelf, ShelfContext } from './shelfContext.ts'
 import { winnerOf } from './winnerOf.ts'
 
 const SHAKE_MS = 400
@@ -27,13 +29,16 @@ export function GamePage() {
   const speedRef = useRef<Speed>(1)
   const pausedRef = useRef(false)
   const nextSeed = useContext(SeedContext)
+  const injectedShelf = useContext(ShelfContext)
+  const [shelf] = useState(() => injectedShelf ?? browserShelf())
+  const [opened] = useState(() => openOnShelf(shelf, HAND_BUILT_MAP))
   const [play, setPlay] = useState<Play | null>(null)
   const [phase, setPhase] = useState<Phase>('build')
   const [winner, setWinner] = useState<number | null>(null)
   const [speed, setSpeed] = useState<Speed>(1)
   const [mode] = useState(coreDestruction)
   const [kinds] = useState(() => new Map(partKindsFor(mode).map((kind) => [kind.name, kind])))
-  const [build, setBuild] = useState<BoardMap>(HAND_BUILT_MAP)
+  const [build, setBuild] = useState<SavedMap>(opened.map)
   const [armed, setArmed] = useState<string | null>(null)
   const [refused, setRefused] = useState<string | null>(null)
   const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -116,8 +121,13 @@ export function GamePage() {
       y: ((event.clientY - box.top) / box.height) * ARENA.height,
     }
     const next = stamp(build, kind, tap, mode)
-    if (next) setBuild(next)
+    if (next) changeBuild(next)
     else refuse(kind.name)
+  }
+
+  function changeBuild(next: SavedMap) {
+    setBuild(next)
+    if (opened.id !== null) shelf.save(opened.id, next)
   }
 
   function refuse(kind: string) {
@@ -130,8 +140,10 @@ export function GamePage() {
     setArmed(null)
     pausedRef.current = false
     setPhase('running')
-    if (phase === 'build') setPlay({ seed: nextSeed?.() })
-    else runRef.current?.resume()
+    if (phase === 'build') {
+      shelf.saveDevice({ ...shelf.device(), playedAMatch: true })
+      setPlay({ seed: nextSeed?.() })
+    } else runRef.current?.resume()
   }
 
   function onPause() {
