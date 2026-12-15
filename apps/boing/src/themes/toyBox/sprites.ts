@@ -39,11 +39,12 @@ interface Tones {
 
 const NEUTRAL: Tones = { face: '#f7f5ff', shade: '#cdc8e2', base: '#9d96ba' }
 
-const VALUE_LIFT = [-0.22, 0, 0.36, 0.64]
+const VALUE_LIGHTNESS = [-0.05, 0, 0.11, 0.14]
+const VALUE_SATURATION = [-0.3, 0, 0.15, 0.3]
+const LIGHTEST = 0.72
 
 function marbleTones(colour: string, step: number): Tones {
-  const lift = VALUE_LIFT[step]!
-  const face = lift < 0 ? mix(colour, INK, -lift) : mix(colour, WHITE, lift)
+  const face = relight(colour, VALUE_LIGHTNESS[step]!, VALUE_SATURATION[step]!)
   return { face, shade: mix(face, INK, 0.22), base: mix(face, INK, 0.45) }
 }
 
@@ -125,6 +126,7 @@ function disc(name: string, radius: number, layer: Layer, tones: Tones, shine = 
       trace()
       c.clip()
       fillCircle(c, -radius * 0.16, -radius * 0.18, inner * 0.86, tones.face)
+      if (shine >= 3) glow(c, inner, tones.face)
       c.restore()
       trace()
       outline(c)
@@ -144,7 +146,16 @@ function gloss(c: CanvasRenderingContext2D, radius: number, shine: number): void
   c.ellipse(-radius * 0.3, -radius * 0.32, radius * 0.22 * grow, radius * 0.14 * grow, -0.7, 0, TAU)
   c.fill()
   if (shine >= 2) fillCircle(c, radius * 0.34, radius * 0.3, radius * 0.09, SHINE)
-  if (shine >= 3) sparkle(c, radius * 0.1, -radius * 0.05, radius * 0.42)
+  if (shine >= 3) sparkle(c, radius * 0.12, radius * 0.02, radius * 0.3)
+}
+
+function glow(c: CanvasRenderingContext2D, inner: number, colour: string): void {
+  const light = c.createRadialGradient(0, 0, 0, 0, 0, inner)
+  light.addColorStop(0, 'rgba(255, 255, 240, 1)')
+  light.addColorStop(0.35, withAlpha(mix(colour, WHITE, 0.55), 0.95))
+  light.addColorStop(1, withAlpha(colour, 0))
+  c.fillStyle = light
+  c.fillRect(-inner, -inner, 2 * inner, 2 * inner)
 }
 
 function sparkle(c: CanvasRenderingContext2D, x: number, y: number, reach: number): void {
@@ -473,6 +484,40 @@ function fillCircle(
 
 function channels(hex: string): number[] {
   return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+}
+
+function relight(hex: string, lighter: number, richer: number): string {
+  const [r, g, b] = channels(hex).map((value) => value / 255) as [number, number, number]
+  const high = Math.max(r, g, b)
+  const low = Math.min(r, g, b)
+  const lightness = (high + low) / 2
+  const spread = high - low
+  const saturation = spread === 0 ? 0 : spread / (1 - Math.abs(2 * lightness - 1))
+  const hue =
+    spread === 0
+      ? 0
+      : high === r
+        ? ((g - b) / spread + 6) % 6
+        : high === g
+          ? (b - r) / spread + 2
+          : (r - g) / spread + 4
+  const l = Math.min(Math.max(lightness, LIGHTEST), Math.max(0, lightness + lighter))
+  const s = Math.min(1, Math.max(0, saturation + richer))
+  const chroma = (1 - Math.abs(2 * l - 1)) * s
+  const second = chroma * (1 - Math.abs((hue % 2) - 1))
+  const rgb = [
+    [chroma, second, 0],
+    [second, chroma, 0],
+    [0, chroma, second],
+    [0, second, chroma],
+    [second, 0, chroma],
+    [chroma, 0, second],
+  ][Math.floor(hue) % 6]!
+  const toHex = (value: number) =>
+    Math.round((value + l - chroma / 2) * 255)
+      .toString(16)
+      .padStart(2, '0')
+  return `#${rgb.map(toHex).join('')}`
 }
 
 function mix(from: string, to: string, amount: number): string {
