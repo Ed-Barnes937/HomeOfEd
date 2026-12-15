@@ -2,7 +2,7 @@ import { ARENA, MARBLE_RADIUS } from '../../engine/index.ts'
 import { type SpriteDrawing } from '../spriteAtlas.ts'
 import { type SideColours } from '../theme.ts'
 
-export const LAYERS = ['shadow', 'base', 'face'] as const
+export const LAYERS = ['shadow', 'edge', 'side', 'face'] as const
 export type Layer = (typeof LAYERS)[number]
 
 export const PEG_RADIUS = 0.5
@@ -13,9 +13,9 @@ export const PAD = 0.06
 
 const INK = '#2d2a3a'
 const TABLE = '#f3ead6'
-const SHADOW = '#ddd1b7'
-const SHINE = 'rgba(255, 255, 255, 0.85)'
-const OUTLINE = 0.13
+const SHADOW = '#d6c8aa'
+const SHINE = 'rgba(255, 255, 255, 0.9)'
+const OUTLINE = 0.2
 const WALL_THICKNESS = 0.6
 const WALL_MIDDLE = 0.25
 const TAU = 2 * Math.PI
@@ -26,10 +26,10 @@ interface Tones {
   readonly base: string
 }
 
-const NEUTRAL: Tones = { face: '#fffdf6', shade: '#ece3cf', base: '#cfc3a8' }
+const NEUTRAL: Tones = { face: '#f7f5ff', shade: '#cdc8e2', base: '#9d96ba' }
 
 function sideTones(colour: string): Tones {
-  return { face: colour, shade: mix(colour, INK, 0.16), base: mix(colour, INK, 0.42) }
+  return { face: colour, shade: mix(colour, INK, 0.2), base: mix(colour, INK, 0.45) }
 }
 
 export function toyBoxSprites(sides: SideColours): SpriteDrawing[] {
@@ -78,40 +78,60 @@ export function paintBackdrop(pxPerStep: number): HTMLCanvasElement {
 
 function disc(name: string, radius: number, layer: Layer, tones: Tones): SpriteDrawing {
   const size = 2 * (radius + PAD)
+  const inner = radius - OUTLINE / 2
   return {
     name,
     width: size,
     height: size,
     paint(c) {
-      const inner = radius - OUTLINE / 2
-      if (layer === 'shadow') {
-        fillCircle(c, 0, 0, radius, SHADOW)
-        return
-      }
-      if (layer === 'base') {
-        fillCircle(c, 0, 0, inner, tones.base)
-      } else {
-        fillCircle(c, 0, 0, inner, tones.shade)
-        c.save()
+      const trace = () => {
         c.beginPath()
         c.arc(0, 0, inner, 0, TAU)
-        c.clip()
-        fillCircle(c, -radius * 0.14, -radius * 0.16, inner * 0.9, tones.face)
-        c.restore()
       }
+      if (layer !== 'face') {
+        raised(c, trace, layer, tones)
+        return
+      }
+      fillCircle(c, 0, 0, inner, tones.shade)
+      c.save()
+      trace()
+      c.clip()
+      fillCircle(c, -radius * 0.16, -radius * 0.18, inner * 0.86, tones.face)
+      c.restore()
+      trace()
+      outline(c)
       c.beginPath()
-      c.arc(0, 0, inner, 0, TAU)
-      c.lineWidth = OUTLINE
-      c.strokeStyle = INK
-      c.stroke()
-      if (layer === 'face') {
-        c.beginPath()
-        c.ellipse(-radius * 0.34, -radius * 0.36, radius * 0.24, radius * 0.15, -0.7, 0, TAU)
-        c.fillStyle = SHINE
-        c.fill()
-      }
+      c.ellipse(-radius * 0.3, -radius * 0.32, radius * 0.22, radius * 0.14, -0.7, 0, TAU)
+      c.fillStyle = SHINE
+      c.fill()
     },
   }
+}
+
+function raised(c: CanvasRenderingContext2D, trace: () => void, layer: Layer, tones: Tones): void {
+  trace()
+  c.lineWidth = OUTLINE
+  c.lineJoin = 'round'
+  if (layer === 'side') {
+    c.fillStyle = tones.base
+    c.fill()
+    c.globalCompositeOperation = 'destination-out'
+    c.stroke()
+    c.globalCompositeOperation = 'source-over'
+    return
+  }
+  const colour = layer === 'shadow' ? SHADOW : INK
+  c.fillStyle = colour
+  c.fill()
+  c.strokeStyle = colour
+  c.stroke()
+}
+
+function outline(c: CanvasRenderingContext2D): void {
+  c.lineWidth = OUTLINE
+  c.lineJoin = 'round'
+  c.strokeStyle = INK
+  c.stroke()
 }
 
 function wallEnd(name: string, layer: Layer, tones: Tones): SpriteDrawing {
@@ -147,28 +167,24 @@ function wallBody(
   rounded: boolean,
 ): void {
   const half = WALL_THICKNESS / 2
-  const corner = rounded ? 0.18 : 0
-  if (layer === 'shadow') {
+  const inset = OUTLINE / 2
+  const corner = rounded ? half - inset : 0
+  const trace = () => {
     c.beginPath()
-    c.roundRect(from, -half, to - from, 2 * half, corner)
-    c.fillStyle = SHADOW
-    c.fill()
+    c.roundRect(from + inset, -half + inset, to - from, 2 * (half - inset), corner)
+  }
+  if (layer !== 'face') {
+    raised(c, trace, layer, tones)
     return
   }
-  const inset = OUTLINE / 2
-  c.beginPath()
-  c.roundRect(from + inset, -half + inset, to - from, 2 * (half - inset), corner)
-  c.fillStyle = layer === 'face' ? tones.face : tones.base
+  trace()
+  c.fillStyle = tones.face
   c.fill()
-  c.lineWidth = OUTLINE
-  c.strokeStyle = INK
-  c.stroke()
-  if (layer === 'face') {
-    c.beginPath()
-    c.roundRect(from + 0.22, -0.05, to - from, 0.1, 0.05)
-    c.fillStyle = SHINE
-    c.fill()
-  }
+  outline(c)
+  c.beginPath()
+  c.roundRect(from + 0.28, -0.07, to - from, 0.05, 0.025)
+  c.fillStyle = SHINE
+  c.fill()
 }
 
 const FUNNEL: readonly [number, number][] = [
@@ -181,10 +197,10 @@ const FUNNEL: readonly [number, number][] = [
 ]
 
 const HOLLOW: readonly [number, number][] = [
-  [-1.0, -1.5],
-  [1.0, -1.5],
-  [0.5, 0.05],
-  [-0.5, 0.05],
+  [-0.98, -1.4],
+  [0.98, -1.4],
+  [0.48, 0.0],
+  [-0.48, 0.0],
 ]
 
 function dropper(name: string, layer: Layer, tones: Tones): SpriteDrawing {
@@ -194,41 +210,31 @@ function dropper(name: string, layer: Layer, tones: Tones): SpriteDrawing {
     height: 2.7,
     paint(c) {
       c.translate(0, -DROPPER_CENTRE_Y)
-      const outlined = (fill: string) => {
-        c.fillStyle = fill
-        c.fill()
-        c.lineWidth = OUTLINE
-        c.lineJoin = 'round'
-        c.strokeStyle = INK
-        c.stroke()
-      }
-      const rim = () => {
-        c.beginPath()
-        c.roundRect(-1.6 + OUTLINE / 2, -2.0, 3.2 - OUTLINE, 0.6, 0.22)
-      }
-      if (layer === 'shadow') {
-        c.fillStyle = SHADOW
-        polygon(c, FUNNEL)
-        c.fill()
-        rim()
-        c.fill()
+      const rim = () => c.roundRect(-1.6 + OUTLINE / 2, -2.0, 3.2 - OUTLINE, 0.6, 0.24)
+      if (layer !== 'face') {
+        const trace = () => {
+          polygon(c, FUNNEL)
+          rim()
+        }
+        raised(c, trace, layer, tones)
         return
       }
       polygon(c, FUNNEL)
-      outlined(layer === 'face' ? tones.face : tones.base)
-      if (layer === 'face') {
-        polygon(c, HOLLOW)
-        c.fillStyle = tones.shade
-        c.fill()
-      }
+      c.fillStyle = tones.face
+      c.fill()
+      outline(c)
+      polygon(c, HOLLOW)
+      c.fillStyle = tones.shade
+      c.fill()
+      c.beginPath()
       rim()
-      outlined(layer === 'face' ? tones.face : tones.base)
-      if (layer === 'face') {
-        c.beginPath()
-        c.roundRect(-1.3, -1.85, 1.6, 0.1, 0.05)
-        c.fillStyle = SHINE
-        c.fill()
-      }
+      c.fillStyle = tones.face
+      c.fill()
+      outline(c)
+      c.beginPath()
+      c.roundRect(-1.3, -1.86, 1.5, 0.08, 0.04)
+      c.fillStyle = SHINE
+      c.fill()
     },
   }
 }

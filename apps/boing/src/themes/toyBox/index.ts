@@ -16,11 +16,35 @@ const PX_PER_STEP = 40
 const BACKDROP_PX_PER_STEP = 10
 const SHORTEST_WALL = 1
 
-const SHIFT: Record<Layer, { readonly x: number; readonly y: number }> = {
-  shadow: { x: 0.14, y: 0.3 },
-  base: { x: 0, y: 0.16 },
-  face: { x: 0, y: 0 },
+const RAISE_STEPS = 3
+
+interface Shift {
+  readonly x: number
+  readonly y: number
 }
+
+interface Pass {
+  readonly layer: Layer
+  readonly shift: Shift
+}
+
+function passes(raise: number, shadow: Shift): Record<'shadow' | 'raise' | 'face', Pass[]> {
+  const steps = Array.from({ length: RAISE_STEPS }, (_, step) => ({
+    x: 0,
+    y: (raise * (RAISE_STEPS - step)) / RAISE_STEPS,
+  }))
+  return {
+    shadow: [{ layer: 'shadow', shift: shadow }],
+    raise: [
+      ...steps.map((shift) => ({ layer: 'edge' as const, shift })),
+      ...steps.map((shift) => ({ layer: 'side' as const, shift })),
+    ],
+    face: [{ layer: 'face', shift: { x: 0, y: 0 } }],
+  }
+}
+
+const PART = passes(0.34, { x: 0.18, y: 0.5 })
+const MARBLE = passes(0.2, { x: 0.14, y: 0.34 })
 
 interface Sprite {
   readonly frame: SpriteFrame
@@ -85,26 +109,28 @@ export const toyBox: Theme = {
       draw(renderer, snapshot) {
         renderer.draw(backdrop, backdropBatch)
         batch.clear()
-        const drawParts = (layer: Layer) => {
-          const shift = SHIFT[layer]
+        const drawParts = (pass: Pass) => {
           for (const part of snapshot.parts) {
             const drawPart = parts[part.kind]
             if (!drawPart) throw new Error(`toy box cannot draw a "${part.kind}"`)
-            drawPart(part, layer, part.x + shift.x, part.y + shift.y)
+            drawPart(part, pass.layer, part.x + pass.shift.x, part.y + pass.shift.y)
           }
         }
-        const drawMarbles = (layer: Layer) => {
-          const shift = SHIFT[layer]
+        const drawMarbles = (pass: Pass) => {
           for (const marble of snapshot.marbles) {
-            put(`marble${marble.side}.${layer}`, marble.x + shift.x, marble.y + shift.y)
+            put(
+              `marble${marble.side}.${pass.layer}`,
+              marble.x + pass.shift.x,
+              marble.y + pass.shift.y,
+            )
           }
         }
-        drawParts('shadow')
-        drawMarbles('shadow')
-        drawParts('base')
-        drawParts('face')
-        drawMarbles('base')
-        drawMarbles('face')
+        PART.shadow.forEach(drawParts)
+        MARBLE.shadow.forEach(drawMarbles)
+        PART.raise.forEach(drawParts)
+        PART.face.forEach(drawParts)
+        MARBLE.raise.forEach(drawMarbles)
+        MARBLE.face.forEach(drawMarbles)
         renderer.draw(sheet, batch)
       },
       release(renderer) {
