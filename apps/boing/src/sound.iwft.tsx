@@ -182,9 +182,7 @@ test('each ring button plays the shared click, a refused step plays noneLeft, an
   for (const [button, sound] of presses) {
     await root.pressRing(button)
     heard.push(sound)
-    await expect
-      .poll(async () => (await root.soundsPlayed()).slice(before))
-      .toEqual(heard)
+    await expect.poll(async () => (await root.soundsPlayed()).slice(before)).toEqual(heard)
     await page.waitForTimeout(GAP_PAST_STAMP_MS)
   }
 })

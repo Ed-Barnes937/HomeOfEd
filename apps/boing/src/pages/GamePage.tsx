@@ -222,7 +222,11 @@ export function GamePage() {
   function onRing(button: RingButton): boolean {
     if (ringed === null || phase !== 'build') return false
     const next = change(build, kinds, { ...button, part: ringed })
-    if (!next) return false
+    if (!next) {
+      sound.press('noneLeft')
+      return false
+    }
+    sound.press(button.type === 'bin' ? 'bin' : 'click')
     changeBuild(next)
     if (button.type === 'bin') setRinged(null)
     return true
