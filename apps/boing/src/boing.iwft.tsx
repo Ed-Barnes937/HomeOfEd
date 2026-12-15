@@ -34,11 +34,18 @@ test('Play starts a match from the build, with marbles appearing and falling', a
   await root.press('Play')
 
   await expect.poll(() => root.seed()).toBe(FIRST_SEED)
-  await expect.poll(async () => (await root.snapshot()).marbles.length).toBeGreaterThan(0)
-  const [first] = (await root.snapshot()).marbles
+  const firstSeenY = new Map<number, number>()
   await expect
-    .poll(async () => (await root.snapshot()).marbles.find((m) => m.id === first!.id)?.y ?? 0)
-    .toBeGreaterThan(first!.y + 5)
+    .poll(
+      async () => {
+        const { marbles } = await root.snapshot()
+        for (const marble of marbles)
+          if (!firstSeenY.has(marble.id)) firstSeenY.set(marble.id, marble.y)
+        return Math.max(0, ...marbles.map((marble) => marble.y - firstSeenY.get(marble.id)!))
+      },
+      { intervals: [50] },
+    )
+    .toBeGreaterThan(5)
 })
 
 test('keeps playing once the cannons fire shots at the blocks and cores', async ({ mountApp }) => {
