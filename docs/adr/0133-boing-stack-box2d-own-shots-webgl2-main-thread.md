@@ -54,3 +54,32 @@ worker against everything on the main thread.
 - The Box2D WASM file is part of the first load; the engine loads it once and reuses it.
 - A Box2D upgrade may change how any match plays; that is allowed across releases (ADR 0134).
 - The tripwire and the bench (spec, Performance) guard the bar from here on.
+
+## Addendum: on screen (ticket 25)
+
+- **The on-screen runner owns the clock** (`src/runner/onScreen`). Each frame it adds the
+  elapsed time, capped at 100 ms so a hidden tab never races to catch up, and owes one step
+  per 1/60 s. The budget is 0.6 of the frame interval, the interval clamped to 1/60 to 1/30 s,
+  so 10 to 20 ms. The first owed step of a frame always runs; each further step runs only if
+  the time spent plus the last step's cost stays inside the budget. Whole steps still owed
+  when the budget runs out are dropped: the match slows down and the frame is drawn on time.
+- **Interpolation.** The runner keeps the last two snapshots and draws marbles between them
+  by how far the frame is into the next step; a marble new in the later snapshot is drawn
+  where it is. Parts do not move yet, so they are drawn as they are.
+- **Only the runner reads time.** A lint rule bars the clock from `src/themes`; the clock is
+  injected into the runner, so its tests use a fake clock and a fake engine.
+- **The renderer** (`src/themes/renderer.ts`) is one WebGL2 program drawing instanced quads
+  (centre, size, angle, sprite frame) through a view, in premultiplied alpha. A sprite sheet
+  is loaded smooth (mipmapped, linear) or hard (nearest), and each draw blends normally or
+  additively. A probe in a real browser proves both (`src/renderer.iwft.tsx`).
+- **Baked sprites.** A theme paints its sprites with Canvas 2D once into an atlas, from the
+  side colours it is given, so a later ticket can rebake when a colour or the theme changes.
+  Toy box bakes at 40 px per grid step and its backdrop at 10.
+- **Toy box draws in three passes** (shadow, plastic base, face), each a separate instance
+  offset straight down the arena, so the light stays from above when a part turns. A wall is
+  three instances: two baked ends and a stretched middle sampled from its centre texel
+  column, which keeps the outline thickness the same at every length.
+- **The view** lives in `src/themes/view.ts`; the stage draws through the whole arena until a
+  mode steers one.
+- **Vite** excludes `box2d3-wasm` from dependency pre-bundling, which otherwise breaks the
+  WASM file's URL in dev.
