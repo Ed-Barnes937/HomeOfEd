@@ -161,9 +161,17 @@ the shared click on every other button, and "none left" on every refusal (a stam
 and a full shelf; "bin" is ready for ticket 34). The speaker button is `pages/SpeakerButton.tsx`;
 its on or off is `muted` in the device state. The four editor recordings are in `public/sound`
 with their notice (`ATTRIBUTION.txt`, `LICENSE.txt`), copied in and served from boing's own
-origin ([ADR 0139](../../docs/adr/0139-boing-recordings-copied-in-own-sound-layer.md)); toy box's
-ten match voices in `themes/toyBox/sounds.ts` are code-made placeholders until they are chosen by
-ear.
+origin ([ADR 0139](../../docs/adr/0139-boing-recordings-copied-in-own-sound-layer.md)).
+
+Toy box's ten match voices in `themes/toyBox/sounds.ts` are code-made first drafts in a wooden,
+plastic and springy character: sine plinks, wood knocks (a tone, its 2.76x overtone and a short
+burst of fixed noise through a band), a wobbling boing and a mallet run with a chord for the
+win. The only variation between repeats is the layer's `rate`, which shifts pitch a few per
+cent. `toyBoxSounds.iwft.tsx` renders each voice offline in the browser (`testing/VoiceProbe.tsx`)
+and holds its length (the frequent kinds 250 ms at most, core cracks 400, core breaks 1000, the
+win one to two seconds), its peak (under 0.8 before the master level), its softness (under a
+tenth of its energy above 4 kHz) and that every two kinds differ in pitch or length. The final
+choice is by ear on the sound board (ticket 47).
 
 The sound board (`/sound-board`, `pages/soundBoard/`) plays every sound on the list through the
 real layer, unmuted. A match sound plays from the left or right side (it builds a moment of that

@@ -1,7 +1,7 @@
 import { type SoundName } from './soundList.ts'
 
 export interface VoiceTools {
-  readonly context: AudioContext
+  readonly context: BaseAudioContext
   readonly destination: AudioNode
   readonly at: number
   readonly rate: number
