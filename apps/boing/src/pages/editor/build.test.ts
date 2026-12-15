@@ -53,7 +53,7 @@ describe('a part at the arena edge', () => {
   })
 
   it('is kept wholly inside by its turn', () => {
-    const upright = { kind: 'wall', x: 1, y: 1, turn: 6, size: 16 }
+    const upright = { x: 1, y: 1, turn: 6, size: 16 }
 
     expect(keepInside(wall, upright)).toEqual({ x: 1, y: 8 })
     expect(keepInside(wall, { ...upright, x: 119, y: 71 })).toEqual({ x: 119, y: 64 })
@@ -62,7 +62,7 @@ describe('a part at the arena edge', () => {
   it('keeps a spinner inside the circle it sweeps', () => {
     const spinner = kinds.get('spinner')!
 
-    expect(keepInside(spinner, { kind: 'spinner', x: 1, y: 70, turn: 0, size: 12 })).toEqual({
+    expect(keepInside(spinner, { x: 1, y: 70, turn: 0, size: 12 })).toEqual({
       x: 7,
       y: 65,
     })

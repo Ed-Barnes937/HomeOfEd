@@ -9,9 +9,11 @@ import {
   type Point,
   type Shape,
 } from '../../engine/index.ts'
+import { type Ghost } from '../../themes/index.ts'
 
 const FINEST_GRID = 1
 const ROUNDING = 1e-9
+const STAMP_TURN = 0
 
 type Placement = Pick<MapPart, 'x' | 'y' | 'turn' | 'size' | 'setting'>
 
@@ -33,20 +35,46 @@ export function supplyOf(build: BoardMap, mode: Mode, kind: string): Supply | nu
 }
 
 export function stamp(build: BoardMap, kind: PartKind, tap: Point, mode: Mode): BoardMap | null {
-  const at = keepInside(kind, { ...tap, turn: 0, size: kind.startSize ?? 0 })
-  if (build.parts.some((part) => part.kind === kind.name && part.x === at.x && part.y === at.y)) {
-    return build
-  }
-  if (build.parts.length >= effectiveCaps(mode.rules.caps).parts) return null
-  if (supplyOf(build, mode, kind.name)?.left[mode.sideOf(at)] === 0) return null
+  const landing = landingOf(build, kind, tap, mode)
+  if (landing.taken) return build
+  if (landing.refused) return null
   const part: MapPart = {
     id: nextId(build),
     kind: kind.name,
-    ...at,
-    turn: 0,
-    size: kind.startSize ?? 0,
+    ...landing.at,
+    turn: STAMP_TURN,
+    size: landing.size,
   }
   return { ...build, parts: [...build.parts, part] }
+}
+
+export function ghostOf(build: BoardMap, kind: PartKind, tap: Point, mode: Mode): Ghost {
+  const { at, size, refused } = landingOf(build, kind, tap, mode)
+  return {
+    refused,
+    part: {
+      id: 0,
+      kind: kind.name,
+      side: mode.sideOf(at),
+      ...at,
+      angle: angleOfTurn(STAMP_TURN),
+      size,
+      setting: { ...kind.settings },
+    },
+  }
+}
+
+function landingOf(build: BoardMap, kind: PartKind, tap: Point, mode: Mode) {
+  const size = kind.startSize ?? 0
+  const at = keepInside(kind, { ...tap, turn: STAMP_TURN, size })
+  const taken = build.parts.some(
+    (part) => part.kind === kind.name && part.x === at.x && part.y === at.y,
+  )
+  const refused =
+    !taken &&
+    (build.parts.length >= effectiveCaps(mode.rules.caps).parts ||
+      supplyOf(build, mode, kind.name)?.left[mode.sideOf(at)] === 0)
+  return { at, size, taken, refused }
 }
 
 export function keepInside(kind: PartKind, placement: Placement): Point {

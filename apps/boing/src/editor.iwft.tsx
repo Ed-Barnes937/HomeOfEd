@@ -8,6 +8,7 @@ const ORANGE = 'rgb(242, 140, 40)'
 const TEAL = 'rgb(31, 169, 156)'
 const SETTLE_MS = 300
 const TAPS_APART_MS = 120
+const FINGERTIP_PX = 40
 
 const TRAY = [
   'Dropper',
@@ -205,6 +206,72 @@ test('with reduced motion a refusal still shows, without moving', async ({ mount
   await expect.poll(() => root.lookOf('Core')).toEqual(calm)
 })
 
+test('with a part armed, press and slide shows a ghost under the pointer, snapped as it will land, and it lands there on lift', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  const before = await root.partIds()
+  await root.pressPart('Peg')
+
+  await root.pressArena(20.2, 20.3)
+  await root.slideTo(40.4, 30.2)
+  await expect
+    .poll(() => root.ghost())
+    .toMatchObject({ refused: false, part: { kind: 'peg', x: 40, y: 30 } })
+  await root.slideTo(50.3, 35.4)
+  await expect.poll(() => root.ghost()).toMatchObject({ part: { kind: 'peg', x: 50, y: 35 } })
+  expect(await root.partsSince(before)).toEqual([])
+
+  await root.lift()
+  await expect.poll(() => root.partsSince(before)).toMatchObject([{ kind: 'peg', x: 50, y: 35 }])
+  expect(await root.ghost()).toBeNull()
+})
+
+test('sliding off the arena hides the ghost and lifting there stamps nothing', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  const before = await root.partIds()
+  await root.pressPart('Bumper')
+
+  await root.pressArena(100, 40)
+  await root.slideTo(110, 40)
+  await expect.poll(() => root.ghost()).toMatchObject({ part: { kind: 'bumper' } })
+  await root.slideTo(126, 40)
+  await expect.poll(() => root.ghost()).toBeNull()
+
+  await root.lift()
+  await page.waitForTimeout(SETTLE_MS)
+  expect(await root.partsSince(before)).toEqual([])
+})
+
+test('a ghost where the stamp would be refused looks refused, and lifting there places nothing and shakes', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.pressPart('Core')
+  await root.tapArena(30, 40)
+  await root.tapArena(30, 50)
+  await expect.poll(async () => (await root.limitDots('Core'))[0]?.filled).toEqual([])
+  const full = await root.partIds()
+
+  await root.pressArena(80, 60)
+  await root.slideTo(90, 60)
+  await expect.poll(() => root.ghost()).toMatchObject({ refused: false, part: { side: 1 } })
+  await root.slideTo(30, 60)
+  await expect.poll(() => root.ghost()).toMatchObject({ refused: true, part: { side: 0 } })
+
+  await root.lift()
+  await expect(root.trayPart('Core').locator('img')).toHaveCSS('animation-name', SHAKE)
+  await page.waitForTimeout(SETTLE_MS)
+  expect(await root.partsSince(full)).toEqual([])
+})
+
 test('a run plays the stamped build, the tray and arena are locked during it, and Reset brings the build back', async ({
   mountApp,
   page,
@@ -256,5 +323,27 @@ test.describe('on a touch screen', () => {
         { kind: 'peg', x: 20, y: 20 },
         { kind: 'peg', x: 22, y: 20 },
       ])
+  })
+  test('a finger press and slide shows the ghost riding above the fingertip, and it lands where the ghost is', async ({
+    mountApp,
+  }) => {
+    const { root } = await mountApp()
+    await root.verifyIsShown()
+    root.useTouchTaps()
+    const before = await root.partIds()
+    await root.trayPart('Peg').tap()
+
+    await root.pressArena(50, 50)
+    await root.slideTo(60, 50)
+    await expect.poll(() => root.ghost()).toMatchObject({ part: { kind: 'peg', x: 60 } })
+    const ghost = (await root.ghost())!
+    expect((50 - ghost.part.y) * (await root.pxPerStep())).toBeGreaterThanOrEqual(FINGERTIP_PX)
+    expect(await root.partsSince(before)).toEqual([])
+
+    await root.lift()
+    await expect
+      .poll(() => root.partsSince(before))
+      .toMatchObject([{ kind: 'peg', x: 60, y: ghost.part.y }])
+    expect(await root.ghost()).toBeNull()
   })
 })
