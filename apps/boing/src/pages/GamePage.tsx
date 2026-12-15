@@ -200,6 +200,7 @@ export function GamePage() {
   }
 
   function onShelfButton() {
+    sound.press('click')
     if (!shelfOpen) setOwnMaps(ownMapsOn(shelf.slots()))
     setShelfOpen(!shelfOpen)
   }
@@ -214,8 +215,12 @@ export function GamePage() {
 
   function startFrom(map: SavedMap) {
     const id = shelf.add(map)
-    if (id === null) refuseShelf()
-    else openMap(id, map)
+    if (id === null) {
+      refuseShelf()
+      return
+    }
+    sound.press('click')
+    openMap(id, map)
   }
 
   function bin(id: string) {
@@ -333,7 +338,10 @@ export function GamePage() {
             paint={pictures}
             refused={shelfRefused}
             onStart={startFrom}
-            onOpen={({ id, map }) => openMap(id, map)}
+            onOpen={({ id, map }) => {
+              sound.press('click')
+              openMap(id, map)
+            }}
             onNew={() => startFrom(EMPTY_ARENA)}
             onBin={bin}
           />

@@ -66,6 +66,30 @@ test('a stamp, a refused stamp, Play and Pause each sound, and a run is heard un
   expect(await root.soundsPlayed()).toEqual(paused)
 })
 
+test('the shelf button and every map button on the shelf play the shared click', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  const presses = [
+    () => root.openShelf(),
+    () => root.shelfMap('Plain starter').click(),
+    () => root.openShelf(),
+    () => root.shelfMap('Map 1').click(),
+    () => root.openShelf(),
+    () => root.shelfMap('New map').click(),
+  ]
+  for (const [at, press] of presses.entries()) {
+    await page.waitForTimeout(GAP_PAST_STAMP_MS)
+    await press()
+    await expect.poll(async () => (await root.soundsPlayed()).length).toBe(at + 1)
+  }
+  expect(await root.soundsPlayed()).toEqual(presses.map(() => 'click'))
+  expect(await root.ownMapIds()).toHaveLength(3)
+})
+
 test('a full shelf refusing a new map plays the "none left" thud', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
