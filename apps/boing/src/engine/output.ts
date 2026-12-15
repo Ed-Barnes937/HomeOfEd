@@ -76,6 +76,7 @@ export type MomentKind = Moment['kind']
 export interface PartView {
   readonly id: number
   readonly kind: string
+  readonly side: number
   readonly x: number
   readonly y: number
   readonly angle: number

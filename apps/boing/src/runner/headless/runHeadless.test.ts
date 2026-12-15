@@ -95,6 +95,26 @@ describe('a marble falls, headless', () => {
       [4, 2, 1],
     ])
   })
+
+  it('gives each part the side of the half it sits in', async () => {
+    const map: BoardMap = {
+      parts: [
+        part(1, 'dropper', 20, 2),
+        part(2, 'collector', 59, 40),
+        part(3, 'core', 61, 60),
+        part(4, 'wall', 100, 30, { size: 6 }),
+      ],
+    }
+
+    const { snapshot } = await runHeadless({ map, seed: SEED, steps: 1 })
+
+    expect(snapshot.parts.map((p) => [p.id, p.side])).toEqual([
+      [1, 0],
+      [2, 0],
+      [3, 1],
+      [4, 1],
+    ])
+  })
 })
 
 describe('determinism', () => {
