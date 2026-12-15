@@ -85,12 +85,17 @@ starting from the hand-built map; a run is made from it and never writes back. T
 the left shows the mode's parts (`mode.parts`) as icon-only buttons with pictures the theme
 paints (`theme.trayIcons(sides)`, a side part drawn half in each side's colour). Tap a part to
 arm it (it wiggles), tap again to put it down; each arena tap stamps it, snapped to whole grid
-steps, or to the part kind's own `grid` (a block's is 2). A new part takes its kind's
-`startSize`. The mode's `sideOf` gives the half a part counts against; its `limitsPerSide` show
-as dots, one row per side, a used dot hollow. A side with none left, or a build at the part cap
-(`effectiveCaps`), refuses the stamp and the tray picture shakes. Wiggle and shake are shared
-motions (`src/pages/_motion.scss`) and stay still under reduced motion. The tray and arena are
-locked during a run.
+steps, or to the part kind's own `grid` (a block's is 2), and kept wholly inside the arena by
+its size and turn (`keepInside`). A new part takes its kind's `startSize`. Press and slide
+instead (`src/pages/editor/useArenaPress.ts`, one pointer, mouse or touch) and a ghost follows,
+snapped as it will land, under the pointer or riding above a fingertip; lifting stamps it where
+the ghost is, and lifting off the arena stamps nothing. The ghost is a theme state: `Stage.draw`
+and `BakedTheme.draw` take it, and the test hook's `ghost()` reads it. The mode's `sideOf` gives
+the half a part counts against; its `limitsPerSide` show as dots, one row per side, a used dot
+hollow. A side with none left, or a build at the part cap (`effectiveCaps`), refuses the stamp:
+the ghost looks refused, and the tray picture shakes, again on every refusal. Wiggle and shake
+are shared motions (`src/pages/_motion.scss`); under reduced motion they stay still and a
+refusal shows as a still outline instead. The tray and arena are locked during a run.
 
 Drawing goes through a theme's baked sprites and the WebGL2 renderer in `src/themes`, through a
 view (the whole arena for now). Whole-frontend tests read the arena through the test hook on

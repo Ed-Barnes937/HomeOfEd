@@ -96,6 +96,9 @@ Tap a tray part so the next arena taps place it.
 **Stamp**:
 Place the armed part where the child taps.
 
+**Ghost**:
+The see-through armed part that follows a press and slide, showing where it will land. It lands on lift.
+
 **Ring**:
 The buttons around a placed part: turn, longer, shorter, its setting, bin.
 
