@@ -80,6 +80,12 @@ export const folderBoundaries = [
     },
   },
   {
+    files: ['src/themes/**'],
+    rules: {
+      'no-restricted-globals': ['error', ...clocks],
+    },
+  },
+  {
     files: ['src/engine/**', 'src/parts/**', 'src/modes/**'],
     rules: {
       'no-restricted-properties': [

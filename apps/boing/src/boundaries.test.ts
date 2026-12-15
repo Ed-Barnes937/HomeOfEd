@@ -79,6 +79,9 @@ const forbiddenChance: [string, string, string][] = [
   ['modes', 'modes/coreClash/lintFixture.ts', 'export const now = performance.now()'],
   ['modes', 'modes/coreClash/lintFixture.ts', 'export const cube = Math.pow(2, 3)'],
   ['modes', 'modes/coreClash/lintFixture.ts', 'setTimeout(() => undefined, 10)'],
+  ['themes', 'themes/lintFixture.ts', 'export const now = performance.now()'],
+  ['themes', 'themes/toyBox/lintFixture.ts', 'requestAnimationFrame(() => undefined)'],
+  ['themes', 'themes/lintFixture.ts', 'export const today = new Date()'],
 ]
 
 const allowedChance: [string, string, string][] = [
@@ -89,6 +92,11 @@ const allowedChance: [string, string, string][] = [
     'export const exact = Math.sqrt(2) + Math.imul(3, 4) + Math.floor(1.5)',
   ],
   ['runner', 'runner/headless/lintFixture.ts', 'export const now = performance.now()'],
+  [
+    'runner',
+    'runner/onScreen/lintFixture.ts',
+    'requestAnimationFrame((at) => performance.now() - at)',
+  ],
   ['themes', 'themes/lintFixture.ts', 'export const wobble = Math.sin(Math.random())'],
 ]
 
