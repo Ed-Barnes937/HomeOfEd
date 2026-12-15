@@ -22,7 +22,8 @@ src/
   server/           router.ts (createTRPC<void>), simulator.ts, main.ts (createAppServer,
                     shallow /health, the estate gate), main.test.ts
   testing/          IwftApp harness, iwft fixture, page objects
-eslint.boundaries.js  the folder boundaries; src/boundaries.test.ts proves them
+eslint.boundaries.js  the folder boundaries and the determinism rule; src/boundaries.test.ts
+                      proves them
 ```
 
 ## Commands

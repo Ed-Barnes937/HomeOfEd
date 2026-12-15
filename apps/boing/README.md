@@ -13,4 +13,27 @@ makes stays on the device.
 Routes: `/` the game; `/bench`, `/sheet` and `/sound-board` are hidden tool pages.
 
 Folders under `src/` (engine, parts, modes, themes, runner) are kept apart by a lint rule
-(`eslint.boundaries.js`). See [`CLAUDE.md`](CLAUDE.md) and [`CONTEXT.md`](CONTEXT.md).
+(`eslint.boundaries.js`), which also bars chance, the clock and loosely rounded maths from the
+engine, parts and modes ([ADR 0134](../../docs/adr/0134-boing-determinism-promise.md)). See
+[`CLAUDE.md`](CLAUDE.md) and [`CONTEXT.md`](CONTEXT.md).
+
+## The arena and its units
+
+Every number in a map is a whole count of steps.
+
+| Unit      | Value                                                                |
+| --------- | -------------------------------------------------------------------- |
+| Grid step | 1/120 of the arena's width; the arena is 120 x 72 grid steps, y down |
+| Turn step | 1/24 of a circle (15 degrees)                                        |
+| Size step | one grid step of length (a wall's size is its length)                |
+| Time      | one step is 1/60 s; the engine counts steps, never seconds           |
+
+A marble's radius is 0.6 grid steps and a peg's 0.5, so two pegs 2 grid steps apart hold a
+marble and 4 apart let it through. Box2D sees a grid step as 0.2 m
+([ADR 0133](../../docs/adr/0133-boing-stack-box2d-own-shots-webgl2-main-thread.md)).
+
+## The headless runner
+
+`runHeadless({ map, seed, steps })` in `src/runner/headless` plays a map with no canvas and no
+sound, as fast as the processor allows, and returns every moment, the final snapshot and a
+fingerprint every 300 steps and at the end. All match tests go through it.
