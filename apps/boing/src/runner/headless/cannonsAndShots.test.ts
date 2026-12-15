@@ -56,4 +56,80 @@ describe('cannons', () => {
     expect(fired[0]!.at).toEqual({ x: 10, y: 60 })
     expect(snapshot.pools).toEqual([0, 0])
   })
+
+  it('hold back at the shot cap, leaving the value waiting in the pool', async () => {
+    const map: BoardMap = { parts: [...fifteenMarblesIntoOnePool(), part(17, 'cannon', 10, 60)] }
+    const rules = { ...ONE_MARBLE_EACH, shotFlightSteps: 40, caps: { shots: 2 } }
+
+    const { moments } = await runHeadless({ map, seed: SEED, steps: 200, rules })
+    const fired = firings(moments)
+    const first = fired[0]!.step
+    const waiting = await runHeadless({ map, seed: SEED, steps: first + 30, rules })
+
+    expect(fired.map((m) => [m.step - first, m.value])).toEqual([
+      [0, 8],
+      [15, 4],
+      [40, 2],
+      [55, 1],
+    ])
+    expect(waiting.snapshot.shots).toHaveLength(2)
+    expect(waiting.snapshot.pools).toEqual([3, 0])
+  })
+})
+
+describe('a shot', () => {
+  const oneShot: BoardMap = {
+    parts: [part(1, 'dropper', 20, 2), part(2, 'collector', 20, 40), part(3, 'cannon', 20, 60)],
+  }
+
+  async function firedAt(map: BoardMap, rules = {}): Promise<number> {
+    const { moments } = await runHeadless({
+      map,
+      seed: SEED,
+      steps: 120,
+      rules: { ...ONE_MARBLE_EACH, ...rules },
+    })
+    return firings(moments)[0]!.step
+  }
+
+  it('flies straight along its aim at the set speed', async () => {
+    const fired = await firedAt(oneShot)
+
+    const { snapshot } = await runHeadless({
+      map: oneShot,
+      seed: SEED,
+      steps: fired + 10,
+      rules: ONE_MARBLE_EACH,
+    })
+
+    expect(snapshot.shots).toEqual([{ id: 1, side: 0, cannon: 3, value: 1, x: 27.5, y: 60 }])
+  })
+
+  it('vanishes at the arena edge', async () => {
+    const fired = await firedAt(oneShot)
+    const run = (steps: number) =>
+      runHeadless({
+        map: oneShot,
+        seed: SEED,
+        steps,
+        rules: { ...ONE_MARBLE_EACH, shotFlightSteps: 10_000 },
+      })
+
+    expect((await run(fired + 130)).snapshot.shots).toHaveLength(1)
+    expect((await run(fired + 140)).snapshot.shots).toEqual([])
+  })
+
+  it('fades after the set number of steps in flight', async () => {
+    const fired = await firedAt(oneShot)
+    const run = (steps: number) =>
+      runHeadless({
+        map: oneShot,
+        seed: SEED,
+        steps,
+        rules: { ...ONE_MARBLE_EACH, shotFlightSteps: 20 },
+      })
+
+    expect((await run(fired + 19)).snapshot.shots).toHaveLength(1)
+    expect((await run(fired + 20)).snapshot.shots).toEqual([])
+  })
 })

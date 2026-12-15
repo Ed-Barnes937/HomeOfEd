@@ -24,6 +24,7 @@ export interface EngineRules {
   readonly stillStepsToFade: number
   readonly cannonBeatSteps: number
   readonly shotSpeed: number
+  readonly shotFlightSteps: number
   readonly caps?: Partial<Caps>
 }
 
@@ -139,7 +140,10 @@ class MarbleEngine implements Engine {
       setup.mode.sides,
       rules.cannonBeatSteps,
     )
-    this.#shots = new ShotField({ speed: rules.shotSpeed })
+    this.#shots = new ShotField({
+      speed: rules.shotSpeed,
+      flightSteps: rules.shotFlightSteps,
+    })
   }
 
   step(): readonly Moment[] {
@@ -148,6 +152,7 @@ class MarbleEngine implements Engine {
     for (const part of this.#parts) part.kind.onStep?.(part.placed, part.state, this.#partWorld)
     this.#physics.step()
     this.#keepHouse()
+    this.#shots.step()
     this.#cannons.fire(this.#pools, (firing) => this.#launch(firing))
     return this.#moments
   }

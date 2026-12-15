@@ -1,9 +1,10 @@
-import { type Point } from './arena.ts'
+import { ARENA, type Point, SHOT_RADIUS } from './arena.ts'
 import { type FingerprintHasher } from './fingerprint.ts'
 import { type ShotView } from './output.ts'
 
 export interface ShotRules {
   readonly speed: number
+  readonly flightSteps: number
 }
 
 export interface Launch {
@@ -37,6 +38,15 @@ export class ShotField {
 
   get count(): number {
     return this.#shots.length
+  }
+
+  step(): void {
+    this.#shots = this.#shots.filter((shot) => {
+      shot.x += shot.vx
+      shot.y += shot.vy
+      shot.age++
+      return inArena(shot) && shot.age < this.#rules.flightSteps
+    })
   }
 
   launch({ from, aim, value, side, cannon }: Launch): number {
@@ -73,4 +83,13 @@ export class ShotField {
       hasher.float(shot.x).float(shot.y).float(shot.vx).float(shot.vy)
     }
   }
+}
+
+function inArena({ x, y }: Point): boolean {
+  return (
+    x >= -SHOT_RADIUS &&
+    x <= ARENA.width + SHOT_RADIUS &&
+    y >= -SHOT_RADIUS &&
+    y <= ARENA.height + SHOT_RADIUS
+  )
 }

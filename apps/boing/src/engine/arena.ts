@@ -6,6 +6,8 @@ export const TURNS_PER_CIRCLE = 24
 
 export const MARBLE_RADIUS = 0.6
 
+export const SHOT_RADIUS = 0.4
+
 export const ENGINE_CAPS = { marbles: 300, shots: 1500, parts: 500 } as const
 
 export type Caps = { readonly [K in keyof typeof ENGINE_CAPS]: number }
