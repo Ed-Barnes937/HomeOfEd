@@ -151,4 +151,12 @@ describe('a change from the ring', () => {
       change(flipped!, kinds, { type: 'flip', part: 7, setting: 'direction' })?.parts[0]?.setting,
     ).toEqual({ direction: 1 })
   })
+
+  it('flips a setting on a part hanging over the edge without moving it', () => {
+    const overhanging = one('wall', { x: 2, y: 1, size: 16 })
+
+    expect(change(overhanging, kinds, { type: 'flip', part: 7, setting: 'stopsShots' })).toEqual({
+      parts: [{ id: 7, kind: 'wall', x: 2, y: 1, turn: 0, size: 16, setting: { stopsShots: false } }],
+    })
+  })
 })

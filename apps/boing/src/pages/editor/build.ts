@@ -119,7 +119,7 @@ export function change<Build extends BoardMap>(
   }
   const changed = changedPart(part, kind, action)
   if (!changed) return null
-  const moved = { ...changed, ...keepInside(kind, changed) }
+  const moved = action.type === 'flip' ? changed : { ...changed, ...keepInside(kind, changed) }
   return { ...build, parts: build.parts.map((found) => (found === part ? moved : found)) }
 }
 
