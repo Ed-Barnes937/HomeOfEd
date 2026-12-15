@@ -7,7 +7,8 @@ import {
 } from '@tanstack/react-router'
 
 import { GamePage } from './pages/GamePage.tsx'
-import { BenchPage, SheetPage, SoundBoardPage } from './pages/ToolPages.tsx'
+import { BenchPage } from './pages/bench/BenchPage.tsx'
+import { SheetPage, SoundBoardPage } from './pages/ToolPages.tsx'
 
 const rootRoute = createRootRoute({ component: Outlet })
 

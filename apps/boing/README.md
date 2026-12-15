@@ -82,3 +82,25 @@ Drawing goes through a theme's baked sprites and the WebGL2 renderer in `src/the
 view (the whole arena for now). Whole-frontend tests read the arena through the test hook on
 the arena canvas (`src/runner/onScreen/testHook.ts`, read by `HomePagePom.snapshot()`), never
 by comparing screenshots. See [ADR 0133](../../docs/adr/0133-boing-stack-box2d-own-shots-webgl2-main-thread.md).
+
+## The bench
+
+`/bench` (`src/pages/bench`) plays the stress map (`src/stress/stressMatch.ts`) with the real
+engine, the on-screen runner and the toy box renderer, and measures it. Five buttons, one tap
+each: Low Power 1x, 2x and 4x for 60 s, a 5-minute soak at 1x in Low Power, and plugged in at
+1x for 60 s. The page cannot see the power state, so the label is what you say it was. Every
+finished run joins one results block; "Copy all runs" copies the block in one tap and "Clear"
+starts a new one. `/bench?seconds=5` replaces every run's length, for a quick check. A match
+that ends is restarted from the same seed, so a long run keeps the caps busy. The commit in
+the block is the git head at dev start or build time (`BOING_COMMIT` overrides it).
+`switchOnSoundForBench` in `src/pages/bench/benchSound.ts` is where ticket 41 turns sound on.
+
+Paste a block into `src/pages/bench/BENCH_LOG.md` as a dated entry.
+
+To open it on a phone or the Air, put the device on the same network as this machine:
+
+- dev: `pnpm --filter boing exec vite --host --port 3016`, then open
+  `http://<this machine's address>:3016/bench` (`ipconfig getifaddr en0` on a Mac);
+- built: `pnpm build && pnpm --filter boing start` listens on every interface on port 8080
+  (`PORT` changes it), then open `http://<this machine's address>:8080/bench`; the estate
+  gate applies when its environment is set.

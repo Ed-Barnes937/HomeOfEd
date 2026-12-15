@@ -1,7 +1,7 @@
 import { type BoardMap, createEngine, type Ranking, type Snapshot } from '../../engine/index.ts'
-import { coreDestruction } from '../../modes/index.ts'
+import { coreDestruction, type CoreDestructionRules } from '../../modes/index.ts'
 import { coreDestructionParts, sharedPartsBox } from '../../parts/index.ts'
-import { createOnScreenRunner, type Speed } from './onScreenRunner.ts'
+import { createOnScreenRunner, type Speed, type SteppingEngine } from './onScreenRunner.ts'
 import { BOING_TEST_HOOK_KEY, type BoingTestHook } from './testHook.ts'
 
 const RESULT_HOLD_MS = 3000
@@ -15,6 +15,8 @@ export interface OnScreenBoard {
 
 export interface OnScreenMatch extends OnScreenBoard {
   readonly seed?: number
+  readonly rules?: Partial<CoreDestructionRules>
+  readonly wrapEngine?: (engine: SteppingEngine) => SteppingEngine
   onOver(ranking: Ranking): void
   onDone(): void
 }
@@ -31,8 +33,8 @@ function freshSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0]!
 }
 
-async function startMatch(map: BoardMap, seed: number) {
-  const mode = coreDestruction()
+async function startMatch(map: BoardMap, seed: number, rules?: Partial<CoreDestructionRules>) {
+  const mode = coreDestruction(rules)
   const engine = await createEngine({
     map,
     seed,
@@ -53,9 +55,10 @@ export async function showBuild(board: OnScreenBoard): Promise<() => void> {
 
 export async function playOnScreen(match: OnScreenMatch): Promise<OnScreenRun> {
   const seed = match.seed ?? freshSeed()
-  const { mode, engine } = await startMatch(match.map, seed)
+  const { mode, engine } = await startMatch(match.map, seed, match.rules)
   const isOver = () => mode.isOver()
-  const runner = createOnScreenRunner(engine, () => performance.now(), isOver)
+  const stepped = match.wrapEngine ? match.wrapEngine(engine) : engine
+  const runner = createOnScreenRunner(stepped, () => performance.now(), isOver)
   let overAt: number | null = null
   let done = false
 
