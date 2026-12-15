@@ -216,12 +216,12 @@ export const toyBox: Theme = {
   name: 'toy box',
   colours: {
     orange: '#f28c28',
-    yellow: '#f2c014',
+    yellow: '#f0b000',
     green: '#4cb944',
     teal: '#1fa99c',
     blue: '#3a7fe0',
     purple: '#8e5bd6',
-    pink: '#ec5fa8',
+    pink: '#e2489f',
     red: '#e0383a',
   },
   trayIcons: (sides) =>
