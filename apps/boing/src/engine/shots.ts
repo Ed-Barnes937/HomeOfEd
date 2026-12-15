@@ -1,7 +1,7 @@
 import { ARENA, type Point, SHOT_RADIUS } from './arena.ts'
 import { type FingerprintHasher } from './fingerprint.ts'
 import { type ShotView } from './output.ts'
-import { type ShotGrid } from './shotGrid.ts'
+import { type Obstacle, type ShotGrid } from './shotGrid.ts'
 
 const MOST_CONTACTS_PER_STEP = 4
 
@@ -18,9 +18,18 @@ export interface Launch {
   readonly cannon: number
 }
 
-interface Shot {
+export interface ShotInFlight {
   readonly id: number
   readonly side: number
+  readonly value: number
+}
+
+export interface ShotTargets {
+  passes(shot: ShotInFlight, obstacle: Obstacle): boolean
+  strike(shot: ShotInFlight, obstacle: Obstacle): number
+}
+
+interface Shot extends ShotInFlight {
   readonly cannon: number
   value: number
   x: number
@@ -33,12 +42,14 @@ interface Shot {
 export class ShotField {
   readonly #rules: ShotRules
   readonly #grid: ShotGrid
+  readonly #targets: ShotTargets
   #shots: Shot[] = []
   #nextId = 1
 
-  constructor(rules: ShotRules, grid: ShotGrid) {
+  constructor(rules: ShotRules, grid: ShotGrid, targets: ShotTargets) {
     this.#rules = rules
     this.#grid = grid
+    this.#targets = targets
   }
 
   get count(): number {
@@ -49,7 +60,7 @@ export class ShotField {
     this.#shots = this.#shots.filter((shot) => {
       this.#fly(shot)
       shot.age++
-      return inArena(shot) && shot.age < this.#rules.flightSteps
+      return shot.value > 0 && inArena(shot) && shot.age < this.#rules.flightSteps
     })
   }
 
@@ -73,7 +84,9 @@ export class ShotField {
     let left = 1
     for (let contacts = 0; contacts < MOST_CONTACTS_PER_STEP; contacts++) {
       const motion = { x: shot.vx * left, y: shot.vy * left }
-      const contact = this.#grid.firstContact(shot, motion)
+      const contact = this.#grid.firstContact(shot, motion, (obstacle) =>
+        this.#targets.passes(shot, obstacle),
+      )
       if (!contact) {
         shot.x += motion.x
         shot.y += motion.y
@@ -81,11 +94,16 @@ export class ShotField {
       }
       shot.x += motion.x * contact.fraction
       shot.y += motion.y * contact.fraction
+      left *= 1 - contact.fraction
+      if (contact.obstacle.target) {
+        shot.value -= this.#targets.strike(shot, contact.obstacle)
+        if (shot.value <= 0) return
+        continue
+      }
       const { normal } = contact
       const into = shot.vx * normal.x + shot.vy * normal.y
       shot.vx -= 2 * into * normal.x
       shot.vy -= 2 * into * normal.y
-      left *= 1 - contact.fraction
     }
   }
 

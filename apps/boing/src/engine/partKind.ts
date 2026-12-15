@@ -1,5 +1,6 @@
 import { type Point } from './arena.ts'
 import { type CannonSpec } from './cannons.ts'
+import { type PartMomentKind } from './output.ts'
 
 export type Layer = 'marble' | 'shot'
 
@@ -24,23 +25,33 @@ export interface MarbleHandle {
   readonly dropper: number
 }
 
+export interface Hit {
+  readonly shot: number
+  readonly damage: number
+  readonly health: number
+}
+
 export interface PartWorld {
   nextFraction(): number
   releaseMarble(from: PlacedPart, sideways: number): boolean
   collect(marble: MarbleHandle, by: PlacedPart): void
   sendBack(marble: MarbleHandle, by: PlacedPart): void
+  announce(kind: PartMomentKind, part: PlacedPart, hit: Hit): void
 }
 
 export interface PartKind<State extends PartState = PartState> {
   readonly name: string
   readonly layer: Layer
   readonly cannon?: CannonSpec
+  readonly health?: number
   shape(part: PlacedPart): Shape | null
   stopsShots?(part: PlacedPart): boolean
   region?(part: PlacedPart): Shape | null
   initialState(): State
   onStep?(part: PlacedPart, state: State, world: PartWorld): void
   onMarbleInside?(part: PlacedPart, state: State, marble: MarbleHandle, world: PartWorld): void
+  onHit?(part: PlacedPart, state: State, hit: Hit, world: PartWorld): void
+  onBroke?(part: PlacedPart, state: State, hit: Hit, world: PartWorld): void
 }
 
 export function definePartKind<State extends PartState>(kind: PartKind<State>): PartKind {

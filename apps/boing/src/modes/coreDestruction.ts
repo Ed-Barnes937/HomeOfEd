@@ -33,7 +33,7 @@ export interface CoreDestruction extends Mode {
 export function coreDestruction(tuning: Partial<CoreDestructionRules> = {}): CoreDestruction {
   const rules = { ...STARTING_RULES, ...tuning }
   return {
-    parts: ['dropper', 'collector', 'doubler', 'cannon', 'peg', 'wall'],
+    parts: ['dropper', 'collector', 'doubler', 'cannon', 'block', 'core', 'peg', 'wall'],
     limitsPerSide: rules.limitsPerSide,
     rules,
     sides: SIDES,

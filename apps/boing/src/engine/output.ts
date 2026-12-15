@@ -23,7 +23,20 @@ export interface CannonFiredMoment {
   readonly shot: number
 }
 
-export type Moment = MarbleMoment | CannonFiredMoment
+export type PartMomentKind = 'blockCracked' | 'blockBroke' | 'coreCracked' | 'coreBroke'
+
+export interface PartMoment {
+  readonly step: number
+  readonly kind: PartMomentKind
+  readonly side: number
+  readonly at: Point
+  readonly part: number
+  readonly shot: number
+  readonly damage: number
+  readonly health: number
+}
+
+export type Moment = MarbleMoment | CannonFiredMoment | PartMoment
 
 export type MomentKind = Moment['kind']
 
@@ -34,6 +47,8 @@ export interface PartView {
   readonly y: number
   readonly angle: number
   readonly size: number
+  readonly damage?: number
+  readonly health?: number
 }
 
 export interface MarbleView {

@@ -31,7 +31,7 @@ export async function runHeadless(match: HeadlessMatch): Promise<HeadlessResult>
   const engine = await createEngine({
     map: match.map,
     seed: match.seed,
-    kinds: [...sharedPartsBox(mode.rules), ...coreDestructionParts()].filter((kind) =>
+    kinds: [...sharedPartsBox(mode.rules), ...coreDestructionParts(mode.rules)].filter((kind) =>
       mode.parts.includes(kind.name),
     ),
     mode,

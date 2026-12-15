@@ -20,6 +20,8 @@ export {
   type MarbleView,
   type Moment,
   type MomentKind,
+  type PartMoment,
+  type PartMomentKind,
   type PartView,
   type QueuedView,
   type ShotView,
@@ -27,6 +29,7 @@ export {
 } from './output.ts'
 export {
   definePartKind,
+  type Hit,
   type Layer,
   type MarbleHandle,
   type PartKind,

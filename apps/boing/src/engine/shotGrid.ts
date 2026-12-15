@@ -10,6 +10,7 @@ export interface Obstacle {
   readonly at: Point
   readonly axis: Point
   readonly shape: Shape
+  readonly target: boolean
 }
 
 export interface Contact {
@@ -44,7 +45,11 @@ export class ShotGrid {
     })
   }
 
-  firstContact(from: Point, motion: Point): Contact | null {
+  firstContact(
+    from: Point,
+    motion: Point,
+    passes: (obstacle: Obstacle) => boolean,
+  ): Contact | null {
     this.#query++
     let first: Contact | null = null
     const to = { x: from.x + motion.x, y: from.y + motion.y }
@@ -59,6 +64,7 @@ export class ShotGrid {
         if (this.#lastQuery[index] === this.#query) continue
         this.#lastQuery[index] = this.#query
         const obstacle = this.#obstacles[index]!
+        if (passes(obstacle)) continue
         const touch = touchOf(obstacle, from, motion)
         if (touch && (!first || touch.fraction < first.fraction)) first = { obstacle, ...touch }
       }
