@@ -1,10 +1,10 @@
-import { ARENA, definePartKind } from '../engine/index.ts'
+import { definePartKind } from '../engine/index.ts'
 import { pickupRegion } from './pickupRegion.ts'
 
 export const doubler = definePartKind({
   name: 'doubler',
   layer: 'marble',
-  maxSize: ARENA.width,
+  sizes: { smallest: 8, largest: 32, step: 6 },
   shape: () => null,
   region: pickupRegion,
   initialState: () => ({}),

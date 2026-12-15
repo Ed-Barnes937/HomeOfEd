@@ -43,6 +43,7 @@ export {
   type MarbleHandle,
   type PartKind,
   type PartSettings,
+  type PartSizes,
   type PartState,
   type PartWorld,
   type PlacedPart,

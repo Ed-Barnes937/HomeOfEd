@@ -1,4 +1,4 @@
-import { ARENA, definePartKind } from '../engine/index.ts'
+import { definePartKind } from '../engine/index.ts'
 
 const SHORTEST = 1
 
@@ -6,7 +6,8 @@ export const wall = definePartKind({
   name: 'wall',
   layer: 'marble',
   startSize: 16,
-  maxSize: ARENA.width,
+  sizes: { smallest: 4, largest: 72, step: 4 },
+  turns: true,
   shape: (part) => ({
     type: 'box',
     halfLength: Math.max(part.size, SHORTEST) / 2,

@@ -70,7 +70,7 @@ export function ghostOf(build: BoardMap, kind: PartKind, tap: Point, mode: Mode)
 }
 
 function landingOf(build: BoardMap, kind: PartKind, tap: Point, mode: Mode) {
-  const size = kind.startSize ?? 0
+  const size = kind.startSize ?? kind.sizes?.smallest ?? 0
   const at = keepInside(kind, { ...tap, turn: STAMP_TURN, size })
   const taken = build.parts.some(
     (part) => part.kind === kind.name && part.x === at.x && part.y === at.y,
