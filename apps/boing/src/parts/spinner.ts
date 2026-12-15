@@ -6,6 +6,7 @@ const SHORTEST = 2
 export const spinner = definePartKind({
   name: 'spinner',
   layer: 'marble',
+  startSize: 12,
   settings: { direction: 1 },
   shape: (part) => ({
     type: 'box',

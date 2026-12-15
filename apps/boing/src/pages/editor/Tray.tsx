@@ -4,13 +4,22 @@ import styles from './Tray.module.scss'
 interface TrayProps {
   readonly parts: readonly string[]
   readonly icons: TrayIcons
+  readonly armed: string | null
+  readonly onPick: (kind: string) => void
 }
 
-export function Tray({ parts, icons }: TrayProps) {
+export function Tray({ parts, icons, armed, onPick }: TrayProps) {
   return (
     <div role="group" aria-label="Parts" className={styles.tray}>
       {parts.map((kind) => (
-        <button key={kind} type="button" aria-label={nameOf(kind)} className={styles.part}>
+        <button
+          key={kind}
+          type="button"
+          aria-label={nameOf(kind)}
+          aria-pressed={armed === kind}
+          className={styles.part}
+          onClick={() => onPick(kind)}
+        >
           <img src={iconOf(icons, kind)} alt="" draggable={false} className={styles.icon} />
         </button>
       ))}

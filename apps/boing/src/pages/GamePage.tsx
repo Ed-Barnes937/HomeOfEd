@@ -1,9 +1,11 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { type MouseEvent, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import { type Snapshot } from '../engine/index.ts'
+import { ARENA, type BoardMap, type Snapshot } from '../engine/index.ts'
 import { coreDestruction } from '../modes/index.ts'
+import { partKindsFor } from '../parts/index.ts'
 import { type OnScreenRun, playOnScreen, showBuild, type Speed } from '../runner/onScreen/index.ts'
 import { createStage, FIRST_OPEN_SIDES, type Stage, toyBox } from '../themes/index.ts'
+import { stamp } from './editor/build.ts'
 import { Tray } from './editor/Tray.tsx'
 import styles from './GamePage.module.scss'
 import { HAND_BUILT_MAP } from './handBuiltMap.ts'
@@ -28,6 +30,9 @@ export function GamePage() {
   const [winner, setWinner] = useState<number | null>(null)
   const [speed, setSpeed] = useState<Speed>(1)
   const [mode] = useState(coreDestruction)
+  const [kinds] = useState(() => new Map(partKindsFor(mode).map((kind) => [kind.name, kind])))
+  const [build, setBuild] = useState<BoardMap>(HAND_BUILT_MAP)
+  const [armed, setArmed] = useState<string | null>(null)
   const icons = useMemo(() => toyBox.trayIcons(FIRST_OPEN_SIDES), [])
 
   useEffect(() => {
@@ -47,7 +52,7 @@ export function GamePage() {
     if (!canvas || !stage) return
     const board = {
       canvas,
-      map: HAND_BUILT_MAP,
+      map: build,
       draw: (snapshot: Snapshot) => stage.draw(snapshot),
     }
     let left = false
@@ -83,7 +88,7 @@ export function GamePage() {
       left = true
       stop?.()
     }
-  }, [play])
+  }, [play, build])
 
   function backToBuild() {
     pausedRef.current = false
@@ -92,7 +97,23 @@ export function GamePage() {
     setWinner(null)
   }
 
+  function onPick(kind: string) {
+    setArmed((was) => (was === kind ? null : kind))
+  }
+
+  function onArenaTap(event: MouseEvent<HTMLCanvasElement>) {
+    const kind = armed === null ? undefined : kinds.get(armed)
+    if (phase !== 'build' || !kind) return
+    const box = event.currentTarget.getBoundingClientRect()
+    const tap = {
+      x: ((event.clientX - box.left) / box.width) * ARENA.width,
+      y: ((event.clientY - box.top) / box.height) * ARENA.height,
+    }
+    setBuild((was) => stamp(was, kind, tap))
+  }
+
   function onPlay() {
+    setArmed(null)
     pausedRef.current = false
     setPhase('running')
     if (phase === 'build') setPlay({ seed: nextSeed?.() })
@@ -113,9 +134,9 @@ export function GamePage() {
 
   return (
     <main data-testid="game-page" className={styles.page}>
-      <Tray parts={mode.parts} icons={icons} />
+      <Tray parts={mode.parts} icons={icons} armed={armed} onPick={onPick} />
       <div className={styles.arenaBox}>
-        <canvas data-testid="arena" ref={canvasRef} className={styles.arena} />
+        <canvas data-testid="arena" ref={canvasRef} className={styles.arena} onClick={onArenaTap} />
         {phase === 'over' && <MatchResult winner={winner} sides={FIRST_OPEN_SIDES} />}
       </div>
       <div className={styles.controls}>

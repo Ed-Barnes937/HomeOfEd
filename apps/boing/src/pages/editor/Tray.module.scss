@@ -1,3 +1,5 @@
+@use '../motion';
+
 .tray {
   --part-face: #fffaf0;
   --part-edge: #2d2a3a;
@@ -30,6 +32,14 @@
     outline: 0.6vmin solid var(--part-armed);
     outline-offset: 0.4vmin;
   }
+
+  &[aria-pressed='true'] {
+    background: var(--part-armed);
+  }
+}
+
+.part[aria-pressed='true'] .icon {
+  @include motion.wiggle;
 }
 
 .icon {
