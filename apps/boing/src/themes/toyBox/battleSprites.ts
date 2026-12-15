@@ -26,18 +26,19 @@ const BARREL_REACH = 1.75
 const BARREL_THICKNESS = 0.8
 const MUZZLE_THICKNESS = 1.02
 const MUZZLE_LENGTH = 0.42
-const HOPPER_RADIUS = 0.6
+const HOPPER_RADIUS = 0.64
 const BLOCK_HALF = 1
 const BLOCK_CORNER = 0.32
 const STUD_RADIUS = 0.42
 const CORE_RADIUS = 1.5
-const CRACK_WIDTH = 0.16
+const CRACK_WIDTH = 0.2
 
 type Point = [number, number]
 
 interface Look extends Tones {
   readonly light: string
   readonly hollow: string
+  readonly load: string
 }
 
 function look(colour: string): Look {
@@ -45,11 +46,12 @@ function look(colour: string): Look {
     ...sideTones(colour),
     light: mix(colour, '#ffffff', 0.55),
     hollow: mix(colour, INK, 0.7),
+    load: mix(colour, '#ffffff', 0.3),
   }
 }
 
 export function shotRadius(value: number): number {
-  return 0.42 + 0.085 * (value - 1)
+  return 0.45 + 0.09 * (value - 1)
 }
 
 export function battleSprites(sides: SideColours): SpriteDrawing[] {
@@ -161,7 +163,7 @@ function cannon(name: string, fill: number, layer: Layer, tones: Look): SpriteDr
         c.arc(0, 0, HOPPER_RADIUS, 0, TAU)
         c.clip()
         const top = HOPPER_RADIUS - 2 * HOPPER_RADIUS * level
-        c.fillStyle = tones.light
+        c.fillStyle = tones.load
         c.fillRect(-HOPPER_RADIUS, top, 2 * HOPPER_RADIUS, 2 * HOPPER_RADIUS)
         c.fillStyle = SHINE
         c.fillRect(-HOPPER_RADIUS, top, 2 * HOPPER_RADIUS, 0.1)
@@ -180,10 +182,12 @@ const BLOCK_CRACKS: readonly (readonly Point[])[][] = [
   [],
   [
     [
-      [-0.45, -0.9],
-      [-0.2, -0.45],
-      [-0.42, -0.1],
-      [-0.05, 0.25],
+      [-0.3, -0.92],
+      [0.05, -0.5],
+      [-0.25, -0.1],
+      [0.2, 0.3],
+      [-0.05, 0.6],
+      [0.15, 0.92],
     ],
   ],
   [
