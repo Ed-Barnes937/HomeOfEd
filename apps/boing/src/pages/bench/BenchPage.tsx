@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { type Speed } from '../../runner/onScreen/index.ts'
 import styles from './BenchPage.module.scss'
 import { BENCH_COMMIT } from './commit.ts'
+import { copyResults } from './copyResults.ts'
 import { type CompletedRun, formatResultsBlock, type Power } from './resultsBlock.ts'
 import { runBench } from './runBench.ts'
 
@@ -21,18 +22,27 @@ const RUN_CHOICES: readonly RunChoice[] = [
   { label: 'Plugged in 1x, 60 s', power: 'plugged in', speed: 1, seconds: 60 },
 ]
 
+const COPY_LABELS = {
+  idle: 'Copy all runs',
+  copied: 'Copied',
+  failed: 'Not copied - text selected',
+} as const
+
 function secondsOverride(): number | null {
   const asked = Number(new URLSearchParams(window.location.search).get('seconds'))
   return asked > 0 ? asked : null
 }
 
-async function copyText(text: string, fallback: HTMLTextAreaElement | null): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text)
-  } catch {
-    fallback?.select()
-    document.execCommand('copy')
-  }
+function selectAll(field: HTMLTextAreaElement | null): boolean {
+  if (!field) return false
+  field.focus()
+  field.select()
+  field.setSelectionRange(0, field.value.length)
+  return true
+}
+
+function copyBySelection(field: HTMLTextAreaElement | null): boolean {
+  return selectAll(field) && document.execCommand('copy')
 }
 
 export function BenchPage() {
@@ -40,7 +50,7 @@ export function BenchPage() {
   const blockRef = useRef<HTMLTextAreaElement | null>(null)
   const [running, setRunning] = useState<RunChoice | null>(null)
   const [completed, setCompleted] = useState<readonly CompletedRun[]>([])
-  const [copied, setCopied] = useState(false)
+  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle')
 
   const block = formatResultsBlock(
     { commit: BENCH_COMMIT, userAgent: navigator.userAgent },
@@ -52,7 +62,7 @@ export function BenchPage() {
     if (!canvas) return
     const seconds = secondsOverride() ?? choice.seconds
     setRunning(choice)
-    setCopied(false)
+    setCopy('idle')
     const { stats, visibleThroughout } = await runBench({
       canvas,
       speed: choice.speed,
@@ -67,8 +77,12 @@ export function BenchPage() {
   }
 
   async function onCopy() {
-    await copyText(block, blockRef.current)
-    setCopied(true)
+    const copied = await copyResults(block, {
+      clipboard: navigator.clipboard,
+      fallback: () => copyBySelection(blockRef.current),
+    })
+    if (!copied) selectAll(blockRef.current)
+    setCopy(copied ? 'copied' : 'failed')
   }
 
   return (
@@ -102,14 +116,14 @@ export function BenchPage() {
           />
           <div className={styles.runs}>
             <button type="button" className={styles.button} onClick={() => void onCopy()}>
-              {copied ? 'Copied' : 'Copy all runs'}
+              {COPY_LABELS[copy]}
             </button>
             <button
               type="button"
               className={styles.button}
               onClick={() => {
                 setCompleted([])
-                setCopied(false)
+                setCopy('idle')
               }}
             >
               Clear
