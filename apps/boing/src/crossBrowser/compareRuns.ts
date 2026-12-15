@@ -5,6 +5,10 @@ export interface RunRecord {
   readonly ranking: Ranking
 }
 
+export interface PlayedMatch extends RunRecord {
+  readonly over: boolean
+}
+
 export type Difference =
   | { kind: 'checkpoint'; step: number; first: string; second: string }
   | { kind: 'length'; firstCount: number; secondCount: number; step: number }

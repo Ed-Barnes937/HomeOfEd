@@ -1,18 +1,16 @@
 import { type BrowserType, chromium, expect, test, webkit } from '@playwright/test'
 import { createServer } from 'vite'
 
-import { compareRuns, describeDifference, type RunRecord } from './compareRuns.ts'
+import { compareRuns, describeDifference, type PlayedMatch } from './compareRuns.ts'
 
-const PORT = 3214
-
-async function playInBrowser(type: BrowserType, origin: string): Promise<RunRecord> {
+async function playInBrowser(type: BrowserType, origin: string): Promise<PlayedMatch> {
   const browser = await type.launch()
   try {
     const page = await browser.newPage()
     await page.goto(`${origin}/src/crossBrowser/index.html`)
     await page.waitForFunction(() => 'playFixtureMatch' in window)
     return await page.evaluate(() => {
-      const played = window as unknown as { playFixtureMatch: () => Promise<RunRecord> }
+      const played = window as unknown as { playFixtureMatch: () => Promise<PlayedMatch> }
       return played.playFixtureMatch()
     })
   } finally {
@@ -24,16 +22,17 @@ test('the same match gives equal fingerprints and ranking in Chromium and WebKit
   const server = await createServer({
     configFile: false,
     root: process.cwd(),
-    server: { port: PORT, strictPort: true },
+    server: { port: 0 },
     optimizeDeps: { exclude: ['box2d3-wasm'] },
     logLevel: 'warn',
   })
   await server.listen()
   try {
-    const origin = `http://localhost:${PORT}`
+    const origin = server.resolvedUrls!.local[0]!.replace(/\/$/, '')
     const inChromium = await playInBrowser(chromium, origin)
     const inWebkit = await playInBrowser(webkit, origin)
 
+    expect([inChromium.over, inWebkit.over]).toEqual([true, true])
     expect(inChromium.fingerprints.length).toBeGreaterThan(1)
     expect(inChromium.ranking.length).toBeGreaterThan(0)
     const comparison = compareRuns(inChromium, inWebkit)
