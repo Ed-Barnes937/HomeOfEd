@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { type BoardMap, createEngine, type MapPart, type Moment } from '../../engine/index.ts'
+import {
+  type BoardMap,
+  createEngine,
+  type MapPart,
+  type MarbleMoment,
+  type Moment,
+} from '../../engine/index.ts'
 import { coreDestruction } from '../../modes/index.ts'
 import { coreDestructionParts, sharedPartsBox } from '../../parts/index.ts'
 import { runHeadless } from './index.ts'
@@ -18,8 +24,14 @@ function part(
   return { id, kind, x, y, turn: 0, size: 0, ...extra }
 }
 
-function momentsOf(moments: readonly Moment[], kind: Moment['kind'], marble?: number): Moment[] {
-  return moments.filter((m) => m.kind === kind && (marble === undefined || m.marble === marble))
+function momentsOf(
+  moments: readonly Moment[],
+  kind: MarbleMoment['kind'],
+  marble?: number,
+): MarbleMoment[] {
+  return moments.filter(
+    (m): m is MarbleMoment => m.kind === kind && (marble === undefined || m.marble === marble),
+  )
 }
 
 describe('a collector', () => {
@@ -108,11 +120,7 @@ describe('a doubler', () => {
 
   it('names the doubling doubler, side and step on the queued marble until it is released', async () => {
     const map: BoardMap = {
-      parts: [
-        part(1, 'dropper', 90, 2),
-        part(2, 'doubler', 20, 20),
-        part(3, 'doubler', 90, 20),
-      ],
+      parts: [part(1, 'dropper', 90, 2), part(2, 'doubler', 20, 20), part(3, 'doubler', 90, 20)],
     }
 
     const queuedAt = (await runHeadless({ map, seed: SEED, steps: 38 })).snapshot.queued

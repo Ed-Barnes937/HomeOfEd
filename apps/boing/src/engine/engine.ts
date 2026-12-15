@@ -1,9 +1,10 @@
 import { angleOfTurn, ARENA, type Caps, ENGINE_CAPS, MARBLE_RADIUS, type Point } from './arena.ts'
+import { Cannons, type Firing } from './cannons.ts'
 import { FingerprintHasher } from './fingerprint.ts'
 import { SeededGenerator } from './generator.ts'
 import { type BoardMap } from './map.ts'
 import { type Mode } from './mode.ts'
-import { type Moment, type MomentKind, type Snapshot } from './output.ts'
+import { type MarbleMomentKind, type Moment, type Snapshot } from './output.ts'
 import {
   type MarbleHandle,
   type PartKind,
@@ -13,6 +14,7 @@ import {
   type Shape,
 } from './partKind.ts'
 import { type Body, type BodyState, Physics } from './physics.ts'
+import { ShotField } from './shots.ts'
 
 const STILL_SPEED_SQUARED = 0.25 * 0.25
 const FRESH_MARBLE_VALUE = 1
@@ -20,6 +22,8 @@ const HIGHEST_MARBLE_VALUE = 8
 
 export interface EngineRules {
   readonly stillStepsToFade: number
+  readonly cannonBeatSteps: number
+  readonly shotSpeed: number
   readonly caps?: Partial<Caps>
 }
 
@@ -65,6 +69,7 @@ interface QueuedMarble {
 function effectiveCaps(asked: Partial<Caps> = {}): Caps {
   return {
     marbles: Math.min(ENGINE_CAPS.marbles, asked.marbles ?? ENGINE_CAPS.marbles),
+    shots: Math.min(ENGINE_CAPS.shots, asked.shots ?? ENGINE_CAPS.shots),
     parts: Math.min(ENGINE_CAPS.parts, asked.parts ?? ENGINE_CAPS.parts),
   }
 }
@@ -89,6 +94,8 @@ class MarbleEngine implements Engine {
   readonly #parts: readonly LivePart[]
   readonly #partWorld: PartWorld
   readonly #pools: number[]
+  readonly #cannons: Cannons
+  readonly #shots: ShotField
   #queued: QueuedMarble[] = []
   #marbles: Marble[] = []
   #moments: Moment[] = []
@@ -124,6 +131,15 @@ class MarbleEngine implements Engine {
         return { placed, kind, state: kind.initialState(), body, anchor, region }
       })
     this.#partWorld = this.#makePartWorld()
+    const { rules } = setup.mode
+    this.#cannons = new Cannons(
+      this.#parts.flatMap(({ placed, kind }) =>
+        kind.cannon ? [{ placed, side: setup.mode.sideOf(placed.at), spec: kind.cannon }] : [],
+      ),
+      setup.mode.sides,
+      rules.cannonBeatSteps,
+    )
+    this.#shots = new ShotField({ speed: rules.shotSpeed })
   }
 
   step(): readonly Moment[] {
@@ -132,6 +148,7 @@ class MarbleEngine implements Engine {
     for (const part of this.#parts) part.kind.onStep?.(part.placed, part.state, this.#partWorld)
     this.#physics.step()
     this.#keepHouse()
+    this.#cannons.fire(this.#pools, (firing) => this.#launch(firing))
     return this.#moments
   }
 
@@ -162,6 +179,8 @@ class MarbleEngine implements Engine {
         x: marble.last.x,
         y: marble.last.y,
       })),
+      cannons: this.#cannons.views(),
+      shots: this.#shots.views(),
     }
   }
 
@@ -221,6 +240,21 @@ class MarbleEngine implements Engine {
     return true
   }
 
+  #launch({ cannon, side, aim, value }: Firing): boolean {
+    if (this.#shots.count >= this.#caps.shots) return false
+    const shot = this.#shots.launch({ from: cannon.at, aim, value, side, cannon: cannon.id })
+    this.#moments.push({
+      step: this.#step,
+      kind: 'cannonFired',
+      side,
+      at: cannon.at,
+      value,
+      cannon: cannon.id,
+      shot,
+    })
+    return true
+  }
+
   #takeQueued(dropper: number): QueuedMarble | undefined {
     const index = this.#queued.findIndex((queued) => queued.dropper === dropper)
     return index < 0 ? undefined : this.#queued.splice(index, 1)[0]
@@ -250,7 +284,7 @@ class MarbleEngine implements Engine {
     this.#takeOut(marble, 'marbleDoubled', by.at, value)
   }
 
-  #takeOut(marble: Marble, kind: MomentKind, at: Point, value = marble.value): void {
+  #takeOut(marble: Marble, kind: MarbleMomentKind, at: Point, value = marble.value): void {
     this.#physics.remove(marble.body)
     marble.gone = true
     this.#emit(kind, marble, at, value)
@@ -292,7 +326,7 @@ class MarbleEngine implements Engine {
     this.#marbles = kept
   }
 
-  #emit(kind: MomentKind, marble: Marble, at: Point, value = marble.value): void {
+  #emit(kind: MarbleMomentKind, marble: Marble, at: Point, value = marble.value): void {
     this.#moments.push({
       step: this.#step,
       kind,

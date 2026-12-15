@@ -7,6 +7,7 @@ export interface CoreDestructionRules {
   readonly coreHealth: number
   readonly blockHealth: number
   readonly shotFlightSteps: number
+  readonly shotSpeed: number
   readonly limitsPerSide: Readonly<Record<string, number>>
   readonly caps?: Partial<Caps>
 }
@@ -18,6 +19,7 @@ export const STARTING_RULES: CoreDestructionRules = {
   coreHealth: 20,
   blockHealth: 3,
   shotFlightSteps: 300,
+  shotSpeed: 0.75,
   limitsPerSide: { core: 3, cannon: 4, dropper: 4, collector: 4, doubler: 3 },
 }
 
@@ -31,7 +33,7 @@ export interface CoreDestruction extends Mode {
 export function coreDestruction(tuning: Partial<CoreDestructionRules> = {}): CoreDestruction {
   const rules = { ...STARTING_RULES, ...tuning }
   return {
-    parts: ['dropper', 'collector', 'doubler', 'peg', 'wall'],
+    parts: ['dropper', 'collector', 'doubler', 'cannon', 'peg', 'wall'],
     limitsPerSide: rules.limitsPerSide,
     rules,
     sides: SIDES,

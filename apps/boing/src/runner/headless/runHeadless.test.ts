@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type BoardMap, type MapPart, type Moment } from '../../engine/index.ts'
+import { type BoardMap, type MapPart, type MarbleMoment, type Moment } from '../../engine/index.ts'
 import { runHeadless } from './index.ts'
 
 const SEED = 20261215
@@ -16,8 +16,14 @@ function part(
   return { id, kind, x, y, turn: 0, size: 0, ...extra }
 }
 
-function momentsOf(moments: readonly Moment[], kind: Moment['kind'], marble?: number): Moment[] {
-  return moments.filter((m) => m.kind === kind && (marble === undefined || m.marble === marble))
+function momentsOf(
+  moments: readonly Moment[],
+  kind: MarbleMoment['kind'],
+  marble?: number,
+): MarbleMoment[] {
+  return moments.filter(
+    (m): m is MarbleMoment => m.kind === kind && (marble === undefined || m.marble === marble),
+  )
 }
 
 describe('a marble falls, headless', () => {

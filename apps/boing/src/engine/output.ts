@@ -1,16 +1,31 @@
 import { type Point } from './arena.ts'
 
-export type MomentKind = 'marbleReleased' | 'marbleLost' | 'marbleFaded' | 'marbleCollected' | 'marbleDoubled'
+export type MarbleMomentKind =
+  'marbleReleased' | 'marbleLost' | 'marbleFaded' | 'marbleCollected' | 'marbleDoubled'
 
-export interface Moment {
+export interface MarbleMoment {
   readonly step: number
-  readonly kind: MomentKind
+  readonly kind: MarbleMomentKind
   readonly side: number
   readonly at: Point
   readonly marble: number
   readonly value: number
   readonly dropper: number
 }
+
+export interface CannonFiredMoment {
+  readonly step: number
+  readonly kind: 'cannonFired'
+  readonly side: number
+  readonly at: Point
+  readonly value: number
+  readonly cannon: number
+  readonly shot: number
+}
+
+export type Moment = MarbleMoment | CannonFiredMoment
+
+export type MomentKind = Moment['kind']
 
 export interface PartView {
   readonly id: number
@@ -38,10 +53,27 @@ export interface QueuedView {
   readonly queuedAt: number
 }
 
+export interface CannonView {
+  readonly id: number
+  readonly side: number
+  readonly angle: number
+}
+
+export interface ShotView {
+  readonly id: number
+  readonly side: number
+  readonly cannon: number
+  readonly value: number
+  readonly x: number
+  readonly y: number
+}
+
 export interface Snapshot {
   readonly step: number
   readonly pools: readonly number[]
   readonly queued: readonly QueuedView[]
   readonly parts: readonly PartView[]
   readonly marbles: readonly MarbleView[]
+  readonly cannons: readonly CannonView[]
+  readonly shots: readonly ShotView[]
 }

@@ -1,4 +1,5 @@
 import { type PartKind } from '../engine/index.ts'
+import { cannon } from './cannon.ts'
 import { collector } from './collector.ts'
 import { doubler } from './doubler.ts'
 import { dropper } from './dropper.ts'
@@ -14,5 +15,5 @@ export function sharedPartsBox(rules: SharedPartsRules): readonly PartKind[] {
 }
 
 export function coreDestructionParts(): readonly PartKind[] {
-  return [collector, doubler]
+  return [collector, doubler, cannon]
 }

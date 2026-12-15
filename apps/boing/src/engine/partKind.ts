@@ -1,4 +1,5 @@
 import { type Point } from './arena.ts'
+import { type CannonSpec } from './cannons.ts'
 
 export type Layer = 'marble' | 'shot'
 
@@ -33,6 +34,7 @@ export interface PartWorld {
 export interface PartKind<State extends PartState = PartState> {
   readonly name: string
   readonly layer: Layer
+  readonly cannon?: CannonSpec
   shape(part: PlacedPart): Shape | null
   region?(part: PlacedPart): Shape | null
   initialState(): State
