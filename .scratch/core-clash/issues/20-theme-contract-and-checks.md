@@ -14,3 +14,4 @@ Exactly what must a theme supply (a drawing per part kind, marbles, shots, the m
 - From [Engine bake-off on the Air](06-engine-bake-off.md): WebGL2, instanced, on the main thread. Pixels needs hard pixels without smoothing; neon needs additive blending.
 - From [Name and look](11-name-and-look.md): sprites are baked per theme and per side colour and rebuilt when either changes; every theme is checked against every allowed colour pair.
 - From [Sound](13-sound.md): one fixed sound list that every theme supplies.
+- From [Kid-proofing](12-kid-proofing.md): the shelf pictures are drawn by the theme; wiggle (hint), shake (refusal) and a greyed Play are states every theme must draw.

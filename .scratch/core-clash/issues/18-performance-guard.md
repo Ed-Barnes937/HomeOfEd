@@ -14,3 +14,4 @@ How is the performance bar kept from slipping once boing is built? What is measu
 - The bake-off harness (branch `prototype/core-clash-bake-off`) has the stress scene, a headless driver, and a way to collect results from another device.
 - Step times on the Air varied a lot between runs, and Safari's clock is 1 ms; a guard needs margins, not exact figures.
 - From [The engine and mode seam](09-engine-and-mode-seam.md): engine plus mode must run headless, as fast as the processor allows. The engine enforces the caps for every mode. The step budget lives in the on-screen runner.
+- From [Determinism](17-determinism.md): a match is counted in steps, so a slow device stretches it in wall time without changing it; CI already runs the headless runner in Chromium and WebKit for the fingerprint checks.

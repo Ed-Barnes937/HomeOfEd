@@ -62,21 +62,22 @@ separate hand-off to an orchestrator.
 - [Music we can host ourselves: what is there beyond NCS](issues/16-hostable-hype-music.md): only CC0 and CC BY music plainly may sit at a public address; chiptune is plentiful, club-style EDM under those licences is a small pool (TeknoAXE, Of Far Different Nature, Soft and Furious, Punch Deck), and most "free for creators" EDM bars games as NCS does; a shortlist of 20 is ready to listen to; nothing was heard and no licence page was read in full.
 - [Engine bake-off on the Air](issues/06-engine-bake-off.md): Box2D v3 with shots in our own swept-circle code, drawn with WebGL2, all on the main thread; the Air runs Safari and is often in Low Power Mode, so the bar is 30 frames a second there and 60 plugged in, and the chosen stack holds both up to 4x; speed did not separate the engines, Box2D won on shapes and maturity; the iPhone was not measured.
 - [The engine and mode seam](issues/09-engine-and-mode-seam.md): all inside `apps/boing`; a marble-battle engine that owns sides, marbles, shots, two fixed layers, the seed and the caps and hides Box2D; part kinds own their behaviour, one file each, with a shared box of five; a mode supplies parts, limits, tuning numbers, sides, its own state and the ranking; a separate runner owns the clock, on screen or headless; the outside only gets moments and a snapshot; the editor reads the mode through the seam.
+- [Kid-proofing: starters, first build and maps that cannot work](issues/12-kid-proofing.md): boing opens on a plain starter that already works; three starters and an empty arena sit with up to six self-saving maps of the child's own on one picture shelf; no tutorial, only a tray wiggle for the part needed next; Play is blocked only for a side with no core, every other broken map runs; decided before any child has tried the editor.
+- [Determinism: what boing promises about repeatable matches](issues/17-determinism.md): same map, seed and release give the same match on any device, checked in CI in two browsers by comparing fingerprints of the engine state; no promise across releases; every Play is a fresh seed; a match is counted in steps, never seconds; a lint rule bars the clock, `Math.random`, browser trig and the threaded Box2D build from the engine, parts and modes.
 
 ## Not yet specified
 
 - **Growing the parts box.** The tray shows all ten parts at once and is full.
   How it grows when parts are added (tabs, pages, something else) was left
   open on purpose.
-- **Balance and fairness harness.** Fast-forwarded seeded matches in CI, and
-  what counts as fair. Hangs on determinism and the rules.
 - **Overtime and stalled matches.** The first release has no clock and no
   overtime. Whether matches stall often enough to need one, and what shape it
   takes, waits until there is something to play.
 - **Cannon firing styles.** One style ships, stored as a cannon setting. Which
   others to offer, and when, is open.
-- **Sharing by link.** A follow-on slice once runs are seeded; whether any of it
-  needs designing in now (map encoding size, versioning).
+- **Sharing by link.** A follow-on slice. Sharing a map needs no promise;
+  sharing a match is map plus seed within one release. What needs designing in
+  now (encoding size, versioning) is asked on the map format ticket.
 - **The spec and the build slices.** Written once the route is clear.
 
 ## Out of scope
