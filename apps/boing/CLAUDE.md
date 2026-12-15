@@ -18,6 +18,7 @@ src/
   runner/headless/  the headless clock
   runner/onScreen/  the on-screen clock and the arena test hook
   pages/            the game page and the hidden bench, sheet and sound board pages
+  pages/editor/     the build (the editor's list of parts) and the tray
   router.tsx        routes: / , /bench , /sheet , /sound-board
   server/           router.ts (createTRPC<void>), simulator.ts, main.ts (createAppServer,
                     shallow /health, the estate gate), main.test.ts
