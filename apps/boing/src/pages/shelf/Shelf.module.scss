@@ -1,0 +1,165 @@
+@use '../motion';
+
+.shelf {
+  --shelf-ink: #2d2a3a;
+  --shelf-face: #fffaf0;
+  --shelf-open: #f6c453;
+  --shelf-tick: #3a9d4a;
+  --shelf-cross: #d8483b;
+  --shelf-pad: calc(var(--arena-height) * 0.04);
+  --shelf-gap: calc(var(--arena-height) * 0.035);
+  --bin-size: calc(var(--arena-height) * 0.085);
+
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--shelf-gap) * 1.6);
+  padding: var(--shelf-pad);
+  border-radius: 1.6vmin;
+  background: #d9c9a6;
+  box-shadow: 0 0 0 0.7vmin var(--shelf-ink);
+
+  &[data-refused] {
+    @include motion.shake;
+  }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--shelf-gap);
+}
+
+.row + .row {
+  padding-top: calc(var(--shelf-gap) * 0.8);
+  border-top: 0.6vmin solid rgb(45 42 58 / 35%);
+}
+
+%tile {
+  aspect-ratio: 5 / 3;
+  padding: 0;
+  border: 0.5vmin solid var(--shelf-ink);
+  border-radius: 1.4vmin;
+  box-shadow: 0 0.7vmin 0 var(--shelf-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:active {
+    box-shadow: 0 0.2vmin 0 var(--shelf-ink);
+    transform: translateY(0.5vmin);
+  }
+
+  &:focus-visible {
+    outline: 0.6vmin solid var(--shelf-open);
+    outline-offset: 0.4vmin;
+  }
+}
+
+.slot {
+  position: relative;
+  display: grid;
+}
+
+.map {
+  @extend %tile;
+
+  overflow: hidden;
+  background: var(--shelf-face);
+
+  &[aria-current='true'] {
+    border-color: var(--shelf-open);
+    box-shadow:
+      0 0 0 0.5vmin var(--shelf-ink),
+      0 0.7vmin 0 0.5vmin var(--shelf-ink);
+  }
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.new {
+  @extend %tile;
+
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  color: var(--shelf-ink);
+  background: rgb(255 250 240 / 55%);
+}
+
+.newIcon {
+  width: 34%;
+  height: 34%;
+}
+
+%round {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0.45vmin solid var(--shelf-ink);
+  border-radius: 50%;
+  box-shadow: 0 0.4vmin 0 var(--shelf-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:focus-visible {
+    outline: 0.6vmin solid var(--shelf-open);
+    outline-offset: 0.3vmin;
+  }
+}
+
+.bin {
+  @extend %round;
+
+  position: absolute;
+  top: calc(var(--bin-size) * -0.3);
+  right: calc(var(--bin-size) * -0.3);
+  width: var(--bin-size);
+  height: var(--bin-size);
+  color: var(--shelf-ink);
+  background: var(--shelf-face);
+
+  .shelf[data-refused] & {
+    @include motion.wiggle;
+  }
+}
+
+.ask {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 18%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1.4vmin;
+  background: rgb(45 42 58 / 45%);
+}
+
+.tick,
+.cross {
+  @extend %round;
+
+  width: calc(var(--bin-size) * 1.3);
+  height: calc(var(--bin-size) * 1.3);
+  color: var(--shelf-face);
+}
+
+.tick {
+  background: var(--shelf-tick);
+}
+
+.cross {
+  background: var(--shelf-cross);
+}
+
+.icon {
+  width: 64%;
+  height: 64%;
+}

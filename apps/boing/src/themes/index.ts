@@ -3,6 +3,7 @@ export {
   type BakedTheme,
   createStage,
   FIRST_OPEN_SIDES,
+  type PaintPicture,
   type SideColours,
   type Stage,
   type Theme,

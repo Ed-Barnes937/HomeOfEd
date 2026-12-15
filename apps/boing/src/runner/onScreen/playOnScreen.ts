@@ -44,10 +44,15 @@ async function startMatch(map: BoardMap, seed: number, rules?: Partial<CoreDestr
   return { mode, engine }
 }
 
-export async function showBuild(board: OnScreenBoard): Promise<() => void> {
-  const { engine } = await startMatch(board.map, BUILD_SEED)
-  const build = engine.snapshot()
+export async function stillOf(map: BoardMap): Promise<Snapshot> {
+  const { engine } = await startMatch(map, BUILD_SEED)
+  const still = engine.snapshot()
   engine.destroy()
+  return still
+}
+
+export async function showBuild(board: OnScreenBoard): Promise<() => void> {
+  const build = await stillOf(board.map)
   return showOnCanvas(board.canvas, { seed: null, snapshot: () => build }, () => board.draw(build))
 }
 

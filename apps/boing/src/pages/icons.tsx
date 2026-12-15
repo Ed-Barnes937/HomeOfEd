@@ -71,3 +71,48 @@ export function CrownIcon(props: IconProps) {
     </Icon>
   )
 }
+
+export function ShelfIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3.5" y="5" width="7" height="5" rx="1" strokeWidth="1.4" />
+      <rect x="13.5" y="5" width="7" height="5" rx="1" strokeWidth="1.4" />
+      <rect x="3.5" y="14" width="7" height="5" rx="1" strokeWidth="1.4" />
+      <rect x="13.5" y="14" width="7" height="5" rx="1" strokeWidth="1.4" />
+      <path d="M2 11.8h20M2 20.8h20" fill="none" strokeWidth="1.8" />
+    </Icon>
+  )
+}
+
+export function NewIcon(props: IconProps) {
+  return (
+    <Icon {...props} fill="none">
+      <path d="M12 5v14M5 12h14" strokeWidth="3" />
+    </Icon>
+  )
+}
+
+export function BinIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4.5 7h15M9.5 7V4.8h5V7" fill="none" strokeWidth="2" />
+      <path d="M6.5 9.5l1 10h9l1-10z" strokeWidth="1.6" />
+    </Icon>
+  )
+}
+
+export function TickIcon(props: IconProps) {
+  return (
+    <Icon {...props} fill="none">
+      <path d="M5 12.5l4.5 4.5L19 7" strokeWidth="3.2" />
+    </Icon>
+  )
+}
+
+export function CrossIcon(props: IconProps) {
+  return (
+    <Icon {...props} fill="none">
+      <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" strokeWidth="3.2" />
+    </Icon>
+  )
+}

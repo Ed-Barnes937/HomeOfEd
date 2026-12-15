@@ -1,0 +1,199 @@
+import { expect } from '@playwright/experimental-ct-react'
+
+import { test } from './testing/iwftTest.tsx'
+
+const WIGGLE = /wiggle/
+const SHAKE = /shake/
+
+test('the shelf shows the plain starter, the empty arena, the open map and new, each named and with no words', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await expect(root.shelfButton).toHaveText('')
+  await expect(root.shelf).toBeHidden()
+
+  await root.openShelf()
+
+  expect(await root.shelfNames()).toEqual(['Plain starter', 'Empty arena', 'Map 1', 'New map'])
+  await expect(root.shelf).toHaveText('')
+  await expect(root.shelfMap('Map 1')).toHaveAttribute('aria-current', 'true')
+})
+
+test('each picture is drawn from its map in the side colours, and the open map follows the build', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.openShelf()
+
+  await expect.poll(() => root.pictureColours('Empty arena')).toEqual({
+    orangeLeft: 0,
+    orangeRight: 0,
+    tealLeft: 0,
+    tealRight: 0,
+  })
+  await expect
+    .poll(async () => (await root.pictureColours('Plain starter'))?.orangeLeft)
+    .toBeGreaterThan(100)
+  const starter = (await root.pictureColours('Plain starter'))!
+  expect(starter.tealRight).toBeGreaterThan(100)
+  expect(starter.orangeRight + starter.tealLeft).toBe(0)
+  await expect.poll(() => root.pictureColours('Map 1')).toEqual(starter)
+
+  await root.shelfButton.click()
+  await root.pressPart('Core')
+  await root.tapArena(40, 50)
+  await root.openShelf()
+
+  await expect
+    .poll(async () => (await root.pictureColours('Map 1'))?.orangeLeft)
+    .toBeGreaterThan(starter.orangeLeft)
+})
+
+test('tapping the starter opens a fresh copy of it as a new map, and the starter itself never changes', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  const starter = (await root.snapshot()).parts
+  const [first] = await root.ownMapIds()
+
+  await root.openShelf()
+  await root.shelfMap('Plain starter').click()
+
+  await expect(root.shelf).toBeHidden()
+  await expect.poll(() => root.ownMapIds()).toHaveLength(2)
+  const [, copy] = await root.ownMapIds()
+  expect(await root.openMapId()).toBe(copy)
+  await root.pressPart('Peg')
+  await root.tapArena(21, 61)
+  await expect.poll(async () => (await root.savedParts()).length).toBe(starter.length + 1)
+
+  await root.openShelf()
+  await root.shelfMap('Plain starter').click()
+
+  await expect.poll(() => root.ownMapIds()).toHaveLength(3)
+  await expect.poll(async () => (await root.snapshot()).parts).toEqual(starter)
+  expect(await root.savedParts()).toHaveLength(starter.length)
+  expect(await root.ownMapIds()).toEqual([first, copy, await root.openMapId()])
+})
+
+test('the empty arena and new each start an empty map, and the map that was open stays on the shelf', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  const [first] = await root.ownMapIds()
+
+  await root.openShelf()
+  await root.shelfMap('Empty arena').click()
+
+  await expect.poll(async () => (await root.snapshot()).parts).toEqual([])
+  await expect.poll(() => root.ownMapIds()).toHaveLength(2)
+
+  await root.openShelf()
+  expect(await root.shelfNames()).toEqual([
+    'Plain starter',
+    'Empty arena',
+    'Map 1',
+    'Bin map 1',
+    'Map 2',
+    'New map',
+  ])
+  await root.shelfMap('New map').click()
+
+  await expect.poll(() => root.ownMapIds()).toHaveLength(3)
+  const [, second, third] = await root.ownMapIds()
+  expect(await root.openMapId()).toBe(third)
+  expect([first, second, third]).toEqual([...new Set([first, second, third])])
+  expect((await root.snapshot()).parts).toEqual([])
+})
+
+test('tapping an own map opens it as it was left, asking nothing', async ({ mountApp }) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  const [first] = await root.ownMapIds()
+  await root.pressPart('Peg')
+  await root.tapArena(21, 61)
+  await expect.poll(() => root.savedParts()).toContainEqual(expect.objectContaining({ x: 21 }))
+  const firstParts = (await root.snapshot()).parts
+  await root.openShelf()
+  await root.shelfMap('Empty arena').click()
+  await root.pressPart('Core')
+  await root.tapArena(30, 40)
+  await expect.poll(() => root.savedParts()).toMatchObject([{ kind: 'core', x: 30, y: 40 }])
+
+  await root.openShelf()
+  await root.shelfMap('Map 1').click()
+
+  await expect(root.shelf).toBeHidden()
+  await expect.poll(async () => (await root.snapshot()).parts).toEqual(firstParts)
+  expect(await root.openMapId()).toBe(first)
+
+  await root.openShelf()
+  await root.shelfMap('Map 2').click()
+
+  await expect
+    .poll(async () => (await root.snapshot()).parts)
+    .toMatchObject([{ kind: 'core', x: 30, y: 40 }])
+  expect(await root.ownMapIds()).toHaveLength(2)
+})
+
+test('a bin asks with a tick and a cross: the cross keeps the map, the tick bins it for good, and the open map has no bin', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.openShelf()
+  await root.shelfMap('Empty arena').click()
+  await expect.poll(() => root.ownMapIds()).toHaveLength(2)
+  const [, open] = await root.ownMapIds()
+  await root.openShelf()
+  await expect(root.shelfMap('Bin map 2')).toHaveCount(0)
+
+  await root.shelfMap('Bin map 1').click()
+  await expect(root.shelfMap('Bin it')).toBeVisible()
+  await expect(root.shelfMap('Keep it')).toBeVisible()
+  await root.shelfMap('Keep it').click()
+
+  await expect(root.shelfMap('Bin map 1')).toBeVisible()
+  expect(await root.ownMapIds()).toHaveLength(2)
+
+  await root.shelfMap('Bin map 1').click()
+  await root.shelfMap('Bin it').click()
+
+  await expect.poll(() => root.ownMapIds()).toEqual([open])
+  expect(await root.shelfNames()).toEqual(['Plain starter', 'Empty arena', 'Map 1', 'New map'])
+  await expect(root.shelfMap('Map 1')).toHaveAttribute('aria-current', 'true')
+  expect(await root.openMapId()).toBe(open)
+})
+
+test('with six maps, new, the starter and the empty arena are refused: the shelf shakes, the bins wiggle and no map is dropped', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.openShelf()
+  for (let made = 2; made <= 6; made++) {
+    await root.shelfMap('New map').click()
+    await expect.poll(() => root.ownMapIds()).toHaveLength(made)
+    await root.openShelf()
+  }
+  const full = await root.ownMapIds()
+  const open = await root.openMapId()
+  await expect(root.shelf).toHaveCSS('animation-name', 'none')
+
+  for (const name of ['New map', 'Plain starter', 'Empty arena']) {
+    await root.shelfMap(name).click()
+
+    await expect(root.shelf).toHaveCSS('animation-name', SHAKE)
+    for (const bin of ['Bin map 1', 'Bin map 5']) {
+      await expect(root.shelfMap(bin)).toHaveCSS('animation-name', WIGGLE)
+    }
+    expect(await root.ownMapIds()).toEqual(full)
+    expect(await root.openMapId()).toBe(open)
+    await expect(root.shelf).toBeVisible()
+    await expect(root.shelf).toHaveCSS('animation-name', 'none')
+  }
+})

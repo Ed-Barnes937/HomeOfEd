@@ -1,5 +1,5 @@
 import { ARENA, type PartView, type Snapshot } from '../../engine/index.ts'
-import { bakeAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
+import { bakeAtlas, type BakedAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
 import { type TrayIcons } from '../theme.ts'
 import { type DrawPart, type Put } from './battle.ts'
 import { type Layer } from './sprites.ts'
@@ -47,6 +47,35 @@ export function isStretched(name: string): boolean {
   return name.includes('Middle.')
 }
 
+export function putOnCanvas(
+  context: CanvasRenderingContext2D,
+  atlas: BakedAtlas,
+  byName: ReadonlyMap<string, SpriteDrawing>,
+): Put {
+  return (name, x, y, angle = 0, width) => {
+    const drawing = byName.get(name)
+    const rect = atlas.rects.get(name)
+    if (!drawing || !rect) throw new Error(`toy box has no sprite called "${name}"`)
+    const from = isStretched(name) ? { ...rect, x: rect.x + rect.width / 2 - 0.5, width: 1 } : rect
+    const drawnWidth = width ?? drawing.width
+    context.save()
+    context.translate(x, y)
+    context.rotate(angle)
+    context.drawImage(
+      atlas.image,
+      from.x,
+      from.y,
+      from.width,
+      from.height,
+      -drawnWidth / 2,
+      -drawing.height / 2,
+      drawnWidth,
+      drawing.height,
+    )
+    context.restore()
+  }
+}
+
 export function paintTrayIcons(
   sides: number,
   drawings: readonly SpriteDrawing[],
@@ -64,31 +93,7 @@ export function paintTrayIcons(
     const context = canvas.getContext('2d')
     if (!context) throw new Error('could not paint tray icons: no 2D canvas')
 
-    const put: Put = (name, x, y, angle = 0, width) => {
-      const drawing = byName.get(name)
-      const rect = atlas.rects.get(name)
-      if (!drawing || !rect) throw new Error(`toy box has no sprite called "${name}"`)
-      const from = isStretched(name)
-        ? { ...rect, x: rect.x + rect.width / 2 - 0.5, width: 1 }
-        : rect
-      const drawnWidth = width ?? drawing.width
-      context.save()
-      context.translate(x, y)
-      context.rotate(angle)
-      context.drawImage(
-        atlas.image,
-        from.x,
-        from.y,
-        from.width,
-        from.height,
-        -drawnWidth / 2,
-        -drawing.height / 2,
-        drawnWidth,
-        drawing.height,
-      )
-      context.restore()
-    }
-    const draw = drawersFor(put)[kind]
+    const draw = drawersFor(putOnCanvas(context, atlas, byName))[kind]
     if (!draw) throw new Error(`toy box cannot draw a "${kind}"`)
 
     const slice = ICON_PX / sides
