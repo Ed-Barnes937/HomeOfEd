@@ -1,7 +1,10 @@
-import { ARENA, type PartView } from '../../engine/index.ts'
+import { ARENA } from '../../engine/index.ts'
 import { type SpriteFrame, SpriteBatch } from '../renderer.ts'
 import { bakeAtlas } from '../spriteAtlas.ts'
 import { type Theme } from '../theme.ts'
+import { battleParts, type DrawPart, drawShot, isBroken, type Put } from './battle.ts'
+import { battleSprites } from './battleSprites.ts'
+import { collectorStandIn, collectorStandInSprite } from './collectorStandIn.ts'
 import {
   DROPPER_CENTRE_Y,
   type Layer,
@@ -45,6 +48,7 @@ function passes(raise: number, shadow: Shift): Record<'shadow' | 'raise' | 'face
 
 const PART = passes(0.34, { x: 0.18, y: 0.5 })
 const MARBLE = passes(0.2, { x: 0.14, y: 0.34 })
+const SHOT = passes(0.16, { x: 0.3, y: 0.7 })
 
 interface Sprite {
   readonly frame: SpriteFrame
@@ -55,7 +59,7 @@ interface Sprite {
 export const toyBox: Theme = {
   name: 'toy box',
   bake(renderer, sides) {
-    const drawings = toyBoxSprites(sides)
+    const drawings = [...toyBoxSprites(sides), ...battleSprites(sides), collectorStandInSprite]
     const atlas = bakeAtlas(drawings, PX_PER_STEP)
     const sheet = renderer.loadSheet(atlas.image, true)
     const backdropImage = paintBackdrop(BACKDROP_PX_PER_STEP)
@@ -84,13 +88,13 @@ export const toyBox: Theme = {
     )
     const batch = new SpriteBatch(4096)
 
-    const put = (name: string, x: number, y: number, angle = 0, width?: number) => {
+    const put: Put = (name, x, y, angle = 0, width) => {
       const sprite = sprites.get(name)
       if (!sprite) throw new Error(`toy box has no sprite called "${name}"`)
       batch.add(sprite.frame, x, y, width ?? sprite.width, sprite.height, angle)
     }
 
-    const parts: Record<string, (part: PartView, layer: Layer, x: number, y: number) => void> = {
+    const parts: Record<string, DrawPart> = {
       peg: (_part, layer, x, y) => put(`peg.${layer}`, x, y),
       dropper: (_part, layer, x, y) => put(`dropper.${layer}`, x, y + DROPPER_CENTRE_Y),
       wall: (part, layer, x, y) => {
@@ -103,6 +107,8 @@ export const toyBox: Theme = {
         put(`wallEnd.${layer}`, x - cos * toEnd, y - sin * toEnd, part.angle)
         put(`wallEnd.${layer}`, x + cos * toEnd, y + sin * toEnd, part.angle + Math.PI)
       },
+      ...battleParts(put),
+      collector: collectorStandIn(put),
     }
 
     return {
@@ -113,7 +119,8 @@ export const toyBox: Theme = {
           for (const part of snapshot.parts) {
             const drawPart = parts[part.kind]
             if (!drawPart) throw new Error(`toy box cannot draw a "${part.kind}"`)
-            drawPart(part, pass.layer, part.x + pass.shift.x, part.y + pass.shift.y)
+            if (isBroken(part)) continue
+            drawPart(part, pass.layer, part.x + pass.shift.x, part.y + pass.shift.y, snapshot)
           }
         }
         const drawMarbles = (pass: Pass) => {
@@ -125,12 +132,20 @@ export const toyBox: Theme = {
             )
           }
         }
+        const drawShots = (pass: Pass) => {
+          for (const shot of snapshot.shots) {
+            drawShot(put, shot, pass.layer, shot.x + pass.shift.x, shot.y + pass.shift.y)
+          }
+        }
         PART.shadow.forEach(drawParts)
         MARBLE.shadow.forEach(drawMarbles)
+        SHOT.shadow.forEach(drawShots)
         PART.raise.forEach(drawParts)
         PART.face.forEach(drawParts)
         MARBLE.raise.forEach(drawMarbles)
         MARBLE.face.forEach(drawMarbles)
+        SHOT.raise.forEach(drawShots)
+        SHOT.face.forEach(drawShots)
         renderer.draw(sheet, batch)
       },
       release(renderer) {

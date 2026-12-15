@@ -1,0 +1,46 @@
+import { expect } from '@playwright/experimental-ct-react'
+import type { Page } from '@playwright/test'
+
+import { type PartView, type Snapshot } from './engine/index.ts'
+import { type Rgb } from './testing/rendererProbeApi.ts'
+import { ThemeProbe } from './testing/ThemeProbe.tsx'
+import { THEME_PROBE_KEY, type ThemeProbeApi } from './testing/themeProbeApi.ts'
+import { test } from './testing/iwftTest.tsx'
+
+const AT = { x: 30, y: 30 }
+
+function board(parts: PartView[]): Snapshot {
+  return { step: 1, pools: [0, 0], queued: [], parts, marbles: [], cannons: [], shots: [] }
+}
+
+function hurtable(kind: string, damage: number, health: number): PartView {
+  return { id: 1, kind, ...AT, angle: 0, size: 0, damage, health }
+}
+
+async function colourAt(page: Page, snapshot: Snapshot): Promise<Rgb> {
+  await expect.poll(() => page.evaluate((key) => key in window, THEME_PROBE_KEY)).toBe(true)
+  return page.evaluate(
+    ({ key, snapshot, at }) =>
+      (window as unknown as Record<string, ThemeProbeApi>)[key]!.colourAt(snapshot, at.x, at.y),
+    { key: THEME_PROBE_KEY, snapshot, at: AT },
+  )
+}
+
+for (const [kind, health] of [
+  ['block', 3],
+  ['core', 20],
+] as const) {
+  test(`toy box hides a broken ${kind} and still draws a nearly broken one`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<ThemeProbe />)
+
+    const table = await colourAt(page, board([]))
+    const broken = await colourAt(page, board([hurtable(kind, health, health)]))
+    const nearlyBroken = await colourAt(page, board([hurtable(kind, health - 1, health)]))
+
+    expect(broken).toEqual(table)
+    expect(nearlyBroken).not.toEqual(table)
+  })
+}

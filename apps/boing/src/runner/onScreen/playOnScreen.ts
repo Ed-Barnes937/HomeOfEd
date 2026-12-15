@@ -1,6 +1,6 @@
 import { type BoardMap, createEngine, type Snapshot } from '../../engine/index.ts'
 import { coreDestruction } from '../../modes/index.ts'
-import { sharedPartsBox } from '../../parts/index.ts'
+import { coreDestructionParts, sharedPartsBox } from '../../parts/index.ts'
 import { createOnScreenRunner } from './onScreenRunner.ts'
 import { BOING_TEST_HOOK_KEY, type BoingTestHook } from './testHook.ts'
 
@@ -20,7 +20,9 @@ export async function playOnScreen(match: OnScreenMatch): Promise<() => void> {
   const engine = await createEngine({
     map: match.map,
     seed: match.seed,
-    kinds: sharedPartsBox(mode.rules),
+    kinds: [...sharedPartsBox(mode.rules), ...coreDestructionParts(mode.rules)].filter((kind) =>
+      mode.parts.includes(kind.name),
+    ),
     mode,
   })
   const runner = createOnScreenRunner(engine, () => performance.now())
