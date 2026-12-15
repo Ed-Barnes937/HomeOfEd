@@ -1,4 +1,5 @@
 import { type PartKind } from '../engine/index.ts'
+import { bumper } from './bumper.ts'
 import { block } from './block.ts'
 import { cannon } from './cannon.ts'
 import { collector } from './collector.ts'
@@ -6,6 +7,7 @@ import { core } from './core.ts'
 import { doubler } from './doubler.ts'
 import { dropper } from './dropper.ts'
 import { peg } from './peg.ts'
+import { spinner } from './spinner.ts'
 import { wall } from './wall.ts'
 
 export interface SharedPartsRules {
@@ -13,7 +15,7 @@ export interface SharedPartsRules {
 }
 
 export function sharedPartsBox(rules: SharedPartsRules): readonly PartKind[] {
-  return [dropper(rules.dropperEverySteps), peg, wall]
+  return [dropper(rules.dropperEverySteps), peg, wall, spinner, bumper]
 }
 
 export interface CoreDestructionPartsRules {

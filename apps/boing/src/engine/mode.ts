@@ -1,6 +1,7 @@
 import { type Point } from './arena.ts'
 import { type EngineRules } from './engine.ts'
 import { type Moment } from './output.ts'
+import { type PartKind, type PartSettings } from './partKind.ts'
 
 export type ModeState = Record<string, number>
 
@@ -18,6 +19,7 @@ export interface Mode {
   readonly rules: EngineRules
   readonly sides: number
   readonly state: ModeState
+  settings(kinds: readonly PartKind[]): Readonly<Record<string, PartSettings>>
   sideOf(at: Point): number
   onStep?(moments: readonly Moment[], world: ModeWorld): void
   isOut(side: number): boolean

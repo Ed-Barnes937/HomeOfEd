@@ -54,7 +54,22 @@ export interface MatchWonMoment {
   readonly at: Point
 }
 
-export type Moment = MarbleMoment | CannonFiredMoment | PartMoment | ShotsMetMoment | MatchWonMoment
+export interface BumperBoingMoment {
+  readonly step: number
+  readonly kind: 'bumperBoing'
+  readonly side: number
+  readonly at: Point
+  readonly part: number
+  readonly marble: number
+}
+
+export type Moment =
+  | MarbleMoment
+  | CannonFiredMoment
+  | PartMoment
+  | ShotsMetMoment
+  | MatchWonMoment
+  | BumperBoingMoment
 
 export type MomentKind = Moment['kind']
 
@@ -65,6 +80,8 @@ export interface PartView {
   readonly y: number
   readonly angle: number
   readonly size: number
+  readonly setting: Readonly<Record<string, number | boolean>>
+  readonly turned?: number
   readonly damage?: number
   readonly health?: number
 }

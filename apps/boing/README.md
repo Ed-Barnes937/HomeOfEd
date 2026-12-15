@@ -43,6 +43,20 @@ left. Shots of opposite sides are swept against each other too, so they meet how
 fly. A shot that starts inside a wall's reach and heads in bounces straight off it. The
 snapshot gives each block and core its `damage` and `health`.
 
+A part kind declares its settings with defaults, and the mode lists them for the parts it
+takes (`mode.settings(kinds)`). A map's part carries an optional `setting` naming the ones it
+changes, as whole numbers or on and off; a name the kind does not declare, or a value of the
+wrong sort, falls back to the default. The snapshot gives every part its resolved `setting`.
+"Stops shots" (on for the wall; off for the cannon, peg and bumper) adds the shot layer to a
+part that stays on the marble layer too, so it bounces both sides' shots and takes no damage
+([ADR 0137](../../docs/adr/0137-boing-stops-shots-adds-the-shot-layer.md)). The spinner
+declares only `direction` (1 or -1), so it never stops shots.
+
+A spinner is a thin bar turning on the marble layer, one circle in 240 steps; Box2D turns it
+and the snapshot gives its `turned` angle. A bumper is a ring-shaped contact range around a
+small circle: a marble touching it is thrown straight away from its centre at a fixed speed
+and the engine emits a `bumperBoing` moment. Neither uses sine or cosine.
+
 ## The headless runner
 
 `runHeadless({ map, seed, steps })` in `src/runner/headless` plays a map with no canvas and no

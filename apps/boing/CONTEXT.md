@@ -45,10 +45,10 @@ What a shot is worth, up to 8, in sizes 1, 2, 4 and 8.
 How many of one part kind a side may place. A mode sets them; a lowered limit never removes placed parts.
 
 **Part setting**:
-A per-part choice that changes behaviour, such as spinner direction.
+A per-part choice that changes behaviour: stops shots or spinner direction. A part kind declares its settings and their defaults; a map names only the ones it changes, as whole numbers or on and off.
 
 **Stops shots**:
-A part setting that puts the part on the shot layer, so it bounces both sides' shots and takes no damage.
+A part setting that adds the shot layer to the part, so it bounces both sides' shots and takes no damage. The part keeps its marble-layer body; a wall is on both layers.
 
 ### The pieces
 
@@ -62,7 +62,7 @@ One file describing one kind of part: shape, layer, settings, what it does on co
 The part kinds every mode may use: peg, wall, spinner, bumper, dropper.
 
 **Layer**:
-The marble layer or the shot layer; every part is on one.
+The marble layer or the shot layer. Every part has a home layer, and "stops shots" adds the shot layer to a part whose home is the marble layer, so the layers may overlap.
 
 **Moment**:
 One thing that happened in a step, with a side and a place. Sound and effects listen to moments.

@@ -54,9 +54,13 @@ export class Physics {
     return new Physics(await loadBox2D())
   }
 
-  addAnchor(at: Point, angle: number): Body {
+  addAnchor(at: Point, angle: number, spin = 0): Body {
     const b2 = this.#b2
     const bodyDef = b2.b2DefaultBodyDef()
+    if (spin !== 0) {
+      bodyDef.type = b2.b2BodyType.b2_kinematicBody
+      bodyDef.angularVelocity = spin
+    }
     bodyDef.position.x = at.x * METRES_PER_GRID
     bodyDef.position.y = at.y * METRES_PER_GRID
     const rotation = b2.b2MakeRot(angle)
@@ -79,9 +83,9 @@ export class Physics {
     return Math.abs(x) <= shape.halfLength && Math.abs(y) <= shape.halfThickness
   }
 
-  addPart(at: Point, angle: number, shape: Shape): Body {
+  addPart(at: Point, angle: number, shape: Shape, spin = 0): Body {
     const b2 = this.#b2
-    const body = this.addAnchor(at, angle)
+    const body = this.addAnchor(at, angle, spin)
 
     const shapeDef = this.#shapeDef(MARBLE_LAYER_PART, MARBLE, PART_FRICTION, PART_RESTITUTION)
     if (shape.type === 'circle') {
@@ -124,6 +128,13 @@ export class Physics {
     circle.delete()
     shapeDef.delete()
     return body
+  }
+
+  kick(body: Body, velocity: Point): void {
+    const b2 = this.#b2
+    const metres = new b2.b2Vec2(velocity.x * METRES_PER_GRID, velocity.y * METRES_PER_GRID)
+    b2.b2Body_SetLinearVelocity(body, metres)
+    metres.delete()
   }
 
   remove(body: Body): void {

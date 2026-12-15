@@ -1,4 +1,12 @@
-import { angleOfTurn, ARENA, type Caps, ENGINE_CAPS, MARBLE_RADIUS, type Point } from './arena.ts'
+import {
+  angleOfTurn,
+  ARENA,
+  type Caps,
+  ENGINE_CAPS,
+  MARBLE_RADIUS,
+  type Point,
+  STEPS_PER_SECOND,
+} from './arena.ts'
 import { Cannons, type Firing } from './cannons.ts'
 import { directionOfTurn } from './directions.ts'
 import { FingerprintHasher } from './fingerprint.ts'
@@ -10,6 +18,7 @@ import {
   type Hit,
   type MarbleHandle,
   type PartKind,
+  type PartSettings,
   type PartState,
   type PartWorld,
   type PlacedPart,
@@ -22,6 +31,7 @@ import { ShotField, type ShotInFlight, type ShotTargets } from './shots.ts'
 const STILL_SPEED_SQUARED = 0.25 * 0.25
 const FRESH_MARBLE_VALUE = 1
 const HIGHEST_MARBLE_VALUE = 8
+const TWO_PI = 2 * Math.PI
 
 export interface EngineRules {
   readonly stillStepsToFade: number
@@ -53,6 +63,8 @@ interface LivePart {
   readonly anchor: Body | null
   readonly region: Shape | null
   readonly side: number
+  readonly radiansPerStep: number
+  turned: number
   damage: number
 }
 
@@ -92,8 +104,17 @@ export async function createEngine(setup: EngineSetup): Promise<Engine> {
   return new MarbleEngine(await Physics.create(), setup, kinds, caps)
 }
 
+function resolveSettings(declared: PartSettings = {}, asked: PartSettings = {}): PartSettings {
+  return Object.fromEntries(
+    Object.entries(declared).map(([name, fallback]) => {
+      const value = asked[name]
+      return [name, value !== undefined && typeof value === typeof fallback ? value : fallback]
+    }),
+  )
+}
+
 function shotLayerObstacle({ placed, kind }: LivePart): Obstacle[] {
-  const bounces = kind.stopsShots?.(placed) ?? false
+  const bounces = placed.setting.stopsShots === true
   const target = !bounces && kind.health !== undefined
   const shape = bounces || target ? kind.shape(placed) : null
   return shape
@@ -142,13 +163,34 @@ class MarbleEngine implements Engine {
           at: { x: part.x, y: part.y },
           turn: part.turn,
           size: part.size,
+          setting: resolveSettings(kind.settings, part.setting),
         }
+        const stepsPerCircle = kind.spinStepsPerCircle?.(placed) ?? 0
+        const radiansPerStep = stepsPerCircle === 0 ? 0 : TWO_PI / stepsPerCircle
         const shape = kind.layer === 'marble' ? kind.shape(placed) : null
-        const body = shape ? physics.addPart(placed.at, angleOfTurn(placed.turn), shape) : null
+        const body = shape
+          ? physics.addPart(
+              placed.at,
+              angleOfTurn(placed.turn),
+              shape,
+              radiansPerStep * STEPS_PER_SECOND,
+            )
+          : null
         const region = kind.region?.(placed) ?? null
         const anchor = region ? physics.addAnchor(placed.at, angleOfTurn(placed.turn)) : null
         const side = setup.mode.sideOf(placed.at)
-        return { placed, kind, state: kind.initialState(), body, anchor, region, side, damage: 0 }
+        return {
+          placed,
+          kind,
+          state: kind.initialState(),
+          body,
+          anchor,
+          region,
+          side,
+          radiansPerStep,
+          turned: 0,
+          damage: 0,
+        }
       })
     this.#partsById = new Map(this.#parts.map((part) => [part.placed.id, part]))
     this.#partWorld = this.#makePartWorld()
@@ -171,7 +213,10 @@ class MarbleEngine implements Engine {
   step(): readonly Moment[] {
     this.#step++
     this.#moments = []
-    for (const part of this.#parts) part.kind.onStep?.(part.placed, part.state, this.#partWorld)
+    for (const part of this.#parts) {
+      part.turned += part.radiansPerStep
+      part.kind.onStep?.(part.placed, part.state, this.#partWorld)
+    }
     this.#physics.step()
     this.#keepHouse()
     for (const { at, winner, loser } of this.#shots.step()) {
@@ -202,13 +247,15 @@ class MarbleEngine implements Engine {
         side,
         queuedAt,
       })),
-      parts: this.#parts.map(({ placed, kind, damage }) => ({
+      parts: this.#parts.map(({ placed, kind, damage, radiansPerStep, turned }) => ({
         id: placed.id,
         kind: placed.kind,
         x: placed.at.x,
         y: placed.at.y,
         angle: angleOfTurn(placed.turn),
         size: placed.size,
+        setting: placed.setting,
+        ...(radiansPerStep === 0 ? {} : { turned }),
         ...(kind.health === undefined ? {} : { damage, health: kind.health }),
       })),
       marbles: this.#marbles.map((marble) => ({
@@ -262,6 +309,8 @@ class MarbleEngine implements Engine {
       collect: (marble, by) => this.#collect(this.#liveMarble(marble), by),
       sendBack: (marble, by) => this.#sendBack(this.#liveMarble(marble), by),
       announce: (kind, part, hit) => this.#announce(kind, part, hit),
+      push: (marble, from, speed) => this.#push(this.#liveMarble(marble), from, speed),
+      boing: (part, marble) => this.#boing(part, this.#liveMarble(marble)),
     }
   }
 
@@ -310,6 +359,25 @@ class MarbleEngine implements Engine {
       shot: hit.shot,
       damage: hit.damage,
       health: hit.health,
+    })
+  }
+
+  #push(marble: Marble, from: PlacedPart, speed: number): void {
+    const dx = marble.last.x - from.at.x
+    const dy = marble.last.y - from.at.y
+    const distance = Math.sqrt(dx * dx + dy * dy)
+    const away = distance === 0 ? { x: 0, y: -1 } : { x: dx / distance, y: dy / distance }
+    this.#physics.kick(marble.body, { x: away.x * speed, y: away.y * speed })
+  }
+
+  #boing(placed: PlacedPart, marble: Marble): void {
+    this.#moments.push({
+      step: this.#step,
+      kind: 'bumperBoing',
+      side: this.#partsById.get(placed.id)!.side,
+      at: placed.at,
+      part: placed.id,
+      marble: marble.id,
     })
   }
 

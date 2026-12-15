@@ -13,6 +13,7 @@ export { createEngine, type Engine, type EngineRules, type EngineSetup } from '.
 export { type Mode, type ModeState, type ModeWorld, type Ranking } from './mode.ts'
 export { type BoardMap, type MapPart } from './map.ts'
 export {
+  type BumperBoingMoment,
   type CannonFiredMoment,
   type CannonView,
   type MarbleMoment,
@@ -35,8 +36,10 @@ export {
   type Layer,
   type MarbleHandle,
   type PartKind,
+  type PartSettings,
   type PartState,
   type PartWorld,
   type PlacedPart,
+  type SettingValue,
   type Shape,
 } from './partKind.ts'

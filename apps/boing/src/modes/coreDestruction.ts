@@ -34,6 +34,18 @@ const SIDES = 2
 const CENTRE_LINE = ARENA.width / 2
 const ALL_SIDES = Array.from({ length: SIDES }, (_, side) => side)
 const STILL_IN = 0
+const PARTS = [
+  'dropper',
+  'collector',
+  'doubler',
+  'cannon',
+  'block',
+  'core',
+  'peg',
+  'wall',
+  'spinner',
+  'bumper',
+] as const
 
 export interface CoreDestruction extends Mode {
   readonly rules: CoreDestructionRules
@@ -48,7 +60,11 @@ export function coreDestruction(tuning: Partial<CoreDestructionRules> = {}): Cor
   const isOver = () => sidesIn().length <= 1
 
   return {
-    parts: ['dropper', 'collector', 'doubler', 'cannon', 'block', 'core', 'peg', 'wall'],
+    parts: PARTS,
+    settings: (kinds) =>
+      Object.fromEntries(
+        PARTS.map((name) => [name, kinds.find((kind) => kind.name === name)?.settings ?? {}]),
+      ),
     limitsPerSide: rules.limitsPerSide,
     rules,
     sides: SIDES,
