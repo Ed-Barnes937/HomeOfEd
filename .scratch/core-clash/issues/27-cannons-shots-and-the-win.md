@@ -7,7 +7,7 @@ side whose last core breaks is out. See the spec's "Core destruction rules" and 
 
 **Blocked by:** 26 (Collect and double)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Cannon, block and core exist as part kinds; a cannon has an aim set by the builder with a small sweep, and a firing-style setting with one value
 - [x] Each shot takes what it can from the pool, up to 8, in sizes worth 1, 2, 4 and 8; a side's cannons take turns
@@ -20,6 +20,6 @@ side whose last core breaks is out. See the spec's "Core destruction rules" and 
 - [x] Moments are emitted for cannon fires, shots meet, block cracks, block breaks, core cracks and core breaks, and the win
 - [x] The mode retires a side when its last core breaks and reports a ranking; both last cores breaking on one step is a tie
 - [x] The headless runner goes from a map and a seed to a ranking; shots are in the fingerprint
-- [ ] Toy box draws the cannon (visibly fuller as its pool backs up), the block and core with their damage, and one shot design at eight sizes
+- [x] Toy box draws the cannon (visibly fuller as its pool backs up), the block and core with their damage, and one shot design at eight sizes
 
 **Notes:** This is one of the two largest tickets. If it will not fit one context, split at the natural line: firing and flight first, then damage, cancelling and the win.

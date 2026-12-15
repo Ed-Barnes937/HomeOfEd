@@ -9,7 +9,7 @@ dropper's next fresh marble. See the spec's "Core destruction rules" and
 
 **Blocked by:** 24 (A marble falls, headless)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] A mode supplies its parts list, part limits, a rules object of tuning numbers, the side-from-position function, its state, who is out and a ranking; the engine never looks at the centre line
 - [x] The rules object holds the spec's starting numbers and is handed over at setup, not stored in a map
@@ -17,6 +17,6 @@ dropper's next fresh marble. See the spec's "Core destruction rules" and
 - [x] A collected marble raises the pool of the marble's own side by its value and emits a "marble collected" moment with side and place
 - [x] A doubled marble returns from its own dropper one value up (1, 2, 4, 8), replacing that dropper's next fresh marble; the dropper's rate does not change; an 8 goes round unchanged; a "marble doubled" moment is emitted
 - [x] The snapshot carries what a theme needs to draw the streak from doubler to dropper
-- [ ] Toy box draws the collector, the doubler, the four marble values and the streak
+- [x] Toy box draws the collector, the doubler, the four marble values and the streak
 - [x] Pools are part of the fingerprint
 - [x] All of the above is tested through the headless runner on small hand-built maps
