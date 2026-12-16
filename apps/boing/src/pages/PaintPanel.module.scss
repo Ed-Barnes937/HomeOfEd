@@ -24,8 +24,9 @@
 }
 
 .themes {
-  display: flex;
+  display: grid;
   grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr;
   gap: 1.4vmin;
   justify-self: stretch;
 }
@@ -33,7 +34,6 @@
 .theme {
   position: relative;
   display: block;
-  flex: 1;
   border: var(--furniture-outline) solid var(--panel-edge);
   border-radius: calc(var(--furniture-corner) * 0.7);
   overflow: hidden;

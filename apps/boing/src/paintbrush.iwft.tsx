@@ -63,6 +63,28 @@ test('the open panel sits in the tray column below the paintbrush, so the whole 
   expect(panel.y).toBeGreaterThanOrEqual(brush.y + brush.height)
 })
 
+test('the four theme pictures sit two by two across the panel', async ({ mountApp }) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  await root.paintbrush.click()
+
+  const panel = (await root.paintPanel.boundingBox())!
+  const boxes = await Promise.all(
+    ['Toy box', 'Neon', 'Pixels', 'Cardboard and paper'].map(
+      async (theme) => (await root.themePicture(theme).boundingBox())!,
+    ),
+  )
+  expect(new Set(boxes.map((box) => Math.round(box.x))).size).toBe(2)
+  expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(2)
+  for (const box of boxes) {
+    expect(box.width).toBeGreaterThan(panel.width / 3)
+    expect(box.x).toBeGreaterThanOrEqual(panel.x)
+    expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width)
+    expect(box.y + box.height).toBeLessThanOrEqual(panel.y + panel.height)
+  }
+})
+
 test('choosing a colour moves the greying and recolours the arena and the tray', async ({
   mountApp,
 }) => {
