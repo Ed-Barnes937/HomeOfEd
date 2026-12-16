@@ -172,6 +172,15 @@ in all 20 pairs on the real GPU (Chromium, `--use-angle=metal`) at the arena's s
 1440 x 900 page, adds a shot of the panel open, and writes `contact-sheet.png`. It is not part
 of the test suite.
 
+The hidden `/sheet` page (`src/pages/sheet/SheetPage.tsx`) draws everything `everythingDrawn`
+lists, plus the cannon at seven pool sizes, the tray icons, the picker picture and the plain
+starter's map picture, in every theme and each of the 20 pairs, side 0 beside side 1, at about the
+Air's scale. `node scripts/sheetShots.ts <out dir>` (port 3943) shoots it whole and two pairs up
+close. `node scripts/watchTest.ts <out dir>` (port 3944) plays a toy box match on the plain
+starter with extra droppers and doublers under Playwright's clock and writes `watch-test.png`,
+a frame or a short run of frames for each line of the spec's seven-line watch test. A pool of 5
+or more is rare in play, so line 4 may need a few runs.
+
 ## Maps on the device
 
 A map is `{ format, mode, mirrorLink, parts }` in `src/maps`; a part is `{ id, kind, x, y, turn,
