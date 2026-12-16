@@ -170,19 +170,19 @@ The tray's top-row button that opens the theme pictures and the colour dots, onl
 Paint a theme's sprites once for the current side colours; done again when either changes.
 
 **Theme contract**:
-What a theme must supply; no default drawing.
+Everything a theme must supply (the `Theme` interface); no default for anything.
 
 **Page furniture**:
-The tray, ring and shelf, restyled by the theme.
+The tray, ring, shelf and buttons: restyled by a theme, not drawn by it.
 
 **Damage stage**:
-One of three looks for a part that can be hurt.
+Whole, cracked or nearly gone: how a part that can be hurt is drawn as it takes damage.
 
 **Effect entry**:
 A theme's response to a moment; may say nothing, may not be missing.
 
 **Theme checks**:
-The automatic tests of the contract and the seven-line watch test.
+The automatic tell-apart and completeness checks.
 
 **Pass mark**:
 The threshold a theme check must meet.
