@@ -95,6 +95,22 @@ test('the theme and side colours are remembered on the device', async ({ mountAp
   expect((await root.limitDots('Core'))[0]!.filled).toEqual([yellow, yellow])
 })
 
+test('a colour change leaves the map as it was, with no colour in it', async ({ mountApp }) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  const before = await root.savedMap()
+  expect(before).not.toBeNull()
+  await root.paintbrush.click()
+
+  await root.colourDot('Right', 'Blue').check()
+  await root.colourDot('Left', 'Yellow').check()
+  await expect.poll(() => root.storedSideColours()).toEqual(['yellow', 'blue'])
+
+  const after = await root.savedMap()
+  expect(after).toEqual(before)
+  expect(JSON.stringify(after)).not.toMatch(/orange|yellow|teal|blue|#[0-9a-f]{6}/i)
+})
+
 test('the paintbrush works only while building', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()

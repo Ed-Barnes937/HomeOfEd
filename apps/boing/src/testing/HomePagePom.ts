@@ -448,6 +448,15 @@ export class HomePagePom extends BasePage {
     }, BOING_SHELF_KEY)
   }
 
+  async savedMap(): Promise<unknown> {
+    return this.page.evaluate((key) => {
+      const { shelf } = (globalThis as unknown as Record<string, BoingShelfHook>)[key]!
+      const open = shelf.device().open
+      const slot = shelf.slots().find((found) => found.id === open)
+      return slot && 'map' in slot ? slot.map : null
+    }, BOING_SHELF_KEY)
+  }
+
   async storedSideColours(): Promise<readonly string[] | null> {
     return this.page.evaluate(
       (key) =>
