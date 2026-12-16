@@ -3,7 +3,6 @@ import { SHOT_SIZES } from '../everythingDrawn.ts'
 import { type Renderer, type SpriteFrame, SpriteBatch, type Tint } from '../renderer.ts'
 import { bakeAtlas, type BakedAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
 import { type Ghost, type SideColours, type Theme } from '../theme.ts'
-import { toyBox } from '../toyBox/index.ts'
 import { paintBackdrop } from './backdrop.ts'
 import { battleSprites } from './battleSprites.ts'
 import { paintTrayIcons, picturePainter } from './canvasPictures.ts'
@@ -18,6 +17,7 @@ import {
   tapeDrawer,
 } from './drawers.ts'
 import { confettiOf, confettiSprites, hopTracker, puckOf } from './flight.ts'
+import { CARD_DARK, CARD_LIGHT, PAPER, TABLE } from './paper.ts'
 import { isStretched } from './slices.ts'
 import { cardboardSounds } from './sounds.ts'
 import { cardboardSprites } from './sprites.ts'
@@ -28,7 +28,7 @@ const BACKDROP_PX_PER_STEP = 10
 const GHOST: Tint = { towards: [1, 1, 1], amount: 0.3, opacity: 0.6 }
 const REFUSED_GHOST: Tint = { towards: [0.55, 0.55, 0.6], amount: 0.85, opacity: 0.5 }
 
-const SHARED_WITH_TOY_BOX = { furniture: toyBox.furniture }
+const UNDER_TABLE = '#2f2a34'
 
 interface Sprite {
   readonly frame: SpriteFrame
@@ -85,7 +85,16 @@ export const cardboard: Theme = {
     bumperBoing: 'nothing',
   },
   modeLayers: { coreDestruction: 'empty' },
-  furniture: SHARED_WITH_TOY_BOX.furniture,
+  furniture: {
+    page: UNDER_TABLE,
+    face: PAPER,
+    ink: CARD_DARK,
+    shelf: CARD_LIGHT,
+    outline: '0.35vmin',
+    corner: '1.2vmin',
+    lift: '0.14vmin',
+    iconPlate: `linear-gradient(${TABLE}, ${TABLE}) top / 100% 95% no-repeat`,
+  },
   motion: 'smooth',
   pixelGrid: null,
   trayIcons: (sides) => paintTrayIcons(sides.length, allSprites(sides), partDrawers),
