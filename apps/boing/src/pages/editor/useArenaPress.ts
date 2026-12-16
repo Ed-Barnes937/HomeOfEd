@@ -10,6 +10,7 @@ interface Press {
   readonly from: Point
   readonly finger: boolean
   sliding: boolean
+  farthest: number
 }
 
 type ArenaPointerEvent = PointerEvent<HTMLCanvasElement>
@@ -42,12 +43,14 @@ export function useArenaPress(
         from: { x: event.clientX, y: event.clientY },
         finger: event.pointerType === 'touch',
         sliding: false,
+        farthest: 0,
       }
     },
     onPointerMove(event) {
       const press = pressOf(event)
       if (!press) return
       const moved = Math.hypot(event.clientX - press.from.x, event.clientY - press.from.y)
+      press.farthest = Math.max(press.farthest, moved)
       if (!press.sliding && moved < SLIDE_PX) return
       press.sliding = true
       onSlide(arenaPointOf(event, press))
@@ -69,10 +72,15 @@ export function useArenaPress(
 }
 
 function arenaPointOf(event: ArenaPointerEvent, press: Press): Point | null {
-  const rise = press.sliding && press.finger ? RIDE_ABOVE_FINGER_PX : 0
   const box = event.currentTarget.getBoundingClientRect()
+  const rise = press.sliding && press.finger ? riseOf(press, event.clientY - box.top) : 0
   const across = (event.clientX - box.left) / box.width
   const down = (event.clientY - rise - box.top) / box.height
   if (across < 0 || across > 1 || down < 0 || down > 1) return null
   return { x: across * ARENA.width, y: down * ARENA.height }
+}
+
+function riseOf(press: Press, belowTop: number): number {
+  const risen = Math.min(RIDE_ABOVE_FINGER_PX, press.farthest - SLIDE_PX)
+  return Math.max(0, Math.min(risen, belowTop))
 }
