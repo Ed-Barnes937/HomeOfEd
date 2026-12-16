@@ -157,3 +157,24 @@ fails when anything is missing, before it is started.
   reopening of the panel making four contexts, had pushed the browser past its live-context
   limit and dropped the arena's own context, leaving it blank. The panel lays the four
   pictures two by two.
+
+## Addendum - 2026-12-16, a theme's own sounds (46b)
+
+- **A recording's treatment** is an optional `treat` on the theme's `RecordedVoice`: given
+  the same tools a made voice gets, it returns the node the recording plays into, and its
+  chain ends at the given destination (the level and pan). Every theme still plays the same
+  four files and takes; a theme with no `treat` plays them plain. Pitch, if a theme wants
+  it, would be a further field; none is added yet.
+- **Pixels' treatment** is a 32-level crush (a wave shaper that only rounds toward zero, so
+  it never adds level), a 2.6 kHz lowpass and a 0.9 trim. A treated recording is always
+  quieter than the recording itself, and stays under the same high-pitch share as the match
+  voices.
+- **Every theme's match voices face the same checks** (length per kind, peak between 0.05
+  and 0.8, high-pitch share, every two voices apart in pitch or length, a higher rate
+  sounds higher). The check lists the themes that have their own voices; a theme adds its
+  name when it stops borrowing toy box's.
+- **The sound layer can change voices** (`useSounds`), refusing an incomplete set. The sound
+  board has a button per theme and plays the chosen one; the game still plays toy box's
+  voices whatever the theme.
+- **Pixels' weight is 0.6**, from a draw measurement against toy box (median 3.49 against
+  5.86 ms per frame on a dense scene). The bench's choice is unchanged.
