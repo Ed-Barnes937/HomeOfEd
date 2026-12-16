@@ -41,3 +41,37 @@ Colour-blind risks (two sides under the mark):
 - deutan: orange and green, yellow and red, green and red, teal and pink, blue and pink
 - tritan: orange and pink, yellow and pink, yellow and red, green and blue
 - known risks: orange and green (protan 4.7, deutan 0.0); green and red (protan 21.1, deutan 6.6)
+
+## neon
+
+Calibration: red and pink 17.6 (must fail), orange and teal 38.7 (must pass).
+
+| pair | sides | marble values | parts on backdrop | protan | deutan | tritan | lowest fill contrast |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| orange and green | 39.9 (shot 1) | 26.3 (orange marble 4 and marble 8) | 64.6 (orange peg) | **13.3** | **8.3** | 49.7 | orange 1.28:1 (cannon), green 1.17:1 (collector) |
+| orange and teal | 38.7 (shot 1) | 20.6 (teal marble 4 and marble 8) | 64.6 (orange peg) | 29.3 | 35.0 | 50.5 | orange 1.28:1 (cannon), teal 1.42:1 (cannon) |
+| orange and blue | 43.7 (shot 2) | 24.2 (blue marble 4 and marble 8) | 64.6 (orange peg) | 42.8 | 46.0 | 53.0 | orange 1.28:1 (cannon), blue 1.23:1 (core) |
+| orange and purple | 47.3 (marble 1) | 26.3 (orange marble 4 and marble 8) | 64.6 (orange peg) | 47.3 | 46.3 | 19.2 | orange 1.28:1 (cannon), purple 1.21:1 (core) |
+| orange and pink | 43.6 (marble 1) | 26.3 (orange marble 4 and marble 8) | 64.6 (orange peg) | 44.4 | 38.6 | **10.2** | orange 1.28:1 (cannon), pink 1.23:1 (cannon) |
+| yellow and teal | 34.7 (shot 1) | 20.6 (teal marble 4 and marble 8) | 64.6 (yellow peg) | 31.2 | 38.0 | 37.4 | yellow 1.45:1 (cannon), teal 1.42:1 (cannon) |
+| yellow and blue | 53.5 (shot 1) | 24.2 (blue marble 4 and marble 8) | 64.6 (yellow peg) | 49.3 | 51.4 | 37.2 | yellow 1.45:1 (cannon), blue 1.23:1 (core) |
+| yellow and purple | 62.4 (shot 1) | 27.1 (yellow marble 4 and marble 8) | 64.6 (yellow peg) | 53.7 | 51.4 | 20.8 | yellow 1.45:1 (cannon), purple 1.21:1 (core) |
+| yellow and pink | 63.6 (shot 1) | 27.1 (yellow marble 4 and marble 8) | 64.6 (yellow peg) | 51.0 | 43.8 | 22.7 | yellow 1.45:1 (cannon), pink 1.23:1 (cannon) |
+| yellow and red | 50.9 (shot 1) | 27.1 (yellow marble 4 and marble 8) | 63.0 (red cannon) | 32.4 | 22.1 | 26.5 | yellow 1.45:1 (cannon), red 1.18:1 (cannon) |
+| green and blue | 44.7 (shot 2) | 24.2 (blue marble 4 and marble 8) | 64.6 (green peg) | 44.3 | 41.6 | **15.5** | green 1.17:1 (collector), blue 1.23:1 (core) |
+| green and purple | 48.1 (shot 1) | 26.7 (green marble 4 and marble 8) | 64.6 (green peg) | 47.9 | 41.8 | 46.9 | green 1.17:1 (collector), purple 1.21:1 (core) |
+| green and pink | 70.2 (shot 5) | 26.7 (green marble 4 and marble 8) | 64.6 (green peg) | 42.5 | 30.8 | 58.1 | green 1.17:1 (collector), pink 1.23:1 (cannon) |
+| green and red | 64.0 (shot 1) | 26.7 (green marble 4 and marble 8) | 63.0 (red cannon) | 29.3 | **14.0** | 62.4 | green 1.17:1 (collector), red 1.18:1 (cannon) |
+| teal and purple | 42.4 (shot 1) | 20.6 (teal marble 4 and marble 8) | 64.6 (teal peg) | 25.0 | **17.7** | 50.0 | teal 1.42:1 (cannon), purple 1.21:1 (core) |
+| teal and pink | 48.3 (shot 1) | 20.6 (teal marble 4 and marble 8) | 64.6 (teal peg) | 23.1 | **9.9** | 68.6 | teal 1.42:1 (cannon), pink 1.23:1 (cannon) |
+| teal and red | 63.0 (core) | 20.6 (teal marble 4 and marble 8) | 63.0 (red cannon) | 25.5 | 26.0 | 64.6 | teal 1.42:1 (cannon), red 1.18:1 (cannon) |
+| blue and pink | 34.8 (marble 1) | 24.2 (blue marble 4 and marble 8) | 64.6 (blue peg) | **8.5** | **11.7** | 57.9 | blue 1.23:1 (cannon), pink 1.23:1 (cannon) |
+| blue and red | 40.4 (marble 1) | 24.2 (blue marble 4 and marble 8) | 63.0 (red cannon) | 26.0 | 36.5 | 65.2 | blue 1.23:1 (cannon), red 1.18:1 (cannon) |
+| purple and red | 25.9 (shot 1) | 30.9 (purple marble 4 and marble 8) | 63.0 (red cannon) | 26.8 | 36.5 | 23.0 | purple 1.21:1 (core), red 1.18:1 (cannon) |
+
+Colour-blind risks (two sides under the mark):
+
+- protan: orange and green, blue and pink
+- deutan: orange and green, green and red, teal and purple, teal and pink, blue and pink
+- tritan: orange and pink, green and blue
+- known risks: orange and green (protan 13.3, deutan 8.3); green and red (protan 29.3, deutan 14.0)
