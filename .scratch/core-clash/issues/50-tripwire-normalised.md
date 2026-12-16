@@ -1,6 +1,6 @@
 # 50 - The stress tripwire is normalised against a calibration workload
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Branch: `boing` (goes into PR #252)
 

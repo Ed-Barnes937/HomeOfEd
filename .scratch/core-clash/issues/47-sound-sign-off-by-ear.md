@@ -7,7 +7,7 @@ can be done as soon as ticket 41 is in.
 
 **Blocked by:** 41 (Sound on toy box), 44 (Cardboard and paper), 45 (Neon), 46 (Pixels)
 
-**Status:** ready-for-human
+**Status:** resolved (Ed signed off by ear, all four themes, 2026-12-16)
 
 - [ ] Toy box sounds heard and accepted, or changes listed
 - [ ] Cardboard and paper sounds heard and accepted, or changes listed
