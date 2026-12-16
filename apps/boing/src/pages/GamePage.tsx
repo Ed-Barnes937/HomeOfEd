@@ -39,6 +39,7 @@ import {
   stamp,
   supplyOf,
 } from './editor/build.ts'
+import { ChainButton } from './editor/ChainButton.tsx'
 import { EditTools } from './editor/EditTools.tsx'
 import { Ring } from './editor/Ring.tsx'
 import { type Refusal, Tray, TrayTool } from './editor/Tray.tsx'
@@ -102,6 +103,7 @@ export function GamePage() {
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const ghostRef = useRef<Ghost | null>(null)
+  const liftedRef = useRef<number | null>(null)
   const armedKind = armed === null ? undefined : kinds.get(armed)
   const press = useArenaPress(() => phase === 'build', slideTo, liftAt)
   const [choice, setChoice] = useState<ThemeChoice>(() => choiceOf(shelf.device()))
@@ -143,7 +145,7 @@ export function GamePage() {
     if (play === null) {
       void showBuild({
         ...board,
-        draw: (snapshot) => stage.draw(lifted(snapshot, ghostRef.current), ghostRef.current),
+        draw: (snapshot) => stage.draw(lifted(snapshot, liftedRef.current), ghostRef.current),
         ghost: () => ghostRef.current,
       }).then((stopShowing) => {
         if (left) stopShowing()
@@ -212,15 +214,17 @@ export function GamePage() {
   function slideTo(at: Point | null, from: Point) {
     if (!at) {
       ghostRef.current = null
+      liftedRef.current = null
       return
     }
     if (armedKind) {
-      ghostRef.current = ghostOf(build, armedKind, at, mode)
+      ghostRef.current = ghostOf(build, armedKind, at, mode, build.mirrorLink)
       return
     }
     const picked = partAt(build, kinds, from)
     if (picked) setRinged(null)
     ghostRef.current = picked && movedGhostOf(build, kinds, mode, picked.id, at)
+    liftedRef.current = picked?.id ?? null
   }
 
   function liftAt(at: Point, from: Point, slid: boolean) {
@@ -228,7 +232,7 @@ export function GamePage() {
     const picked = slid && !armedKind ? partAt(build, kinds, from) : null
     if (picked) return moveTo(picked, at)
     if (!armedKind) return setRinged(partAt(build, kinds, at)?.id ?? null)
-    const next = stamp(build, armedKind, at, mode)
+    const next = stamp(build, armedKind, at, mode, build.mirrorLink)
     if (next) {
       sound.press('stamp')
       changeBuild(next)
@@ -240,7 +244,7 @@ export function GamePage() {
 
   function moveTo(part: MapPart, at: Point) {
     const next = move(build, kinds, mode, part.id, at)
-    if (next === build) return
+    if (next === build) return setRinged(part.id)
     if (!next) {
       sound.press('noneLeft')
       refuse(part.kind)
@@ -307,7 +311,12 @@ export function GamePage() {
     if (!clear) return sound.press('click')
     sound.press('bin')
     setRinged(null)
-    changeBuild({ ...build, parts: [] })
+    if (build.parts.length > 0) changeBuild({ ...build, parts: [] })
+  }
+
+  function onChain() {
+    sound.press('click')
+    changeBuild({ ...build, mirrorLink: !build.mirrorLink })
   }
 
   function onShelfButton() {
@@ -471,6 +480,7 @@ export function GamePage() {
             onColour={onColour}
           />
         )}
+        {phase === 'build' && <ChainButton linked={build.mirrorLink} onToggle={onChain} />}
         {phase === 'build' && ringedPart && ringedKind && (
           <Ring
             ref={ringRef}
@@ -538,9 +548,9 @@ export function GamePage() {
   )
 }
 
-function lifted(snapshot: Snapshot, ghost: Ghost | null): Snapshot {
-  if (!ghost) return snapshot
-  return { ...snapshot, parts: snapshot.parts.filter((part) => part.id !== ghost.part.id) }
+function lifted(snapshot: Snapshot, moving: number | null): Snapshot {
+  if (moving === null) return snapshot
+  return { ...snapshot, parts: snapshot.parts.filter((part) => part.id !== moving) }
 }
 
 function ownMapsOn(slots: readonly Slot[]): OwnMap[] {

@@ -6,9 +6,10 @@ import { test } from './testing/iwftTest.tsx'
 
 const WALL_SPOT = { x: 30, y: 62 }
 const LEFT_CANNON = { id: 9, x: 10, y: 48 }
-const LEFT_CORE = { id: 10, x: 10, y: 21 }
+const LONE_CORE = { x: 30, y: 40 }
 const SHAKE = /shake/
 const SETTLE_MS = 300
+const JUST_A_SLIDE_PX = 9
 
 test('dragging a placed part moves it, snapped to the grid, and the move is saved', async ({
   mountApp,
@@ -55,6 +56,7 @@ test('a part on a full side still moves within its half, but cannot cross to a f
 }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.chain.click()
   await root.pressPart('Core')
   for (const spot of [
     { x: 30, y: 40 },
@@ -69,18 +71,22 @@ test('a part on a full side still moves within its half, but cannot cross to a f
     .poll(async () => (await root.limitDots('Core')).map((row) => row.filled))
     .toEqual([[], []])
 
-  await root.dragArena(LEFT_CORE, { x: 20, y: 25 })
-  await expect.poll(() => root.buildPart(LEFT_CORE.id)).toMatchObject({ x: 20, y: 25 })
+  const lone = (await root.buildParts()).find(
+    (part) => part.kind === 'core' && part.x === LONE_CORE.x && part.y === LONE_CORE.y,
+  )!
+
+  await root.dragArena(LONE_CORE, { x: 20, y: 25 })
+  await expect.poll(() => root.buildPart(lone.id)).toMatchObject({ x: 20, y: 25 })
 
   await root.pressArena(20, 25)
   await root.slideTo(100, 25)
   await expect
     .poll(() => root.ghost())
-    .toMatchObject({ refused: true, part: { id: LEFT_CORE.id, side: 1 } })
+    .toMatchObject({ refused: true, part: { id: lone.id, side: 1 } })
   await root.lift()
   await expect(root.trayPart('Core').locator('img')).toHaveCSS('animation-name', SHAKE)
   await page.waitForTimeout(SETTLE_MS)
-  expect(await root.buildPart(LEFT_CORE.id)).toMatchObject({ x: 20, y: 25 })
+  expect(await root.buildPart(lone.id)).toMatchObject({ x: 20, y: 25 })
 })
 
 test('undo reverses every editor action, one at a time, and each undo is saved', async ({
@@ -180,8 +186,95 @@ test('clear-all asks with a tick and a cross; the cross keeps the build, the tic
   await expect.poll(() => root.savedParts()).toEqual(before)
 })
 
+test('clearing an already empty build leaves nothing new to undo', async ({ mountApp }) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.openShelf()
+  await root.shelfMap('New map').click()
+  await root.pressPart('Peg')
+  await root.tapArena(30, 62)
+  await expect.poll(async () => (await root.buildParts()).length).toBeGreaterThan(0)
+
+  await root.clearAll.click()
+  await root.undo.click()
+  await expect.poll(() => root.buildParts()).toEqual([])
+  await root.clearEverything.click()
+
+  await root.undo.click()
+  await expect(root.undo.locator('svg')).toHaveCSS('animation-name', SHAKE)
+})
+
+test('a drag onto a part of its own kind is refused: the ghost shows it, the part stays and the tray shakes', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.chain.click()
+  await root.pressPart('Peg')
+  await root.tapArena(30, 62)
+  await root.tapArena(40, 62)
+  await root.pressPart('Peg')
+  const before = await root.buildParts()
+
+  await root.pressArena(30, 62)
+  await root.slideTo(40, 62)
+  await expect.poll(() => root.ghost()).toMatchObject({ refused: true })
+  await root.lift()
+
+  await expect(root.trayPart('Peg').locator('img')).toHaveCSS('animation-name', SHAKE)
+  await page.waitForTimeout(SETTLE_MS)
+  expect(await root.buildParts()).toEqual(before)
+})
+
+test('a part numbered 0 in a loaded map stays drawn while a stamp ghost shows', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  const zero = { id: 0, kind: 'cannon', x: 20, y: 40, turn: 0, size: 0 }
+  const text = JSON.stringify({
+    format: 1,
+    mode: 'coreDestruction',
+    mirrorLink: false,
+    parts: [zero],
+  })
+  await root.openShelf()
+  await root.loadFiles([{ name: 'zero.json', text }])
+  await root.shelfMap('Map 2').click()
+  await expect.poll(() => root.buildParts()).toEqual([zero])
+  const left = await root.arenaSignature('Left')
+
+  await root.pressPart('Peg')
+  await root.pressArena(90, 40)
+  await root.slideTo(100, 50)
+  await expect.poll(() => root.ghost()).toMatchObject({ part: { id: 0, kind: 'peg' } })
+
+  expect(await root.arenaSignature('Left')).toBe(left)
+  await root.lift()
+})
+
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true })
+
+  test('a finger that slides off a placed part and back to the same spot opens its ring', async ({
+    mountApp,
+  }) => {
+    const { root } = await mountApp()
+    await root.verifyIsShown()
+    root.useTouchTaps()
+
+    await root.pressArena(LEFT_CANNON.x, LEFT_CANNON.y)
+    await root.slideTo(LEFT_CANNON.x + JUST_A_SLIDE_PX / (await root.pxPerStep()), LEFT_CANNON.y)
+    await root.slideTo(LEFT_CANNON.x, LEFT_CANNON.y)
+    await root.lift()
+
+    await expect(root.ringButton('Bin')).toBeVisible()
+    expect(await root.buildPart(LEFT_CANNON.id)).toMatchObject({
+      x: LEFT_CANNON.x,
+      y: LEFT_CANNON.y,
+    })
+  })
 
   test('a finger drags a placed part with it riding above the fingertip, and it lands where it is shown', async ({
     mountApp,

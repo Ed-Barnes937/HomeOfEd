@@ -59,6 +59,7 @@ export interface PartKind<State extends PartState = PartState> {
   readonly health?: number
   readonly settings?: PartSettings
   readonly settingChoices?: Readonly<Record<string, readonly number[]>>
+  readonly mirroredSettings?: readonly string[]
   readonly grid?: number
   readonly startSize?: number
   readonly sizes?: PartSizes

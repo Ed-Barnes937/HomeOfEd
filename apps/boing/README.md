@@ -139,6 +139,16 @@ them back one at a time and saves, and opening a map starts a fresh history. Cle
 tick and a cross. Undo with nothing to take back, or clear-all on an empty build, shakes and thuds.
 A move lands with the stamp sound, the tick with the bin sound, the other buttons click.
 
+The chain (`src/pages/editor/ChainButton.tsx`) sits on the centre line at the arena's top and
+flips the map's `mirrorLink`; the flip is an undoable step. While it is on, a stamp also places a
+twin mirrored about the centre line (x to `120 - x`, turn to `(36 - turn) % 24`, each setting a kind
+names in `mirroredSettings` negated, so a spinner's direction reverses), each holding the other's
+id. A stamp on the centre line itself is placed alone. A stamp is refused for both when the twin's
+side has none left or the twin would land on its own kind; it makes one stamp sound. Whether the
+chain is on or off, existing twins stay linked: a ring step, a bin and a move apply to both (turns
+mirrored, settings mirrored, the twin moved to the mirrored spot), and are refused for both if
+either is refused. Twins swapping halves together use no extra dots.
+
 Drawing goes through a theme's baked sprites and the WebGL2 renderer in `src/themes`, through a
 view (the whole arena for now). Whole-frontend tests read the arena through the test hook on
 the arena canvas (`src/runner/onScreen/testHook.ts`, read by `HomePagePom.snapshot()`), never

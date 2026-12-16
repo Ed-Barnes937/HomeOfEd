@@ -180,6 +180,24 @@ export function SpinIcon({ clockwise, ...props }: IconProps & { clockwise: boole
   )
 }
 
+export function ChainIcon({ linked, ...props }: IconProps & { linked: boolean }) {
+  return (
+    <Icon {...props} fill="none">
+      {linked ? (
+        <path
+          d="M10 7H7.5a5 5 0 0 0 0 10H10M14 7h2.5a5 5 0 0 1 0 10H14M8.5 12h7"
+          strokeWidth="2.6"
+        />
+      ) : (
+        <>
+          <path d="M8.5 7h-2a5 5 0 0 0 0 10h2M15.5 7h2a5 5 0 0 1 0 10h-2" strokeWidth="2.6" />
+          <path d="M12 4v3M12 17v3" strokeWidth="2" />
+        </>
+      )}
+    </Icon>
+  )
+}
+
 export function BinIcon(props: IconProps) {
   return (
     <Icon {...props}>

@@ -54,47 +54,58 @@ export function stamp<Build extends BoardMap>(
   kind: PartKind,
   tap: Point,
   mode: Mode,
+  linked = false,
 ): Build | null {
-  const landing = landingOf(build, kind, tap, mode)
+  const landing = landingOf(build, kind, tap, mode, linked)
   if (landing.taken) return build
   if (landing.refused) return null
-  const part: MapPart = {
-    id: nextId(build),
-    kind: kind.name,
-    ...landing.at,
-    turn: STAMP_TURN,
-    size: landing.size,
-  }
-  return { ...build, parts: [...build.parts, part] }
+  return { ...build, parts: [...build.parts, ...landing.parts] }
 }
 
-export function ghostOf(build: BoardMap, kind: PartKind, tap: Point, mode: Mode): Ghost {
-  const { at, size, refused } = landingOf(build, kind, tap, mode)
+export function ghostOf(
+  build: BoardMap,
+  kind: PartKind,
+  tap: Point,
+  mode: Mode,
+  linked = false,
+): Ghost {
+  const { parts, refused } = landingOf(build, kind, tap, mode, linked)
+  const [part] = parts
   return {
     refused,
     part: {
       id: 0,
       kind: kind.name,
-      side: mode.sideOf(at),
-      ...at,
+      side: mode.sideOf(part),
+      x: part.x,
+      y: part.y,
       angle: angleOfTurn(STAMP_TURN),
-      size,
+      size: part.size,
       setting: { ...kind.settings },
     },
   }
 }
 
-function landingOf(build: BoardMap, kind: PartKind, tap: Point, mode: Mode) {
+function landingOf(build: BoardMap, kind: PartKind, tap: Point, mode: Mode, linked: boolean) {
   const size = kind.startSize ?? kind.sizes?.smallest ?? 0
   const at = keepInside(kind, { ...tap, turn: STAMP_TURN, size })
-  const taken = build.parts.some(
-    (part) => part.kind === kind.name && part.x === at.x && part.y === at.y,
-  )
+  const id = nextId(build)
+  const part: MapPart = { id, kind: kind.name, ...at, turn: STAMP_TURN, size }
+  const twinned = linked && mirroredX(at.x) !== at.x
+  const parts: [MapPart, ...MapPart[]] = twinned
+    ? [
+        { ...part, twin: id + 1 },
+        { ...mirrorOf(kind, part), id: id + 1, twin: id },
+      ]
+    : [part]
+  const [taken, ...othersTaken] = parts.map((landed) => isTaken(build.parts, landed))
+  const next = { parts: [...build.parts, ...parts] }
   const refused =
     !taken &&
-    (build.parts.length >= effectiveCaps(mode.rules.caps).parts ||
-      supplyOf(build, mode, kind.name)?.left[mode.sideOf(at)] === 0)
-  return { at, size, taken, refused }
+    (othersTaken.some(Boolean) ||
+      next.parts.length > effectiveCaps(mode.rules.caps).parts ||
+      overLimit(build, next, mode, kind.name))
+  return { parts, taken, refused }
 }
 
 export function move<Build extends BoardMap>(
@@ -106,10 +117,10 @@ export function move<Build extends BoardMap>(
 ): Build | null {
   const landing = movingOf(build, kinds, mode, part, to)
   if (!landing || landing.refused) return null
-  const { moving, at } = landing
-  if (moving.x === at.x && moving.y === at.y) return build
-  const moved = { ...moving, ...at }
-  return { ...build, parts: build.parts.map((found) => (found === moving ? moved : found)) }
+  const { moving, moved } = landing
+  if (moving.x === moved[0].x && moving.y === moved[0].y) return build
+  const byId = new Map(moved.map((found) => [found.id, found]))
+  return { ...build, parts: build.parts.map((found) => byId.get(found.id) ?? found) }
 }
 
 export function movedGhostOf(
@@ -121,14 +132,15 @@ export function movedGhostOf(
 ): Ghost | null {
   const landing = movingOf(build, kinds, mode, part, to)
   if (!landing) return null
-  const { moving, kind, at, refused } = landing
+  const { moving, kind, moved, refused } = landing
   return {
     refused,
     part: {
       id: moving.id,
       kind: moving.kind,
-      side: mode.sideOf(at),
-      ...at,
+      side: mode.sideOf(moved[0]),
+      x: moved[0].x,
+      y: moved[0].y,
       angle: angleOfTurn(moving.turn),
       size: moving.size,
       setting: { ...kind.settings, ...moving.setting },
@@ -147,14 +159,78 @@ function movingOf(
   const kind = moving && kinds.get(moving.kind)
   if (!moving || !kind) return null
   const at = keepInside(kind, { ...moving, ...to })
-  const side = mode.sideOf(at)
-  const crossing = side !== mode.sideOf(moving)
-  const taken = build.parts.some(
-    (found) =>
-      found !== moving && found.kind === moving.kind && found.x === at.x && found.y === at.y,
+  const twin = twinOf(build, moving)
+  const twinKind = twin && kinds.get(twin.kind)
+  const moved: [MapPart, ...MapPart[]] = [{ ...moving, ...at }]
+  if (twin && twinKind) {
+    moved.push({ ...twin, ...keepInside(twinKind, { ...twin, x: mirroredX(at.x), y: at.y }) })
+  }
+  const next = {
+    parts: build.parts.map((found) => moved.find((one) => one.id === found.id) ?? found),
+  }
+  const refused =
+    moved.some((landed, index) => isTaken(build.parts, landed, moved.slice(0, index), moved)) ||
+    overLimit(build, next, mode, moving.kind)
+  return { moving, kind, moved, refused }
+}
+
+function isTaken(
+  parts: readonly MapPart[],
+  landed: MapPart,
+  alsoLanded: readonly MapPart[] = [],
+  leaving: readonly MapPart[] = [],
+): boolean {
+  const staying = parts.filter((found) => !leaving.some((gone) => gone.id === found.id))
+  return [...staying, ...alsoLanded].some(
+    (found) => found.kind === landed.kind && found.x === landed.x && found.y === landed.y,
   )
-  const refused = taken || (crossing && supplyOf(build, mode, moving.kind)?.left[side] === 0)
-  return { moving, kind, at, refused }
+}
+
+function overLimit(before: BoardMap, after: BoardMap, mode: Mode, kind: string): boolean {
+  const limit = mode.limitsPerSide[kind]
+  if (limit === undefined) return false
+  return Array.from({ length: mode.sides }, (_, side) => side).some((side) => {
+    const now = countOn(after, mode, kind, side)
+    return now > limit && now > countOn(before, mode, kind, side)
+  })
+}
+
+function countOn(build: BoardMap, mode: Mode, kind: string, side: number): number {
+  return build.parts.filter((part) => part.kind === kind && mode.sideOf(part) === side).length
+}
+
+function twinOf(build: BoardMap, part: MapPart): MapPart | null {
+  if (part.twin === undefined) return null
+  const twin = build.parts.find((found) => found.id === part.twin)
+  return twin && twin !== part && twin.twin === part.id ? twin : null
+}
+
+function mirroredX(x: number): number {
+  return ARENA.width - x
+}
+
+function mirroredTurn(turn: number): number {
+  return (TURNS_PER_CIRCLE * 1.5 - turn) % TURNS_PER_CIRCLE
+}
+
+function mirroredValue(kind: PartKind, setting: string, value: SettingValue): SettingValue {
+  return kind.mirroredSettings?.includes(setting) && typeof value === 'number' ? -value : value
+}
+
+function mirrorOf(kind: PartKind, part: MapPart): MapPart {
+  const setting = Object.fromEntries(
+    Object.entries({ ...kind.settings, ...part.setting })
+      .filter(
+        ([name]) => part.setting?.[name] !== undefined || kind.mirroredSettings?.includes(name),
+      )
+      .map(([name, value]) => [name, mirroredValue(kind, name, value)]),
+  )
+  return {
+    ...part,
+    x: mirroredX(part.x),
+    turn: mirroredTurn(part.turn),
+    ...(Object.keys(setting).length > 0 && { setting }),
+  }
 }
 
 export function ringOf(kind: PartKind): readonly RingButton[] {
@@ -174,13 +250,48 @@ export function change<Build extends BoardMap>(
   const part = build.parts.find((found) => found.id === action.part)
   const kind = part && kinds.get(part.kind)
   if (!part || !kind) return null
+  const twin = twinOf(build, part)
   if (action.type === 'bin') {
-    return { ...build, parts: build.parts.filter((found) => found !== part) }
+    return { ...build, parts: build.parts.filter((found) => found !== part && found !== twin) }
   }
   const changed = changedPart(part, kind, action)
   if (!changed) return null
-  const moved = action.type === 'flip' ? changed : { ...changed, ...keepInside(kind, changed) }
-  return { ...build, parts: build.parts.map((found) => (found === part ? moved : found)) }
+  const twinKind = twin && kinds.get(twin.kind)
+  const twinChanged = twin && twinKind && changedTwin(twin, twinKind, changed, action)
+  if (twin && !twinChanged) return null
+  const byId = new Map(
+    [
+      [part, kind, changed] as const,
+      ...(twin && twinKind && twinChanged ? [[twin, twinKind, twinChanged] as const] : []),
+    ].map(([was, ofKind, now]) => [
+      was.id,
+      action.type === 'flip' ? now : { ...now, ...keepInside(ofKind, now) },
+    ]),
+  )
+  return { ...build, parts: build.parts.map((found) => byId.get(found.id) ?? found) }
+}
+
+function changedTwin(
+  twin: MapPart,
+  kind: PartKind,
+  changed: MapPart,
+  action: Exclude<RingAction, { type: 'bin' }>,
+): MapPart | null {
+  switch (action.type) {
+    case 'turn':
+      return changedPart(twin, kind, { ...action, by: action.by === 1 ? -1 : 1 })
+    case 'resize':
+      return changedPart(twin, kind, action)
+    case 'flip': {
+      const value = changed.setting?.[action.setting]
+      if (value === undefined) return null
+      const setting = {
+        ...twin.setting,
+        [action.setting]: mirroredValue(kind, action.setting, value),
+      }
+      return { ...twin, setting }
+    }
+  }
 }
 
 function changedPart(

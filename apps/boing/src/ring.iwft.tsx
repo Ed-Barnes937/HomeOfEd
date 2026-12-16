@@ -30,6 +30,7 @@ test('tapping a placed part opens a ring around it that stays open, so three tur
 }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   await expect(root.ring).toHaveCount(0)
   const wall = await placed(root, 'Wall', WALL_SPOT)
 
@@ -61,6 +62,7 @@ test('the ring holds only what that part can do, and tapping another part moves 
 }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   await placed(root, 'Spinner', SPINNER_SPOT)
 
   const rings: [{ x: number; y: number }, string[]][] = [
@@ -83,6 +85,7 @@ test('tapping anywhere else closes the ring: an empty spot, the page, or the tra
 }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   await placed(root, 'Wall', WALL_SPOT)
   const before = await root.partIds()
 
@@ -106,6 +109,7 @@ test('tapping anywhere else closes the ring: an empty spot, the page, or the tra
 test('turning wraps round a whole circle in 24 steps either way', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   const wall = await placed(root, 'Wall', WALL_SPOT)
   expect(await root.buildPart(wall)).toMatchObject({ turn: 0 })
 
@@ -124,6 +128,7 @@ test('longer and shorter go in steps; at the shortest the button shakes and noth
 }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   const wall = await placed(root, 'Wall', WALL_SPOT)
   expect(await root.buildPart(wall)).toMatchObject({ size: 16 })
 
@@ -148,6 +153,7 @@ test('stops shots and spin direction toggle from the ring, and the drawn part ch
 }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   const stopsShots = root.ringButton('Stops shots')
   const wall = await placed(root, 'Wall', WALL_SPOT)
 
@@ -201,6 +207,7 @@ for (const viewport of [
     }) => {
       const { root } = await mountApp()
       await root.verifyIsShown()
+      await root.unlink()
       await placed(root, 'Doubler', DOUBLER_SPOT)
       await placed(root, 'Cannon', CORNER_CANNON)
       const arena = await root.onScreen({
@@ -246,6 +253,7 @@ function overlaps(a: Box, b: Box): boolean {
 test('during a run the ring closes and a tapped part opens none', async ({ mountApp, page }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   await placed(root, 'Wall', WALL_SPOT)
 
   await root.tapArena(WALL_SPOT.x, WALL_SPOT.y)
