@@ -5,6 +5,7 @@ import { paintBackdrop } from './backdrop.ts'
 import { DRAWN_PASSES, type DrawPart, isBroken, type Put } from './drawers.ts'
 import { isStretched } from './slices.ts'
 
+export const ICON_PLATE_PERCENT = 95
 const ICON_PX = 192
 const ICON_ATLAS_PX_PER_STEP = 64
 const PICTURE_PX_PER_STEP = 4
@@ -23,12 +24,12 @@ const FRAMING: Readonly<Record<string, Framing>> = {
   collector: { across: 9.2, y: -0.2 },
   doubler: { across: 9.2, y: -0.2 },
   cannon: { across: 4.8, x: -0.6, y: 0.4, angle: -Math.PI / 4 },
-  block: { across: 3 },
-  core: { across: 4 },
-  peg: { across: 1.8, y: -0.1 },
-  wall: { across: 6.4, size: 7, angle: -Math.PI / 4 },
+  block: { across: 3, y: -0.25 },
+  core: { across: 4, y: -0.25 },
+  peg: { across: 1.8, y: -0.22 },
+  wall: { across: 6.4, y: -0.3, size: 7, angle: -Math.PI / 4 },
   spinner: { across: 7.4, size: 6, angle: Math.PI / 4 },
-  bumper: { across: 3.2 },
+  bumper: { across: 3.2, y: -0.2 },
 }
 
 const NOTHING_HAPPENING: Snapshot = {
@@ -106,7 +107,7 @@ export function paintTrayIcons(
       }
       context.save()
       context.beginPath()
-      context.rect(side * slice, 0, slice, ICON_PX)
+      context.rect(side * slice, 0, slice, Math.floor((ICON_PX * ICON_PLATE_PERCENT) / 100))
       context.clip()
       context.translate(ICON_PX / 2, ICON_PX / 2)
       context.scale(ICON_PX / framing.across, ICON_PX / framing.across)

@@ -5,7 +5,7 @@ import { bakeAtlas, type BakedAtlas, type SpriteDrawing } from '../spriteAtlas.t
 import { type Ghost, type SideColours, type Theme } from '../theme.ts'
 import { paintBackdrop } from './backdrop.ts'
 import { battleSprites } from './battleSprites.ts'
-import { paintTrayIcons, picturePainter } from './canvasPictures.ts'
+import { ICON_PLATE_PERCENT, paintTrayIcons, picturePainter } from './canvasPictures.ts'
 import {
   isBroken,
   MARBLE,
@@ -91,7 +91,7 @@ export const cardboard: Theme = {
     outline: '0.35vmin',
     corner: '1.2vmin',
     lift: '0.14vmin',
-    iconPlate: `linear-gradient(${TABLE}, ${TABLE}) top / 100% 95% no-repeat`,
+    iconPlate: `linear-gradient(${TABLE}, ${TABLE}) top / 100% ${ICON_PLATE_PERCENT}% no-repeat`,
   },
   motion: 'smooth',
   pixelGrid: null,
