@@ -4,6 +4,7 @@ export const LAYERS = ['shadow', 'cardDark', 'cardLight', 'face'] as const
 export type Layer = (typeof LAYERS)[number]
 
 export const TABLE = '#38323d'
+export const UNDER_TABLE = '#2f2a34'
 export const INK = '#38323d'
 export const CARD_LIGHT = '#b89265'
 export const CARD_DARK = '#8c6a43'

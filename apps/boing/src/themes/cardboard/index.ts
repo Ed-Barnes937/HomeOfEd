@@ -17,7 +17,7 @@ import {
   tapeDrawer,
 } from './drawers.ts'
 import { confettiOf, confettiSprites, hopTracker, puckOf } from './flight.ts'
-import { CARD_DARK, CARD_LIGHT, PAPER, TABLE } from './paper.ts'
+import { CARD_DARK, CARD_LIGHT, PAPER, TABLE, UNDER_TABLE } from './paper.ts'
 import { isStretched } from './slices.ts'
 import { cardboardSounds } from './sounds.ts'
 import { cardboardSprites } from './sprites.ts'
@@ -27,8 +27,6 @@ const BACKDROP_PX_PER_STEP = 10
 
 const GHOST: Tint = { towards: [1, 1, 1], amount: 0.3, opacity: 0.6 }
 const REFUSED_GHOST: Tint = { towards: [0.55, 0.55, 0.6], amount: 0.85, opacity: 0.5 }
-
-const UNDER_TABLE = '#2f2a34'
 
 interface Sprite {
   readonly frame: SpriteFrame

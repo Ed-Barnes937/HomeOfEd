@@ -52,5 +52,6 @@ ceilings, and must not grow a runtime dependency beyond Box2D.
   pitched down and muffled, as if heard through card.
 - The sound layer has `setSounds`, which checks the new set is complete and gets its voices
   ready before it plays them. The sound board has a theme row and plays the chosen theme's
-  sounds; leaving the board puts toy box's sounds back, as the game still plays toy box's
-  sounds whichever theme is chosen.
+  sounds; leaving the board puts toy box's back for the next visit. The game plays the
+  chosen theme's sounds: `GamePage` hands them to the layer with `setSounds` when the theme
+  changes.
