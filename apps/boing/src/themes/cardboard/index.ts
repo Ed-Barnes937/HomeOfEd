@@ -55,7 +55,7 @@ function shotSize(value: number): number {
 
 export const cardboard: Theme = {
   name: 'cardboard and paper',
-  weight: 1.25,
+  weight: 0.7,
   colours: {
     orange: '#f28c28',
     yellow: '#f0b000',
