@@ -16,7 +16,7 @@ how a match plays. See [name and look](11-name-and-look.md); the look prototype 
 - [ ] The page furniture is restyled
 - [ ] The seven-line watch test from the spec holds
 - [x] Sizes and behaviour in the match are unchanged from toy box
-- [ ] Drawn without smoothing, with stepped motion for wiggle and shake
+- [x] Drawn without smoothing, with stepped motion for wiggle and shake (44p, 01fd931d)
 - [ ] The recordings get the lofi treatment
 
 **Notes:** After this lands, the performance guard's trigger applies: a new theme means an Air check is due, and the bench should use the heaviest theme.
