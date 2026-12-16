@@ -81,13 +81,13 @@
   touch-action: manipulation;
 
   &:checked {
-    outline: 0.7vmin solid var(--panel-edge);
-    outline-offset: 0.4vmin;
+    outline: 0.5vmin solid var(--panel-edge);
+    outline-offset: 0.2vmin;
   }
 
   &:focus-visible {
-    outline: 0.7vmin solid var(--panel-chosen);
-    outline-offset: 0.4vmin;
+    outline: 0.5vmin solid var(--panel-chosen);
+    outline-offset: 0.2vmin;
   }
 
   &:disabled {
