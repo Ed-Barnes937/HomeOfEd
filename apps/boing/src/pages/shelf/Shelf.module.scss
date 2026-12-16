@@ -23,6 +23,7 @@
 
   &[data-refused] {
     @include motion.shake;
+    @include motion.still-refusal(#d64545);
   }
 }
 

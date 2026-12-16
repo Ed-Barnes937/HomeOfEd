@@ -65,6 +65,7 @@ export class HomePagePom extends BasePage {
     exact: true,
   })
   readonly keepEverything = this.page.getByRole('button', { name: 'Keep everything', exact: true })
+  readonly bareHalf = this.page.getByTestId('bare-half')
   readonly chain = this.page.getByRole('button', { name: 'Mirror link', exact: true })
 
   shelfMap(name: string) {

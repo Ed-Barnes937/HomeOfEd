@@ -37,3 +37,10 @@
     outline-offset: 0.4vmin;
   }
 }
+
+@mixin still-hint($colour) {
+  @media (prefers-reduced-motion: reduce) {
+    outline: 0.6vmin dashed $colour;
+    outline-offset: 0.4vmin;
+  }
+}

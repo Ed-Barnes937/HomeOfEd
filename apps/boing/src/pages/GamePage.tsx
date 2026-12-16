@@ -42,6 +42,7 @@ import {
 import { ChainButton } from './editor/ChainButton.tsx'
 import { EditTools } from './editor/EditTools.tsx'
 import { Ring } from './editor/Ring.tsx'
+import { coreless, hintedKinds } from './editor/signals.ts'
 import { type Refusal, Tray, TrayTool } from './editor/Tray.tsx'
 import { useArenaPress } from './editor/useArenaPress.ts'
 import styles from './GamePage.module.scss'
@@ -58,6 +59,7 @@ import { winnerOf } from './winnerOf.ts'
 
 const SHAKE_MS = 400
 const SHELF_REFUSAL_MS = 1500
+const BLOCKED_PLAY_MS = 1500
 const STARTERS: readonly ShelfStarter[] = [
   { name: 'Plain starter', map: PLAIN_STARTER },
   { name: 'Doubler loop starter', map: DOUBLER_LOOP_STARTER },
@@ -88,6 +90,9 @@ export function GamePage() {
   const [ownMaps, setOwnMaps] = useState<OwnMap[]>([])
   const [shelfRefused, setShelfRefused] = useState(false)
   const shelfRefusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const [playedAMatch, setPlayedAMatch] = useState(() => shelf.device().playedAMatch)
+  const [blockedPlay, setBlockedPlay] = useState<number | null>(null)
+  const blockedPlayRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [play, setPlay] = useState<Play | null>(null)
   const [phase, setPhase] = useState<Phase>('build')
   const [winner, setWinner] = useState<number | null>(null)
@@ -112,6 +117,11 @@ export function GamePage() {
   const firstBake = useRef({ theme: choice.theme, sides })
   const icons = useMemo(() => choice.theme.trayIcons(sides), [choice.theme, sides])
   const pictures = useMemo(() => choice.theme.pictures(sides), [choice.theme, sides])
+  const barehalves = coreless(build, mode)
+  const hinted = useMemo(() => {
+    const kinds = hintedKinds(build, mode, playedAMatch)
+    return blockedPlay === null ? kinds : new Set([...kinds, 'core'])
+  }, [build, mode, playedAMatch, blockedPlay])
   const ringedPart = build.parts.find((part) => part.id === ringed)
   const ringedKind = ringedPart && kinds.get(ringedPart.kind)
 
@@ -184,6 +194,7 @@ export function GamePage() {
     () => () => {
       clearTimeout(refusalRef.current)
       clearTimeout(shelfRefusalRef.current)
+      clearTimeout(blockedPlayRef.current)
     },
     [],
   )
@@ -395,6 +406,13 @@ export function GamePage() {
   }
 
   function onPlay() {
+    if (phase === 'build' && barehalves.length > 0) {
+      sound.press('noneLeft')
+      clearTimeout(blockedPlayRef.current)
+      setBlockedPlay((was) => (was ?? 0) + 1)
+      blockedPlayRef.current = setTimeout(() => setBlockedPlay(null), BLOCKED_PLAY_MS)
+      return
+    }
     sound.press('click')
     setArmed(null)
     setShelfOpen(false)
@@ -405,6 +423,7 @@ export function GamePage() {
     setPhase('running')
     if (phase === 'build') {
       shelf.saveDevice({ playedAMatch: true })
+      setPlayedAMatch(true)
       sound.startMatch()
       setPlay({ seed: nextSeed?.() })
     } else {
@@ -449,6 +468,7 @@ export function GamePage() {
         sides={sides}
         armed={armed}
         refusal={refusal}
+        hinted={hinted}
         locked={phase !== 'build'}
         onPick={onPick}
         tools={
@@ -491,6 +511,10 @@ export function GamePage() {
             onPress={onRing}
           />
         )}
+        {blockedPlay !== null &&
+          barehalves.map((side) => (
+            <div key={side} data-testid="bare-half" data-side={side} className={styles.bareHalf} />
+          ))}
         {phase === 'over' && <MatchResult winner={winner} sides={sides} />}
         {shelfOpen && (
           <Shelf
@@ -529,6 +553,8 @@ export function GamePage() {
         <RunControls
           phase={phase}
           speed={speed}
+          blocked={barehalves.length > 0}
+          refusal={blockedPlay}
           onPlay={onPlay}
           onPause={onPause}
           onReset={onReset}
