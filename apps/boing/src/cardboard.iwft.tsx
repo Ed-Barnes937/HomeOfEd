@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 
 import { type PartView, type QueuedView, type Snapshot } from './engine/index.ts'
 import { cardboard, type Ghost } from './themes/index.ts'
+import { cardboardSounds } from './themes/cardboard/sounds.ts'
 import { ThemeProbe } from './testing/ThemeProbe.tsx'
 import { THEME_PROBE_KEY, type ThemeProbeApi } from './testing/themeProbeApi.ts'
 import { test } from './testing/iwftTest.tsx'
@@ -88,3 +89,17 @@ for (const kind of ['cannon', 'bumper']) {
     expect(taped).not.toBe(plain)
   })
 }
+
+test('once cardboard and paper is picked, the editor plays its sounds', async ({ mountApp }) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  await root.paintbrush.click()
+  await root.themePicture('Cardboard and paper').click()
+  await root.paintbrush.click()
+  await root.pressPart('Peg')
+
+  await expect
+    .poll(async () => (await root.recordingsPlayed()).at(-1))
+    .toEqual(cardboardSounds.click)
+})
