@@ -10,6 +10,9 @@ makes stays on the device.
 | .iwft         | `pnpm --filter boing run test` | real router in-browser         |
 | production    | `pnpm build && pnpm start`     | real router, shallow `/health` |
 
+The stress tripwire is not part of `test`: `pnpm --filter boing run tripwire` times the stress map
+in Chromium and WebKit, and CI runs it alone in its own step ([ADR 0133](../../docs/adr/0133-boing-stack-box2d-own-shots-webgl2-main-thread.md)).
+
 Routes: `/` the game; `/bench`, `/sheet` and `/sound-board` are hidden tool pages.
 
 Folders under `src/` (engine, parts, modes, themes, runner) are kept apart by a lint rule

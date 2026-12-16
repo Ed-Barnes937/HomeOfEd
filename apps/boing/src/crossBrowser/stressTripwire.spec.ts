@@ -30,7 +30,7 @@ async function timeStressIn(type: BrowserType, origin: string): Promise<TimedStr
   }
 }
 
-test.describe.configure({ mode: 'serial', timeout: 240_000 })
+test.describe.configure({ timeout: 240_000 })
 
 test.describe('the stress map in the headless runner', () => {
   let origin: string

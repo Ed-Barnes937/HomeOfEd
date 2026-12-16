@@ -95,3 +95,13 @@ worker against everything on the main thread.
   WASM file's URL in dev.
 - **The tripwire** times the stress map (`apps/boing/src/stress/`) in Chromium and WebKit from `apps/boing/src/crossBrowser/stressTripwire.spec.ts` and fails at twice the figure in `apps/boing/src/crossBrowser/tripwireFigure.json`.
 - **The bench** is the hidden page `/bench` (`apps/boing/src/pages/bench/`); its dated log is `apps/boing/src/pages/bench/BENCH_LOG.md`.
+
+## Addendum: the tripwire runs alone (2026-12-16)
+
+The tripwire first ran inside `boing`'s `test` script, which CI runs in the turbo step on a
+2-core runner alongside other apps' Playwright suites. There Chromium measured a 9.5 ms mean
+step against the 4.3 ms recorded, so the timing was of a contended machine, not of boing.
+It now has its own script, `pnpm --filter boing run tripwire`, and its own CI step after
+turbo and the balance check, run only when boing is affected. Its two tests no longer run
+serially, so a Chromium failure does not stop WebKit and both figures print on every run.
+The figures, the factor and the trip lines are unchanged.

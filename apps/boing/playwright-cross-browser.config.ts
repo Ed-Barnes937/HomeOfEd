@@ -6,4 +6,8 @@ export default defineConfig({
   timeout: 120_000,
   workers: 1,
   reporter: 'list',
+  projects: [
+    { name: 'cross-browser', testIgnore: '**/stressTripwire.spec.ts' },
+    { name: 'tripwire', testMatch: '**/stressTripwire.spec.ts' },
+  ],
 })
