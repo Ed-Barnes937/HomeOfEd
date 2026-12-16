@@ -130,3 +130,29 @@ fails when anything is missing, before it is started.
   looking, not a gate.
 - `furniture` and `motion` are declared before anything reads them; 43c and the pixels theme
   are their first readers.
+
+## Addendum - 2026-12-16, theme plumbing (44p)
+
+- **`furniture.lift`** is one step of lift. Every drop shadow and press offset on the page is a
+  whole multiple of it: a raised button drops 7 lifts and 2 when pressed, moving down the 5
+  between; a ring button 6, 2 and 4; a shelf round button 4; the arena's shadow 14; the win
+  mark's drop 6 across and 8 down. Toy box's lift is `0.1vmin`, so every figure is the one it
+  had. A flat theme sets `0`; a hard-edged one can set a pixel size. Colours of those shadows
+  stay with the ink, as before.
+- **`motion`** is read: wiggle and shake ease `ease-in-out` when smooth and
+  `steps(2, jump-none)` when stepped, through one page variable. Pixels is stepped. The
+  reduced-motion rules (no wiggle or shake, a still outline instead) are unchanged and ignore
+  `motion`.
+- **`furniture.iconPlate`** is the colour drawn behind each tray icon, inside its tile, for a
+  theme whose icons are drawn for a dark ground. It also sits under the shared yellow
+  highlight when a part is armed, so light icons stay readable there. Toy box's is
+  `transparent`. Neon's is its own night (`#07060f`) as a stand-in until 45b sets its
+  furniture.
+- **One shared light ink on the tick and cross** (`#fffaf0`, toy box's face), as the yellow
+  highlight has one shared dark ink. The tick green and cross red stay shared; the icon on them
+  no longer takes the theme's face, which would be dark on a dark-faced theme.
+- **Theme pictures in the paint panel paint once and let go of WebGL**: each is drawn on a
+  short-lived canvas, copied, and that context is released at once. Four pictures, each
+  reopening of the panel making four contexts, had pushed the browser past its live-context
+  limit and dropped the arena's own context, leaving it blank. The panel lays the four
+  pictures two by two.
