@@ -195,6 +195,8 @@ test('choosing each theme in the build shows the arena freshly drawn in that the
   await expect.poll(() => root.arenaDrawsOver(30)).toBe(0)
   const toyBox = await root.arenaShown()
   const seen = [toyBox]
+  await root.paintbrush.click()
+  await root.paintbrush.click()
 
   for (const theme of ['Neon', 'Pixels', 'Cardboard and paper', 'Toy box']) {
     await root.paintbrush.click()

@@ -34,14 +34,20 @@ export function ThemePicture({ theme, pair, className }: ThemePictureProps) {
       pointerEvents: 'none',
     })
     document.body.append(painter)
-    const stage = createStage(painter, theme, sidesIn(theme, [left, right]), PICKER_VIEW)
-    stage.draw(PICKER_SCENE)
-    canvas.width = painter.width
-    canvas.height = painter.height
-    canvas.getContext('2d')!.drawImage(painter, 0, 0)
-    stage.destroy()
-    painter.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
-    painter.remove()
+    try {
+      const stage = createStage(painter, theme, sidesIn(theme, [left, right]), PICKER_VIEW)
+      try {
+        stage.draw(PICKER_SCENE)
+        canvas.width = painter.width
+        canvas.height = painter.height
+        canvas.getContext('2d')!.drawImage(painter, 0, 0)
+      } finally {
+        stage.destroy()
+      }
+    } finally {
+      painter.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
+      painter.remove()
+    }
   }, [theme, left, right])
 
   return <canvas ref={canvasRef} className={className} />
