@@ -3,12 +3,12 @@ import { type Renderer, type SpriteFrame, SpriteBatch, type Tint } from '../rend
 import { bakeAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
 import { type Ghost, type SideColours, type Theme } from '../theme.ts'
 import { drawShot, isBroken } from '../toyBox/battle.ts'
-import { battleSprites } from '../toyBox/battleSprites.ts'
 import { partDrawers, toyBox } from '../toyBox/index.ts'
-import { spinnerAndBumperSprites } from '../toyBox/spinnerAndBumperSprites.ts'
 import { type Layer } from '../toyBox/sprites.ts'
 import { isStretched, paintTrayIcons } from '../toyBox/trayIcons.ts'
+import { neonBattleSprites } from './battleSprites.ts'
 import { neonPicturePainter } from './pictures.ts'
+import { neonSpinnerAndBumperSprites } from './spinnerAndBumperSprites.ts'
 import { NEON_LAYERS, neonSprites, paintNeonBackdrop } from './sprites.ts'
 
 const PX_PER_STEP = 40
@@ -85,15 +85,12 @@ function arc(from: Point, to: Point): Point {
   return { x: middle.x - dy * ARC_BOW * sign, y: middle.y + dx * ARC_BOW * sign }
 }
 
-function stillToyBoxSprites(sides: SideColours): SpriteDrawing[] {
-  const drawnByNeon = (name: string) => !/\.(edge|side)$/.test(name) && !name.startsWith('shot')
-  return [...battleSprites(sides), ...spinnerAndBumperSprites()].filter(({ name }) =>
-    drawnByNeon(name),
-  )
-}
-
 function allSprites(sides: SideColours): SpriteDrawing[] {
-  return [...neonSprites(sides), ...stillToyBoxSprites(sides)]
+  return [
+    ...neonSprites(sides),
+    ...neonBattleSprites(sides),
+    ...neonSpinnerAndBumperSprites(),
+  ]
 }
 
 export const neon: Theme = {

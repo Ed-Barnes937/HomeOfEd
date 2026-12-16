@@ -20,20 +20,20 @@ import {
 } from '../toyBox/sprites.ts'
 
 export const NEON_LAYERS = ['shadow', 'face'] as const satisfies readonly Layer[]
-type NeonLayer = (typeof NEON_LAYERS)[number]
+export type NeonLayer = (typeof NEON_LAYERS)[number]
 
 const NIGHT = '#07060f'
 const GRID = 'rgba(120, 130, 255, 0.08)'
 const HAZE = 'rgba(70, 60, 150, 0.22)'
-const NEUTRAL = '#a9b3ff'
-const HOT = '#ffffff'
-const BARRIER = '#fff1c4'
+export const NEUTRAL = '#a9b3ff'
+export const HOT = '#ffffff'
+export const BARRIER = '#fff1c4'
 const GOLD = '#ffd43a'
 const REFUSED = '#ff4a5a'
 const DARK = '#000000'
 
-const LINE = 0.08
-const INSET = 0.1
+export const LINE = 0.08
+export const INSET = 0.1
 const GLOW_REACH = 2
 const HALO: readonly (readonly [grow: number, alpha: number])[] = [
   [4, 0.14],
@@ -47,7 +47,7 @@ const PICKUP_HEIGHT = 4
 const PICKUP_MIDDLE = 0.25
 const RIM_HEIGHT = 1.1
 const TAPE_RADIUS = 1.15
-const TAPE_DASH = [0.26, 0.16]
+export const TAPE_DASH = [0.26, 0.16]
 const STREAK_RADIUS = 1
 const REFUSED_MARK_SIZE = 2.6
 
@@ -59,7 +59,7 @@ const MARBLE_CORE = [0, 0, 0, 0.66]
 const SHOT_WAIST = 0.36
 const SHOT_HALO = 2
 
-type Trace = () => void
+export type Trace = () => void
 
 export function neonSprites(sides: SideColours): SpriteDrawing[] {
   return NEON_LAYERS.flatMap((layer) => [
@@ -125,7 +125,7 @@ export function paintNeonBackdrop(pxPerStep: number): HTMLCanvasElement {
   return image
 }
 
-function halo(c: CanvasRenderingContext2D, trace: Trace, colour: string, width = LINE): void {
+export function halo(c: CanvasRenderingContext2D, trace: Trace, colour: string, width = LINE): void {
   c.lineJoin = 'round'
   c.lineCap = 'round'
   for (const [grow, alpha] of HALO) {
@@ -136,7 +136,7 @@ function halo(c: CanvasRenderingContext2D, trace: Trace, colour: string, width =
   }
 }
 
-function tube(
+export function tube(
   c: CanvasRenderingContext2D,
   trace: Trace,
   colour: string,
@@ -156,7 +156,7 @@ function tube(
   c.stroke()
 }
 
-function lit(
+export function lit(
   c: CanvasRenderingContext2D,
   layer: NeonLayer,
   trace: Trace,
@@ -167,7 +167,7 @@ function lit(
   else tube(c, trace, colour, fill)
 }
 
-function circle(c: CanvasRenderingContext2D, radius: number): Trace {
+export function circle(c: CanvasRenderingContext2D, radius: number): Trace {
   return () => {
     c.beginPath()
     c.arc(0, 0, radius, 0, TAU)
@@ -512,6 +512,6 @@ function channels(hex: string): number[] {
   return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
 }
 
-function withAlpha(hex: string, alpha: number): string {
+export function withAlpha(hex: string, alpha: number): string {
   return `rgba(${channels(hex).join(', ')}, ${alpha})`
 }
