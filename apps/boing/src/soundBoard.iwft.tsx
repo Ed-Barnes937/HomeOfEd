@@ -72,3 +72,27 @@ test('the board runs a real match at 4x with sound, and stopping it stops the so
   await page.waitForTimeout(500)
   expect(await root.soundsPlayed()).toEqual(stopped)
 })
+
+test('the board plays the chosen theme, so pixels can be heard sound by sound', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.openSoundBoard()
+  await expect(page.getByRole('button', { name: 'toy box', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  await page.getByRole('button', { name: 'pixels', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'pixels', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  for (const [index, sound] of SOUND_LIST.entries()) {
+    await root.soundBoardButton(sound, MATCH_SOUND_NAMES.includes(sound) ? 'Left' : 'Play').click()
+    await expect.poll(async () => (await root.soundsPlayed())[index]).toBe(sound)
+  }
+
+  expect(await root.soundsPlayedFrom('pixels')).toEqual(SOUND_LIST.map(() => true))
+})

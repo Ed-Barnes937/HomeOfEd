@@ -333,6 +333,17 @@ export class HomePagePom extends BasePage {
     )
   }
 
+  async soundsPlayedFrom(theme: string): Promise<boolean[]> {
+    return this.page.evaluate(
+      ({ key, theme }) => {
+        const hook = (globalThis as unknown as Record<string, BoingSoundHook>)[key]!
+        const sounds = hook.themes.find(({ name }) => name === theme)!.sounds
+        return hook.output.played.map(({ sound, voice }) => sounds[sound] === voice)
+      },
+      { key: BOING_SOUND_KEY, theme },
+    )
+  }
+
   async soundPans(): Promise<number[]> {
     return this.page.evaluate(
       (key) =>

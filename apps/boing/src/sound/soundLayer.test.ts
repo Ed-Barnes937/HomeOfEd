@@ -4,7 +4,8 @@ import { ARENA, type Moment, type MomentKind, STEPS_PER_SECOND } from '../engine
 import { CEILINGS } from './ceilings.ts'
 import { FakeSoundOutput, fakeSoundSet } from './fakeSoundOutput.ts'
 import { createSoundLayer, MASTER_LEVEL, VARIATION } from './soundLayer.ts'
-import { MATCH_SOUNDS, soundOfMoment } from './soundList.ts'
+import { MATCH_SOUNDS, SOUND_LIST, soundOfMoment } from './soundList.ts'
+import { type SoundSet } from './voice.ts'
 
 const MIDDLE = ARENA.width / 2
 const ALWAYS_PLAY = ['coreCracked', 'coreBroke', 'matchWon'] as const
@@ -133,6 +134,40 @@ describe('refusing a theme', () => {
     const output = new FakeSoundOutput()
     createSoundLayer({ output, sounds: fakeSoundSet(), clock: () => 0, random: () => 0 })
     expect(output.prepared.length).toBe(14)
+  })
+})
+
+function ownSoundSet(): SoundSet {
+  return Object.fromEntries(
+    SOUND_LIST.map((name) => [name, { kind: 'made', make: () => {} }]),
+  ) as unknown as SoundSet
+}
+
+describe('changing theme', () => {
+  it('plays the newly chosen theme voices from then on, after getting them ready', () => {
+    const { output, layer } = setup()
+    const chosen = ownSoundSet()
+
+    layer.useSounds(chosen)
+    layer.hear([moment('cannonFired')])
+    layer.press('click')
+
+    expect(output.prepared).toEqual(Object.values(chosen))
+    expect(output.played.map(({ voice }) => voice)).toEqual([chosen.cannonFired, chosen.click])
+  })
+
+  it('refuses a theme missing a sound and keeps the voices it had', () => {
+    const { output, layer } = setup()
+    const kept = ownSoundSet()
+    layer.useSounds(kept)
+    const sounds = Object.fromEntries(
+      Object.entries(ownSoundSet()).filter(([name]) => name !== 'stamp'),
+    )
+
+    expect(() => layer.useSounds(sounds as SoundSet)).toThrow(/stamp/)
+    layer.press('click')
+
+    expect(output.played.map(({ voice }) => voice)).toEqual([kept.click])
   })
 })
 

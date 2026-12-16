@@ -11,8 +11,16 @@ import {
   type MatchSoundName,
 } from '../../sound/index.ts'
 import { stressMatch } from '../../stress/stressMatch.ts'
-import { createStage, FIRST_OPEN_PAIR, sidesIn, type Stage, toyBox } from '../../themes/index.ts'
+import {
+  createStage,
+  FIRST_OPEN_PAIR,
+  sidesIn,
+  type Stage,
+  type Theme,
+  toyBox,
+} from '../../themes/index.ts'
 import { browserSound, SoundContext } from '../soundContext.ts'
+import { ThemesContext } from '../themesContext.ts'
 import { type BoardSide, momentOf } from './boardMoments.ts'
 import styles from './SoundBoardPage.module.scss'
 
@@ -48,6 +56,8 @@ export function SoundBoardPage() {
   const speedRef = useRef<Speed>(1)
   const [speed, setSpeed] = useState<Speed>(1)
   const [running, setRunning] = useState(false)
+  const themes = useContext(ThemesContext)
+  const [theme, setTheme] = useState<Theme>(toyBox)
 
   useEffect(() => {
     sound.setMuted(false)
@@ -60,8 +70,9 @@ export function SoundBoardPage() {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const stage = createStage(canvas, toyBox, sidesIn(toyBox, FIRST_OPEN_PAIR))
+    const stage = createStage(canvas, theme, sidesIn(theme, FIRST_OPEN_PAIR))
     stageRef.current = stage
+    sound.useSounds(theme.sounds)
     const timers = bursts.current
     return () => {
       matchCount.current += 1
@@ -71,8 +82,9 @@ export function SoundBoardPage() {
       sound.endMatch()
       stageRef.current = null
       stage.destroy()
+      sound.useSounds(toyBox.sounds)
     }
-  }, [sound])
+  }, [sound, theme])
 
   function burst(fire: () => void) {
     let fired = 0
@@ -132,6 +144,11 @@ export function SoundBoardPage() {
     runRef.current = run
   }
 
+  function chooseTheme(next: Theme) {
+    setRunning(false)
+    setTheme(next)
+  }
+
   function onSpeed(next: Speed) {
     speedRef.current = next
     setSpeed(next)
@@ -155,6 +172,17 @@ export function SoundBoardPage() {
         <button type="button" className={styles.button} disabled={!running} onClick={stopMatch}>
           Stop the match
         </button>
+        {themes.map((choice) => (
+          <button
+            key={choice.name}
+            type="button"
+            aria-pressed={choice === theme}
+            className={styles.button}
+            onClick={() => chooseTheme(choice)}
+          >
+            {choice.name}
+          </button>
+        ))}
         {SPEEDS.map((choice) => (
           <button
             key={choice}

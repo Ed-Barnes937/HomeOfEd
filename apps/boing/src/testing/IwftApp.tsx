@@ -60,13 +60,14 @@ export function IwftApp({ withTestTheme = false }: { withTestTheme?: boolean }) 
     })
     return { output, layer, visit }
   }, [visit])
-  const hook: BoingSoundHook = { output: heard.output }
+  const themes = withTestTheme ? [...THEMES, TEST_THEME] : THEMES
+  const hook: BoingSoundHook = { output: heard.output, themes }
   ;(globalThis as unknown as Record<string, unknown>)[BOING_SOUND_KEY] = hook
   return (
     <ShelfContext value={shelf}>
       <SoundContext value={heard.layer}>
         <SeedContext value={nextSeed}>
-          <ThemesContext value={withTestTheme ? [...THEMES, TEST_THEME] : THEMES}>
+          <ThemesContext value={themes}>
             <App key={visit} />
           </ThemesContext>
         </SeedContext>

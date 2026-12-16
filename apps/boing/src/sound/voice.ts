@@ -21,7 +21,7 @@ export interface RecordedVoice {
   readonly kind: 'recorded'
   readonly file: string
   readonly takes: readonly Take[]
-  treat?(tools: VoiceTools): AudioNode
+  readonly treat?: (tools: VoiceTools) => AudioNode
 }
 
 export type Voice = MadeVoice | RecordedVoice

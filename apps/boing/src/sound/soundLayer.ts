@@ -33,6 +33,7 @@ export interface SoundLayer {
   resume(): void
   setMuted(muted: boolean): void
   setHidden(hidden: boolean): void
+  useSounds(sounds: SoundSet): void
 }
 
 function refuseIncomplete(sounds: SoundSet): void {
@@ -52,7 +53,8 @@ function leanOf(moment: Moment): number {
 }
 
 export function createSoundLayer(options: SoundLayerOptions): SoundLayer {
-  const { output, sounds, clock, random } = options
+  const { output, clock, random } = options
+  let sounds = options.sounds
   refuseIncomplete(sounds)
   output.prepare(SOUND_LIST.map((name) => sounds[name]))
 
@@ -143,6 +145,11 @@ export function createSoundLayer(options: SoundLayerOptions): SoundLayer {
     setHidden(next) {
       hidden = next
       if (hidden) output.silence()
+    },
+    useSounds(next) {
+      refuseIncomplete(next)
+      sounds = next
+      output.prepare(SOUND_LIST.map((name) => sounds[name]))
     },
   }
 }
