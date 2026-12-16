@@ -151,7 +151,7 @@ function cannonFace(c: CanvasRenderingContext2D, colour: string, level: number):
   const hopper = circle(0, 0, HOPPER_RADIUS)
   paperTop(c, circle(0, 0, CANNON_RADIUS), colour)
   sticker(c, circle(0.03, 0.05, HOPPER_RADIUS + 0.04), withShade(colour))
-  sticker(c, hopper, mix(colour, INK, 0.7))
+  sticker(c, hopper, CARD_DARK)
   if (level > 0) {
     const top = HOPPER_RADIUS - 2 * HOPPER_RADIUS * level
     c.save()
