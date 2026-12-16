@@ -1,20 +1,21 @@
 import { useEffect, useRef } from 'react'
 
 import { ARENA } from '../engine/index.ts'
-import { createStage, FIRST_OPEN_PAIR, sidesIn, toyBox } from '../themes/index.ts'
+import { createStage, FIRST_OPEN_PAIR, sidesIn, THEMES, toyBox } from '../themes/index.ts'
 import { THEME_PROBE_KEY, type ThemeProbeApi } from './themeProbeApi.ts'
 
 const PX_PER_STEP = 4
 const WIDTH = ARENA.width * PX_PER_STEP
 const HEIGHT = ARENA.height * PX_PER_STEP
 
-export function ThemeProbe() {
+export function ThemeProbe({ themeName = toyBox.name }: { readonly themeName?: string }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const stage = createStage(canvas, toyBox, sidesIn(toyBox, FIRST_OPEN_PAIR))
+    const theme = THEMES.find((theme) => theme.name === themeName) ?? toyBox
+    const stage = createStage(canvas, theme, sidesIn(theme, FIRST_OPEN_PAIR))
     const readBack = document.createElement('canvas')
     readBack.width = WIDTH
     readBack.height = HEIGHT
@@ -43,7 +44,7 @@ export function ThemeProbe() {
       delete (window as unknown as Record<string, ThemeProbeApi | undefined>)[THEME_PROBE_KEY]
       stage.destroy()
     }
-  }, [])
+  }, [themeName])
 
   return <canvas ref={canvasRef} style={{ width: WIDTH, height: HEIGHT, display: 'block' }} />
 }

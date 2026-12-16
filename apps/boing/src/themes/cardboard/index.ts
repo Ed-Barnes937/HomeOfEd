@@ -8,6 +8,7 @@ import { paintBackdrop } from './backdrop.ts'
 import { battleSprites } from './battleSprites.ts'
 import { paintTrayIcons, picturePainter } from './canvasPictures.ts'
 import { isBroken, MARBLE, PART, type Pass, partDrawers, type Put, SHOT } from './drawers.ts'
+import { confettiOf, confettiSprites, hopTracker, puckOf } from './flight.ts'
 import { isStretched } from './slices.ts'
 import { cardboardSprites } from './sprites.ts'
 
@@ -26,7 +27,7 @@ interface Sprite {
 }
 
 function allSprites(sides: SideColours): SpriteDrawing[] {
-  return [...cardboardSprites(sides), ...battleSprites(sides)]
+  return [...cardboardSprites(sides), ...battleSprites(sides), ...confettiSprites(sides)]
 }
 
 function shotSize(value: number): number {
@@ -123,6 +124,8 @@ export const cardboard: Theme = {
       renderer.draw(sheet, markBatch)
     }
 
+    const hops = hopTracker()
+
     return {
       draw(renderer, snapshot, _view, ghost) {
         renderer.draw(backdrop, backdropBatch)
@@ -135,8 +138,18 @@ export const cardboard: Theme = {
             drawPart(part, pass.layer, part.x + pass.shift.x, part.y + pass.shift.y, snapshot)
           }
         }
+        const hopping = hops(snapshot)
+        const pucks = hopping.filter(({ waiting }) => waiting).map(puckOf)
+        const confetti = hopping.flatMap((hop) =>
+          confettiOf(hop).map((at) => ({ ...at, side: hop.hop.side })),
+        )
+        const drawConfetti = (pass: Pass) => {
+          for (const dot of confetti) {
+            put(`confetti${dot.side}.${pass.layer}`, dot.x + pass.shift.x, dot.y + pass.shift.y)
+          }
+        }
         const drawMarbles = (pass: Pass) => {
-          for (const marble of snapshot.marbles) {
+          for (const marble of [...snapshot.marbles, ...pucks]) {
             put(
               `marble${marble.side}x${marble.value}.${pass.layer}`,
               marble.x + pass.shift.x,
@@ -158,6 +171,8 @@ export const cardboard: Theme = {
         SHOT.shadow.forEach(drawShots)
         PART.stack.forEach(drawParts)
         PART.face.forEach(drawParts)
+        SHOT.shadow.forEach(drawConfetti)
+        SHOT.face.forEach(drawConfetti)
         MARBLE.stack.forEach(drawMarbles)
         MARBLE.face.forEach(drawMarbles)
         SHOT.face.forEach(drawShots)
