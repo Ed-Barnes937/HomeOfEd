@@ -8,6 +8,7 @@ import { ARENA } from './engine/index.ts'
 import { TellApartProbe } from './testing/TellApartProbe.tsx'
 import { TELL_APART_PROBE_KEY, type TellApartProbeApi } from './testing/tellApartProbeApi.ts'
 import { test } from './testing/iwftTest.tsx'
+import { THEMES } from './themes/index.ts'
 import { CALIBRATION, TELL_APART_MARK } from './themes/passMarks.ts'
 import { allowedPairs } from './themes/sideColours.ts'
 import { failuresOf, reportOf } from './themes/themeChecks.ts'
@@ -50,5 +51,6 @@ test('every theme tells apart the sides, the marble values and parts on the back
   )
   writeFileSync(REPORT, reportOf(measures, offered, TELL_APART_MARK, CALIBRATION))
 
+  expect(measures.map(({ theme }) => theme)).toEqual(THEMES.map(({ name }) => name))
   expect(failuresOf(measures, offered, TELL_APART_MARK, CALIBRATION)).toEqual([])
 })

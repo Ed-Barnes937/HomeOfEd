@@ -158,8 +158,10 @@ red and pink, at the Air's size and measure the pictures (`tellApart` in
 `src/themes/tellApart.ts`, `measurePair` and `failuresOf` in `src/themes/themeChecks.ts`): the two
 sides, the four marble values and parts against the backdrop must each clear the pass mark in
 `src/themes/passMarks.ts`, red and pink must not, and orange and teal must clear it for
-colour-blind eyes too. Every run rewrites the report `theme-checks.md`; commit it when it
-changes. Method and calibration: ADR 0140.
+colour-blind eyes too. The sides check covers the parts listed in `SIDE_COLOURED_PARTS`, so one
+drawn alike on both sides fails. Every run rewrites the report `theme-checks.md`; commit it when
+it changes. Nothing enforces that the committed copy is current: no test or CI step compares it
+with a fresh run. Method and calibration: ADR 0140.
 
 ## Side colours and the paintbrush
 
