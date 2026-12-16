@@ -80,39 +80,95 @@ describe('cannons', () => {
     expect(waiting.snapshot.pools).toEqual([3, 0])
   })
 
-  it('aim where the builder turned them, with a small sweep', async () => {
+  it('swing around the aim the builder set, 20 degrees each way, there and back every 4 seconds, even idle with an empty pool', async () => {
+    const map: BoardMap = { parts: [part(1, 'cannon', 50, 10, { turn: 6 })] }
+    const degrees: Record<number, number> = {}
+
+    const { moments, snapshot } = await runHeadless({
+      map,
+      seed: SEED,
+      steps: 480,
+      afterStep: (step, look) => {
+        degrees[step] = (look().cannons[0]!.angle * 180) / Math.PI
+      },
+    })
+
+    expect(firings(moments)).toEqual([])
+    expect(snapshot.pools).toEqual([0, 0])
+    const expected: [number, number][] = [
+      [30, 90 + 20 * Math.SQRT1_2],
+      [60, 110],
+      [120, 90],
+      [180, 70],
+      [240, 90],
+      [300, 110],
+      [360, 90],
+      [420, 70],
+      [480, 90],
+    ]
+    for (const [step, angle] of expected) expect(degrees[step]).toBeCloseTo(angle, 9)
+    for (let step = 1; step <= 480; step++) {
+      expect(Math.abs(degrees[step]! - 90)).toBeLessThanOrEqual(20 + 1e-9)
+    }
+  })
+
+  it('rest at the aim the builder set before the match starts', async () => {
+    const map: BoardMap = { parts: [part(1, 'cannon', 50, 10, { turn: 6 })] }
+
+    const { snapshot } = await runHeadless({ map, seed: SEED, steps: 0 })
+
+    expect((snapshot.cannons[0]!.angle * 180) / Math.PI).toBeCloseTo(90, 9)
+  })
+
+  it('stand at the same angle after the same number of steps', async () => {
+    const map: BoardMap = { parts: [part(1, 'cannon', 50, 10, { turn: 6 })] }
+    const angleAfter = async (steps: number) =>
+      (await runHeadless({ map, seed: SEED, steps })).snapshot.cannons[0]!.angle
+
+    expect(await angleAfter(137)).toBe(await angleAfter(137))
+    expect(await angleAfter(137)).not.toBe(await angleAfter(138))
+  })
+
+  it('fire each shot along the angle the barrel has at the step it fires', async () => {
     const map: BoardMap = {
       parts: [...fifteenMarblesIntoOnePool(), part(17, 'cannon', 50, 10, { turn: 6 })],
     }
-    const { moments } = await runHeadless({ map, seed: SEED, steps: 200, rules: ONE_MARBLE_EACH })
-    const first = firings(moments)[0]!.step
+    const barrel: number[] = []
+    const shotsAt: Map<number, { x: number; y: number }>[] = []
 
-    const { snapshot } = await runHeadless({
+    const { moments } = await runHeadless({
       map,
       seed: SEED,
-      steps: first + 50,
+      steps: 400,
       rules: ONE_MARBLE_EACH,
+      afterStep: (step, look) => {
+        const { cannons, shots } = look()
+        barrel[step] = cannons[0]!.angle
+        shotsAt[step] = new Map(shots.map(({ id, x, y }) => [id, { x, y }]))
+      },
     })
 
-    const degreesOffDown = (x: number, y: number) =>
-      (Math.atan2(y - 10, x - 50) * 180) / Math.PI - 90
-    const headings = snapshot.shots.map((shot) => degreesOffDown(shot.x, shot.y))
-    expect(headings).toHaveLength(4)
-    for (const heading of headings) expect(Math.abs(heading)).toBeLessThanOrEqual(7.5 + 1e-9)
-    expect(new Set(headings.map((h) => h.toFixed(3))).size).toBeGreaterThan(1)
-    const [cannon] = snapshot.cannons
-    expect(cannon).toMatchObject({ id: 17, side: 0 })
-    expect(Math.abs((cannon!.angle * 180) / Math.PI - 90)).toBeLessThanOrEqual(7.5 + 1e-9)
+    const fired = firings(moments)
+    expect(fired).toHaveLength(4)
+    const headings = fired.map(({ step, shot }) => {
+      const from = shotsAt[step]!.get(shot)!
+      const to = shotsAt[step + 1]!.get(shot)!
+      return Math.atan2(to.y - from.y, to.x - from.x)
+    })
+    fired.forEach(({ step }, i) => expect(headings[i]).toBeCloseTo(barrel[step]!, 9))
+    expect(new Set(headings.map((h) => h.toFixed(3))).size).toBe(4)
   })
 })
 
 describe('a shot', () => {
+  const BARREL_HELD_STILL = { ...ONE_MARBLE_EACH, cannonSwingDegrees: 0 }
+
   async function firedAt(map: BoardMap, rules = {}): Promise<number> {
     const { moments } = await runHeadless({
       map,
       seed: SEED,
       steps: 120,
-      rules: { ...ONE_MARBLE_EACH, ...rules },
+      rules: { ...BARREL_HELD_STILL, ...rules },
     })
     return firings(moments)[0]!.step
   }
@@ -124,7 +180,7 @@ describe('a shot', () => {
       map: oneShot,
       seed: SEED,
       steps: fired + 10,
-      rules: ONE_MARBLE_EACH,
+      rules: BARREL_HELD_STILL,
     })
 
     expect(snapshot.shots).toEqual([{ id: 1, side: 0, cannon: 3, value: 1, x: 27.5, y: 60 }])
@@ -137,7 +193,7 @@ describe('a shot', () => {
         map: oneShot,
         seed: SEED,
         steps,
-        rules: { ...ONE_MARBLE_EACH, shotFlightSteps: 10_000 },
+        rules: { ...BARREL_HELD_STILL, shotFlightSteps: 10_000 },
       })
 
     expect((await run(fired + 130)).snapshot.shots).toHaveLength(1)
@@ -155,7 +211,7 @@ describe('a shot', () => {
       map,
       seed: SEED,
       steps: fired + 30,
-      rules: ONE_MARBLE_EACH,
+      rules: BARREL_HELD_STILL,
     })
 
     const [shot] = snapshot.shots
@@ -174,7 +230,7 @@ describe('a shot', () => {
       map,
       seed: SEED,
       steps: fired + 1,
-      rules: { ...ONE_MARBLE_EACH, ...rules },
+      rules: { ...BARREL_HELD_STILL, ...rules },
     })
 
     const [shot] = snapshot.shots
@@ -192,7 +248,7 @@ describe('a shot', () => {
       map,
       seed: SEED,
       steps: fired + 10,
-      rules: ONE_MARBLE_EACH,
+      rules: BARREL_HELD_STILL,
     })
 
     const [shot] = snapshot.shots
@@ -207,7 +263,7 @@ describe('a shot', () => {
         map: oneShot,
         seed: SEED,
         steps,
-        rules: { ...ONE_MARBLE_EACH, shotFlightSteps: 20 },
+        rules: { ...BARREL_HELD_STILL, shotFlightSteps: 20 },
       })
 
     expect((await run(fired + 19)).snapshot.shots).toHaveLength(1)

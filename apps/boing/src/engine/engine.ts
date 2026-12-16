@@ -36,6 +36,8 @@ const TWO_PI = 2 * Math.PI
 export interface EngineRules {
   readonly stillStepsToFade: number
   readonly cannonBeatSteps: number
+  readonly cannonSwingDegrees: number
+  readonly cannonSwingPeriodSteps: number
   readonly shotSpeed: number
   readonly shotFlightSteps: number
   readonly caps?: Partial<Caps>
@@ -202,6 +204,7 @@ class MarbleEngine implements Engine {
       ),
       setup.mode.sides,
       rules.cannonBeatSteps,
+      { degreesEachWay: rules.cannonSwingDegrees, periodSteps: rules.cannonSwingPeriodSteps },
     )
     this.#shots = new ShotField(
       { speed: rules.shotSpeed, flightSteps: rules.shotFlightSteps },
@@ -231,7 +234,7 @@ class MarbleEngine implements Engine {
         otherValue: loser.value,
       })
     }
-    this.#cannons.fire(this.#pools, (firing) => this.#launch(firing))
+    this.#cannons.fire(this.#step, this.#pools, (firing) => this.#launch(firing))
     this.#setup.mode.onStep?.(this.#moments, this.#modeWorld)
     return this.#moments
   }
@@ -267,7 +270,7 @@ class MarbleEngine implements Engine {
         x: marble.last.x,
         y: marble.last.y,
       })),
-      cannons: this.#cannons.views(),
+      cannons: this.#cannons.views(this.#step),
       shots: this.#shots.views(),
     }
   }
