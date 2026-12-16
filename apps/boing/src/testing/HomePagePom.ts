@@ -232,6 +232,22 @@ export class HomePagePom extends BasePage {
     )
   }
 
+  async arenaShown(): Promise<Buffer> {
+    return this.arena.screenshot()
+  }
+
+  async redrawArena(): Promise<void> {
+    await this.hookIsSet()
+    await this.arena.evaluate(
+      (arena, key) =>
+        new Promise<void>((resolve) => {
+          ;(arena as unknown as Record<string, BoingTestHook>)[key]!.redraw?.()
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        }),
+      BOING_TEST_HOOK_KEY,
+    )
+  }
+
   trayPart(name: string) {
     return this.tray.getByRole('button', { name, exact: true })
   }

@@ -23,9 +23,25 @@ export function ThemePicture({ theme, pair, className }: ThemePictureProps) {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const stage = createStage(canvas, theme, sidesIn(theme, [left, right]), PICKER_VIEW)
+    const painter = document.createElement('canvas')
+    Object.assign(painter.style, {
+      position: 'fixed',
+      top: '0',
+      left: '0',
+      width: `${canvas.clientWidth}px`,
+      height: `${canvas.clientHeight}px`,
+      visibility: 'hidden',
+      pointerEvents: 'none',
+    })
+    document.body.append(painter)
+    const stage = createStage(painter, theme, sidesIn(theme, [left, right]), PICKER_VIEW)
     stage.draw(PICKER_SCENE)
-    return () => stage.destroy()
+    canvas.width = painter.width
+    canvas.height = painter.height
+    canvas.getContext('2d')!.drawImage(painter, 0, 0)
+    stage.destroy()
+    painter.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
+    painter.remove()
   }, [theme, left, right])
 
   return <canvas ref={canvasRef} className={className} />

@@ -153,6 +153,30 @@ test('choosing a theme restyles the page furniture and recolours the shared icon
   )
 })
 
+test('choosing each theme in the build shows the arena freshly drawn in that theme', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await expect.poll(() => root.arenaDrawsOver(30)).toBe(0)
+  const toyBox = await root.arenaShown()
+  const seen = [toyBox]
+
+  for (const theme of ['Neon', 'Pixels', 'Cardboard and paper', 'Toy box']) {
+    await root.paintbrush.click()
+    await root.themePicture(theme).check()
+    await root.paintbrush.click()
+    await expect.poll(() => root.arenaDrawsOver(30)).toBe(0)
+    const shown = await root.arenaShown()
+    await root.redrawArena()
+    expect(shown.equals(await root.arenaShown()), `${theme} is not stale`).toBe(true)
+    seen.push(shown)
+  }
+
+  expect(seen.at(-1)!.equals(toyBox)).toBe(true)
+  expect(new Set(seen.slice(0, -1).map((shot) => shot.toString('base64'))).size).toBe(4)
+})
+
 test('the theme and side colours are remembered on the device', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
