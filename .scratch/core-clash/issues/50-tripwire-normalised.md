@@ -39,7 +39,7 @@ normalise the tripwire against a calibration workload.
       the stress path (a temporary change, reverted), it fails in both browsers, with and
       without contention.
 - [ ] A change to the calibration workload's own speed is not possible from boing's game
-      code: the report names what it imports.
+      code: ADR 0142 names what it imports.
 - [ ] `tripwire` script, CI step and README or ADR text agree with what was built. The CI step
       still runs alone, and WebKit still reports when Chromium fails.
 - [ ] typecheck, lint, unit tests green; the tripwire green three times in a row locally.
