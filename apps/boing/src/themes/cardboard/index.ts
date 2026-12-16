@@ -86,13 +86,14 @@ export const cardboard: Theme = {
   modeLayers: { coreDestruction: 'empty' },
   furniture: SHARED_WITH_TOY_BOX.furniture,
   motion: 'smooth',
+  pixelGrid: null,
   trayIcons: (sides) => paintTrayIcons(sides.length, allSprites(sides), partDrawers),
   pictures: (sides) => picturePainter(allSprites(sides), partDrawers),
   bake(renderer, sides) {
     const { drawings, atlas } = atlasFor(sides)
-    const sheet = renderer.loadSheet(atlas.image, true)
+    const sheet = renderer.loadSheet(atlas.image)
     const backdropImage = paintBackdrop(BACKDROP_PX_PER_STEP)
-    const backdrop = renderer.loadSheet(backdropImage, true)
+    const backdrop = renderer.loadSheet(backdropImage)
 
     const sprites = new Map<string, Sprite>()
     for (const drawing of drawings) {

@@ -121,14 +121,15 @@ export const neon: Theme = {
   modeLayers: { coreDestruction: 'empty' },
   furniture: SHARED_FURNITURE,
   motion: 'smooth',
+  pixelGrid: null,
   trayIcons: (sides) => paintTrayIcons(sides.length, allSprites(sides), partDrawers, PASSES),
   pictures: (sides) => neonPicturePainter(allSprites(sides), partDrawers, PASSES),
   bake(renderer, sides) {
     const drawings = allSprites(sides)
     const atlas = bakeAtlas(drawings, PX_PER_STEP)
-    const sheet = renderer.loadSheet(atlas.image, true)
+    const sheet = renderer.loadSheet(atlas.image)
     const backdropImage = paintNeonBackdrop(BACKDROP_PX_PER_STEP)
-    const backdrop = renderer.loadSheet(backdropImage, true)
+    const backdrop = renderer.loadSheet(backdropImage)
 
     const sprites = new Map<string, Sprite>()
     for (const drawing of drawings) {
