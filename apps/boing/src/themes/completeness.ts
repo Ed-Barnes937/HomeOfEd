@@ -25,8 +25,20 @@ export function missingDrawings(
     .filter((kind) => !icons.get(kind.name))
     .map((kind) => `${theme.name} has no tray icon for ${kind.name}`)
   const nothing = pictureOf(EMPTY_BOARD, null)
+  const shelfPicture = theme.pictures(sides)
+  const emptyShelf = pictureOrError(shelfPicture, EMPTY_BOARD, null)
+  if (!emptyShelf.picture) missing.push(`${theme.name} has a blank shelf picture`)
 
   for (const { thing, states } of everythingDrawn(kinds)) {
+    const placed = states.find(({ state }) => state === 'placed')
+    if (placed) {
+      const { picture, error } = pictureOrError(shelfPicture, placed.snapshot, null)
+      if (picture === undefined) {
+        missing.push(`${theme.name} cannot put ${thing} in its shelf picture: ${error}`)
+      } else if (picture === emptyShelf.picture) {
+        missing.push(`${theme.name} leaves ${thing} out of its shelf picture`)
+      }
+    }
     const drawn = new Map<string, string>()
     for (const { state, snapshot, ghost } of states) {
       const name = `${thing} ${state}`
