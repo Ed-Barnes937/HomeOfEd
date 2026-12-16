@@ -8,7 +8,7 @@
 
 The stress tripwire (ADR 0133) timed the headless runner on the stress map and failed above
 twice an absolute mean step time recorded per browser: **4.3 ms in Chromium and 2.5 ms in
-WebKit**, both PROVISIONAL, measured on a developer laptop. Running it alone in its own CI step
+WebKit**, both provisional, measured on a developer laptop. Running it alone in its own CI step
 did not make CI's figures steady. Three lone runs of the same code gave Chromium 4.99, 8.03 and
 6.13 ms and WebKit 3.47, 5.31 (a fail) and 4.04 ms, and the balance check's time moved with
 them (4m25s, 7m31s, 5m49s). The runner was slow, not boing. Ed chose on 2026-12-16 to
@@ -37,10 +37,9 @@ normalise the tripwire against a calibration workload.
   `tripwireFigure.json` (`stepToCalibrationRatio`). The factor stays 2x. Every run prints, per
   browser, pass or FAIL, the stress step time, the calibration step time, the ratio, the
   recorded ratio and the trip line, then the per-window detail.
-- **Recorded ratios are PROVISIONAL**: Chromium 7.79 and WebKit 4.87, the medians of five
-  runs without added contention on the laptop (Apple M3 Pro), taken after the denominator
-  became the quicker neighbouring burst (below). The orchestrator replaces them from CI runs
-  after the merge; that first CI recording is not a raise.
+- **Recorded ratios** (see "Recorded from CI" below): Chromium 5.88 and WebKit 4.58. They were
+  first laptop stand-ins (Chromium 7.79 and WebKit 4.87, Apple M3 Pro, below), replaced from CI
+  runs; that first CI recording is not a raise.
 - **Unchanged:** the `tripwire` script (`pnpm --filter boing run tripwire`), the CI step
   "Boing stress tripwire" that runs it alone after turbo, and the two tests running one after
   the other without stopping, so WebKit still reports when Chromium fails.
@@ -92,6 +91,27 @@ The new WebKit line (9.74) sat too close to the earlier still-trips figures to r
 the slow-down was run again, twice, quiet: both browsers failed both times, Chromium 19.83 and
 20.07 against 15.58, WebKit 11.49 and 11.16 against 9.74.
 
+## Recorded from CI (2026-12-16)
+
+Three CI runs of commit 70177eca (GitHub Actions run 49880696299, attempts 1 to 3), each on a
+different runner CPU. The recorded ratios are the medians: Chromium 5.88 and WebKit 4.58, so the
+trip lines are 11.76 and 9.16 (the 2x factor is unchanged).
+
+| Attempt | CPU           | Chromium stress / calibration / ratio | WebKit stress / calibration / ratio | Balance check time |
+| ------- | ------------- | ------------------------------------- | ----------------------------------- | ------------------ |
+| 1       | AMD EPYC 7763 | 8.296 / 1.330 / 6.223                 | 6.696 / 1.438 / 4.685               | 7m44s              |
+| 2       | AMD EPYC 9V45 | 5.113 / 0.878 / 5.880                 | 4.062 / 0.948 / 4.323               | 4m24s              |
+| 3       | AMD EPYC 9V74 | 6.575 / 1.130 / 5.825                 | 5.490 / 1.210 / 4.583               | 5m54s              |
+
+- Stress time varied 1.6x across the three runners while the ratio varied 7% (Chromium) and 8%
+  (WebKit).
+- Under the old absolute limits (8.6 and 5.0 ms, twice 4.3 and 2.5), attempt 1 would have failed
+  WebKit (6.696 ms) and attempt 3 would have failed WebKit too (5.490 ms).
+- The laptop (Apple M3 Pro) ratios were 7.79 and 4.87. The recorded ratios are lower, so the
+  check is stricter. On the laptop Chromium now sits about 1.33x above the recorded ratio (7.79
+  against 5.88), still well inside the 2x line, so a local run shows a ratio above the recorded
+  one and still passes.
+
 ## Consequences
 
 - A slow or contended runner no longer fails the tripwire by itself; a boing regression of
@@ -99,7 +119,7 @@ the slow-down was run again, twice, quiet: both browsers failed both times, Chro
 - WebKit has the thinner margin: a 2.5x slower engine step raised its measured step only about
   2.2x when quiet (part of the step is not the engine), which cleared its line by 15%, and its
   ratio spreads wider than Chromium's.
-- The recorded ratios mean nothing across machines until CI's are recorded. The tripwire line
+- The recorded ratios come from CI, so a laptop run reads higher than them. The tripwire line
   names the CPU model, so a ratio shift on CI can be traced to a runner type.
 - The calibration is about 40% Box2D, so a `box2d3-wasm` version change moves both the stress
   step and the calibration and can move the ratio. Re-record the ratios from CI runs before and
