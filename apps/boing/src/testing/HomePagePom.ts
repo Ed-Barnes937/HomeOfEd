@@ -58,6 +58,13 @@ export class HomePagePom extends BasePage {
   readonly ring = this.page.getByRole('group', { name: 'Ring' })
   readonly shelfButton = this.page.getByRole('button', { name: 'Shelf', exact: true })
   readonly shelf = this.page.getByRole('group', { name: 'Shelf' })
+  readonly undo = this.page.getByRole('button', { name: 'Undo', exact: true })
+  readonly clearAll = this.page.getByRole('button', { name: 'Clear all', exact: true })
+  readonly clearEverything = this.page.getByRole('button', {
+    name: 'Clear everything',
+    exact: true,
+  })
+  readonly keepEverything = this.page.getByRole('button', { name: 'Keep everything', exact: true })
 
   shelfMap(name: string) {
     return this.shelf.getByRole('button', { name, exact: true })
@@ -87,7 +94,8 @@ export class HomePagePom extends BasePage {
         context.drawImage(img, 0, 0)
         const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
         const near = (at: number, [r, g, b]: number[]) =>
-          Math.abs(data[at]! - r!) + Math.abs(data[at + 1]! - g!) + Math.abs(data[at + 2]! - b!) < 24
+          Math.abs(data[at]! - r!) + Math.abs(data[at + 1]! - g!) + Math.abs(data[at + 2]! - b!) <
+          24
         const counts = { orangeLeft: 0, orangeRight: 0, tealLeft: 0, tealRight: 0 }
         for (let at = 0; at < data.length; at += 4) {
           const left = (at / 4) % canvas.width < canvas.width / 2
@@ -101,8 +109,8 @@ export class HomePagePom extends BasePage {
   async ownMapIds(): Promise<string[]> {
     return this.page.evaluate(
       (key) =>
-        (globalThis as unknown as Record<string, BoingShelfHook>)[key]!.shelf
-          .slots()
+        (globalThis as unknown as Record<string, BoingShelfHook>)
+          [key]!.shelf.slots()
           .map((slot) => slot.id),
       BOING_SHELF_KEY,
     )
@@ -122,7 +130,9 @@ export class HomePagePom extends BasePage {
   async loadFiles(files: { name: string; text: string }[]): Promise<void> {
     const chooser = this.page.waitForEvent('filechooser')
     await this.shelfMap('Load maps').click()
-    await (await chooser).setFiles(
+    await (
+      await chooser
+    ).setFiles(
       files.map(({ name, text }) => ({
         name,
         mimeType: 'application/json',
@@ -245,6 +255,22 @@ export class HomePagePom extends BasePage {
           .parts.find((part) => part.id === id),
       { key: BOING_TEST_HOOK_KEY, id },
     )
+  }
+
+  async buildParts(): Promise<MapPart[]> {
+    await this.hookIsSet()
+    return this.arena.evaluate(
+      (el, key) => [
+        ...((el as unknown as Record<string, BoingTestHook>)[key]!.build?.().parts ?? []),
+      ],
+      BOING_TEST_HOOK_KEY,
+    )
+  }
+
+  async dragArena(from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
+    await this.pressArena(from.x, from.y)
+    await this.slideTo(to.x, to.y)
+    await this.lift()
   }
 
   control(name: ControlName) {

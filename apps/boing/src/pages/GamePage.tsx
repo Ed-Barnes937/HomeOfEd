@@ -1,6 +1,6 @@
 import { type PointerEvent, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import { type Point, type Snapshot } from '../engine/index.ts'
+import { type MapPart, type Point, type Snapshot } from '../engine/index.ts'
 import {
   coreDestructionMapContext,
   EMPTY_ARENA,
@@ -29,6 +29,8 @@ import {
 import {
   change,
   ghostOf,
+  move,
+  movedGhostOf,
   partAt,
   type RingButton,
   ringOf,
@@ -94,13 +96,7 @@ export function GamePage() {
   const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const ghostRef = useRef<Ghost | null>(null)
   const armedKind = armed === null ? undefined : kinds.get(armed)
-  const press = useArenaPress(
-    () => phase === 'build',
-    (at) => {
-      ghostRef.current = at && armedKind ? ghostOf(build, armedKind, at, mode) : null
-    },
-    liftAt,
-  )
+  const press = useArenaPress(() => phase === 'build', slideTo, liftAt)
   const [choice, setChoice] = useState<ThemeChoice>(() => choiceOf(shelf.device()))
   const [painting, setPainting] = useState(false)
   const sides = useMemo(() => sidesOf(choice), [choice])
@@ -140,7 +136,7 @@ export function GamePage() {
     if (play === null) {
       void showBuild({
         ...board,
-        draw: (snapshot) => stage.draw(snapshot, ghostRef.current),
+        draw: (snapshot) => stage.draw(lifted(snapshot, ghostRef.current), ghostRef.current),
         ghost: () => ghostRef.current,
       }).then((stopShowing) => {
         if (left) stopShowing()
@@ -206,8 +202,24 @@ export function GamePage() {
     setArmed((was) => (was === kind ? null : kind))
   }
 
-  function liftAt(at: Point) {
+  function slideTo(at: Point | null, from: Point) {
+    if (!at) {
+      ghostRef.current = null
+      return
+    }
+    if (armedKind) {
+      ghostRef.current = ghostOf(build, armedKind, at, mode)
+      return
+    }
+    const picked = partAt(build, kinds, from)
+    if (picked) setRinged(null)
+    ghostRef.current = picked && movedGhostOf(build, kinds, mode, picked.id, at)
+  }
+
+  function liftAt(at: Point, from: Point, slid: boolean) {
     if (phase !== 'build') return
+    const picked = slid && !armedKind ? partAt(build, kinds, from) : null
+    if (picked) return moveTo(picked, at)
     if (!armedKind) return setRinged(partAt(build, kinds, at)?.id ?? null)
     const next = stamp(build, armedKind, at, mode)
     if (next) {
@@ -217,6 +229,18 @@ export function GamePage() {
       sound.press('noneLeft')
       refuse(armedKind.name)
     }
+  }
+
+  function moveTo(part: MapPart, at: Point) {
+    const next = move(build, kinds, mode, part.id, at)
+    if (next === build) return
+    if (!next) {
+      sound.press('noneLeft')
+      refuse(part.kind)
+      return
+    }
+    sound.press('stamp')
+    changeBuild(next)
   }
 
   function onRing(button: RingButton): boolean {
@@ -457,6 +481,11 @@ export function GamePage() {
       </div>
     </main>
   )
+}
+
+function lifted(snapshot: Snapshot, ghost: Ghost | null): Snapshot {
+  if (!ghost) return snapshot
+  return { ...snapshot, parts: snapshot.parts.filter((part) => part.id !== ghost.part.id) }
 }
 
 function ownMapsOn(slots: readonly Slot[]): OwnMap[] {

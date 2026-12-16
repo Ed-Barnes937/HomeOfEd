@@ -8,6 +8,7 @@ const RIDE_ABOVE_FINGER_PX = 72
 interface Press {
   readonly id: number
   readonly from: Point
+  readonly at: Point
   readonly finger: boolean
   sliding: boolean
   farthest: number
@@ -24,8 +25,8 @@ export interface ArenaPressHandlers {
 
 export function useArenaPress(
   canPress: () => boolean,
-  onSlide: (at: Point | null) => void,
-  onLift: (at: Point) => void,
+  onSlide: (at: Point | null, from: Point) => void,
+  onLift: (at: Point, from: Point, slid: boolean) => void,
 ): ArenaPressHandlers {
   const pressRef = useRef<Press | null>(null)
 
@@ -37,10 +38,13 @@ export function useArenaPress(
   return {
     onPointerDown(event) {
       if (!event.isPrimary || event.button !== 0 || !canPress()) return
+      const at = arenaPointOf(event, 0)
+      if (!at) return
       event.currentTarget.setPointerCapture(event.pointerId)
       pressRef.current = {
         id: event.pointerId,
         from: { x: event.clientX, y: event.clientY },
+        at,
         finger: event.pointerType === 'touch',
         sliding: false,
         farthest: 0,
@@ -53,34 +57,39 @@ export function useArenaPress(
       press.farthest = Math.max(press.farthest, moved)
       if (!press.sliding && moved < SLIDE_PX) return
       press.sliding = true
-      onSlide(arenaPointOf(event, press))
+      onSlide(slidPointOf(event, press), press.at)
     },
     onPointerUp(event) {
       const press = pressOf(event)
       if (!press) return
       pressRef.current = null
-      const at = arenaPointOf(event, press)
-      onSlide(null)
-      if (at) onLift(at)
+      const at = slidPointOf(event, press)
+      onSlide(null, press.at)
+      if (at) onLift(at, press.at, press.sliding)
     },
     onPointerCancel(event) {
-      if (!pressOf(event)) return
+      const press = pressOf(event)
+      if (!press) return
       pressRef.current = null
-      onSlide(null)
+      onSlide(null, press.at)
     },
   }
 }
 
-function arenaPointOf(event: ArenaPointerEvent, press: Press): Point | null {
+function slidPointOf(event: ArenaPointerEvent, press: Press): Point | null {
+  return arenaPointOf(event, press.sliding && press.finger ? riseOf(press, event) : 0)
+}
+
+function arenaPointOf(event: ArenaPointerEvent, rise: number): Point | null {
   const box = event.currentTarget.getBoundingClientRect()
-  const rise = press.sliding && press.finger ? riseOf(press, event.clientY - box.top) : 0
   const across = (event.clientX - box.left) / box.width
   const down = (event.clientY - rise - box.top) / box.height
   if (across < 0 || across > 1 || down < 0 || down > 1) return null
   return { x: across * ARENA.width, y: down * ARENA.height }
 }
 
-function riseOf(press: Press, belowTop: number): number {
+function riseOf(press: Press, event: ArenaPointerEvent): number {
+  const belowTop = event.clientY - event.currentTarget.getBoundingClientRect().top
   const risen = Math.min(RIDE_ABOVE_FINGER_PX, press.farthest - SLIDE_PX)
   return Math.max(0, Math.min(risen, belowTop))
 }

@@ -97,6 +97,66 @@ function landingOf(build: BoardMap, kind: PartKind, tap: Point, mode: Mode) {
   return { at, size, taken, refused }
 }
 
+export function move<Build extends BoardMap>(
+  build: Build,
+  kinds: ReadonlyMap<string, PartKind>,
+  mode: Mode,
+  part: number,
+  to: Point,
+): Build | null {
+  const landing = movingOf(build, kinds, mode, part, to)
+  if (!landing || landing.refused) return null
+  const { moving, at } = landing
+  if (moving.x === at.x && moving.y === at.y) return build
+  const moved = { ...moving, ...at }
+  return { ...build, parts: build.parts.map((found) => (found === moving ? moved : found)) }
+}
+
+export function movedGhostOf(
+  build: BoardMap,
+  kinds: ReadonlyMap<string, PartKind>,
+  mode: Mode,
+  part: number,
+  to: Point,
+): Ghost | null {
+  const landing = movingOf(build, kinds, mode, part, to)
+  if (!landing) return null
+  const { moving, kind, at, refused } = landing
+  return {
+    refused,
+    part: {
+      id: moving.id,
+      kind: moving.kind,
+      side: mode.sideOf(at),
+      ...at,
+      angle: angleOfTurn(moving.turn),
+      size: moving.size,
+      setting: { ...kind.settings, ...moving.setting },
+    },
+  }
+}
+
+function movingOf(
+  build: BoardMap,
+  kinds: ReadonlyMap<string, PartKind>,
+  mode: Mode,
+  part: number,
+  to: Point,
+) {
+  const moving = build.parts.find((found) => found.id === part)
+  const kind = moving && kinds.get(moving.kind)
+  if (!moving || !kind) return null
+  const at = keepInside(kind, { ...moving, ...to })
+  const side = mode.sideOf(at)
+  const crossing = side !== mode.sideOf(moving)
+  const taken = build.parts.some(
+    (found) =>
+      found !== moving && found.kind === moving.kind && found.x === at.x && found.y === at.y,
+  )
+  const refused = taken || (crossing && supplyOf(build, mode, moving.kind)?.left[side] === 0)
+  return { moving, kind, at, refused }
+}
+
 export function ringOf(kind: PartKind): readonly RingButton[] {
   const buttons: RingButton[] = []
   if (kind.turns) buttons.push({ type: 'turn', by: -1 }, { type: 'turn', by: 1 })
