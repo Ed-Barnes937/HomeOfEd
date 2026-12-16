@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "balance": "node src/runner/balance/balance.cli.ts",
     "balance:check": "vitest run -c vitest.balance.config.ts",
-    "test": "vitest run && playwright test -c playwright-ct.config.ts && playwright test -c playwright-cross-browser.config.ts"
+    "test": "vitest run && playwright test -c playwright-ct.config.ts && playwright test -c playwright-cross-browser.config.ts --project=cross-browser",
+    "tripwire": "playwright test -c playwright-cross-browser.config.ts --project=tripwire"
   },
   "dependencies": {
     "@hoe/accounts": "workspace:*",

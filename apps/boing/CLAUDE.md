@@ -32,7 +32,9 @@ eslint.boundaries.js  the folder boundaries, the determinism rule and the themes
 ## Commands
 
 - `pnpm dev --filter=boing` - simulator mode on port **3014**.
-- `pnpm --filter boing run test` - Vitest then Playwright CT (CT port 3114).
+- `pnpm --filter boing run test` - Vitest then Playwright CT (CT port 3114), then the cross-browser same-match check.
+- `pnpm --filter boing run tripwire` - the stress tripwire in Chromium and WebKit; run it with
+  nothing else busy, as CI does in its own step (ADR 0133).
 - Prod (container): `pnpm build` then `pnpm start`; compose host port 8094.
 
 ## Rules

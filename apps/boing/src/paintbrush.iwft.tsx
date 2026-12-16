@@ -116,6 +116,25 @@ test('choosing a colour moves the greying and recolours the arena and the tray',
   expect(await root.arenaSignature('Right')).toBe(arenaBefore.right)
 })
 
+test('after the paint panel is opened and closed many times the arena still shows its picture and redraws on a colour change', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  for (let opens = 0; opens < 20; opens++) {
+    await root.paintbrush.click()
+    await expect(root.themePicture('Toy box')).toBeVisible()
+    await root.paintbrush.click()
+    await expect(root.paintPanel).toHaveCount(0)
+  }
+
+  const before = await root.arenaSignature('Left')
+  await root.paintbrush.click()
+  await root.colourDot('Left', 'Pink').check()
+
+  await expect.poll(() => root.arenaSignature('Left')).not.toBe(before)
+})
+
 test('choosing a theme restyles the page furniture and recolours the shared icons', async ({
   mount,
   page,
