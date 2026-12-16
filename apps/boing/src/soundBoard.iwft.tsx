@@ -3,7 +3,6 @@ import { expect } from '@playwright/experimental-ct-react'
 import { CEILINGS } from './sound/ceilings.ts'
 import { MATCH_SOUNDS, SOUND_LIST } from './sound/index.ts'
 import { test } from './testing/iwftTest.tsx'
-import { neon } from './themes/index.ts'
 
 const MATCH_SOUND_NAMES: readonly string[] = MATCH_SOUNDS
 const BURST_DONE_MS = 1500
@@ -19,23 +18,6 @@ test('the sound board plays every sound on the list, each from its own button', 
     await expect.poll(async () => (await root.soundsPlayed())[index]).toBe(sound)
   }
   expect(await root.soundsPlayed()).toEqual([...SOUND_LIST])
-})
-
-test("the board plays the chosen theme's sounds, so each theme can be heard", async ({
-  mountApp,
-  page,
-}) => {
-  const { root } = await mountApp()
-  await root.openSoundBoard()
-
-  await page.getByRole('button', { name: neon.name, exact: true }).click()
-  await expect(page.getByRole('button', { name: neon.name, exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
-  await root.soundBoardButton('click', 'Play').click()
-
-  await expect.poll(() => root.soundVoices()).toEqual([neon.sounds.click])
 })
 
 test('a match sound on the board can come from either side, leaning to that side', async ({

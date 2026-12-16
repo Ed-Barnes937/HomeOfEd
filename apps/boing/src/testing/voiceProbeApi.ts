@@ -10,5 +10,5 @@ export interface VoiceMeasure {
 }
 
 export interface VoiceProbeApi {
-  measure(theme: string, name: MatchSoundName, rate: number): Promise<VoiceMeasure>
+  measure(name: MatchSoundName, rate: number): Promise<VoiceMeasure>
 }

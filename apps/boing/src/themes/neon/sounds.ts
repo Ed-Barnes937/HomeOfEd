@@ -254,14 +254,8 @@ export const neonSounds: SoundSet = {
       buzz: { hz: 24, depth: 40 },
     }),
   ),
-  stamp: { ...STAMP_RECORDING, treatment: { rate: 1.15, filter: { type: 'highpass', hz: 250 } } },
-  bin: {
-    ...BIN_RECORDING,
-    treatment: { rate: 1.2, filter: { type: 'bandpass', hz: 1400, q: 0.8 } },
-  },
-  noneLeft: {
-    ...NONE_LEFT_RECORDING,
-    treatment: { rate: 0.85, filter: { type: 'lowpass', hz: 700, q: 0.7 } },
-  },
-  click: { ...CLICK_RECORDING, treatment: { rate: 1.3, filter: { type: 'highpass', hz: 700 } } },
+  stamp: { ...STAMP_RECORDING, treatment: { pitch: 1.25 } },
+  bin: { ...BIN_RECORDING, treatment: { pitch: 1.2, muffleHz: 1600 } },
+  noneLeft: { ...NONE_LEFT_RECORDING, treatment: { pitch: 0.85, muffleHz: 700 } },
+  click: { ...CLICK_RECORDING, treatment: { pitch: 1.4 } },
 }

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 import { type MatchSoundName } from '../sound/index.ts'
-import { THEMES } from '../themes/index.ts'
+import { type Theme, THEMES, toyBox } from '../themes/index.ts'
 import { VOICE_PROBE_KEY, type VoiceMeasure, type VoiceProbeApi } from './voiceProbeApi.ts'
 
 const SAMPLE_RATE = 44100
@@ -78,10 +78,8 @@ function measureSamples(samples: Float32Array): VoiceMeasure {
   }
 }
 
-async function measure(theme: string, name: MatchSoundName, rate: number): Promise<VoiceMeasure> {
-  const sounds = THEMES.find((each) => each.name === theme)?.sounds
-  if (!sounds) throw new Error(`there is no theme called "${theme}"`)
-  const voice = sounds[name]
+async function measure(theme: Theme, name: MatchSoundName, rate: number): Promise<VoiceMeasure> {
+  const voice = theme.sounds[name]
   if (voice.kind !== 'made') throw new Error(`"${name}" is not made in code`)
   const context = new OfflineAudioContext(1, SAMPLE_RATE * LONGEST_SECONDS, SAMPLE_RATE)
   voice.make({ context, destination: context.destination, at: 0, rate })
@@ -89,14 +87,16 @@ async function measure(theme: string, name: MatchSoundName, rate: number): Promi
   return measureSamples(rendered.getChannelData(0))
 }
 
-export function VoiceProbe() {
+export function VoiceProbe({ themeName = toyBox.name }: { readonly themeName?: string }) {
   useEffect(() => {
-    const api: VoiceProbeApi = { measure }
+    const theme = THEMES.find(({ name }) => name === themeName)
+    if (!theme) throw new Error(`no theme called "${themeName}"`)
+    const api: VoiceProbeApi = { measure: (name, rate) => measure(theme, name, rate) }
     ;(window as unknown as Record<string, VoiceProbeApi>)[VOICE_PROBE_KEY] = api
     return () => {
       delete (window as unknown as Record<string, VoiceProbeApi | undefined>)[VOICE_PROBE_KEY]
     }
-  }, [])
+  }, [themeName])
 
   return <div data-testid="voice-probe" />
 }

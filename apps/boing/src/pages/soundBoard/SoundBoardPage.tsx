@@ -59,8 +59,6 @@ export function SoundBoardPage() {
   const [speed, setSpeed] = useState<Speed>(1)
   const [running, setRunning] = useState(false)
 
-  useEffect(() => sound.setSounds(theme.sounds), [sound, theme])
-
   useEffect(() => {
     sound.setMuted(false)
     const follow = () => sound.setHidden(document.hidden)
@@ -70,9 +68,14 @@ export function SoundBoardPage() {
   }, [sound])
 
   useEffect(() => {
+    sound.setSounds(theme.sounds)
+    return () => sound.setSounds(toyBox.sounds)
+  }, [sound, theme])
+
+  useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const stage = createStage(canvas, toyBox, sidesIn(toyBox, FIRST_OPEN_PAIR))
+    const stage = createStage(canvas, theme, sidesIn(theme, FIRST_OPEN_PAIR))
     stageRef.current = stage
     const timers = bursts.current
     return () => {
@@ -84,7 +87,7 @@ export function SoundBoardPage() {
       stageRef.current = null
       stage.destroy()
     }
-  }, [sound])
+  }, [sound, theme])
 
   function burst(fire: () => void) {
     let fired = 0
@@ -144,11 +147,6 @@ export function SoundBoardPage() {
     runRef.current = run
   }
 
-  function onTheme(next: Theme) {
-    stageRef.current?.rebake(next, sidesIn(next, FIRST_OPEN_PAIR))
-    setTheme(next)
-  }
-
   function onSpeed(next: Speed) {
     speedRef.current = next
     setSpeed(next)
@@ -158,14 +156,14 @@ export function SoundBoardPage() {
   return (
     <main data-testid="sound-board-page" className={styles.page}>
       <canvas ref={canvasRef} className={styles.arena} />
-      <div className={styles.row}>
+      <div role="group" aria-label="Theme" className={styles.row}>
         {themes.map((choice) => (
           <button
             key={choice.name}
             type="button"
             aria-pressed={choice === theme}
             className={styles.button}
-            onClick={() => onTheme(choice)}
+            onClick={() => setTheme(choice)}
           >
             {choice.name}
           </button>

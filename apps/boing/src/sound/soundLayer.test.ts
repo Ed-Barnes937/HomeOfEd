@@ -137,27 +137,6 @@ describe('refusing a theme', () => {
   })
 })
 
-describe('changing theme', () => {
-  it('plays the new theme voices once the theme changes, and gets them ready first', () => {
-    const { output, layer } = setup()
-    const otherClick: Voice = { kind: 'made', make: () => {} }
-    const other = { ...fakeSoundSet(), click: otherClick }
-
-    layer.setSounds(other)
-    layer.press('click')
-
-    expect(output.prepared).toContain(otherClick)
-    expect(output.played[0]!.voice).toBe(otherClick)
-  })
-
-  it('refuses a new theme that is missing a sound on the list', () => {
-    const { layer } = setup()
-    const sounds = fakeSoundSet() as Partial<ReturnType<typeof fakeSoundSet>>
-    delete sounds.click
-    expect(() => layer.setSounds(sounds as ReturnType<typeof fakeSoundSet>)).toThrow(/click/)
-  })
-})
-
 describe('ceilings', () => {
   it('drops extras instead of queueing them', () => {
     const run = setup()
@@ -449,5 +428,28 @@ describe('editor sounds', () => {
     time.now = 600
     layer.press('stamp')
     expect(output.playedNames()).toEqual(['stamp', 'stamp'])
+  })
+})
+
+describe('changing theme', () => {
+  it("plays the new theme's voices once its sounds are set, and gets them ready first", () => {
+    const { layer, output } = setup()
+    const other: Voice = { kind: 'made', make: () => {} }
+
+    layer.setSounds({ ...fakeSoundSet(), click: other })
+    layer.press('click')
+
+    expect(output.prepared).toContain(other)
+    expect(output.played.map(({ voice }) => voice)).toEqual([other])
+  })
+
+  it('refuses a theme missing a sound and keeps playing the old one', () => {
+    const { layer, output } = setup()
+    const gappy = fakeSoundSet() as Partial<ReturnType<typeof fakeSoundSet>>
+    delete gappy.click
+
+    expect(() => layer.setSounds(gappy as ReturnType<typeof fakeSoundSet>)).toThrow(/click/)
+    layer.press('click')
+    expect(output.playedNames()).toEqual(['click'])
   })
 })

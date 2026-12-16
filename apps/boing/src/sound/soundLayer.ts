@@ -55,12 +55,8 @@ function leanOf(moment: Moment): number {
 export function createSoundLayer(options: SoundLayerOptions): SoundLayer {
   const { output, clock, random } = options
   let sounds = options.sounds
-  const useSounds = (next: SoundSet) => {
-    refuseIncomplete(next)
-    output.prepare(SOUND_LIST.map((name) => next[name]))
-    sounds = next
-  }
-  useSounds(sounds)
+  refuseIncomplete(sounds)
+  output.prepare(SOUND_LIST.map((name) => sounds[name]))
 
   let muted = false
   let paused = false
@@ -150,6 +146,10 @@ export function createSoundLayer(options: SoundLayerOptions): SoundLayer {
       hidden = next
       if (hidden) output.silence()
     },
-    setSounds: useSounds,
+    setSounds(next) {
+      refuseIncomplete(next)
+      output.prepare(SOUND_LIST.map((name) => next[name]))
+      sounds = next
+    },
   }
 }

@@ -18,12 +18,8 @@ export interface Take {
 }
 
 export interface Treatment {
-  readonly rate?: number
-  readonly filter?: {
-    readonly type: 'lowpass' | 'highpass' | 'bandpass'
-    readonly hz: number
-    readonly q?: number
-  }
+  readonly pitch: number
+  readonly muffleHz?: number
 }
 
 export interface RecordedVoice {

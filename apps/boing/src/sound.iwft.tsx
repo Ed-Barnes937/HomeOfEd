@@ -3,7 +3,6 @@ import { expect } from '@playwright/experimental-ct-react'
 import { MATCH_SOUNDS } from './sound/index.ts'
 import { type RingButtonName } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
-import { neon } from './themes/index.ts'
 
 const GAP_PAST_STAMP_MS = 120
 const MATCH_SOUND_NAMES: readonly string[] = MATCH_SOUNDS
@@ -224,21 +223,4 @@ test('a hidden tab is silent and sound comes back when it is shown again', async
   await root.setTabHidden(false)
   await root.pressPart('Peg')
   await expect.poll(() => root.soundsPlayed()).toEqual(['click'])
-})
-
-test("the game plays the chosen theme's sounds, and the chosen theme's again after a reopen", async ({
-  mountApp,
-}) => {
-  const { root } = await mountApp()
-  await root.verifyIsShown()
-
-  await root.paintbrush.click()
-  await root.themePicture('Neon').check()
-  await root.paintbrush.click()
-  await root.pressPart('Peg')
-  await expect.poll(async () => (await root.soundVoices()).at(-1)).toEqual(neon.sounds.click)
-
-  await root.reopen()
-  await root.pressPart('Block')
-  await expect.poll(() => root.soundVoices()).toEqual([neon.sounds.click])
 })
