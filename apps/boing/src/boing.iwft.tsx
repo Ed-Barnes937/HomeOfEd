@@ -4,11 +4,22 @@ import { FIRST_SEED } from './testing/seeds.ts'
 import { test } from './testing/iwftTest.tsx'
 
 const ORANGE = 'rgb(242, 140, 40)'
+const QUICK_MATCH = JSON.stringify({
+  format: 1,
+  mode: 'coreDestruction',
+  mirrorLink: false,
+  parts: [
+    ...[10, 20, 30, 40].flatMap((x, lane) => [
+      { id: 1 + lane * 3, kind: 'dropper', x, y: 2 },
+      { id: 2 + lane * 3, kind: 'collector', x, y: 12, size: 8 },
+      { id: 3 + lane * 3, kind: 'cannon', x, y: 16 + lane * 2 },
+    ]),
+    { id: 13, kind: 'core', x: 5, y: 40 },
+    { id: 14, kind: 'core', x: 62, y: 19 },
+  ].map((part) => ({ turn: 0, size: 0, ...part })),
+})
 
-test('opens in the build on the plain starter, where nothing moves', async ({
-  mountApp,
-  page,
-}) => {
+test('opens in the build on the plain starter, where nothing moves', async ({ mountApp, page }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
 
@@ -105,20 +116,28 @@ test('Pause holds the match, Play carries on, Reset brings the build back exactl
 test('a finished match shows the winning side in its colour, then goes back to the build by itself', async ({
   mountApp,
 }) => {
-  test.setTimeout(150_000)
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.openShelf()
+  await root.loadFiles([{ name: 'quick.json', text: QUICK_MATCH }])
+  await root.shelfMap('Map 2').click()
+  await expect.poll(async () => (await root.buildParts()).length).toBe(14)
   const build = await root.snapshot()
 
   await root.press('Play')
   await root.press('4x speed')
 
-  await expect(root.result).toBeVisible({ timeout: 100_000 })
+  await expect
+    .poll(async () =>
+      (await root.snapshot()).parts.some(
+        (part) => part.kind === 'core' && part.damage === part.health,
+      ),
+    )
+    .toBe(true)
+  await expect(root.result).toBeVisible()
   await expect(root.result).toHaveAccessibleName('Left side wins')
   await expect(root.result).toHaveText('')
   await expect(root.resultMark).toHaveCSS('color', ORANGE)
-  const end = await root.snapshot()
-  expect(end.parts.some((part) => part.kind === 'core' && part.damage === part.health)).toBe(true)
 
   await expect(root.result).toBeHidden()
   await expect.poll(() => root.snapshot()).toEqual(build)
