@@ -145,7 +145,8 @@ fails when anything is missing, before it is started.
   `motion`.
 - **`furniture.iconPlate`** is the colour drawn behind each tray icon, inside its tile, for a
   theme whose icons are drawn for a dark ground. It also sits under the shared yellow
-  highlight when a part is armed, so light icons stay readable there. Toy box's is
+  highlight when a part is armed, so light icons stay readable there. The plate stays level
+  while the icon on it wiggles or shakes. Toy box's is
   `transparent`. Neon's is its own night (`#07060f`) as a stand-in until 45b sets its
   furniture.
 - **One shared light ink on the tick and cross** (`#fffaf0`, toy box's face), as the yellow
