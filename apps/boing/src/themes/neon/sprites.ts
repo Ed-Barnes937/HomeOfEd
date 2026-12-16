@@ -36,9 +36,9 @@ const LINE = 0.08
 const INSET = 0.1
 const GLOW_REACH = 2
 const HALO: readonly (readonly [grow: number, alpha: number])[] = [
-  [4, 0.09],
-  [2.6, 0.16],
-  [1.7, 0.3],
+  [4, 0.14],
+  [2.6, 0.24],
+  [1.7, 0.42],
 ]
 
 const WALL_THICKNESS = 0.6
@@ -51,10 +51,11 @@ const TAPE_DASH = [0.26, 0.16]
 const STREAK_RADIUS = 1
 const REFUSED_MARK_SIZE = 2.6
 
-const MARBLE_FILL = [0.1, 0.42, 0.8, 1]
+const MARBLE_FILL = [0.06, 0.12, 0.95, 1]
+const MARBLE_DOT = [0, 0.34, 0, 0]
 const MARBLE_HALO = [1.5, 1.75, 2.05, 2.4]
-const MARBLE_HALO_ALPHA = [0.2, 0.32, 0.46, 0.62]
-const MARBLE_CORE = [0, 0, 0.28, 0.5]
+const MARBLE_HALO_ALPHA = [0.32, 0.44, 0.58, 0.75]
+const MARBLE_CORE = [0, 0, 0, 0.66]
 const SHOT_WAIST = 0.36
 const SHOT_HALO = 2
 
@@ -180,7 +181,7 @@ function peg(name: string, layer: NeonLayer): SpriteDrawing {
     width: size,
     height: size,
     paint(c) {
-      lit(c, layer, circle(c, PEG_RADIUS - INSET - LINE), NEUTRAL, 0.14)
+      lit(c, layer, circle(c, PEG_RADIUS - LINE), NEUTRAL, 0.22)
     },
   }
 }
@@ -387,11 +388,14 @@ function marble(name: string, layer: NeonLayer, colour: string, step: number): S
       width: 2 * reach,
       height: 2 * reach,
       paint(c) {
-        const glow = c.createRadialGradient(0, 0, MARBLE_RADIUS * 0.5, 0, 0, reach)
+        const glow = c.createRadialGradient(0, 0, MARBLE_RADIUS * 0.8, 0, 0, reach)
         glow.addColorStop(0, withAlpha(colour, MARBLE_HALO_ALPHA[step]!))
         glow.addColorStop(1, withAlpha(colour, 0))
         c.fillStyle = glow
         c.fillRect(-reach, -reach, 2 * reach, 2 * reach)
+        c.globalCompositeOperation = 'destination-out'
+        circle(c, MARBLE_RADIUS - 2 * LINE)()
+        c.fill()
       },
     }
   }
@@ -403,6 +407,12 @@ function marble(name: string, layer: NeonLayer, colour: string, step: number): S
     height: size,
     paint(c) {
       tube(c, circle(c, ring), mix(colour, HOT, 0.1 * step), MARBLE_FILL[step]!, LINE * 1.4)
+      const dot = MARBLE_DOT[step]!
+      if (dot > 0) {
+        circle(c, MARBLE_RADIUS * dot)()
+        c.fillStyle = colour
+        c.fill()
+      }
       const core = MARBLE_CORE[step]!
       if (core > 0) {
         const light = c.createRadialGradient(0, 0, 0, 0, 0, MARBLE_RADIUS * core)
