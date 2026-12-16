@@ -9,6 +9,7 @@ import {
   type MatchResult,
   type Outcome,
   playSeeds,
+  seedCountOf,
   STALL_STEPS,
   summarise,
   swapBuilds,
@@ -78,6 +79,27 @@ describe('playSeeds', () => {
   it('calls a match that reaches the cap a stall', async () => {
     const results = await playSeeds({ parts: [] }, [FIRST_SEED], { stallSteps: 120 })
     expect(results).toEqual([{ outcome: 'stall', steps: 120 }])
+  })
+
+  it('counts a match that ends on the last step under the cap as ended, one step short as a stall', async () => {
+    const [ended] = await playSeeds(PLAIN_STARTER, [FIRST_SEED])
+    const lastStep = ended!.steps
+
+    expect(await playSeeds(PLAIN_STARTER, [FIRST_SEED], { stallSteps: lastStep })).toEqual([ended])
+    expect(await playSeeds(PLAIN_STARTER, [FIRST_SEED], { stallSteps: lastStep - 1 })).toEqual([
+      { outcome: 'stall', steps: lastStep - 1 },
+    ])
+  })
+})
+
+describe('seedCountOf', () => {
+  it('reads a whole number of seeds above nought', () => {
+    expect(seedCountOf('200')).toBe(200)
+    expect(seedCountOf('1')).toBe(1)
+  })
+
+  it.each(['abc', '0', '-5', '2.5', '', '12abc'])('refuses %j', (text) => {
+    expect(seedCountOf(text)).toBeNull()
   })
 })
 

@@ -100,6 +100,10 @@ export function marksBroken(summary: Summary): string[] {
   return broken
 }
 
+export function seedCountOf(text: string): number | null {
+  return /^[1-9]\d*$/.test(text) ? Number(text) : null
+}
+
 export function seedsFrom(first: number, count: number): number[] {
   return Array.from({ length: count }, (_, i) => first + i)
 }

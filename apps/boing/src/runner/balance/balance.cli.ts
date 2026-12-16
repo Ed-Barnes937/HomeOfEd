@@ -3,7 +3,14 @@ import { readFileSync } from 'node:fs'
 import { type BoardMap } from '../../engine/index.ts'
 import { coreDestructionMapContext, loadMapText, STARTERS } from '../../maps/index.ts'
 import { FIRST_SEED } from '../../testing/seeds.ts'
-import { formatReport, playSeeds, seedsFrom, summarise, swapBuilds } from './balance.ts'
+import {
+  formatReport,
+  playSeeds,
+  seedCountOf,
+  seedsFrom,
+  summarise,
+  swapBuilds,
+} from './balance.ts'
 
 const [target, countText = '200'] = process.argv.slice(2)
 
@@ -22,8 +29,14 @@ if (!target) {
   process.exit(1)
 }
 
+const count = seedCountOf(countText)
+if (count === null) {
+  console.error(`the seed count must be a whole number above 0, not "${countText}"`)
+  process.exit(1)
+}
+
 const map = mapFor(target)
-const seeds = seedsFrom(FIRST_SEED, Number(countText))
+const seeds = seedsFrom(FIRST_SEED, count)
 const asBuilt = summarise(await playSeeds(map, seeds))
 const swapped = summarise(await playSeeds(swapBuilds(map), seeds))
 console.log(formatReport(target, asBuilt, swapped))
