@@ -116,7 +116,7 @@
   bottom: 0;
   width: 50%;
   overflow: hidden;
-  border-radius: 1.6vmin;
+  border-radius: calc(var(--furniture-corner) * 0.8);
   pointer-events: none;
 
   &::before {
