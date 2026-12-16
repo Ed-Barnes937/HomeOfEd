@@ -3,7 +3,6 @@ import { SHOT_SIZES } from '../everythingDrawn.ts'
 import { type Renderer, type SpriteFrame, SpriteBatch, type Tint } from '../renderer.ts'
 import { bakeAtlas } from '../spriteAtlas.ts'
 import { type Ghost, type Theme, damageStageOf, DAMAGE_STAGES } from '../theme.ts'
-import { toyBoxSounds as sharedToyBoxSounds } from '../toyBox/sounds.ts'
 import { toyBox } from '../toyBox/index.ts'
 import {
   BADGE_DROP,
@@ -19,6 +18,7 @@ import {
   TURNS,
 } from './sprites.ts'
 import { type DrawPart, picturePainter, type Put } from './pictures.ts'
+import { pixelsSounds } from './sounds.ts'
 import { pixelsTrayIcons } from './trayIcons.ts'
 
 const SHORTEST_WALL = 1
@@ -185,7 +185,7 @@ export const pixels: Theme = {
     pink: '#e14277',
     red: '#e0383a',
   },
-  sounds: sharedToyBoxSounds,
+  sounds: pixelsSounds,
   effects: {
     marbleReleased: 'nothing',
     marbleLost: 'nothing',

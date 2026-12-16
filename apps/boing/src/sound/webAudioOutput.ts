@@ -45,7 +45,14 @@ export function createWebAudioOutput(): SoundOutput {
     level.gain.value = request.gain
     const panner = opened.createStereoPanner()
     panner.pan.value = request.pan
-    source.connect(level).connect(panner).connect(bus)
+    level.connect(panner).connect(bus)
+    const tools = {
+      context: opened,
+      destination: level,
+      at: opened.currentTime,
+      rate: request.rate,
+    }
+    source.connect(voice.treat?.(tools) ?? level)
     source.start(0, take.start, take.duration)
   }
 

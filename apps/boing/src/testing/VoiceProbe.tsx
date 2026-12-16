@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
-import { type MatchSoundName } from '../sound/index.ts'
-import { toyBox } from '../themes/index.ts'
+import { type EditorSoundName, type MatchSoundName } from '../sound/index.ts'
+import { type Theme, THEMES } from '../themes/index.ts'
 import { VOICE_PROBE_KEY, type VoiceMeasure, type VoiceProbeApi } from './voiceProbeApi.ts'
 
 const SAMPLE_RATE = 44100
@@ -78,8 +78,14 @@ function measureSamples(samples: Float32Array): VoiceMeasure {
   }
 }
 
-async function measure(name: MatchSoundName, rate: number): Promise<VoiceMeasure> {
-  const voice = toyBox.sounds[name]
+function themeNamed(name: string): Theme {
+  const theme = THEMES.find((each) => each.name === name)
+  if (!theme) throw new Error(`no theme is named "${name}"`)
+  return theme
+}
+
+async function measure(theme: string, name: MatchSoundName, rate: number): Promise<VoiceMeasure> {
+  const voice = themeNamed(theme).sounds[name]
   if (voice.kind !== 'made') throw new Error(`"${name}" is not made in code`)
   const context = new OfflineAudioContext(1, SAMPLE_RATE * LONGEST_SECONDS, SAMPLE_RATE)
   voice.make({ context, destination: context.destination, at: 0, rate })
@@ -87,9 +93,29 @@ async function measure(name: MatchSoundName, rate: number): Promise<VoiceMeasure
   return measureSamples(rendered.getChannelData(0))
 }
 
+async function measureRecording(
+  theme: string,
+  name: EditorSoundName,
+  bytes: string,
+  treated: boolean,
+): Promise<VoiceMeasure> {
+  const voice = themeNamed(theme).sounds[name]
+  if (voice.kind !== 'recorded') throw new Error(`"${name}" is not a recording`)
+  const context = new OfflineAudioContext(1, SAMPLE_RATE * LONGEST_SECONDS, SAMPLE_RATE)
+  const data = Uint8Array.from(atob(bytes), (char) => char.charCodeAt(0))
+  const source = context.createBufferSource()
+  source.buffer = await context.decodeAudioData(data.buffer)
+  const tools = { context, destination: context.destination, at: 0, rate: 1 }
+  source.connect((treated && voice.treat?.(tools)) || context.destination)
+  const take = voice.takes[0]!
+  source.start(0, take.start, take.duration)
+  const rendered = await context.startRendering()
+  return measureSamples(rendered.getChannelData(0))
+}
+
 export function VoiceProbe() {
   useEffect(() => {
-    const api: VoiceProbeApi = { measure }
+    const api: VoiceProbeApi = { measure, measureRecording }
     ;(window as unknown as Record<string, VoiceProbeApi>)[VOICE_PROBE_KEY] = api
     return () => {
       delete (window as unknown as Record<string, VoiceProbeApi | undefined>)[VOICE_PROBE_KEY]
