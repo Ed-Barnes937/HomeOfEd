@@ -19,6 +19,8 @@ test('a device that chose neon gets neon back', () => {
   expect(choice.pair).toEqual(['blue', 'red'])
 })
 
-test('neon is the heaviest theme to draw, so the bench draws with it', () => {
-  expect(heaviestTheme(THEMES).name).toBe('neon')
+test('neon declares less drawing weight than toy box, which draws more passes per sprite', () => {
+  const neon = THEMES.find(({ name }) => name === 'neon')!
+
+  expect(heaviestTheme([neon, toyBox])).toBe(toyBox)
 })

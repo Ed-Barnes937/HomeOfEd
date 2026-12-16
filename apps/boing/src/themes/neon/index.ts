@@ -95,7 +95,7 @@ function allSprites(sides: SideColours): SpriteDrawing[] {
 
 export const neon: Theme = {
   name: 'neon',
-  weight: 3,
+  weight: 0.6,
   colours: {
     orange: '#ff8a1c',
     yellow: '#ffe11a',
