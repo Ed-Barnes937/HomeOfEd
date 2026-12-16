@@ -8,7 +8,13 @@ const PX_PER_STEP = 4
 const WIDTH = ARENA.width * PX_PER_STEP
 const HEIGHT = ARENA.height * PX_PER_STEP
 
-export function ThemeProbe({ themeName = toyBox.name }: { readonly themeName?: string }) {
+export function ThemeProbe({
+  themeName = toyBox.name,
+  drawnPxPerStep = PX_PER_STEP,
+}: {
+  readonly themeName?: string
+  readonly drawnPxPerStep?: number
+}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   useEffect(() => {
@@ -29,6 +35,21 @@ export function ThemeProbe({ themeName = toyBox.name }: { readonly themeName?: s
         readContext.drawImage(canvas, 0, 0, WIDTH, HEIGHT)
         const { data } = readContext.getImageData(x * PX_PER_STEP, y * PX_PER_STEP, 1, 1)
         return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0]
+      },
+      rowAt(snapshot, y) {
+        stage.draw(snapshot)
+        const row = document.createElement('canvas')
+        row.width = canvas.width
+        row.height = 1
+        const rowContext = row.getContext('2d', { willReadFrequently: true })!
+        const top = Math.floor((y / ARENA.height) * canvas.height)
+        rowContext.drawImage(canvas, 0, top, canvas.width, 1, 0, 0, canvas.width, 1)
+        const { data } = rowContext.getImageData(0, 0, canvas.width, 1)
+        return Array.from({ length: canvas.width }, (_, x) => [
+          data[x * 4] ?? 0,
+          data[x * 4 + 1] ?? 0,
+          data[x * 4 + 2] ?? 0,
+        ])
       },
       signatureOf(snapshot, ghost = null) {
         stage.draw(snapshot, ghost)
@@ -81,5 +102,14 @@ export function ThemeProbe({ themeName = toyBox.name }: { readonly themeName?: s
     }
   }, [themeName])
 
-  return <canvas ref={canvasRef} style={{ width: WIDTH, height: HEIGHT, display: 'block' }} />
+  return (
+    <canvas
+      ref={canvasRef}
+      style={{
+        width: ARENA.width * drawnPxPerStep,
+        height: ARENA.height * drawnPxPerStep,
+        display: 'block',
+      }}
+    />
+  )
 }

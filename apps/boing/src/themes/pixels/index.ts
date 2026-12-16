@@ -28,6 +28,7 @@ const ARROW_LEAD = 0.75
 const FLIGHT_STEPS = 24
 const FLIGHT_HOPS = 8
 const TRAIL_SPACING = 0.5
+const MIDDLE_TUCK = 1 / PIXELS_PER_STEP
 
 const GHOST: Tint = { towards: [1, 1, 1], amount: 0.35, opacity: 0.8 }
 const REFUSED_GHOST: Tint = { towards: [0.55, 0.55, 0.6], amount: 0.85, opacity: 0.65 }
@@ -111,7 +112,7 @@ function partDrawers(put: Put): Record<string, DrawPart> {
     const sin = Math.sin(part.angle)
     const toEnd = length / 2 - PICKUP_END / 2
     const name = `${kind}${part.side}`
-    put(`${name}Middle`, part.x, part.y, part.angle, length - 2 * PICKUP_END)
+    put(`${name}Middle`, part.x, part.y, part.angle, length - 2 * PICKUP_END + 2 * MIDDLE_TUCK)
     put(`${name}Left`, part.x - cos * toEnd, part.y - sin * toEnd, part.angle)
     put(`${name}Right`, part.x + cos * toEnd, part.y + sin * toEnd, part.angle)
     const drop = BADGE_DROP[kind]

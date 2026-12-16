@@ -1,7 +1,7 @@
 import { expect } from '@playwright/experimental-ct-react'
 import type { Page } from '@playwright/test'
 
-import { type PartView, type Snapshot } from './engine/index.ts'
+import { ARENA, type PartView, type Snapshot } from './engine/index.ts'
 import { ThemeProbe } from './testing/ThemeProbe.tsx'
 import { THEME_PROBE_KEY, type ThemeProbeApi } from './testing/themeProbeApi.ts'
 import { test } from './testing/iwftTest.tsx'
@@ -207,5 +207,41 @@ test('pixels paints its shelf and map pictures on its own table', async ({ mount
       { key: THEME_PROBE_KEY, snapshot: EMPTY, x, y },
     )
     expect(pictured).toEqual(table)
+  }
+})
+
+function pickup(kind: 'collector' | 'doubler', size: number, angle: number): Snapshot {
+  const part: PartView = { id: 1, kind, side: 0, x: 30, y: 30, angle, size, setting: {} }
+  return { ...EMPTY, parts: [part] }
+}
+
+const UNEVEN_PX_PER_STEP = 9.7
+
+test('pixels draws a collector and a doubler without a seam at every size', async ({
+  mount,
+  page,
+}) => {
+  await mount(<ThemeProbe themeName="pixels" drawnPxPerStep={UNEVEN_PX_PER_STEP} />)
+  await expect.poll(() => page.evaluate((key) => key in window, THEME_PROBE_KEY)).toBe(true)
+
+  for (const kind of ['collector', 'doubler'] as const) {
+    for (const size of [8, 14, 20, 26, 32]) {
+      for (const angle of [0, Math.PI]) {
+        const row = await page.evaluate(
+          ({ key, snapshot }) =>
+            (window as unknown as Record<string, ThemeProbeApi>)[key]!.rowAt(snapshot, 30.125),
+          { key: THEME_PROBE_KEY, snapshot: pickup(kind, size, angle) },
+        )
+        const perStep = row.length / ARENA.width
+        const body = (from: number, to: number) =>
+          row.slice(Math.ceil(from * perStep) + 2, Math.floor(to * perStep) - 2)
+        const colours = new Set(
+          [...body(30 - size / 2 + 0.75, 29), ...body(31, 30 + size / 2 - 0.75)].map((pixel) =>
+            pixel.join(','),
+          ),
+        )
+        expect([...colours], `${kind} ${size} ${angle}`).toHaveLength(1)
+      }
+    }
   }
 })
