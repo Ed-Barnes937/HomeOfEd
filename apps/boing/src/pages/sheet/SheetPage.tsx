@@ -21,8 +21,10 @@ import {
 } from '../../themes/index.ts'
 import styles from './SheetPage.module.scss'
 
-const PX_PER_STEP = 10
-const CELL_VIEW: View = { x: DRAWN_AT.x - 4, y: DRAWN_AT.y - 3, width: 8, height: 6 }
+const PX_PER_STEP = 9.5
+const SMALLEST_CELL = 8
+const CELL_MARGIN = 2
+const CELL_HEIGHT = 6
 const CANNON_POOLS = [0, 1, 2, 4, 8, 16, 32]
 const SIDES = [0, 1] as const
 const PICKER_PICTURE = 'picker picture'
@@ -31,6 +33,22 @@ interface Cell {
   readonly label: string
   readonly snapshot: Snapshot
   readonly ghost: Ghost | null
+  readonly width: number
+}
+
+function widthOf(snapshot: Snapshot, ghost: Ghost | null): number {
+  const size = (snapshot.parts[0] ?? ghost?.part)?.size ?? 0
+  return Math.max(SMALLEST_CELL, size + CELL_MARGIN)
+}
+
+function stageViewFor(cells: readonly Cell[]): View {
+  const width = Math.max(...cells.map((cell) => cell.width))
+  return {
+    x: DRAWN_AT.x - width / 2,
+    y: DRAWN_AT.y - CELL_HEIGHT / 2,
+    width,
+    height: CELL_HEIGHT,
+  }
 }
 
 function sheetCells(): Cell[] {
@@ -39,6 +57,7 @@ function sheetCells(): Cell[] {
       label: `${thing} ${state}`,
       snapshot,
       ghost,
+      width: widthOf(snapshot, ghost),
     }))
     const placed = cells[0]
     if (thing !== 'cannon' || !placed) return cells
@@ -48,6 +67,7 @@ function sheetCells(): Cell[] {
         label: `cannon pool ${pool}`,
         snapshot: { ...placed.snapshot, pools: [pool, pool] },
         ghost: null,
+        width: placed.width,
       })),
     ]
   })
@@ -56,7 +76,7 @@ function sheetCells(): Cell[] {
 function onSide(cell: Cell, side: number): Cell {
   const { snapshot, ghost } = cell
   return {
-    label: cell.label,
+    ...cell,
     snapshot: {
       ...snapshot,
       parts: snapshot.parts.map((part) => ({ ...part, side })),
@@ -84,12 +104,22 @@ function offscreenCanvas(view: View): HTMLCanvasElement {
   return canvas
 }
 
-function copyInto(target: HTMLCanvasElement, source: HTMLCanvasElement, slot: number, of: number) {
-  if (target.width !== source.width * of || target.height !== source.height) {
-    target.width = source.width * of
+function copyInto(
+  target: HTMLCanvasElement,
+  source: HTMLCanvasElement,
+  { from, width }: { readonly from: number; readonly width: number },
+  { slot, of }: { readonly slot: number; readonly of: number },
+) {
+  const scale = source.width / from
+  const copied = Math.round(width * scale)
+  if (target.width !== copied * of || target.height !== source.height) {
+    target.width = copied * of
     target.height = source.height
   }
-  target.getContext('2d')!.drawImage(source, slot * source.width, 0)
+  const left = Math.round(((from - width) / 2) * scale)
+  target
+    .getContext('2d')!
+    .drawImage(source, left, 0, copied, source.height, slot * copied, 0, copied, source.height)
 }
 
 function nextFrame(): Promise<void> {
@@ -103,10 +133,11 @@ async function paintSheet(
 ): Promise<void> {
   for (const theme of THEMES) {
     const pairs = allowedPairs()
-    const cellCanvas = offscreenCanvas(CELL_VIEW)
+    const view = stageViewFor(cells)
+    const cellCanvas = offscreenCanvas(view)
     const pickerCanvas = offscreenCanvas(PICKER_VIEW)
     const first = sidesIn(theme, pairs[0]!)
-    const stage = createStage(cellCanvas, theme, first, CELL_VIEW)
+    const stage = createStage(cellCanvas, theme, first, view)
     const picker = createStage(pickerCanvas, theme, first, PICKER_VIEW)
     try {
       for (const pair of pairs) {
@@ -120,12 +151,24 @@ async function paintSheet(
           for (const side of SIDES) {
             const { snapshot, ghost } = onSide(cell, side)
             stage.draw(snapshot, ghost)
-            copyInto(target, cellCanvas, side, SIDES.length)
+            copyInto(
+              target,
+              cellCanvas,
+              { from: view.width, width: cell.width },
+              { slot: side, of: SIDES.length },
+            )
           }
         }
         const pickerTarget = canvasFor(keyOf(theme, pair, PICKER_PICTURE))
         picker.draw(PICKER_SCENE)
-        if (pickerTarget) copyInto(pickerTarget, pickerCanvas, 0, 1)
+        if (pickerTarget) {
+          copyInto(
+            pickerTarget,
+            pickerCanvas,
+            { from: PICKER_VIEW.width, width: PICKER_VIEW.width },
+            { slot: 0, of: 1 },
+          )
+        }
         await nextFrame()
       }
     } finally {
@@ -164,14 +207,14 @@ function PairSheet({ theme, pair, cells, still, keep }: PairSheetProps) {
         {right}
       </h3>
       <div className={styles.cells}>
-        {cells.map(({ label }) => (
+        {cells.map(({ label, width }) => (
           <figure key={label} className={styles.cell}>
             <canvas
               ref={keep(keyOf(theme, pair, label))}
               className={styles.drawing}
               style={{
-                width: CELL_VIEW.width * PX_PER_STEP * SIDES.length,
-                height: CELL_VIEW.height * PX_PER_STEP,
+                width: width * PX_PER_STEP * SIDES.length,
+                height: CELL_HEIGHT * PX_PER_STEP,
               }}
             />
             <figcaption>{label}</figcaption>
