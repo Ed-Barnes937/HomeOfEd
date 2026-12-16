@@ -53,13 +53,15 @@ export function Tray({
             className={styles.part}
             onClick={() => onPick(kind)}
           >
-            <img
-              key={refusal?.kind === kind ? refusal.count : 0}
-              src={iconOf(icons, kind)}
-              alt=""
-              draggable={false}
-              className={styles.icon}
-            />
+            <span className={styles.plate}>
+              <img
+                key={refusal?.kind === kind ? refusal.count : 0}
+                src={iconOf(icons, kind)}
+                alt=""
+                draggable={false}
+                className={styles.icon}
+              />
+            </span>
             {supply && (
               <span className={styles.dots}>
                 {supply.left.map((left, side) => (

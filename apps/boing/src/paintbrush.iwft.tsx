@@ -243,11 +243,8 @@ test('a dark-faced theme keeps the tick, the cross and the tray icons legible', 
   await mount(<IwftApp withTestTheme />)
   const root = new HomePagePom(page)
   await root.verifyIsShown()
-  const plate = () =>
-    root
-      .trayPart('Peg')
-      .locator('img')
-      .evaluate((icon) => getComputedStyle(icon).backgroundColor)
+  const icon = root.trayPart('Peg').locator('img')
+  const plate = () => icon.evaluate((icon) => getComputedStyle(icon.parentElement!).backgroundColor)
   expect(await plate()).toBe('rgba(0, 0, 0, 0)')
 
   await root.paintbrush.click()
@@ -255,6 +252,9 @@ test('a dark-faced theme keeps the tick, the cross and the tray icons legible', 
   await root.paintbrush.click()
 
   await expect.poll(plate).toBe('rgb(16, 32, 48)')
+  await root.pressPart('Peg')
+  await expect.poll(() => root.easingsNow(icon)).toEqual(['ease-in-out'])
+  expect(await icon.evaluate((icon) => icon.parentElement!.getAnimations().length)).toBe(0)
   await root.clearAll.click()
   for (const answer of [root.clearEverything, root.keepEverything]) {
     expect(await answer.locator('svg').evaluate((icon) => getComputedStyle(icon).color)).toBe(
