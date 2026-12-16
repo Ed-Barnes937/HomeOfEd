@@ -11,8 +11,16 @@ import {
   type MatchSoundName,
 } from '../../sound/index.ts'
 import { stressMatch } from '../../stress/stressMatch.ts'
-import { createStage, FIRST_OPEN_PAIR, sidesIn, type Stage, toyBox } from '../../themes/index.ts'
+import {
+  createStage,
+  FIRST_OPEN_PAIR,
+  sidesIn,
+  type Stage,
+  type Theme,
+  toyBox,
+} from '../../themes/index.ts'
 import { browserSound, SoundContext } from '../soundContext.ts'
+import { ThemesContext } from '../themesContext.ts'
 import { type BoardSide, momentOf } from './boardMoments.ts'
 import styles from './SoundBoardPage.module.scss'
 
@@ -40,6 +48,8 @@ const MATCHES: readonly BoardMatch[] = [
 export function SoundBoardPage() {
   const injectedSound = useContext(SoundContext)
   const [sound] = useState(() => injectedSound ?? browserSound())
+  const themes = useContext(ThemesContext)
+  const [theme, setTheme] = useState<Theme>(toyBox)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const stageRef = useRef<Stage | null>(null)
   const runRef = useRef<OnScreenRun | null>(null)
@@ -48,6 +58,8 @@ export function SoundBoardPage() {
   const speedRef = useRef<Speed>(1)
   const [speed, setSpeed] = useState<Speed>(1)
   const [running, setRunning] = useState(false)
+
+  useEffect(() => sound.setSounds(theme.sounds), [sound, theme])
 
   useEffect(() => {
     sound.setMuted(false)
@@ -132,6 +144,11 @@ export function SoundBoardPage() {
     runRef.current = run
   }
 
+  function onTheme(next: Theme) {
+    stageRef.current?.rebake(next, sidesIn(next, FIRST_OPEN_PAIR))
+    setTheme(next)
+  }
+
   function onSpeed(next: Speed) {
     speedRef.current = next
     setSpeed(next)
@@ -141,6 +158,19 @@ export function SoundBoardPage() {
   return (
     <main data-testid="sound-board-page" className={styles.page}>
       <canvas ref={canvasRef} className={styles.arena} />
+      <div className={styles.row}>
+        {themes.map((choice) => (
+          <button
+            key={choice.name}
+            type="button"
+            aria-pressed={choice === theme}
+            className={styles.button}
+            onClick={() => onTheme(choice)}
+          >
+            {choice.name}
+          </button>
+        ))}
+      </div>
       <div className={styles.row}>
         {MATCHES.map((match) => (
           <button
