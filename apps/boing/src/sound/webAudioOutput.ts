@@ -40,12 +40,23 @@ export function createWebAudioOutput(): SoundOutput {
     const take = voice.takes[Math.floor(request.chance * voice.takes.length)]!
     const source = opened.createBufferSource()
     source.buffer = buffer
-    source.playbackRate.value = request.rate
+    const { treatment } = voice
+    source.playbackRate.value = request.rate * (treatment?.rate ?? 1)
     const level = opened.createGain()
     level.gain.value = request.gain
     const panner = opened.createStereoPanner()
     panner.pan.value = request.pan
-    source.connect(level).connect(panner).connect(bus)
+    let into: AudioNode = level
+    if (treatment?.filter) {
+      const filter = opened.createBiquadFilter()
+      filter.type = treatment.filter.type
+      filter.frequency.value = treatment.filter.hz
+      if (treatment.filter.q !== undefined) filter.Q.value = treatment.filter.q
+      filter.connect(level)
+      into = filter
+    }
+    source.connect(into)
+    level.connect(panner).connect(bus)
     source.start(0, take.start, take.duration)
   }
 

@@ -5,6 +5,7 @@ import { CEILINGS } from './ceilings.ts'
 import { FakeSoundOutput, fakeSoundSet } from './fakeSoundOutput.ts'
 import { createSoundLayer, MASTER_LEVEL, VARIATION } from './soundLayer.ts'
 import { MATCH_SOUNDS, soundOfMoment } from './soundList.ts'
+import { type Voice } from './voice.ts'
 
 const MIDDLE = ARENA.width / 2
 const ALWAYS_PLAY = ['coreCracked', 'coreBroke', 'matchWon'] as const
@@ -133,6 +134,27 @@ describe('refusing a theme', () => {
     const output = new FakeSoundOutput()
     createSoundLayer({ output, sounds: fakeSoundSet(), clock: () => 0, random: () => 0 })
     expect(output.prepared.length).toBe(14)
+  })
+})
+
+describe('changing theme', () => {
+  it('plays the new theme voices once the theme changes, and gets them ready first', () => {
+    const { output, layer } = setup()
+    const otherClick: Voice = { kind: 'made', make: () => {} }
+    const other = { ...fakeSoundSet(), click: otherClick }
+
+    layer.setSounds(other)
+    layer.press('click')
+
+    expect(output.prepared).toContain(otherClick)
+    expect(output.played[0]!.voice).toBe(otherClick)
+  })
+
+  it('refuses a new theme that is missing a sound on the list', () => {
+    const { layer } = setup()
+    const sounds = fakeSoundSet() as Partial<ReturnType<typeof fakeSoundSet>>
+    delete sounds.click
+    expect(() => layer.setSounds(sounds as ReturnType<typeof fakeSoundSet>)).toThrow(/click/)
   })
 })
 
