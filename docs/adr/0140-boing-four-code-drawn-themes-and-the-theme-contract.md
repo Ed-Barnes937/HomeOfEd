@@ -52,6 +52,12 @@ fails when anything is missing, before it is started.
     that `furnitureStyle` sets from this entry; `outline` and `corner` are lengths with units,
     because the stylesheets scale them with `calc()`.
   - `motion`: smooth or stepped. Wiggle and shake are one shared motion; pixels steps.
+  - `pixelGrid`: `null`, or the grid a hard-pixel theme draws on (`perStep` cells a step,
+    `turns` steps a full turn). With a grid the renderer samples every sheet without smoothing
+    and snaps each drawn sprite's corner to the grid and its angle to the turn steps, in the
+    vertex shader. Only the drawing moves: the engine's positions, hit shapes and match are
+    untouched. `createStage` hands the grid to the renderer before each bake. Toy box's is
+    `null`; pixels' is 4 cells a step and 32 turns.
   - `weight`: how heavy the theme is to draw. The bench draws with the heaviest
     (`heaviestTheme`), so it measures the worst case.
 - **Every theme side-colours the same six parts:** dropper, collector, doubler, cannon, block

@@ -1,5 +1,6 @@
 export {
   type Blend,
+  type PixelGrid,
   Renderer,
   type Sheet,
   SpriteBatch,

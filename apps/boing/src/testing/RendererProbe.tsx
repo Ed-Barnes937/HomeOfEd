@@ -6,6 +6,7 @@ import { RENDERER_PROBE_KEY, type RendererProbeApi, type Rgb } from './rendererP
 const WIDTH = 80
 const HEIGHT = 10
 const VIEW = { x: 0, y: 0, width: 1, height: 1 }
+const WHOLE_UNITS = { perStep: 1, turns: 4 }
 
 function texels(colours: readonly string[]): HTMLCanvasElement {
   const image = document.createElement('canvas')
@@ -44,8 +45,9 @@ export function RendererProbe() {
     }
 
     const api: RendererProbeApi = {
-      stretchTwoTexels(smoothing) {
-        const sheet = renderer.loadSheet(texels(['#ff0000', '#0000ff']), smoothing)
+      stretchTwoTexels(grid) {
+        renderer.useGrid(grid)
+        const sheet = renderer.loadSheet(texels(['#ff0000', '#0000ff']))
         const batch = new SpriteBatch()
         batch.add(sheet.frame(0, 0, 2, 1), 0.5, 0.5, 1, 1)
         renderer.begin(VIEW)
@@ -54,8 +56,20 @@ export function RendererProbe() {
         renderer.unloadSheet(sheet)
         return drawn
       },
+      drawRedBar(grid, { x, width, angle }) {
+        renderer.useGrid(grid)
+        const sheet = renderer.loadSheet(texels(['#ff0000']))
+        const batch = new SpriteBatch()
+        batch.add(sheet.frame(0, 0, 1, 1), x, 0.5, width, 1, angle)
+        renderer.begin(VIEW)
+        renderer.draw(sheet, batch)
+        const drawn = row()
+        renderer.unloadSheet(sheet)
+        return drawn
+      },
       overlapRedThenGreen(blend: Blend) {
-        const sheet = renderer.loadSheet(texels(['#800000', '#008000']), false)
+        renderer.useGrid(WHOLE_UNITS)
+        const sheet = renderer.loadSheet(texels(['#800000', '#008000']))
         const red = new SpriteBatch()
         red.add(sheet.frame(0, 0, 1, 1), 0.5, 0.5, 1, 1)
         const green = new SpriteBatch()
