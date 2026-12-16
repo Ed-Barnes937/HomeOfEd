@@ -6,7 +6,7 @@ setting on, or binning either one changes both.
 
 **Blocked by:** 34 (The ring, moving and undo)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] With the link on, stamping a part places its twin, using one dot from each side's limit
 - [x] If the twin's side has none left, the stamp is refused for both
