@@ -15,6 +15,7 @@ export {
   SOUND_LIST,
   type SoundName,
 } from './soundList.ts'
+export { treatmentInto } from './treatment.ts'
 export {
   type MadeVoice,
   type RecordedVoice,

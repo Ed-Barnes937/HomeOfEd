@@ -245,3 +245,73 @@ test('pixels draws a collector and a doubler without a seam at every size', asyn
     }
   }
 })
+
+function luminance(rgb: readonly number[]): number {
+  const [r, g, b] = rgb.map((channel) => {
+    const share = channel / 255
+    return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+
+function contrast(one: readonly number[], other: readonly number[]): number {
+  const [light, dark] = [luminance(one), luminance(other)].sort((a, b) => b - a)
+  return (light! + 0.05) / (dark! + 0.05)
+}
+
+function channels(css: string): number[] {
+  return css.match(/\d+/g)!.slice(0, 3).map(Number)
+}
+
+test('pixels restyles the page with square corners, whole-pixel hard shadows and a dark icon plate the limit dots sit against', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.paintbrush.click()
+  await root.themePicture('Pixels').check()
+  await root.paintbrush.click()
+  const core = root.trayPart('Core')
+
+  await expect.poll(() => core.evaluate((part) => getComputedStyle(part).borderRadius)).toBe('0px')
+  for (const button of [
+    core,
+    root.control('Play'),
+    root.paintbrush,
+    page.getByRole('button', { name: 'Undo' }),
+  ]) {
+    expect(await button.evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(
+      / 0px [1-9]\d*px 0px 0px$/,
+    )
+  }
+
+  const face = channels(await core.evaluate((part) => getComputedStyle(part).backgroundColor))
+  const plate = core.locator('img').locator('..')
+  const plateBox = (await plate.boundingBox())!
+  const dotsTop = (await core.getByTestId('limit-row').first().boundingBox())!.y
+  const shot = (await page.screenshot({ clip: plateBox })).toString('base64')
+  const column = await page.evaluate(async (png) => {
+    const picture = new Image()
+    picture.src = `data:image/png;base64,${png}`
+    await picture.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = picture.width
+    canvas.height = picture.height
+    const context = canvas.getContext('2d')!
+    context.drawImage(picture, 0, 0)
+    const { data } = context.getImageData(1, 0, 1, picture.height)
+    return Array.from({ length: picture.height }, (_, row) => [
+      data[row * 4]!,
+      data[row * 4 + 1]!,
+      data[row * 4 + 2]!,
+    ])
+  }, shot)
+  const plateColour = column[0]!
+  const shownTo = column.findLastIndex((pixel) => pixel.join() === plateColour.join()) + 1
+
+  expect(contrast(plateColour, face)).toBeGreaterThanOrEqual(7)
+  expect(
+    Math.abs(plateBox.y + (shownTo * plateBox.height) / column.length - dotsTop),
+  ).toBeLessThanOrEqual(1)
+})

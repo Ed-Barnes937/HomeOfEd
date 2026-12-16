@@ -48,7 +48,7 @@ function spectrum(samples: Float32Array, from: number): Float64Array {
   return power
 }
 
-function measureSamples(samples: Float32Array): VoiceMeasure {
+export function measureSamples(samples: Float32Array): VoiceMeasure {
   let peak = 0
   let onset = -1
   let last = 0

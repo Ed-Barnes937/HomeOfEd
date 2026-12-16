@@ -22,8 +22,8 @@ import {
 export const PIXELS_PER_STEP = 4
 export const TURNS = 32
 
-const INK_COLOUR = '#07071a'
-const TABLE = '#181838'
+export const INK_COLOUR = '#07071a'
+export const TABLE = '#181838'
 const TABLE_TILE = '#1b1b40'
 const TABLE_DOT = '#2c2c64'
 const TILE = 8

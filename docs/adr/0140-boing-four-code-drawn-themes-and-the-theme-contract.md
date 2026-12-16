@@ -157,3 +157,32 @@ fails when anything is missing, before it is started.
   reopening of the panel making four contexts, had pushed the browser past its live-context
   limit and dropped the arena's own context, leaving it blank. The panel lays the four
   pictures two by two.
+
+## Addendum - 2026-12-16, pixels' sounds, weight and furniture (46b)
+
+- **Pixels' recordings** use ADR 0139's recording `treatment`, which gains two optional
+  fields for it: `crushLevels`, a wave shaper that rounds each sample toward zero onto that
+  many levels (so it never adds level), and `trim`, a gain after the muffle. Pixels gives
+  every recording pitch 1, a 32-level crush, a 2.6 kHz muffle and a 0.9 trim. A treated
+  recording is always quieter than the recording itself, and stays under the same
+  high-pitch share as the match voices.
+- **Pixels' match voices** are its own, made in code, and face the same checks as toy box's
+  in their own suite (length per kind, peak between 0.05 and 0.8, high-pitch share, every
+  two voices apart in pitch or length, a higher rate sounds higher).
+- **The themes' weights are now measured**: neon 0.6, pixels 0.6 and cardboard 0.7, all from
+  draw-only measurements against toy box. Pixels' draw measurement put its median at 3.49
+  against toy box's 5.86 ms per frame on a dense scene. Cardboard was re-measured at 0.66 of
+  toy box; the earlier 1.25 came from a different timing. The bench keeps toy box.
+- **Pixels' furniture** is its own: its night ink (`#07071a`) on a light lavender face
+  (`#eaeaff`), a dusk-blue page (`#24245a`) and shelf (`#4a4a9a`), square corners (`0`), and
+  an outline and a lift rounded to whole pixels (`max(2px, round(0.5vmin, 1px))` and
+  `max(1px, round(0.1vmin, 1px))`), so every drop shadow and press is a hard edge on a whole
+  pixel with no blur. On a phone the 1px floor makes its shadows deeper than toy box's.
+- **A theme's `iconPlate` may be any CSS background**, not only a colour. Pixels' plate is its
+  arena table (`#181838`, the ground its tray icons are drawn for) as a hard-stop gradient
+  that ends where the limit dots begin, `calc(106.25% - var(--part-size) * 0.085)` down the
+  plate, so the dots sit right against it. The figure follows the tray's shared geometry
+  (plate 80% of the tile, dots 5% up and 8.5% of a part tall); pixels' own suite checks the
+  dots meet the plate's edge, so a change there shows up. No shared file changed.
+- Pixels has no type of its own: the furniture contract carries no font, and the page shows
+  icons, not words.

@@ -1,4 +1,5 @@
 import { type SoundOutput, type SoundRequest } from './output.ts'
+import { treatmentInto } from './treatment.ts'
 import { type RecordedVoice, type Voice } from './voice.ts'
 
 export function createWebAudioOutput(): SoundOutput {
@@ -46,15 +47,7 @@ export function createWebAudioOutput(): SoundOutput {
     const panner = opened.createStereoPanner()
     panner.pan.value = request.pan
     level.connect(panner).connect(bus)
-    const muffleHz = voice.treatment?.muffleHz
-    if (muffleHz === undefined) {
-      source.connect(level)
-    } else {
-      const muffle = opened.createBiquadFilter()
-      muffle.type = 'lowpass'
-      muffle.frequency.value = muffleHz
-      source.connect(muffle).connect(level)
-    }
+    source.connect(treatmentInto(opened, voice.treatment, level))
     source.start(0, take.start, take.duration)
   }
 

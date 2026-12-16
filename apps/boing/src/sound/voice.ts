@@ -20,6 +20,8 @@ export interface Take {
 export interface Treatment {
   readonly pitch: number
   readonly muffleHz?: number
+  readonly crushLevels?: number
+  readonly trim?: number
 }
 
 export interface RecordedVoice {
