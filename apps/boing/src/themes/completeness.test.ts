@@ -58,7 +58,12 @@ const KINDS = partKindsFor(coreDestruction())
 const SIDES = ['#f28c28', '#1fa99c']
 
 const iconsFor = (names: readonly string[]) => () => new Map(names.map((name) => [name, 'icon']))
-const drawing = { ...toyBox, name: 'drawing', trayIcons: iconsFor(KINDS.map((kind) => kind.name)) }
+const drawing = {
+  ...toyBox,
+  name: 'drawing',
+  trayIcons: iconsFor(KINDS.map((kind) => kind.name)),
+  pictures: () => (snapshot: Snapshot) => JSON.stringify(snapshot.parts),
+}
 
 function drawsEverything(snapshot: Snapshot, ghost: Ghost | null): string {
   return JSON.stringify({ snapshot, ghost })
@@ -114,6 +119,22 @@ describe('the theme drawings', () => {
     expect(missing).toContain('drawing cannot draw core ghost: no core here')
     expect(missing).toContain('drawing draws shot 1 as nothing')
     expect(missing).toContain('drawing draws shot 8 as nothing')
+  })
+
+  test('a theme whose shelf pictures are blank, or leave out a part kind, is missing them', () => {
+    const blank = { ...drawing, pictures: () => () => '' }
+    const coreless = {
+      ...drawing,
+      pictures: () => (snapshot: Snapshot) =>
+        JSON.stringify(snapshot.parts.filter((part) => part.kind !== 'core')),
+    }
+
+    expect(missingDrawings(blank, SIDES, KINDS, drawsEverything)).toContain(
+      'drawing has a blank shelf picture',
+    )
+    expect(missingDrawings(coreless, SIDES, KINDS, drawsEverything)).toEqual([
+      'drawing leaves core out of its shelf picture',
+    ])
   })
 
   test('a theme with no tray icon for a part kind is missing it', () => {
