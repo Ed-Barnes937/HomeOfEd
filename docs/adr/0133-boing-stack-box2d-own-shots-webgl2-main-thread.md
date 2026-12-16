@@ -105,3 +105,10 @@ It now has its own script, `pnpm --filter boing run tripwire`, and its own CI st
 turbo and the balance check, run only when boing is affected. Its two tests no longer run
 serially, so a Chromium failure does not stop WebKit and both figures print on every run.
 The figures, the factor and the trip lines are unchanged.
+
+## Addendum: the tripwire is normalised (2026-12-16)
+
+Running alone was not enough: three lone CI runs of the same code gave Chromium 4.99, 8.03 and
+6.13 ms. The tripwire now trips at twice a recorded ratio of the stress step time to a
+calibration workload timed in the same page, not at twice an absolute step time. See
+[ADR 0142](0142-boing-tripwire-normalised-against-a-calibration-workload.md).
