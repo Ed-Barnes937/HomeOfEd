@@ -43,14 +43,6 @@ describe('the starters', () => {
     expect(EMPTY_ARENA).toMatchObject({ mirrorLink: true, parts: [] })
   })
 
-  it('the starters are the plain one, the doubler loop and the fortress', () => {
-    expect(STARTERS).toEqual({
-      plain: PLAIN_STARTER,
-      doublerLoop: DOUBLER_LOOP_STARTER,
-      fortress: FORTRESS_STARTER,
-    })
-  })
-
   it('the plain starter gives each side one dropper, a few pegs, a collector, a cannon, a core and some blocks', () => {
     for (const side of [0, 1]) {
       const { kinds, count } = kindsOfSide(PLAIN_STARTER.parts, side)

@@ -77,7 +77,7 @@ never given to a side. Nothing in the app shows a fairness figure.
   against `apps/boing`, since the script runs there. The seed count must be a whole number
   above 0.
 - In CI: `pnpm --filter boing run balance:check` plays every entry of `STARTERS` over 200 fixed
-  seeds and fails if either side wins more than 60% or more than 5% stall. It takes about four
+  seeds and fails if either side wins more than 60% or more than 5% stall. It takes about five
   minutes for the three starters, so it is its own CI step, not part of `test`. A new starter joins by
   being added to `STARTERS` in `src/maps/starters.ts`.
 - On a failure look for a left/right bug in the engine first; swap the seed list only if there
@@ -166,8 +166,8 @@ entry is left in storage and keeps its slot. `inMemoryShelf` is the fake. The pa
 the iwft harness injects an in-memory shelf through `ShelfContext`. The stress map and the starters go through the same loader. See
 [ADR 0138](../../docs/adr/0138-boing-maps-on-the-device-behind-a-shelf-interface.md).
 
-Starters live in `src/maps/starters.ts`: the plain starter is `src/maps/starters/plain.json` in
-the saved shape, mirrored about the centre line with twins linked, loaded through `loadMap` (a
+Starters live in `src/maps/starters.ts`: the starters are `plain.json`, `doublerLoop.json` and `fortress.json` in
+`src/maps/starters/`, each in the saved shape, mirrored about the centre line with twins linked, loaded through `loadMap` (a
 starter that stops loading fails `starters.test.ts`); the empty arena has no parts. The shelf
 button under the tray opens the shelf over the arena (`src/pages/shelf`): the starters and the
 empty arena in one row, the own maps (`OWN_MAP_ROOM`, six; an unreadable map keeps its slot)
