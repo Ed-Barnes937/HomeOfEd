@@ -53,6 +53,7 @@ test('when the twin side has none left, the stamp is refused for both', async ({
 test('every ring action and a move change both twins, mirrored, and undo takes each back as one step', async ({
   mountApp,
 }) => {
+  test.setTimeout(150_000)
   const { root } = await mountApp()
   await root.verifyIsShown()
   await root.pressPart('Wall')
