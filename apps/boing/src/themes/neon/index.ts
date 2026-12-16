@@ -29,11 +29,11 @@ interface Pass {
   readonly shift: { readonly x: number; readonly y: number }
 }
 
-const [GLOW, LINE] = NEON_LAYERS.map((layer): Pass => ({ layer, shift: { x: 0, y: 0 } })) as [
-  Pass,
-  Pass,
-]
-const PASSES = [GLOW, LINE]
+const [GLOW_PASS_ON_SHADOW, LINE_PASS_ON_FACE] = NEON_LAYERS.map((layer): Pass => ({
+  layer,
+  shift: { x: 0, y: 0 },
+})) as [Pass, Pass]
+const PASSES = [GLOW_PASS_ON_SHADOW, LINE_PASS_ON_FACE]
 
 const GHOST: Tint = { towards: [1, 1, 1], amount: 0.2, opacity: 0.55 }
 const REFUSED_GHOST: Tint = { towards: [0.4, 0.4, 0.45], amount: 0.85, opacity: 0.4 }
@@ -86,11 +86,7 @@ function arc(from: Point, to: Point): Point {
 }
 
 function allSprites(sides: SideColours): SpriteDrawing[] {
-  return [
-    ...neonSprites(sides),
-    ...neonBattleSprites(sides),
-    ...neonSpinnerAndBumperSprites(),
-  ]
+  return [...neonSprites(sides), ...neonBattleSprites(sides), ...neonSpinnerAndBumperSprites()]
 }
 
 export const neon: Theme = {
@@ -242,7 +238,7 @@ export const neon: Theme = {
             if (isBroken(part)) continue
             drawPart(part, pass.layer, part.x, part.y, snapshot)
           }
-          if (pass === LINE) {
+          if (pass === LINE_PASS_ON_FACE) {
             for (const { flight, tail, head } of inFlight) trail(flight, tail, head)
           }
           for (const marble of [...snapshot.marbles, ...pucks]) {
