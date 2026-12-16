@@ -37,6 +37,7 @@ import {
   stamp,
   supplyOf,
 } from './editor/build.ts'
+import { EditTools } from './editor/EditTools.tsx'
 import { Ring } from './editor/Ring.tsx'
 import { type Refusal, Tray, TrayTool } from './editor/Tray.tsx'
 import { useArenaPress } from './editor/useArenaPress.ts'
@@ -89,6 +90,8 @@ export function GamePage() {
   const [mode] = useState(coreDestruction)
   const [kinds] = useState(() => new Map(partKindsFor(mode).map((kind) => [kind.name, kind])))
   const [build, setBuild] = useState<SavedMap>(opened.map)
+  const [history, setHistory] = useState<readonly SavedMap[]>([])
+  const [askingClear, setAskingClear] = useState(false)
   const [armed, setArmed] = useState<string | null>(null)
   const [ringed, setRinged] = useState<number | null>(null)
   const ringRef = useRef<HTMLDivElement | null>(null)
@@ -263,8 +266,44 @@ export function GamePage() {
   }
 
   function changeBuild(next: SavedMap) {
-    setBuild(next)
-    if (openId !== null) shelf.save(openId, next)
+    setHistory([...history, build])
+    keep(next)
+  }
+
+  function keep(map: SavedMap) {
+    setBuild(map)
+    if (openId !== null) shelf.save(openId, map)
+  }
+
+  function onUndo(): boolean {
+    const last = history.at(-1)
+    if (!last) {
+      sound.press('noneLeft')
+      return false
+    }
+    sound.press('click')
+    setHistory(history.slice(0, -1))
+    setRinged(null)
+    keep(last)
+    return true
+  }
+
+  function onClearAll(): boolean {
+    if (build.parts.length === 0) {
+      sound.press('noneLeft')
+      return false
+    }
+    sound.press('click')
+    setAskingClear(true)
+    return true
+  }
+
+  function onClearAnswer(clear: boolean) {
+    setAskingClear(false)
+    if (!clear) return sound.press('click')
+    sound.press('bin')
+    setRinged(null)
+    changeBuild({ ...build, parts: [] })
   }
 
   function onShelfButton() {
@@ -277,6 +316,8 @@ export function GamePage() {
     shelf.saveDevice({ open: id })
     setOpenId(id)
     setBuild(map)
+    setHistory([])
+    setAskingClear(false)
     setArmed(null)
     setRinged(null)
     setShelfOpen(false)
@@ -346,6 +387,7 @@ export function GamePage() {
     setShelfOpen(false)
     setPainting(false)
     setRinged(null)
+    setAskingClear(false)
     pausedRef.current = false
     setPhase('running')
     if (phase === 'build') {
@@ -478,6 +520,15 @@ export function GamePage() {
           onReset={onReset}
           onSpeed={onSpeed}
         />
+        <div className={styles.editTools}>
+          <EditTools
+            locked={phase !== 'build'}
+            asking={askingClear}
+            onUndo={onUndo}
+            onClearAll={onClearAll}
+            onAnswer={onClearAnswer}
+          />
+        </div>
       </div>
     </main>
   )

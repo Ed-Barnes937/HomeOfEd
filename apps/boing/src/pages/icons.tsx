@@ -112,6 +112,28 @@ export function TurnIcon({ way, ...props }: IconProps & { way: 'left' | 'right' 
   )
 }
 
+export function UndoIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 10.5h8.5a4.75 4.75 0 0 1 0 9.5H10" fill="none" strokeWidth="2.6" />
+      <path d="M3 10.5l5.5-4.8v9.6z" strokeWidth="1.4" />
+    </Icon>
+  )
+}
+
+export function ClearAllIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M19.5 3.5l-6 7.5" fill="none" strokeWidth="2.6" />
+      <path
+        d="M9.6 9.6l5.6 4.2-2.6 6.6c-3-.6-6.2-2.9-8-5.6zM7.2 16.6l3-2.6M9.8 19l2.4-3"
+        fill="none"
+        strokeWidth="2"
+      />
+    </Icon>
+  )
+}
+
 export function NewIcon(props: IconProps) {
   return (
     <Icon {...props} fill="none">
