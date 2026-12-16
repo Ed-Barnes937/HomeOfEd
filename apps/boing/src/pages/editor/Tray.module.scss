@@ -21,6 +21,7 @@
   color: var(--part-edge);
 
   &[aria-expanded='true'] {
+    color: var(--furniture-on-highlight);
     background: var(--part-armed);
   }
 
@@ -60,6 +61,7 @@
   }
 
   &[aria-pressed='true'] {
+    color: var(--furniture-on-highlight);
     background: var(--part-armed);
   }
 

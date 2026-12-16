@@ -115,6 +115,32 @@ test('choosing a theme restyles the page furniture and recolours the shared icon
 
   await expect.poll(face).toBe('rgb(64, 80, 96)')
   expect(await ink()).toBe('rgb(240, 224, 208)')
+  expect(
+    await root.paintbrush.locator('svg').evaluate((icon) => getComputedStyle(icon).color),
+  ).toBe('rgb(45, 42, 58)')
+  expect(
+    await page.getByTestId('game-page').evaluate((main) => getComputedStyle(main).backgroundColor),
+  ).toBe('rgb(32, 48, 64)')
+  expect(await root.trayPart('Core').evaluate((part) => getComputedStyle(part).borderRadius)).toBe(
+    '0px',
+  )
+  await root.paintbrush.click()
+
+  await root.pressPart('Wall')
+  await root.tapArena(30, 62)
+  await root.pressPart('Wall')
+  await root.tapArena(30, 62)
+
+  await expect(root.ringButton('Bin')).toBeVisible()
+  expect(
+    await root.ringButton('Bin').evaluate((button) => getComputedStyle(button).backgroundColor),
+  ).toBe('rgb(64, 80, 96)')
+
+  await root.openShelf()
+
+  expect(await root.shelf.evaluate((shelf) => getComputedStyle(shelf).backgroundColor)).toBe(
+    'rgb(96, 112, 128)',
+  )
 })
 
 test('the theme and side colours are remembered on the device', async ({ mountApp }) => {

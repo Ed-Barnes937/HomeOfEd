@@ -83,6 +83,7 @@
   }
 
   &[aria-expanded='true'] {
+    color: var(--furniture-on-highlight);
     background: #f6c453;
   }
 

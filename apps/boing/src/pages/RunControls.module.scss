@@ -42,6 +42,7 @@
   }
 
   &[aria-pressed='true'] {
+    color: var(--furniture-on-highlight);
     background: var(--control-pressed);
   }
 
