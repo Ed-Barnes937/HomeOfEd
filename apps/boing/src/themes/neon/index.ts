@@ -1,13 +1,14 @@
 import { ARENA, MARBLE_RADIUS, type Point, type Snapshot } from '../../engine/index.ts'
 import { type Renderer, type SpriteFrame, SpriteBatch, type Tint } from '../renderer.ts'
 import { bakeAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
-import { type Ghost, type SideColours, type Theme } from '../theme.ts'
+import { type FurnitureStyle, type Ghost, type SideColours, type Theme } from '../theme.ts'
 import { drawShot, isBroken } from '../toyBox/battle.ts'
-import { partDrawers, toyBox } from '../toyBox/index.ts'
+import { partDrawers } from '../toyBox/index.ts'
 import { type Layer } from '../toyBox/sprites.ts'
 import { isStretched, paintTrayIcons } from '../toyBox/trayIcons.ts'
 import { neonBattleSprites } from './battleSprites.ts'
 import { neonPicturePainter } from './pictures.ts'
+import { neonSounds } from './sounds.ts'
 import { neonSpinnerAndBumperSprites } from './spinnerAndBumperSprites.ts'
 import { NEON_LAYERS, neonSprites, NIGHT, paintNeonBackdrop } from './sprites.ts'
 
@@ -21,8 +22,16 @@ const TRAIL_MOST_DOTS = 320
 const TRAIL_TAIL_RADIUS = 0.2
 const ARC_BOW = 0.22
 
-const SHARED_SOUNDS = toyBox.sounds
-const SHARED_FURNITURE = { ...toyBox.furniture, iconPlate: NIGHT }
+const FURNITURE: FurnitureStyle = {
+  page: '#0b0a16',
+  face: NIGHT,
+  ink: '#cfd4ff',
+  shelf: '#12102a',
+  outline: '0.35vmin',
+  corner: '2vmin',
+  lift: '0.05vmin',
+  iconPlate: `linear-gradient(${NIGHT} 0 0) top / 100% 88% no-repeat`,
+}
 
 interface Pass {
   readonly layer: Layer
@@ -102,7 +111,7 @@ export const neon: Theme = {
     pink: '#ff4aa6',
     red: '#ff3a3a',
   },
-  sounds: SHARED_SOUNDS,
+  sounds: neonSounds,
   effects: {
     marbleReleased: 'nothing',
     marbleLost: 'nothing',
@@ -119,7 +128,7 @@ export const neon: Theme = {
     bumperBoing: 'nothing',
   },
   modeLayers: { coreDestruction: 'empty' },
-  furniture: SHARED_FURNITURE,
+  furniture: FURNITURE,
   motion: 'smooth',
   pixelGrid: null,
   trayIcons: (sides) => paintTrayIcons(sides.length, allSprites(sides), partDrawers, PASSES),

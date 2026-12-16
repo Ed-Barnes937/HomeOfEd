@@ -237,8 +237,12 @@ export class HomePagePom extends BasePage {
     )
   }
 
-  async arenaShown(): Promise<Buffer> {
-    return this.arena.screenshot()
+  async arenaShown({ withoutFurniture = false } = {}): Promise<Buffer> {
+    if (!withoutFurniture) return this.arena.screenshot()
+    return this.arena.screenshot({
+      style:
+        'body *:not([data-testid="arena"], [data-testid="arena"] *, :has([data-testid="arena"])) { visibility: hidden !important }',
+    })
   }
 
   async redrawArena(): Promise<void> {

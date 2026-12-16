@@ -158,6 +158,7 @@ fails when anything is missing, before it is started.
   limit and dropped the arena's own context, leaving it blank. The panel lays the four
   pictures two by two.
 
+<<<<<<< HEAD
 ## Addendum - 2026-12-16, pixels' sounds, weight and furniture (46b)
 
 - **Pixels' recordings** use ADR 0139's recording `treatment`, which gains two optional
@@ -186,3 +187,25 @@ fails when anything is missing, before it is started.
   dots meet the plate's edge, so a change there shows up. No shared file changed.
 - Pixels has no type of its own: the furniture contract carries no font, and the page shows
   icons, not words.
+=======
+## Addendum - 2026-12-16, neon's sounds (45b)
+
+- **Neon's recordings** use ADR 0139's recording `treatment`, pitch and muffle only: stamp at
+  pitch 1.25 and click at 1.4, unmuffled, so both are thinner and quicker; bin at 1.2 with a
+  1.6 kHz muffle, a quick, radio-dull drop; none left at 0.85 with a 700 Hz muffle, low and
+  dull. The muffle is a lowpass at Web Audio's default Q (1 dB), so it lifts about 1 dB at
+  its cutoff and just under 2 dB at most, a little below it, before the layer's level and
+  ceilings.
+- **Neon's match voices** are its own, made in code: square and saw tones through a lowpass
+  that can sweep, a mains buzz and short hiss bursts. They face the same checks as toy box's in
+  their own suite (length per kind, peak between 0.05 and 0.8, high-pitch share, every two
+  voices apart in pitch or length, a higher rate sounds higher), with the marks unchanged.
+
+## Addendum - 2026-12-16, neon's furniture (45b)
+
+- **`furniture.iconPlate` is any CSS background value**, not only a colour. Neon's is a
+  gradient of its night that covers the top 88% of the plate, so it stops above the limit
+  dots. No layout changed.
+- **The watch-test script takes a theme** as an optional third argument, so the seven-line
+  watch test can be run with the match drawn in any theme.
+>>>>>>> boing-45b

@@ -12,9 +12,9 @@ how a match plays. See [name and look](11-name-and-look.md); the look prototype 
 - [x] The theme supplies everything on the theme contract; the completeness check passes
 - [x] The tell-apart checks pass for all 20 pairs with the recorded pass marks unchanged; a failure is fixed in the theme
 - [x] Orange and teal pass the colour-blind run; the report is updated
-- [ ] The theme appears in the paintbrush panel and on the sheet
-- [ ] The page furniture is restyled
-- [ ] The seven-line watch test from the spec holds
+- [x] The theme appears in the paintbrush panel and on the sheet
+- [x] The page furniture is restyled
+- [x] The seven-line watch test from the spec holds
 - [x] Sizes and behaviour in the match are unchanged from toy box
 - [x] Glow that adds up where things overlap is assumed fine at 1,500 shots; there is no check for it and any problem is fixed forward
 
