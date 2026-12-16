@@ -39,13 +39,14 @@ test('a side with no core greys Play, and pressing it shakes it, wiggles the cor
   await expect(play).toHaveAttribute('aria-disabled', 'true')
   await expect(play).toHaveCSS('opacity', '0.4')
   await expect(root.bareHalf).toHaveCount(0)
+  const since = await root.cueMark()
 
   await play.click({ force: true })
 
   await expect.poll(() => root.motionStarts(play, 'shake')).toBe(1)
   await expect.poll(() => root.motionsNow(root.trayPart('Core'))).toEqual(['wiggle'])
-  await expect.poll(async () => (await root.bareHalvesShown()).length).toBe(1)
-  const [half] = await root.bareHalvesShown()
+  await expect.poll(async () => (await root.bareHalvesShown(since)).length).toBe(1)
+  const [half] = await root.bareHalvesShown(since)
   const arena = (await root.arena.boundingBox())!
   expect(half!.x).toBeGreaterThan(arena.x + arena.width * 0.45)
   expect((await root.soundsPlayed()).filter((name) => name === 'noneLeft')).toEqual(['noneLeft'])
@@ -141,14 +142,16 @@ test('with reduced motion a blocked Play and a hinted part show a cue that does 
   await expect(root.trayPart('Core')).toHaveCSS('outline-style', 'dashed')
   await stillIcon(root, 'Core')
   await expect(play).not.toHaveCSS('outline-style', 'solid')
+  const since = await root.cueMark()
 
   await play.click({ force: true })
 
-  await expect.poll(() => root.outlinesSeen(play)).toContain('solid')
-  expect(await root.motionStarts(play, 'shake')).toBe(0)
+  await expect.poll(() => root.outlinesSeen(play, since)).toContain('solid')
   await expect
-    .poll(async () => (await root.bareHalvesShown()).map(({ outline }) => outline))
+    .poll(async () => (await root.bareHalvesShown(since)).map(({ outline }) => outline))
     .toEqual(['solid', 'solid'])
+  await expect(play).not.toHaveCSS('outline-style', 'solid')
+  expect(await root.motionStarts(play, 'shake')).toBe(0)
 })
 
 test('a refused shelf shows a cue under reduced motion too', async ({ mountApp, page }) => {
@@ -160,7 +163,8 @@ test('a refused shelf shows a cue under reduced motion too', async ({ mountApp, 
     await root.shelfMap('New map').click()
   }
   await root.openShelf()
+  const since = await root.cueMark()
   await root.shelfMap('New map').click()
 
-  await expect.poll(() => root.outlinesSeen(root.shelf)).toContain('solid')
+  await expect.poll(() => root.outlinesSeen(root.shelf, since)).toContain('solid')
 })
