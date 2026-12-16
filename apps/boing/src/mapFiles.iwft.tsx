@@ -125,7 +125,7 @@ test('a refused file load thuds once, however many of its files are refused, and
   ])
   await expect.poll(() => root.ownMapIds()).toHaveLength(3)
   await expect.poll(thuds).toEqual(['noneLeft', 'noneLeft'])
-  expect(await root.motionStarts(root.shelf, 'shake')).toBe(0)
+  await expect.poll(() => root.motionsNow(root.shelf)).toEqual([])
 })
 
 test('a file over a part limit is accepted', async ({ mountApp }) => {
