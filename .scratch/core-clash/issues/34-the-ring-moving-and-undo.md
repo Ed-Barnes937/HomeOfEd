@@ -6,7 +6,7 @@ and a bin. Drag a part to move it. Undo is always on screen, and clear-all asks 
 
 **Blocked by:** 33 (Tray, arm and stamp)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] The ring holds only what that part can do, read from the part kind
 - [x] Turning and resizing go in steps; three turns are three taps
