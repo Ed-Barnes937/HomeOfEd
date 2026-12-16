@@ -5,7 +5,7 @@ catch side bias and stalls. See [the harness ticket](22-balance-and-fairness-har
 
 **Blocked by:** 28 (Spinner, bumper and part settings), 37 (The shelf)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] A doubler-loop starter and a fortress-of-blocks starter join the shelf, mirrored with twins linked
 - [x] The plain starter is tuned so a match typically ends in about a minute at 1x; the tuning numbers aim at 2 to 3 minutes for a typical match
