@@ -174,7 +174,7 @@ function partDrawers(put: Put): Record<string, DrawPart> {
 
 export const pixels: Theme = {
   name: 'pixels',
-  weight: 1,
+  weight: 0.6,
   colours: {
     orange: '#f28c28',
     yellow: '#f0b000',

@@ -24,3 +24,9 @@ test('neon declares less drawing weight than toy box, which draws more passes pe
 
   expect(heaviestTheme([neon, toyBox])).toBe(toyBox)
 })
+
+test('pixels declares less drawing weight than toy box, which draws more passes per sprite', () => {
+  const pixels = THEMES.find(({ name }) => name === 'pixels')!
+
+  expect(heaviestTheme([pixels, toyBox])).toBe(toyBox)
+})
