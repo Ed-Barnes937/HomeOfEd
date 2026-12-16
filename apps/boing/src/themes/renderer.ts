@@ -135,6 +135,8 @@ export class Renderer {
   readonly #tintUniform: WebGLUniformLocation | null
   readonly #opacityUniform: WebGLUniformLocation | null
   readonly #sheets: GlSheet[] = []
+  readonly #smoothSampler: WebGLSampler
+  readonly #hardSampler: WebGLSampler
   #grid: PixelGrid | null = null
 
   private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
@@ -163,6 +165,8 @@ export class Renderer {
     }
     gl.bindVertexArray(null)
     gl.enable(gl.BLEND)
+    this.#smoothSampler = createSampler(gl, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+    this.#hardSampler = createSampler(gl, gl.NEAREST, gl.NEAREST)
   }
 
   static create(canvas: HTMLCanvasElement): Renderer {
@@ -181,16 +185,7 @@ export class Renderer {
     gl.bindTexture(gl.TEXTURE_2D, texture)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    if (!this.#grid) {
-      gl.generateMipmap(gl.TEXTURE_2D)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-    } else {
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
-    }
+    gl.generateMipmap(gl.TEXTURE_2D)
     const sheet = new GlSheet(texture, image.width, image.height)
     this.#sheets.push(sheet)
     return sheet
@@ -219,6 +214,7 @@ export class Renderer {
     gl.useProgram(this.#program)
     gl.uniform4f(this.#viewUniform, view.x, view.y, view.width, view.height)
     gl.uniform2f(this.#gridUniform, this.#grid?.perStep ?? 0, this.#grid?.turns ?? 1)
+    gl.bindSampler(0, this.#grid ? this.#hardSampler : this.#smoothSampler)
   }
 
   draw(sheet: Sheet, batch: SpriteBatch, blend: Blend = 'normal', tint: Tint = NO_TINT): void {
@@ -241,10 +237,21 @@ export class Renderer {
     const gl = this.#gl
     for (const sheet of this.#sheets) gl.deleteTexture(sheet.texture)
     this.#sheets.length = 0
+    gl.deleteSampler(this.#smoothSampler)
+    gl.deleteSampler(this.#hardSampler)
     gl.deleteBuffer(this.#instances)
     gl.deleteVertexArray(this.#vertexArray)
     gl.deleteProgram(this.#program)
   }
+}
+
+function createSampler(gl: WebGL2RenderingContext, min: GLenum, mag: GLenum): WebGLSampler {
+  const sampler = gl.createSampler()
+  gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, min)
+  gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, mag)
+  return sampler
 }
 
 function linkProgram(gl: WebGL2RenderingContext): WebGLProgram {

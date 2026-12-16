@@ -45,9 +45,10 @@ export function RendererProbe() {
     }
 
     const api: RendererProbeApi = {
-      stretchTwoTexels(grid) {
-        renderer.useGrid(grid)
+      stretchTwoTexels(grid, loadedUnder = grid) {
+        renderer.useGrid(loadedUnder)
         const sheet = renderer.loadSheet(texels(['#ff0000', '#0000ff']))
+        renderer.useGrid(grid)
         const batch = new SpriteBatch()
         batch.add(sheet.frame(0, 0, 2, 1), 0.5, 0.5, 1, 1)
         renderer.begin(VIEW)

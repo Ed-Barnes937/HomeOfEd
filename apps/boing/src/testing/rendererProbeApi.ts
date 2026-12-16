@@ -11,7 +11,7 @@ export interface Bar {
 }
 
 export interface RendererProbeApi {
-  stretchTwoTexels(grid: PixelGrid | null): Rgb[]
+  stretchTwoTexels(grid: PixelGrid | null, loadedUnder?: PixelGrid | null): Rgb[]
   drawRedBar(grid: PixelGrid | null, bar: Bar): Rgb[]
   overlapRedThenGreen(blend: 'normal' | 'additive'): Rgb
 }

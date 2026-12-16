@@ -16,13 +16,24 @@ const PURE_BLUE: Rgb = [0, 0, 255]
 
 const GRID: PixelGrid = { perStep: 4, turns: 4 }
 
-async function stretch(page: Page, grid: PixelGrid | null): Promise<Rgb[]> {
+async function stretch(
+  page: Page,
+  grid: PixelGrid | null,
+  loadedUnder: PixelGrid | null = grid,
+): Promise<Rgb[]> {
   await expect.poll(() => page.evaluate((key) => key in window, RENDERER_PROBE_KEY)).toBe(true)
   return page.evaluate(
-    ({ key, grid }) =>
-      (window as unknown as Record<string, RendererProbeApi>)[key]!.stretchTwoTexels(grid),
-    { key: RENDERER_PROBE_KEY, grid },
+    ({ key, grid, loadedUnder }) =>
+      (window as unknown as Record<string, RendererProbeApi>)[key]!.stretchTwoTexels(
+        grid,
+        loadedUnder,
+      ),
+    { key: RENDERER_PROBE_KEY, grid, loadedUnder },
   )
+}
+
+function isHard(row: Rgb[]): boolean {
+  return row.every((pixel) => [PURE_RED, PURE_BLUE].some((pure) => same(pixel, pure)))
 }
 
 async function redBar(page: Page, grid: PixelGrid | null, bar: Bar): Promise<Rgb[]> {
@@ -57,9 +68,22 @@ test('draws hard pixels without smoothing, ready for the pixels theme', async ({
   const hard = await stretch(page, GRID)
   const smooth = await stretch(page, null)
 
-  expect(hard.every((pixel) => [PURE_RED, PURE_BLUE].some((pure) => same(pixel, pure)))).toBe(true)
+  expect(isHard(hard)).toBe(true)
   expect(hard.filter((pixel) => same(pixel, PURE_RED))).toHaveLength(hard.length / 2)
   expect(smooth.some((pixel) => pixel[0] > 0 && pixel[2] > 0)).toBe(true)
+})
+
+test('smooths or keeps hard pixels by the grid it draws under, not the one a sheet was loaded under', async ({
+  mount,
+  page,
+}) => {
+  await mount(<RendererProbe />)
+
+  const hard = await stretch(page, GRID, null)
+  const smooth = await stretch(page, null, GRID)
+
+  expect(isHard(hard)).toBe(true)
+  expect(isHard(smooth)).toBe(false)
 })
 
 test('moves what it draws a whole pixel of the grid at a time, and only when a theme asks', async ({
