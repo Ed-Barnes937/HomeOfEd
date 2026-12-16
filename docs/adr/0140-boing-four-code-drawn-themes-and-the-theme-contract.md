@@ -76,6 +76,28 @@ fails when anything is missing, before it is started.
     theme; the same 20 work everywhere.
   - A colour-blind run writes a report kept in the repo. It does not block, except that orange
     and teal, the first-open pair, must pass it in every theme.
+  - **How it is measured** (43b, `src/themeChecks.iwft.tsx`, `src/themes/tellApart.ts`,
+    `src/themes/themeChecks.ts`). The real stage draws each thing on the theme's backdrop at
+    the Air's size: a 1440 x 900 page at device scale 2, where the arena is 1137.5 CSS px wide
+    (9.48 CSS px a step; a test keeps that figure true). The picture is read back at CSS
+    pixels. Two pictures are compared patch by patch, a patch being 2 x 2 CSS px, the smallest
+    thing that reads at a glance, and the figure is the strongest CIEDE2000 difference
+    between the same patch in each. Each check takes its weakest thing: the two sides compare
+    every side-coloured part, each marble value and each shot size drawn for one side and for
+    the other; the marble values compare each pair of the four values on each side; parts
+    against the backdrop compare every part kind, on each side, with the empty arena.
+  - **One pass mark for all three checks: 18**, in `src/themes/passMarks.ts`. Calibrated in
+    toy box on 2026-12-16: red against pink measured 16.3 (must fail), orange against teal
+    39.0 (must pass). The lowest offered figures were purple and red's sides at 28.2 and
+    teal's marble 4 against marble 8 at 20.7, so the mark sits between 16.3 and 20.7. The
+    test fails if red against pink ever clears the mark.
+  - **Colour-blind run:** the sides measure after a Machado, Oliveira and Fernandes (2009)
+    simulation at full severity (protan, deutan, tritan), applied in linear RGB. The report,
+    with every theme's figures per pair and the fill contrast of each side's weakest part
+    against the backdrop, is `apps/boing/theme-checks.md`, rewritten by every run.
+  - It runs with the whole-frontend tests in the `verify` job of `.github/workflows/pr.yml`
+    whenever boing is affected; a failure fails the job. No new dependency: the colour maths
+    is in the app.
 - **What a new part owes:** its drawing in every state, its tray icon, and the sound and effect
   entry for any new moment, in every theme, in the same change. **A new mode owes** its mode
   layer in every theme, its parts and moments on the same terms, and its end-of-match picture;

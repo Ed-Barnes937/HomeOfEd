@@ -150,7 +150,16 @@ moment with no effect entry, any sound with no voice and any mode with no layer.
 `missingDrawings(theme, sides, kinds, pictureOf)` (run in the browser by
 `src/themeContract.iwft.tsx`, over `THEMES`) draws everything on `everythingDrawn(kinds)` and
 lists any part kind with no tray icon, any state the theme cannot draw, draws as nothing, or
-draws the same as another state of the same thing.
+draws the same as another state of the same thing, and any part kind the shelf picture
+(`pictures`) leaves out.
+
+The tell-apart checks (`src/themeChecks.iwft.tsx`) draw every theme in all 20 offered pairs, plus
+red and pink, at the Air's size and measure the pictures (`tellApart` in
+`src/themes/tellApart.ts`, `measurePair` and `failuresOf` in `src/themes/themeChecks.ts`): the two
+sides, the four marble values and parts against the backdrop must each clear the pass mark in
+`src/themes/passMarks.ts`, red and pink must not, and orange and teal must clear it for
+colour-blind eyes too. Every run rewrites the report `theme-checks.md`; commit it when it
+changes. Method and calibration: ADR 0140.
 
 ## Side colours and the paintbrush
 
