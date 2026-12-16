@@ -65,3 +65,26 @@ test('pixels turns a spinner in steps', async ({ mount, page }) => {
   expect(barelyTurned).toBe(level)
   expect(turnedAStep).not.toBe(level)
 })
+
+function cannonWithPool(pool: number): Snapshot {
+  const cannon: PartView = {
+    id: 1,
+    kind: 'cannon',
+    side: 0,
+    x: 30,
+    y: 30,
+    angle: 0,
+    size: 0,
+    setting: { stopsShots: false },
+  }
+  return { ...EMPTY, pools: [pool, 0], parts: [cannon] }
+}
+
+test('pixels fills a cannon in steps as its side gathers marbles', async ({ mount, page }) => {
+  await mount(<ThemeProbe themeName="pixels" />)
+
+  const fills = []
+  for (const pool of [0, 1, 5, 9, 25]) fills.push(await signatureOf(page, cannonWithPool(pool)))
+
+  expect(new Set(fills).size).toBe(5)
+})

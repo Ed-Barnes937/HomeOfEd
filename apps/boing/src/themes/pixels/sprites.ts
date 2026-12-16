@@ -161,7 +161,21 @@ function cracked(pixels: Pixels, stage: number): Pixels {
 
 const BLOCK = outlined(bevelled(square(6, 6, 'S'), 'S', 'L', 'D'))
 const CORE = outlined(overlaid(bevelled(disc(10, 'S'), 'S', 'L', 'D'), disc(4, 'L'), 3, 3))
-const CANNON = outlined(bevelled(disc(6, 'S'), 'S', 'L', 'D'))
+export const FILL_FROM_POOL = [1, 5, 9, 25] as const
+
+const LOAD_PIXELS: readonly (readonly [number, number])[] = [
+  [2, 3],
+  [3, 3],
+  [2, 2],
+  [3, 2],
+]
+
+function cannon(fill: number): Pixels {
+  const empty = overlaid(disc(6, 'S'), square(2, 2, 'D'), 2, 2)
+  return outlined(
+    LOAD_PIXELS.slice(0, fill).reduce((loaded, [x, y]) => overlaid(loaded, ['w'], x, y), empty),
+  )
+}
 const BARREL = outlined(square(6, 2, 'D'))
 const PEG = outlined(bevelled(disc(4, 'n'), 'n', 'l', 'd'))
 const BUMPER = outlined(overlaid(bevelled(disc(10, 'n'), 'n', 'l', 'd'), disc(4, 'd'), 3, 3))
@@ -209,8 +223,10 @@ export function pixelsSprites(sides: SideColours): SpriteDrawing[] {
         ...Array.from({ length: SHOT_SIZES }, (_, index) =>
           sprite(`shot${side}.${index + 1}`, shot(index + 1), palette),
         ),
-        sprite(`cannon${side}`, CANNON, palette),
-        sprite(`cannon${side}.barrier`, barrierAround(CANNON), palette),
+        ...Array.from({ length: FILL_FROM_POOL.length + 1 }, (_, fill) => [
+          sprite(`cannon${side}.${fill}`, cannon(fill), palette),
+          sprite(`cannon${side}.${fill}.barrier`, barrierAround(cannon(fill)), palette),
+        ]).flat(),
         sprite(`cannonBarrel${side}`, BARREL, palette),
         ...DAMAGE_STAGES.flatMap((_, stage) => [
           sprite(`block${side}.${stage}`, cracked(BLOCK, stage), palette),

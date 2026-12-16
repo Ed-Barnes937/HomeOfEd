@@ -9,6 +9,7 @@ import {
   BADGE_DROP,
   CANNON_REACH,
   DROPPER_CENTRE_Y,
+  FILL_FROM_POOL,
   LINE_HALF_THICKNESS,
   paintBackdrop,
   PICKUP_END,
@@ -132,7 +133,9 @@ function partDrawers(put: Put): Record<string, DrawPart> {
         part.y + Math.sin(angle) * CANNON_REACH,
         angle,
       )
-      put(`cannon${part.side}${barrier(part)}`, part.x, part.y)
+      const pool = snapshot.pools[part.side] ?? 0
+      const fill = FILL_FROM_POOL.filter((from) => pool >= from).length
+      put(`cannon${part.side}.${fill}${barrier(part)}`, part.x, part.y)
     },
     block: (part) => put(`block${part.side}.${stage(part)}`, part.x, part.y, part.angle),
     core: (part) => put(`core${part.side}.${stage(part)}`, part.x, part.y),
