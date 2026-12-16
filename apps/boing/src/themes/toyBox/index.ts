@@ -1,7 +1,8 @@
 import { ARENA, type PartView, type Snapshot } from '../../engine/index.ts'
-import { type FlightTiming, flightTracker, type InFlight, puckOf, streakOf } from '../flight.ts'
+import { flightTracker, type InFlight, puckOf } from '../flight.ts'
 import { type Renderer, type SpriteFrame, SpriteBatch, type Tint } from '../renderer.ts'
 import { bakeAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
+import { layStreak, STREAK_FLIGHT } from '../streak.ts'
 import { type Ghost, type SideColours, type Theme } from '../theme.ts'
 import { barrier, battleParts, type DrawPart, drawShot, isBroken, type Put } from './battle.ts'
 import { battleSprites } from './battleSprites.ts'
@@ -35,7 +36,6 @@ const TRACK_SHARE = 0.9
 const TRACK_LEAD = 0.35
 
 const RAISE_STEPS = 3
-const FLIGHT: FlightTiming = { steps: 24, lagSteps: 9, bow: 0.22 }
 
 interface Shift {
   readonly x: number
@@ -267,11 +267,11 @@ export const toyBox: Theme = {
       renderer.draw(sheet, markBatch)
     }
 
-    const fly = flightTracker(FLIGHT)
+    const fly = flightTracker(STREAK_FLIGHT)
 
     const trail = (flying: InFlight) => {
       const sprite = sprites.get(`streak${flying.flight.side}`)!
-      streakOf(flying, (at, radius) => batch.add(sprite.frame, at.x, at.y, 2 * radius, 2 * radius))
+      layStreak(flying, (at, radius) => batch.add(sprite.frame, at.x, at.y, 2 * radius, 2 * radius))
     }
 
     return {

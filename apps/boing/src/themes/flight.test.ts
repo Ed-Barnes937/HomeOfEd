@@ -2,17 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { type PartView, type Point, type QueuedView, type Snapshot } from '../engine/index.ts'
 import { confettiOf, HOP } from './cardboard/flight.ts'
-import {
-  type FlightTiming,
-  flightTracker,
-  type InFlight,
-  type Puck,
-  puckOf,
-  streakOf,
-} from './flight.ts'
+import { type FlightTiming, flightTracker, type InFlight, type Puck, puckOf } from './flight.ts'
 import { flights } from './pixels/flights.ts'
-
-const STREAK: FlightTiming = { steps: 24, lagSteps: 9, bow: 0.22 }
+import { layStreak, STREAK_FLIGHT } from './streak.ts'
 
 const QUEUED_AT = 10
 const WHILE_QUEUED = [0, 3, 6, 12, 20]
@@ -80,7 +72,7 @@ function progress(frames: InFlight[][]): string[][] {
 
 describe('a doubled marble in flight', () => {
   it('bows each path away from the middle of the arena, including a level flight and one with the dropper below its doubler', () => {
-    const [first] = flown(STREAK)
+    const [first] = flown(STREAK_FLIGHT)
     expect(
       first!.map(({ flight }) => `${xy(flight.from)} via ${xy(flight.bend)} to ${xy(flight.to)}`),
     ).toMatchInlineSnapshot(`
@@ -94,7 +86,7 @@ describe('a doubled marble in flight', () => {
   })
 
   it('in toy box and neon, eases the head and lags the tail behind it until the trail is gone', () => {
-    expect(progress(flown(STREAK))).toMatchInlineSnapshot(`
+    expect(progress(flown(STREAK_FLIGHT))).toMatchInlineSnapshot(`
       [
         [
           "2@10 tail 0 head 0 queued",
@@ -204,7 +196,7 @@ describe('a doubled marble in flight', () => {
 
   it('carries the puck at the head while queued', () => {
     expect(
-      flown(STREAK).map((inFlight) =>
+      flown(STREAK_FLIGHT).map((inFlight) =>
         inFlight
           .filter(({ queued }) => queued)
           .map(puckOf)
@@ -250,10 +242,10 @@ describe('a doubled marble in flight', () => {
   })
 
   it('lays the toy box and neon streak from a thin tail to a marble-sized head', () => {
-    const streaks = flown(STREAK).map((inFlight) =>
+    const streaks = flown(STREAK_FLIGHT).map((inFlight) =>
       inFlight.map((flying) => {
         const dots: string[] = []
-        streakOf(flying, (at, radius) => dots.push(`${xy(at)} r${rounded(radius)}`))
+        layStreak(flying, (at, radius) => dots.push(`${xy(at)} r${rounded(radius)}`))
         return `${dots.length} dots, ${dots[0]} to ${dots.at(-1)}`
       }),
     )

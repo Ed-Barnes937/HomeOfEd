@@ -1,7 +1,8 @@
 import { ARENA, type Snapshot } from '../../engine/index.ts'
-import { type FlightTiming, flightTracker, type InFlight, puckOf, streakOf } from '../flight.ts'
+import { flightTracker, type InFlight, puckOf } from '../flight.ts'
 import { type Renderer, type SpriteFrame, SpriteBatch, type Tint } from '../renderer.ts'
 import { bakeAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
+import { layStreak, STREAK_FLIGHT } from '../streak.ts'
 import { type FurnitureStyle, type Ghost, type SideColours, type Theme } from '../theme.ts'
 import { drawShot, isBroken } from '../toyBox/battle.ts'
 import { partDrawers } from '../toyBox/index.ts'
@@ -15,8 +16,6 @@ import { NEON_LAYERS, neonSprites, NIGHT, paintNeonBackdrop } from './sprites.ts
 
 const PX_PER_STEP = 40
 const BACKDROP_PX_PER_STEP = 10
-
-const FLIGHT: FlightTiming = { steps: 24, lagSteps: 9, bow: 0.22 }
 
 const FURNITURE: FurnitureStyle = {
   page: '#0b0a16',
@@ -142,11 +141,11 @@ export const neon: Theme = {
       renderer.draw(sheet, markBatch, 'additive')
     }
 
-    const fly = flightTracker(FLIGHT)
+    const fly = flightTracker(STREAK_FLIGHT)
 
     const trail = (flying: InFlight) => {
       const sprite = sprites.get(`streak${flying.flight.side}`)!
-      streakOf(flying, (at, radius) => batch.add(sprite.frame, at.x, at.y, 2 * radius, 2 * radius))
+      layStreak(flying, (at, radius) => batch.add(sprite.frame, at.x, at.y, 2 * radius, 2 * radius))
     }
 
     return {
