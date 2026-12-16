@@ -44,6 +44,7 @@ export interface FurnitureStyle {
   readonly shelf: string
   readonly outline: string
   readonly corner: string
+  readonly lift: string
 }
 
 export interface Theme {

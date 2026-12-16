@@ -110,10 +110,22 @@ test('choosing a theme restyles the page furniture and recolours the shared icon
       .evaluate((icon) => getComputedStyle(icon).color)
   expect(await face()).toBe('rgb(255, 250, 240)')
 
+  const lifts = () =>
+    Promise.all(
+      [
+        root.trayPart('Core'),
+        root.control('Play'),
+        root.paintbrush,
+        page.getByRole('button', { name: 'Undo' }),
+      ].map((button) => button.evaluate((el) => getComputedStyle(el).boxShadow)),
+    )
+  for (const shadow of await lifts()) expect(shadow).toMatch(/ 0px \d+(\.\d+)?px 0px 0px$/)
+
   await root.paintbrush.click()
   await root.themePicture('Test').check()
 
   await expect.poll(face).toBe('rgb(64, 80, 96)')
+  for (const shadow of await lifts()) expect(shadow).toMatch(/ 0px 0px 0px 0px$/)
   expect(await ink()).toBe('rgb(240, 224, 208)')
   expect(
     await root.paintbrush.locator('svg').evaluate((icon) => getComputedStyle(icon).color),

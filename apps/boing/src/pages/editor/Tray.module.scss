@@ -46,13 +46,13 @@
   border: var(--furniture-outline) solid var(--part-edge);
   border-radius: var(--furniture-corner);
   background: var(--part-face);
-  box-shadow: 0 0.7vmin 0 var(--part-edge);
+  box-shadow: 0 calc(var(--furniture-lift) * 7) 0 var(--part-edge);
   cursor: pointer;
   touch-action: manipulation;
 
   &:active:not(:disabled) {
-    box-shadow: 0 0.2vmin 0 var(--part-edge);
-    transform: translateY(0.5vmin);
+    box-shadow: 0 calc(var(--furniture-lift) * 2) 0 var(--part-edge);
+    transform: translateY(calc(var(--furniture-lift) * 5));
   }
 
   &:focus-visible {

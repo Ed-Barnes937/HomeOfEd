@@ -13,5 +13,6 @@ export function furnitureStyle(furniture: FurnitureStyle): CSSProperties {
     '--furniture-shelf': furniture.shelf,
     '--furniture-outline': furniture.outline,
     '--furniture-corner': furniture.corner,
+    '--furniture-lift': furniture.lift,
   } as CSSProperties
 }

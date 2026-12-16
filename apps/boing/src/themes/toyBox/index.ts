@@ -254,6 +254,7 @@ export const toyBox: Theme = {
     shelf: '#d9c9a6',
     outline: '0.5vmin',
     corner: '2vmin',
+    lift: '0.1vmin',
   },
   motion: 'smooth',
   pixelGrid: null,
