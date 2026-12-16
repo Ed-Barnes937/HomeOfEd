@@ -157,3 +157,16 @@ fails when anything is missing, before it is started.
   reopening of the panel making four contexts, had pushed the browser past its live-context
   limit and dropped the arena's own context, leaving it blank. The panel lays the four
   pictures two by two.
+
+## Addendum - 2026-12-16, a theme's sounds (45b)
+
+- **A theme's treatment of the shared recordings** is data on its `RecordedVoice`: an optional
+  `treatment` with a playback `rate` (multiplying the layer's small variation) and one biquad
+  `filter` (lowpass, highpass or bandpass, Q at most 1, so it never boosts). The four files and
+  their takes stay shared ([ADR 0139](0139-boing-recordings-copied-in-own-sound-layer.md)).
+  Toy box has no treatment.
+- **The chosen theme's sounds play.** The one sound layer takes a new `SoundSet` through
+  `setSounds`; the game follows the paintbrush choice, and the sound board has a theme row.
+- **Every theme's match voices meet toy box's marks.** The offline voice checks run over
+  `THEMES` with the marks unchanged, so a theme's sounds cannot merge louder, longer or
+  harsher than toy box's.
