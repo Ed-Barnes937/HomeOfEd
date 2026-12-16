@@ -7,8 +7,8 @@ import { STICKER_BORDER } from './sprites.ts'
 const HOP_STEPS = 28
 const TRAIL_LAG_STEPS = 10
 const HOP_BOW = 0.3
-const CONFETTI_SPACING = 0.95
-const CONFETTI_RADIUS = 0.24
+const CONFETTI_SPACING = 1.6
+const CONFETTI_RADIUS = 0.3
 
 interface Hop {
   readonly from: Point
