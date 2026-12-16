@@ -77,8 +77,8 @@ never given to a side. Nothing in the app shows a fairness figure.
   against `apps/boing`, since the script runs there. The seed count must be a whole number
   above 0.
 - In CI: `pnpm --filter boing run balance:check` plays every entry of `STARTERS` over 200 fixed
-  seeds and fails if either side wins more than 60% or more than 5% stall. It takes about a
-  minute per starter, so it is its own CI step, not part of `test`. A new starter joins by
+  seeds and fails if either side wins more than 60% or more than 5% stall. It takes about four
+  minutes for the three starters, so it is its own CI step, not part of `test`. A new starter joins by
   being added to `STARTERS` in `src/maps/starters.ts`.
 - On a failure look for a left/right bug in the engine first; swap the seed list only if there
   is none.

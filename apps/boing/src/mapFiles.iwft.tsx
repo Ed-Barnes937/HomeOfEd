@@ -46,6 +46,8 @@ test('the arrow out saves one own map as one file in the saved shape, and starte
 
   expect(await root.shelfNames()).toEqual([
     'Plain starter',
+    'Doubler loop starter',
+    'Fortress starter',
     'Empty arena',
     'Map 1',
     'Save map 1',
