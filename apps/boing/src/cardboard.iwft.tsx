@@ -2,7 +2,7 @@ import { expect } from '@playwright/experimental-ct-react'
 import type { Page } from '@playwright/test'
 
 import { type PartView, type QueuedView, type Snapshot } from './engine/index.ts'
-import { cardboard } from './themes/index.ts'
+import { cardboard, type Ghost } from './themes/index.ts'
 import { ThemeProbe } from './testing/ThemeProbe.tsx'
 import { THEME_PROBE_KEY, type ThemeProbeApi } from './testing/themeProbeApi.ts'
 import { test } from './testing/iwftTest.tsx'
@@ -42,12 +42,16 @@ function board(queued: QueuedView[]): Snapshot {
   }
 }
 
-async function signatureOf(page: Page, snapshot: Snapshot): Promise<string> {
+async function signatureOf(
+  page: Page,
+  snapshot: Snapshot,
+  ghost: Ghost | null = null,
+): Promise<string> {
   await expect.poll(() => page.evaluate((key) => key in window, THEME_PROBE_KEY)).toBe(true)
   return page.evaluate(
-    ({ key, snapshot }) =>
-      (window as unknown as Record<string, ThemeProbeApi>)[key]!.signatureOf(snapshot),
-    { key: THEME_PROBE_KEY, snapshot },
+    ({ key, snapshot, ghost }) =>
+      (window as unknown as Record<string, ThemeProbeApi>)[key]!.signatureOf(snapshot, ghost),
+    { key: THEME_PROBE_KEY, snapshot, ghost },
   )
 }
 
@@ -65,3 +69,22 @@ test('cardboard and paper draws a doubled marble on its way from the doubler to 
   expect(cardboard.effects.marbleDoubled).toBe('flight')
   expect(flying).not.toBe(waiting)
 })
+
+for (const kind of ['cannon', 'bumper']) {
+  test(`cardboard and paper keeps the stops-shots tape on a moved ghost of a ${kind}`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<ThemeProbe themeName={cardboard.name} />)
+    const part: PartView = { id: 3, kind, side: 0, x: 30, y: 40, angle: 0, size: 0, setting: {} }
+    const ghostOf = (setting: PartView['setting']): Ghost => ({
+      part: { ...part, setting },
+      refused: false,
+    })
+
+    const plain = await signatureOf(page, board([]), ghostOf({}))
+    const taped = await signatureOf(page, board([]), ghostOf({ stopsShots: true }))
+
+    expect(taped).not.toBe(plain)
+  })
+}

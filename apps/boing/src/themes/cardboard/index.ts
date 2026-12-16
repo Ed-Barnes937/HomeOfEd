@@ -7,7 +7,16 @@ import { toyBox } from '../toyBox/index.ts'
 import { paintBackdrop } from './backdrop.ts'
 import { battleSprites } from './battleSprites.ts'
 import { paintTrayIcons, picturePainter } from './canvasPictures.ts'
-import { isBroken, MARBLE, PART, type Pass, partDrawers, type Put, SHOT } from './drawers.ts'
+import {
+  isBroken,
+  MARBLE,
+  PART,
+  type Pass,
+  partDrawers,
+  type Put,
+  SHOT,
+  tapeDrawer,
+} from './drawers.ts'
 import { confettiOf, confettiSprites, hopTracker, puckOf } from './flight.ts'
 import { isStretched } from './slices.ts'
 import { cardboardSprites } from './sprites.ts'
@@ -119,11 +128,13 @@ export const cardboard: Theme = {
     const put = putInto(batch)
     const parts = partDrawers(put)
     const ghostParts = partDrawers(putInto(ghostBatch))
+    const ghostTape = tapeDrawer(putInto(ghostBatch))
 
     const drawGhost = (renderer: Renderer, snapshot: Snapshot, { part, refused }: Ghost) => {
       const drawPart = ghostParts[part.kind]
       if (!drawPart) throw new Error(`cardboard and paper cannot draw a ghost of a "${part.kind}"`)
       ghostBatch.clear()
+      ghostTape(part)
       for (const pass of [...PART.stack, ...PART.face]) {
         drawPart(part, pass.layer, part.x + pass.shift.x, part.y + pass.shift.y, snapshot)
       }

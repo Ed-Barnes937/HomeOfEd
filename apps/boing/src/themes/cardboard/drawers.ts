@@ -66,6 +66,19 @@ export function isBroken(part: PartView): boolean {
   return part.health !== undefined && (part.damage ?? 0) >= part.health
 }
 
+const TAPE_OF: Readonly<Record<string, string>> = {
+  peg: 'pegTape',
+  cannon: 'cannonTape',
+  bumper: 'bumperTape',
+}
+
+export function tapeDrawer(put: Put): (part: PartView) => void {
+  return (part) => {
+    const tape = TAPE_OF[part.kind]
+    if (tape && stopsShots(part)) put(tape, part.x, part.y)
+  }
+}
+
 function fillOf(pool: number): number {
   return POOL_STEPS.filter((step) => pool >= step).length
 }
@@ -75,6 +88,7 @@ function stageOf(part: PartView): number {
 }
 
 export function partDrawers(put: Put): Record<string, DrawPart> {
+  const tape = tapeDrawer(put)
   const pickup = (kind: PickupKind) => (part: PartView, layer: Layer, x: number, y: number) => {
     const length = Math.max(part.size, PICKUP_LENGTH)
     putSliced(put, `${kind}${part.side}`, layer, x, y, part.angle, length, PICKUP_END)
@@ -115,7 +129,7 @@ export function partDrawers(put: Put): Record<string, DrawPart> {
 
   return {
     peg: (part, layer, x, y) => {
-      if (layer === 'shadow' && stopsShots(part)) put('pegTape', part.x, part.y)
+      if (layer === 'shadow') tape(part)
       put(`peg.${layer}`, x, y)
     },
     wall: (part, layer, x, y) => {
@@ -127,7 +141,7 @@ export function partDrawers(put: Put): Record<string, DrawPart> {
     collector: pickup('collector'),
     doubler: pickup('doubler'),
     cannon: (part, layer, x, y, snapshot) => {
-      if (layer === 'shadow' && stopsShots(part)) put('cannonTape', x - shadowX, y - shadowY)
+      if (layer === 'shadow') tape(part)
       const view = snapshot.cannons.find((cannon) => cannon.id === part.id)
       put(`cannonBarrel${part.side}.${layer}`, x, y, view?.angle ?? part.angle)
       put(`cannon${part.side}.${fillOf(snapshot.pools[part.side] ?? 0)}.${layer}`, x, y)
@@ -136,7 +150,7 @@ export function partDrawers(put: Put): Record<string, DrawPart> {
       put(`block${part.side}.${stageOf(part)}.${layer}`, x, y, part.angle),
     core: (part, layer, x, y) => put(`core${part.side}.${stageOf(part)}.${layer}`, x, y),
     bumper: (part, layer, x, y) => {
-      if (layer === 'shadow' && stopsShots(part)) put('bumperTape', x - shadowX, y - shadowY)
+      if (layer === 'shadow') tape(part)
       put(`bumper.${layer}`, x, y)
     },
     spinner: (part, layer, x, y) => {
