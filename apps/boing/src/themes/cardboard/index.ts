@@ -19,6 +19,7 @@ import {
 } from './drawers.ts'
 import { confettiOf, confettiSprites, hopTracker, puckOf } from './flight.ts'
 import { isStretched } from './slices.ts'
+import { cardboardSounds } from './sounds.ts'
 import { cardboardSprites } from './sprites.ts'
 
 const PX_PER_STEP = 40
@@ -27,7 +28,7 @@ const BACKDROP_PX_PER_STEP = 10
 const GHOST: Tint = { towards: [1, 1, 1], amount: 0.3, opacity: 0.6 }
 const REFUSED_GHOST: Tint = { towards: [0.55, 0.55, 0.6], amount: 0.85, opacity: 0.5 }
 
-const SHARED_WITH_TOY_BOX = { sounds: toyBox.sounds, furniture: toyBox.furniture }
+const SHARED_WITH_TOY_BOX = { furniture: toyBox.furniture }
 
 interface Sprite {
   readonly frame: SpriteFrame
@@ -67,7 +68,7 @@ export const cardboard: Theme = {
     pink: '#e2489f',
     red: '#e0383a',
   },
-  sounds: SHARED_WITH_TOY_BOX.sounds,
+  sounds: cardboardSounds,
   effects: {
     marbleReleased: 'nothing',
     marbleLost: 'nothing',

@@ -5,6 +5,7 @@ import { CEILINGS } from './ceilings.ts'
 import { FakeSoundOutput, fakeSoundSet } from './fakeSoundOutput.ts'
 import { createSoundLayer, MASTER_LEVEL, VARIATION } from './soundLayer.ts'
 import { MATCH_SOUNDS, soundOfMoment } from './soundList.ts'
+import { type Voice } from './voice.ts'
 
 const MIDDLE = ARENA.width / 2
 const ALWAYS_PLAY = ['coreCracked', 'coreBroke', 'matchWon'] as const
@@ -427,5 +428,28 @@ describe('editor sounds', () => {
     time.now = 600
     layer.press('stamp')
     expect(output.playedNames()).toEqual(['stamp', 'stamp'])
+  })
+})
+
+describe('changing theme', () => {
+  it("plays the new theme's voices once its sounds are set, and gets them ready first", () => {
+    const { layer, output } = setup()
+    const other: Voice = { kind: 'made', make: () => {} }
+
+    layer.setSounds({ ...fakeSoundSet(), click: other })
+    layer.press('click')
+
+    expect(output.prepared).toContain(other)
+    expect(output.played.map(({ voice }) => voice)).toEqual([other])
+  })
+
+  it('refuses a theme missing a sound and keeps playing the old one', () => {
+    const { layer, output } = setup()
+    const gappy = fakeSoundSet() as Partial<ReturnType<typeof fakeSoundSet>>
+    delete gappy.click
+
+    expect(() => layer.setSounds(gappy as ReturnType<typeof fakeSoundSet>)).toThrow(/click/)
+    layer.press('click')
+    expect(output.playedNames()).toEqual(['click'])
   })
 })

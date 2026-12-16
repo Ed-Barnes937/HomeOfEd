@@ -20,6 +20,7 @@ export {
   type RecordedVoice,
   type SoundSet,
   type Take,
+  type Treatment,
   type Voice,
   type VoiceTools,
 } from './voice.ts'
