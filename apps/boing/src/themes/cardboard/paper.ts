@@ -39,7 +39,12 @@ const CARD_FILL: Readonly<Record<Exclude<Layer, 'shadow' | 'face'>, string>> = {
   cardLight: CARD_LIGHT,
 }
 
-export function paintLayer(c: CanvasRenderingContext2D, layer: Layer, trace: Trace, face: PaintFace) {
+export function paintLayer(
+  c: CanvasRenderingContext2D,
+  layer: Layer,
+  trace: Trace,
+  face: PaintFace,
+) {
   if (layer === 'shadow') {
     paintShadow(c, trace)
     return
@@ -97,12 +102,7 @@ export function paperTop(c: CanvasRenderingContext2D, trace: Trace, fill: string
   c.stroke()
 }
 
-export function sticker(
-  c: CanvasRenderingContext2D,
-  trace: Trace,
-  fill: string,
-  border = 0,
-): void {
+export function sticker(c: CanvasRenderingContext2D, trace: Trace, fill: string, border = 0): void {
   if (border > 0) {
     trace(c)
     c.lineJoin = 'round'

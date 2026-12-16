@@ -52,6 +52,8 @@ const LAYER_SHADOW = 'rgba(30, 20, 30, 0.28)'
 
 const MARBLE_DOT = 0.36
 const MARBLE_RING = 0.7
+const DULL_PAPER = '#6e6670'
+const DULLEST_MARBLE = 0.4
 
 export function cardboardSprites(sides: SideColours): SpriteDrawing[] {
   return [
@@ -253,7 +255,13 @@ function rimAndMouth(c: CanvasRenderingContext2D, colour: string, rim: Trace): v
     c,
     (inner) => {
       inner.beginPath()
-      inner.roundRect(-PICKUP_HALF + 0.5, PICKUP_TOP + 0.3, PICKUP_LENGTH - 1, RIM_HEIGHT - 0.6, 0.25)
+      inner.roundRect(
+        -PICKUP_HALF + 0.5,
+        PICKUP_TOP + 0.3,
+        PICKUP_LENGTH - 1,
+        RIM_HEIGHT - 0.6,
+        0.25,
+      )
     },
     INK,
   )
@@ -357,7 +365,11 @@ function marble(name: string, colour: string, value: number): SpriteDrawing[] {
     height: 2 * MARBLE_RADIUS,
     trace: circle(0, 0, MARBLE_RADIUS),
     face(c) {
-      paperTop(c, circle(0, 0, MARBLE_RADIUS), colour)
+      paperTop(
+        c,
+        circle(0, 0, MARBLE_RADIUS),
+        value === 1 ? mix(colour, DULL_PAPER, DULLEST_MARBLE) : colour,
+      )
       const r = MARBLE_RADIUS
       if (value === 2) layeredDisc(c, MARBLE_DOT * r, CREAM)
       if (value === 4) {
