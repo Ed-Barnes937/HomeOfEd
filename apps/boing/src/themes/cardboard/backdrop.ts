@@ -15,7 +15,15 @@ function seeded(seed: number): () => number {
   }
 }
 
+const painted = new Map<number, HTMLCanvasElement>()
+
 export function paintBackdrop(pxPerStep: number): HTMLCanvasElement {
+  const image = painted.get(pxPerStep) ?? paintTable(pxPerStep)
+  painted.set(pxPerStep, image)
+  return image
+}
+
+function paintTable(pxPerStep: number): HTMLCanvasElement {
   const image = document.createElement('canvas')
   image.width = ARENA.width * pxPerStep
   image.height = ARENA.height * pxPerStep
