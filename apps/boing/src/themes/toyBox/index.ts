@@ -133,7 +133,7 @@ interface Sprite {
   readonly height: number
 }
 
-function partDrawers(put: Put): Record<string, DrawPart> {
+export function partDrawers(put: Put): Record<string, DrawPart> {
   const pickup = (kind: PickupKind) => (part: PartView, layer: Layer, x: number, y: number) => {
     const length = Math.max(part.size, PICKUP_LENGTH)
     const cos = Math.cos(part.angle)

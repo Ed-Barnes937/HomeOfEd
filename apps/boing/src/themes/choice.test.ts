@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { heaviestTheme } from './choice.ts'
+import { choiceOf, heaviestTheme, THEMES } from './choice.ts'
 import { toyBox } from './toyBox/index.ts'
 
 test('the heaviest theme is the one that declares the most drawing weight, wherever it sits', () => {
@@ -10,4 +10,15 @@ test('the heaviest theme is the one that declares the most drawing weight, where
 
   expect(heaviestTheme([light, heavy, middling])).toBe(heavy)
   expect(heaviestTheme([heavy, middling, light])).toBe(heavy)
+})
+
+test('a device that chose neon gets neon back', () => {
+  const choice = choiceOf({ theme: 'neon', sideColours: ['blue', 'red'] }, THEMES)
+
+  expect(choice.theme.name).toBe('neon')
+  expect(choice.pair).toEqual(['blue', 'red'])
+})
+
+test('neon is the heaviest theme to draw, so the bench draws with it', () => {
+  expect(heaviestTheme(THEMES).name).toBe('neon')
 })
