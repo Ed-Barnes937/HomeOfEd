@@ -6,7 +6,14 @@ export {
   type SpriteFrame,
   type Tint,
 } from './renderer.ts'
-export { choiceOf, sidesOf, type StoredChoice, type ThemeChoice, THEMES } from './choice.ts'
+export {
+  choiceOf,
+  heaviestTheme,
+  sidesOf,
+  type StoredChoice,
+  type ThemeChoice,
+  THEMES,
+} from './choice.ts'
 export { missingDrawings, missingEntries, type PictureOf } from './completeness.ts'
 export {
   type DrawnState,

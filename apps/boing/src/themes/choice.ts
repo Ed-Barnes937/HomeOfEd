@@ -24,3 +24,7 @@ export function choiceOf(stored: StoredChoice): ThemeChoice {
 export function sidesOf(choice: ThemeChoice): SideColours {
   return sidesIn(choice.theme, choice.pair)
 }
+
+export function heaviestTheme(themes: readonly Theme[]): Theme {
+  return themes.reduce((heaviest, theme) => (theme.weight > heaviest.weight ? theme : heaviest))
+}

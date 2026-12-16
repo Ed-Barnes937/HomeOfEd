@@ -1,6 +1,6 @@
 import { type OnScreenRun, playOnScreen, type Speed } from '../../runner/onScreen/index.ts'
 import { stressMatch } from '../../stress/stressMatch.ts'
-import { createStage, FIRST_OPEN_PAIR, sidesIn, toyBox } from '../../themes/index.ts'
+import { createStage, FIRST_OPEN_PAIR, heaviestTheme, sidesIn, THEMES } from '../../themes/index.ts'
 import { switchOnSoundForBench } from './benchSound.ts'
 import { createMeasurement, type RunStats } from './measure.ts'
 
@@ -23,7 +23,8 @@ export async function runBench({
   readClock,
 }: BenchRunSettings): Promise<BenchRunResult> {
   const measurement = createMeasurement(readClock, speed)
-  const stage = createStage(canvas, toyBox, sidesIn(toyBox, FIRST_OPEN_PAIR))
+  const theme = heaviestTheme(THEMES)
+  const stage = createStage(canvas, theme, sidesIn(theme, FIRST_OPEN_PAIR))
   const benchSound = switchOnSoundForBench()
   let visibleThroughout = !document.hidden
   const onVisibility = () => {

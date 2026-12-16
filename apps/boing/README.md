@@ -130,6 +130,28 @@ view (the whole arena for now). Whole-frontend tests read the arena through the 
 the arena canvas (`src/runner/onScreen/testHook.ts`, read by `HomePagePom.snapshot()`), never
 by comparing screenshots. See [ADR 0133](../../docs/adr/0133-boing-stack-box2d-own-shots-webgl2-main-thread.md).
 
+## The theme contract
+
+A theme is one `Theme` (`src/themes/theme.ts`), with no default for anything
+([ADR 0140](../../docs/adr/0140-boing-four-code-drawn-themes-and-the-theme-contract.md)):
+
+- `bake(renderer, sides)` draws the backdrop, every part kind as placed, its three damage stages
+  (`damageStageOf`: whole, cracked, nearly gone) if it can be hurt, each setting that changes
+  behaviour, the four marble values, the shot at eight sizes, and the ghost (plain or refused).
+  The picker picture is the shared `PICKER_SCENE` drawn through it.
+- `trayIcons(sides)` and `pictures(sides)` (the shelf's pictures).
+- `colours` (a tone per side colour), `sounds` (the whole sound list), `effects` (an effect entry
+  per moment, which may be `'nothing'`), `modeLayers` (one per mode; core destruction's is
+  `'empty'`), `furniture` (the page furniture's colours, outline and corner), `motion` (smooth
+  or stepped) and `weight` (how heavy it is to draw; the bench takes the heaviest).
+
+The completeness check has two halves. `missingEntries(theme)` (Vitest, over `THEMES`) lists any
+moment with no effect entry, any sound with no voice and any mode with no layer.
+`missingDrawings(theme, sides, kinds, pictureOf)` (run in the browser by
+`src/themeContract.iwft.tsx`, over `THEMES`) draws everything on `everythingDrawn(kinds)` and
+lists any part kind with no tray icon, any state the theme cannot draw, draws as nothing, or
+draws the same as another state of the same thing.
+
 ## Side colours and the paintbrush
 
 The eight side colours are names in wheel order (`COLOUR_NAMES` in `src/themes/sideColours.ts`);
@@ -215,7 +237,8 @@ its fading are heard. It also runs the starter or the stress match at 1x, 2x or 
 ## The bench
 
 `/bench` (`src/pages/bench`) plays the stress map (`src/stress/stressMatch.ts`) with the real
-engine, the on-screen runner and the toy box renderer, and measures it. Five buttons, one tap
+engine, the on-screen runner and the heaviest theme (`heaviestTheme(THEMES)`: the largest
+declared `weight`; toy box while it is the only one), and measures it. Five buttons, one tap
 each: Low Power 1x, 2x and 4x for 60 s, a 5-minute soak at 1x in Low Power, and plugged in at
 1x for 60 s. The page cannot see the power state, so the label is what you say it was. Every
 finished run joins one results block; "Copy all runs" copies the block in one tap and "Clear"
