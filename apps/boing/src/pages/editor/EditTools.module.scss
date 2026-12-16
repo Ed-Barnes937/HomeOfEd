@@ -1,8 +1,8 @@
 @use '../motion';
 
 .tools {
-  --tool-face: #fffaf0;
-  --tool-edge: #2d2a3a;
+  --tool-face: var(--furniture-face);
+  --tool-edge: var(--furniture-ink);
   --tool-focus: #f6c453;
   --tool-refused: #d64545;
   --tool-tick: #3a9d4a;
@@ -24,8 +24,8 @@
   width: var(--control-size);
   height: var(--control-size);
   padding: 0;
-  border: 0.5vmin solid var(--tool-edge);
-  border-radius: 2vmin;
+  border: var(--furniture-outline) solid var(--tool-edge);
+  border-radius: var(--furniture-corner);
   color: var(--tool-edge);
   background: var(--tool-face);
   box-shadow: 0 0.7vmin 0 var(--tool-edge);

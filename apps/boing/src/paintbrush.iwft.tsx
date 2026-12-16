@@ -124,6 +124,16 @@ test('choosing a theme restyles the page furniture and recolours the shared icon
   expect(await root.trayPart('Core').evaluate((part) => getComputedStyle(part).borderRadius)).toBe(
     '0px',
   )
+  expect(
+    await page
+      .getByRole('button', { name: 'Undo' })
+      .evaluate((button) => getComputedStyle(button).backgroundColor),
+  ).toBe('rgb(64, 80, 96)')
+  expect(
+    await page
+      .getByRole('button', { name: 'Mirror link' })
+      .evaluate((button) => getComputedStyle(button).borderRadius),
+  ).toBe('0px')
   await root.paintbrush.click()
 
   await root.pressPart('Wall')
