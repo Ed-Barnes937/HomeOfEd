@@ -32,6 +32,7 @@ export interface Stacked {
   readonly centreY?: number
   readonly trace: Trace
   readonly face: PaintFace
+  readonly cut?: Trace
 }
 
 const CARD_FILL: Readonly<Record<Exclude<Layer, 'shadow' | 'face'>, string>> = {
@@ -67,8 +68,16 @@ export function stacked(drawing: Stacked): SpriteDrawing[] {
     paint(c) {
       c.translate(0, -(drawing.centreY ?? 0))
       paintLayer(c, layer, drawing.trace, drawing.face)
+      if (drawing.cut) cutAway(c, drawing.cut)
     },
   }))
+}
+
+function cutAway(c: CanvasRenderingContext2D, cut: Trace): void {
+  c.globalCompositeOperation = 'destination-out'
+  cut(c)
+  c.fill()
+  c.globalCompositeOperation = 'source-over'
 }
 
 export function paintShadow(c: CanvasRenderingContext2D, trace: Trace): void {

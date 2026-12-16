@@ -47,8 +47,8 @@ const RIM_HEIGHT = 1.1
 const BRAD_RADIUS = 0.17
 const REFUSED_SIZE = 2.6
 const REFUSED_STROKE = 0.5
-const STICKER_BORDER = 0.09
-const LAYER_SHADOW = 'rgba(30, 20, 30, 0.28)'
+export const STICKER_BORDER = 0.09
+export const LAYER_SHADOW = 'rgba(30, 20, 30, 0.28)'
 
 const MARBLE_DOT = 0.36
 const MARBLE_RING = 0.7
@@ -141,17 +141,17 @@ function striped(
   c.restore()
 }
 
-function tapeRing(name: string): SpriteDrawing {
+export function tapeRing(name: string, inner = TAPE_INNER, outer = TAPE_OUTER): SpriteDrawing {
   const ring: Trace = (c) => {
     c.beginPath()
-    c.arc(0, 0, TAPE_OUTER, 0, TAU)
-    c.moveTo(TAPE_INNER, 0)
-    c.arc(0, 0, TAPE_INNER, TAU, 0, true)
+    c.arc(0, 0, outer, 0, TAU)
+    c.moveTo(inner, 0)
+    c.arc(0, 0, inner, TAU, 0, true)
   }
   return {
     name,
-    width: 2 * (TAPE_OUTER + SHADOW_SPREAD),
-    height: 2 * (TAPE_OUTER + SHADOW_SPREAD),
+    width: 2 * (outer + SHADOW_SPREAD),
+    height: 2 * (outer + SHADOW_SPREAD),
     paint(c) {
       c.save()
       c.translate(0.05, 0.08)
@@ -159,7 +159,7 @@ function tapeRing(name: string): SpriteDrawing {
       c.fillStyle = LAYER_SHADOW
       c.fill('evenodd')
       c.restore()
-      striped(c, ring, TAPE_OUTER, 'evenodd')
+      striped(c, ring, outer, 'evenodd')
     },
   }
 }
@@ -353,7 +353,7 @@ function refusedMark(name: string): SpriteDrawing {
   }
 }
 
-function layeredDisc(c: CanvasRenderingContext2D, radius: number, fill: string): void {
+export function layeredDisc(c: CanvasRenderingContext2D, radius: number, fill: string): void {
   sticker(c, circle(0.03, 0.05, radius), LAYER_SHADOW)
   sticker(c, circle(0, 0, radius), fill)
 }

@@ -5,11 +5,11 @@ import { bakeAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
 import { type Ghost, type SideColours, type Theme } from '../theme.ts'
 import { toyBox } from '../toyBox/index.ts'
 import { paintBackdrop } from './backdrop.ts'
+import { battleSprites } from './battleSprites.ts'
 import { paintTrayIcons, picturePainter } from './canvasPictures.ts'
 import { isBroken, MARBLE, PART, type Pass, partDrawers, type Put, SHOT } from './drawers.ts'
 import { isStretched } from './slices.ts'
 import { cardboardSprites } from './sprites.ts'
-import { standInSprites } from './standIns.ts'
 
 const PX_PER_STEP = 40
 const BACKDROP_PX_PER_STEP = 10
@@ -26,7 +26,7 @@ interface Sprite {
 }
 
 function allSprites(sides: SideColours): SpriteDrawing[] {
-  return [...cardboardSprites(sides), ...standInSprites(sides)]
+  return [...cardboardSprites(sides), ...battleSprites(sides)]
 }
 
 function shotSize(value: number): number {
