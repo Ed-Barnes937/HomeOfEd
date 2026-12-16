@@ -110,11 +110,19 @@
   top: 0;
   bottom: 0;
   width: 50%;
+  overflow: hidden;
   border-radius: 1.6vmin;
-  background: rgb(214 69 69 / 18%);
   pointer-events: none;
 
-  @include motion.wiggle;
+  &::before {
+    position: absolute;
+    inset: 0;
+    background: rgb(214 69 69 / 18%);
+    content: '';
+
+    @include motion.wiggle;
+  }
+
   @include motion.still-refusal(#d64545);
 
   &[data-side='0'] {

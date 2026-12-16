@@ -5,8 +5,6 @@ import { test } from './testing/iwftTest.tsx'
 
 const WIGGLE = /wiggle/
 const SHAKE = /shake/
-const SHOTS =
-  '/Users/edward.barnes@glean.co/Code/HomeOfEd/.claude/worktrees/agent-a64846dd1c265bac9/.scratch/core-clash/reports'
 
 async function emptyArena(root: HomePagePom) {
   await root.verifyIsShown()
@@ -33,7 +31,6 @@ test('boing opens on the plain starter, ready, and the first press is Play', asy
 
 test('a side with no core greys Play, and pressing it shakes it, wiggles the core and the bare half, and plays the thud', async ({
   mountApp,
-  page,
 }) => {
   const { root } = await mountApp()
   await emptyArena(root)
@@ -56,7 +53,26 @@ test('a side with no core greys Play, and pressing it shakes it, wiggles the cor
   expect(half.x).toBeGreaterThan(arena.x + arena.width * 0.45)
   expect((await root.soundsPlayed()).filter((name) => name === 'noneLeft')).toEqual(['noneLeft'])
   await expect(root.control('Play')).toBeVisible()
-  await page.screenshot({ path: `${SHOTS}/39-play-greyed.png` })
+})
+
+test('a walled-in core still plays', async ({ mountApp }) => {
+  const { root } = await mountApp()
+  await emptyArena(root)
+  await root.pressPart('Core')
+  await root.tapArena(30, 40)
+  await root.pressPart('Core')
+  await root.pressPart('Wall')
+  const corners = [
+    { x: 20, y: 30 },
+    { x: 40, y: 30 },
+    { x: 40, y: 50 },
+    { x: 20, y: 50 },
+  ]
+  for (const [i, from] of corners.entries()) await root.dragArena(from, corners[(i + 1) % 4]!)
+  await root.pressPart('Wall')
+
+  await root.press('Play')
+  await expect(root.control('Pause')).toBeVisible()
 })
 
 test('a side missing a dropper, collector or cannon wiggles that tray part before Play, and Play still runs', async ({
@@ -86,14 +102,12 @@ test('a side missing a dropper, collector or cannon wiggles that tray part befor
 
 test('on an empty arena the core wiggles first, then the dropper once the core is placed', async ({
   mountApp,
-  page,
 }) => {
   const { root } = await mountApp()
   await emptyArena(root)
   await stillIcon(root, 'Dropper')
   await stillIcon(root, 'Collector')
   await stillIcon(root, 'Cannon')
-  await page.screenshot({ path: `${SHOTS}/39-empty-hint.png` })
 
   await root.pressPart('Core')
   await root.tapArena(30, 40)
@@ -136,7 +150,6 @@ test('with reduced motion a blocked Play and a hinted part show a cue that does 
   await expect(play).toHaveCSS('outline-style', 'solid')
   await expect(play.locator('svg')).toHaveCSS('animation-name', 'none')
   await expect(root.bareHalf.first()).toHaveCSS('outline-style', 'solid')
-  await page.screenshot({ path: `${SHOTS}/39-reduced-motion-cue.png` })
 })
 
 test('a refused shelf shows a cue under reduced motion too', async ({ mountApp, page }) => {
