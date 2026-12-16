@@ -6,7 +6,7 @@ import { coreDestructionParts, sharedPartsBox } from '../../parts/index.ts'
 import { runHeadless } from './index.ts'
 
 const SEED = 20261215
-const ONE_MARBLE_EACH = { dropperEverySteps: 10_000 }
+const ONE_MARBLE_EACH_STILL_BARRELS = { dropperEverySteps: 10_000, cannonSwingDegrees: 0 }
 
 function part(
   id: number,
@@ -28,7 +28,7 @@ const FLIGHT_STEPS = 30
 
 async function shotXAfterFlying(parts: MapPart[]): Promise<number | undefined> {
   const map: BoardMap = { parts }
-  const rules = ONE_MARBLE_EACH
+  const rules = ONE_MARBLE_EACH_STILL_BARRELS
   const { moments } = await runHeadless({ map, seed: SEED, steps: 120, rules })
   const fired = moments.find((m) => m.kind === 'cannonFired')!.step
   const { snapshot } = await runHeadless({ map, seed: SEED, steps: fired + FLIGHT_STEPS, rules })
@@ -118,7 +118,12 @@ describe('stops shots', () => {
         part(5, 'collector', 40, 70),
       ],
     }
-    const { moments } = await runHeadless({ map, seed: SEED, steps: 400, rules: ONE_MARBLE_EACH })
+    const { moments } = await runHeadless({
+      map,
+      seed: SEED,
+      steps: 400,
+      rules: ONE_MARBLE_EACH_STILL_BARRELS,
+    })
     expect(moments.some((m) => m.kind === 'marbleReleased')).toBe(true)
     expect(moments.some((m) => m.kind === 'marbleCollected')).toBe(false)
   })
@@ -129,7 +134,7 @@ describe('stops shots', () => {
         map: { parts: [...oneShot, part(4, 'cannon', 100, 60, { setting })] },
         seed: SEED,
         steps: 160,
-        rules: ONE_MARBLE_EACH,
+        rules: ONE_MARBLE_EACH_STILL_BARRELS,
       })
 
     const on = await run({ stopsShots: true })

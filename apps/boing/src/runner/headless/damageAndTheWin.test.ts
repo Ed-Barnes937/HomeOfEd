@@ -6,7 +6,7 @@ import { coreDestructionParts, sharedPartsBox } from '../../parts/index.ts'
 import { runHeadless } from './index.ts'
 
 const SEED = 20261215
-const ONE_MARBLE_EACH = { dropperEverySteps: 10_000 }
+const ONE_MARBLE_EACH_STILL_BARRELS = { dropperEverySteps: 10_000, cannonSwingDegrees: 0 }
 
 function part(
   id: number,
@@ -36,7 +36,7 @@ describe('a shot', () => {
       map,
       seed: SEED,
       steps: 300,
-      rules: ONE_MARBLE_EACH,
+      rules: ONE_MARBLE_EACH_STILL_BARRELS,
     })
 
     expect(kindsOf(moments)).toEqual(['marbleCollected', 'cannonFired', 'blockCracked'])
@@ -67,7 +67,7 @@ describe('a shot', () => {
       map,
       seed: SEED,
       steps: 300,
-      rules: ONE_MARBLE_EACH,
+      rules: ONE_MARBLE_EACH_STILL_BARRELS,
     })
 
     expect(moments.at(-1)).toMatchObject({ kind: 'blockCracked', part: 6 })
@@ -92,7 +92,12 @@ describe('a shot', () => {
       ],
     }
 
-    const { moments } = await runHeadless({ map, seed: SEED, steps: 300, rules: ONE_MARBLE_EACH })
+    const { moments } = await runHeadless({
+      map,
+      seed: SEED,
+      steps: 300,
+      rules: ONE_MARBLE_EACH_STILL_BARRELS,
+    })
 
     const firstShot = moments.filter((m) => 'shot' in m && m.shot === 1)
     expect(
@@ -128,7 +133,7 @@ describe('opposing shots that meet', () => {
       map: { parts: faceOff(2) },
       seed: SEED,
       steps: 300,
-      rules: ONE_MARBLE_EACH,
+      rules: ONE_MARBLE_EACH_STILL_BARRELS,
     })
 
     const fired = moments.filter((m) => m.kind === 'cannonFired')
@@ -154,7 +159,7 @@ describe('opposing shots that meet', () => {
       map: { parts: faceOff(1) },
       seed: SEED,
       steps: 300,
-      rules: ONE_MARBLE_EACH,
+      rules: ONE_MARBLE_EACH_STILL_BARRELS,
     })
 
     expect(kindsOf(moments).slice(-1)).toEqual(['shotsMet'])
@@ -168,7 +173,7 @@ describe('opposing shots that meet', () => {
       map: { parts: faceOff(1) },
       seed: SEED,
       steps: 300,
-      rules: { ...ONE_MARBLE_EACH, shotSpeed: 30 },
+      rules: { ...ONE_MARBLE_EACH_STILL_BARRELS, shotSpeed: 30 },
     })
 
     expect(kindsOf(moments).slice(-1)).toEqual(['shotsMet'])
@@ -177,7 +182,7 @@ describe('opposing shots that meet', () => {
 })
 
 describe('the match', () => {
-  const ONE_HIT_CORES = { ...ONE_MARBLE_EACH, coreHealth: 1 }
+  const ONE_HIT_CORES = { ...ONE_MARBLE_EACH_STILL_BARRELS, coreHealth: 1 }
 
   it('ends with a win when a side loses its last core, and ranks the winner first', async () => {
     const map: BoardMap = { parts: [...oneShotRight, part(4, 'core', 70, 60)] }
@@ -291,7 +296,7 @@ describe('the fingerprint', () => {
         map: { parts: [...oneShotRight, part(4, 'block', blockAt, 60)] },
         seed: SEED,
         steps: 300,
-        rules: { ...ONE_MARBLE_EACH, shotFlightSteps: 100 },
+        rules: { ...ONE_MARBLE_EACH_STILL_BARRELS, shotFlightSteps: 100 },
       })
     const [hit, missed] = await Promise.all([run(70), run(10)])
 
@@ -310,7 +315,7 @@ describe('the fingerprint', () => {
         },
         seed: SEED,
         steps,
-        rules: { ...ONE_MARBLE_EACH, coreHealth: 1 },
+        rules: { ...ONE_MARBLE_EACH_STILL_BARRELS, coreHealth: 1 },
       })
     const ended = (await run(20, 300)).snapshot.step
 
