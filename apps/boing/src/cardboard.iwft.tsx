@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 
 import { type PartView, type QueuedView, type Snapshot } from './engine/index.ts'
 import { cardboard, type Ghost } from './themes/index.ts'
+import { cardboardSounds } from './themes/cardboard/sounds.ts'
 import { ThemeProbe } from './testing/ThemeProbe.tsx'
 import { THEME_PROBE_KEY, type ThemeProbeApi } from './testing/themeProbeApi.ts'
 import { test } from './testing/iwftTest.tsx'
@@ -88,3 +89,53 @@ for (const kind of ['cannon', 'bumper']) {
     expect(taped).not.toBe(plain)
   })
 }
+
+test('once cardboard and paper is picked, the editor plays its sounds', async ({ mountApp }) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  await root.paintbrush.click()
+  await root.themePicture('Cardboard and paper').click()
+  await root.paintbrush.click()
+  await root.pressPart('Peg')
+
+  await expect
+    .poll(async () => (await root.recordingsPlayed()).at(-1))
+    .toEqual(cardboardSounds.click)
+})
+
+test('cardboard and paper draws every tray icon, shadow and all, on its plate', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  await root.paintbrush.click()
+  await root.themePicture('Cardboard and paper').click()
+  await root.paintbrush.click()
+
+  const icons = page.getByRole('group', { name: 'Parts' }).locator('img')
+  await expect.poll(() => icons.count()).toBeGreaterThan(0)
+  const overhangs = await icons.evaluateAll((images) =>
+    Promise.all(
+      (images as HTMLImageElement[]).map(async (image) => {
+        await image.decode()
+        const plateHeight = parseFloat(
+          getComputedStyle(image.parentElement!).backgroundSize.split(' ')[1]!,
+        )
+        const canvas = document.createElement('canvas')
+        canvas.width = image.naturalWidth
+        canvas.height = image.naturalHeight
+        const context = canvas.getContext('2d')!
+        context.drawImage(image, 0, 0)
+        const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+        let lowest = -1
+        for (let i = 3; i < data.length; i += 4) if (data[i]! > 0) lowest = Math.floor(i / 4 / canvas.width)
+        return { icon: image.closest('button')!.ariaLabel, overhang: lowest + 1 > (canvas.height * plateHeight) / 100 }
+      }),
+    ),
+  )
+
+  expect(overhangs.filter(({ overhang }) => overhang)).toEqual([])
+})

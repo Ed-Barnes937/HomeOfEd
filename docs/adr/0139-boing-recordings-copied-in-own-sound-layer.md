@@ -43,3 +43,15 @@ ceilings, and must not grow a runtime dependency beyond Box2D.
 - Upstream fixes do not arrive by themselves; the files are pinned to one commit.
 - A theme may give the shared recordings its own treatment, but every theme plays the same four
   files.
+
+## Addendum - a theme's treatment and changing theme (ticket 44b)
+
+- A `RecordedVoice` may carry a `treatment`: a fixed `pitch` (multiplies the playback rate, on
+  top of the layer's small variation) and an optional `muffleHz` (a lowpass cutoff). It never
+  changes with value. Cardboard and paper is the first theme to use one: every recording is
+  pitched down and muffled, as if heard through card.
+- The sound layer has `setSounds`, which checks the new set is complete and gets its voices
+  ready before it plays them. The sound board has a theme row and plays the chosen theme's
+  sounds; leaving the board puts toy box's back for the next visit. The game plays the
+  chosen theme's sounds: `GamePage` hands them to the layer with `setSounds` when the theme
+  changes.

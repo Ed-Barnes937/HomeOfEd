@@ -3,10 +3,9 @@ import { SHOT_SIZES } from '../everythingDrawn.ts'
 import { type Renderer, type SpriteFrame, SpriteBatch, type Tint } from '../renderer.ts'
 import { bakeAtlas, type BakedAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
 import { type Ghost, type SideColours, type Theme } from '../theme.ts'
-import { toyBox } from '../toyBox/index.ts'
 import { paintBackdrop } from './backdrop.ts'
 import { battleSprites } from './battleSprites.ts'
-import { paintTrayIcons, picturePainter } from './canvasPictures.ts'
+import { ICON_PLATE_PERCENT, paintTrayIcons, picturePainter } from './canvasPictures.ts'
 import {
   isBroken,
   MARBLE,
@@ -18,7 +17,9 @@ import {
   tapeDrawer,
 } from './drawers.ts'
 import { confettiOf, confettiSprites, hopTracker, puckOf } from './flight.ts'
+import { CARD_DARK, CARD_LIGHT, PAPER, TABLE, UNDER_TABLE } from './paper.ts'
 import { isStretched } from './slices.ts'
+import { cardboardSounds } from './sounds.ts'
 import { cardboardSprites } from './sprites.ts'
 
 const PX_PER_STEP = 40
@@ -26,8 +27,6 @@ const BACKDROP_PX_PER_STEP = 10
 
 const GHOST: Tint = { towards: [1, 1, 1], amount: 0.3, opacity: 0.6 }
 const REFUSED_GHOST: Tint = { towards: [0.55, 0.55, 0.6], amount: 0.85, opacity: 0.5 }
-
-const SHARED_WITH_TOY_BOX = { sounds: toyBox.sounds, furniture: toyBox.furniture }
 
 interface Sprite {
   readonly frame: SpriteFrame
@@ -56,7 +55,7 @@ function shotSize(value: number): number {
 
 export const cardboard: Theme = {
   name: 'cardboard and paper',
-  weight: 1.25,
+  weight: 0.7,
   colours: {
     orange: '#f28c28',
     yellow: '#f0b000',
@@ -67,7 +66,7 @@ export const cardboard: Theme = {
     pink: '#e2489f',
     red: '#e0383a',
   },
-  sounds: SHARED_WITH_TOY_BOX.sounds,
+  sounds: cardboardSounds,
   effects: {
     marbleReleased: 'nothing',
     marbleLost: 'nothing',
@@ -84,7 +83,16 @@ export const cardboard: Theme = {
     bumperBoing: 'nothing',
   },
   modeLayers: { coreDestruction: 'empty' },
-  furniture: SHARED_WITH_TOY_BOX.furniture,
+  furniture: {
+    page: UNDER_TABLE,
+    face: PAPER,
+    ink: CARD_DARK,
+    shelf: CARD_LIGHT,
+    outline: '0.35vmin',
+    corner: '1.2vmin',
+    lift: '0.14vmin',
+    iconPlate: `linear-gradient(${TABLE}, ${TABLE}) top / 100% ${ICON_PLATE_PERCENT}% no-repeat`,
+  },
   motion: 'smooth',
   pixelGrid: null,
   trayIcons: (sides) => paintTrayIcons(sides.length, allSprites(sides), partDrawers),
