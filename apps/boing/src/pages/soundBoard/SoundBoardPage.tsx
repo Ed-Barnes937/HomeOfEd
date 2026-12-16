@@ -11,8 +11,16 @@ import {
   type MatchSoundName,
 } from '../../sound/index.ts'
 import { stressMatch } from '../../stress/stressMatch.ts'
-import { createStage, FIRST_OPEN_PAIR, sidesIn, type Stage, toyBox } from '../../themes/index.ts'
+import {
+  createStage,
+  FIRST_OPEN_PAIR,
+  sidesIn,
+  type Stage,
+  type Theme,
+  toyBox,
+} from '../../themes/index.ts'
 import { browserSound, SoundContext } from '../soundContext.ts'
+import { ThemesContext } from '../themesContext.ts'
 import { type BoardSide, momentOf } from './boardMoments.ts'
 import styles from './SoundBoardPage.module.scss'
 
@@ -40,6 +48,8 @@ const MATCHES: readonly BoardMatch[] = [
 export function SoundBoardPage() {
   const injectedSound = useContext(SoundContext)
   const [sound] = useState(() => injectedSound ?? browserSound())
+  const themes = useContext(ThemesContext)
+  const [theme, setTheme] = useState<Theme>(toyBox)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const stageRef = useRef<Stage | null>(null)
   const runRef = useRef<OnScreenRun | null>(null)
@@ -58,9 +68,14 @@ export function SoundBoardPage() {
   }, [sound])
 
   useEffect(() => {
+    sound.setSounds(theme.sounds)
+    return () => sound.setSounds(toyBox.sounds)
+  }, [sound, theme])
+
+  useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const stage = createStage(canvas, toyBox, sidesIn(toyBox, FIRST_OPEN_PAIR))
+    const stage = createStage(canvas, theme, sidesIn(theme, FIRST_OPEN_PAIR))
     stageRef.current = stage
     const timers = bursts.current
     return () => {
@@ -72,7 +87,7 @@ export function SoundBoardPage() {
       stageRef.current = null
       stage.destroy()
     }
-  }, [sound])
+  }, [sound, theme])
 
   function burst(fire: () => void) {
     let fired = 0
@@ -141,6 +156,19 @@ export function SoundBoardPage() {
   return (
     <main data-testid="sound-board-page" className={styles.page}>
       <canvas ref={canvasRef} className={styles.arena} />
+      <div role="group" aria-label="Theme" className={styles.row}>
+        {themes.map((choice) => (
+          <button
+            key={choice.name}
+            type="button"
+            aria-pressed={choice === theme}
+            className={styles.button}
+            onClick={() => setTheme(choice)}
+          >
+            {choice.name}
+          </button>
+        ))}
+      </div>
       <div className={styles.row}>
         {MATCHES.map((match) => (
           <button
