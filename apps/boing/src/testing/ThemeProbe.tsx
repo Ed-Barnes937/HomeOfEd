@@ -39,6 +39,18 @@ export function ThemeProbe({ themeName = toyBox.name }: { readonly themeName?: s
         for (const byte of data) hash = Math.imul(hash ^ byte, 0x01000193) >>> 0
         return hash.toString(16)
       },
+      async pictureColourAt(snapshot, x, y) {
+        const image = new Image()
+        image.src = theme.pictures(sidesIn(theme, FIRST_OPEN_PAIR))(snapshot)
+        await image.decode()
+        const picture = document.createElement('canvas')
+        picture.width = WIDTH
+        picture.height = HEIGHT
+        const context = picture.getContext('2d')!
+        context.drawImage(image, 0, 0, WIDTH, HEIGHT)
+        const { data } = context.getImageData(x * PX_PER_STEP, y * PX_PER_STEP, 1, 1)
+        return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0]
+      },
       async trayIconPixels(kind) {
         const source = theme.trayIcons(sidesIn(theme, FIRST_OPEN_PAIR)).get(kind)
         if (!source) throw new Error(`${theme.name} has no tray icon for a "${kind}"`)

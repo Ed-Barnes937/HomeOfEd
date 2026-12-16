@@ -263,6 +263,7 @@ export function pixelsSprites(sides: SideColours): SpriteDrawing[] {
           sprite(`cannon${side}.${fill}.barrier`, barrierAround(cannon(fill)), palette),
         ]).flat(),
         sprite(`cannonBarrel${side}`, BARREL, palette),
+        sprite(`trail${side}`, ['L'], palette),
         ...DAMAGE_STAGES.flatMap((_, stage) => [
           sprite(`block${side}.${stage}`, block(stage), palette),
           sprite(`core${side}.${stage}`, core(stage), palette),

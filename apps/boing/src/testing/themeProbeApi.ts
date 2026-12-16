@@ -13,4 +13,5 @@ export interface ThemeProbeApi {
   colourAt(snapshot: Snapshot, x: number, y: number): Rgb
   signatureOf(snapshot: Snapshot, ghost?: Ghost | null): string
   trayIconPixels(kind: string): Promise<IconPixels>
+  pictureColourAt(snapshot: Snapshot, x: number, y: number): Promise<Rgb>
 }

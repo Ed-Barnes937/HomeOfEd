@@ -18,22 +18,21 @@ import {
   pixelsSprites,
   TURNS,
 } from './sprites.ts'
+import { type DrawPart, picturePainter, type Put } from './pictures.ts'
 import { pixelsTrayIcons } from './trayIcons.ts'
-
-type Put = (name: string, x: number, y: number, angle?: number, width?: number) => void
-
-type DrawPart = (part: PartView, snapshot: Snapshot) => void
 
 const SHORTEST_WALL = 1
 const SHORTEST_SPINNER = 2
 const STRIPE_LENGTH = 3
 const ARROW_LEAD = 0.75
+const FLIGHT_STEPS = 24
+const FLIGHT_HOPS = 8
+const TRAIL_SPACING = 0.5
 
 const GHOST: Tint = { towards: [1, 1, 1], amount: 0.35, opacity: 0.8 }
 const REFUSED_GHOST: Tint = { towards: [0.55, 0.55, 0.6], amount: 0.85, opacity: 0.65 }
 
 const sharedToyBoxFurniture = toyBox.furniture
-const sharedToyBoxPictures: Theme['pictures'] = (sides) => toyBox.pictures(sides)
 
 interface Sprite {
   readonly frame: SpriteFrame
@@ -44,6 +43,36 @@ interface Sprite {
 function stepped(angle: number): number {
   const turn = (2 * Math.PI) / TURNS
   return Math.round(angle / turn) * turn
+}
+
+interface Puck {
+  readonly side: number
+  readonly value: number
+  readonly x: number
+  readonly y: number
+}
+
+function flights(snapshot: Snapshot, trail: (puck: Puck) => void): Puck[] {
+  const partsById = new Map(snapshot.parts.map((part) => [part.id, part]))
+  return snapshot.queued.flatMap((queued) => {
+    const doubler = partsById.get(queued.by)
+    const dropper = partsById.get(queued.dropper)
+    if (!doubler || !dropper) return []
+    const hops = Math.floor(((snapshot.step - queued.queuedAt) / FLIGHT_STEPS) * FLIGHT_HOPS)
+    const share = Math.min(Math.max(hops, 0), FLIGHT_HOPS) / FLIGHT_HOPS
+    const dx = dropper.x - doubler.x
+    const dy = dropper.y + DROPPER_CENTRE_Y - doubler.y
+    const length = Math.hypot(dx, dy)
+    const flown = length * share
+    const at = (reach: number) => ({
+      side: queued.side,
+      value: queued.value,
+      x: doubler.x + (length === 0 ? 0 : (dx * reach) / length),
+      y: doubler.y + (length === 0 ? 0 : (dy * reach) / length),
+    })
+    for (let reach = 0; reach < flown; reach += TRAIL_SPACING) trail(at(reach))
+    return [at(flown)]
+  })
 }
 
 function isBroken(part: PartView): boolean {
@@ -161,7 +190,7 @@ export const pixels: Theme = {
     marbleLost: 'nothing',
     marbleFaded: 'nothing',
     marbleCollected: 'nothing',
-    marbleDoubled: 'nothing',
+    marbleDoubled: 'flight',
     cannonFired: 'nothing',
     shotsMet: 'nothing',
     blockCracked: 'nothing',
@@ -176,7 +205,7 @@ export const pixels: Theme = {
   motion: 'stepped',
   pixelGrid: { perStep: PIXELS_PER_STEP, turns: TURNS },
   trayIcons: pixelsTrayIcons,
-  pictures: sharedToyBoxPictures,
+  pictures: (sides) => picturePainter(pixelsSprites(sides), partDrawers, isBroken),
   bake(renderer, sides) {
     const drawings = pixelsSprites(sides)
     const atlas = bakeAtlas(drawings, PIXELS_PER_STEP)
@@ -239,7 +268,8 @@ export const pixels: Theme = {
           if (isBroken(part)) continue
           drawPart(part, snapshot)
         }
-        for (const marble of snapshot.marbles) {
+        const pucks = flights(snapshot, (dot) => put(`trail${dot.side}`, dot.x, dot.y))
+        for (const marble of [...snapshot.marbles, ...pucks]) {
           put(`marble${marble.side}x${marble.value}`, marble.x, marble.y)
         }
         for (const shot of snapshot.shots) {

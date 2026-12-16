@@ -137,6 +137,39 @@ test('pixels knocks chunks off a block and a core once they are nearly gone', as
   }
 })
 
+function doubledAt(step: number, queued: boolean): Snapshot {
+  const at = (id: number, kind: string, y: number): PartView => ({
+    id,
+    kind,
+    side: 0,
+    x: 30,
+    y,
+    angle: 0,
+    size: 0,
+    setting: {},
+  })
+  return {
+    ...EMPTY,
+    step,
+    parts: [at(1, 'dropper', 5), at(2, 'doubler', 60)],
+    queued: queued ? [{ dropper: 1, by: 2, value: 2, side: 0, queuedAt: 10 }] : [],
+  }
+}
+
+test('pixels flies a doubled marble from its doubler up to its dropper', async ({
+  mount,
+  page,
+}) => {
+  await mount(<ThemeProbe themeName="pixels" />)
+
+  const table = await colourAt(page, doubledAt(16, false), 30, 33)
+  const early = await colourAt(page, doubledAt(12, true), 30, 33)
+  const halfway = await colourAt(page, doubledAt(22, true), 30, 33)
+
+  expect(early).toEqual(table)
+  expect(halfway).not.toEqual(table)
+})
+
 function cannonWithPool(pool: number): Snapshot {
   const cannon: PartView = {
     id: 1,
@@ -158,4 +191,21 @@ test('pixels fills a cannon in steps as its side gathers marbles', async ({ moun
   for (const pool of [0, 1, 5, 9, 25]) fills.push(await signatureOf(page, cannonWithPool(pool)))
 
   expect(new Set(fills).size).toBe(5)
+})
+
+test('pixels paints its shelf and map pictures on its own table', async ({ mount, page }) => {
+  await mount(<ThemeProbe themeName="pixels" />)
+
+  for (const [x, y] of [
+    [1, 1],
+    [9, 1],
+  ] as const) {
+    const table = await colourAt(page, EMPTY, x, y)
+    const pictured = await page.evaluate(
+      ({ key, snapshot, x, y }) =>
+        (window as unknown as Record<string, ThemeProbeApi>)[key]!.pictureColourAt(snapshot, x, y),
+      { key: THEME_PROBE_KEY, snapshot: EMPTY, x, y },
+    )
+    expect(pictured).toEqual(table)
+  }
 })
