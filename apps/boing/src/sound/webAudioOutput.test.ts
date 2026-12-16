@@ -72,7 +72,7 @@ async function readyOutput(voice: RecordedVoice) {
   pointerdown()
   await vi.waitFor(() => expect(finishDecoding).not.toBeNull())
   finishDecoding!()
-  await vi.waitFor(async () => {
+  await vi.waitFor(() => {
     output.play({ sound: 'click', voice, gain: 1, pan: 0, rate: 1, chance: 0 })
     expect(FakeAudioContext.sourcesStarted).toBeGreaterThan(0)
   })

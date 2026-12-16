@@ -8,6 +8,7 @@ import { type Layer } from '../toyBox/sprites.ts'
 import { isStretched, paintTrayIcons } from '../toyBox/trayIcons.ts'
 import { neonBattleSprites } from './battleSprites.ts'
 import { neonPicturePainter } from './pictures.ts'
+import { neonSounds } from './sounds.ts'
 import { neonSpinnerAndBumperSprites } from './spinnerAndBumperSprites.ts'
 import { NEON_LAYERS, neonSprites, NIGHT, paintNeonBackdrop } from './sprites.ts'
 
@@ -21,7 +22,6 @@ const TRAIL_MOST_DOTS = 320
 const TRAIL_TAIL_RADIUS = 0.2
 const ARC_BOW = 0.22
 
-const SHARED_SOUNDS = toyBox.sounds
 const SHARED_FURNITURE = { ...toyBox.furniture, iconPlate: NIGHT }
 
 interface Pass {
@@ -102,7 +102,7 @@ export const neon: Theme = {
     pink: '#ff4aa6',
     red: '#ff3a3a',
   },
-  sounds: SHARED_SOUNDS,
+  sounds: neonSounds,
   effects: {
     marbleReleased: 'nothing',
     marbleLost: 'nothing',
