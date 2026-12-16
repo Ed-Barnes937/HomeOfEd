@@ -47,9 +47,34 @@ const forbiddenCrossings: [string, string, string][] = [
     'modes/coreClash/lintFixture.ts',
     "export const toyBox = import('../../themes/toyBox.ts')",
   ],
+  [
+    'calibration',
+    'crossBrowser/calibrationLintFixture.ts',
+    "import { ENGINE_CAPS } from '../engine/index.ts'\nexport { ENGINE_CAPS }",
+  ],
+  [
+    'calibration',
+    'crossBrowser/calibrationLintFixture.ts',
+    "import { median } from './stressTiming.ts'\nexport { median }",
+  ],
+  [
+    'calibration',
+    'crossBrowser/calibrationLintFixture.ts',
+    "import box2d from 'box2d3-wasm'\nexport { box2d }",
+  ],
+  [
+    'calibration',
+    'crossBrowser/calibrationLintFixture.ts',
+    "export const engine = import('../engine/index.ts')",
+  ],
 ]
 
 const allowedCrossings: [string, string, string][] = [
+  [
+    'calibration',
+    'crossBrowser/calibrationLintFixture.ts',
+    "import box2d from 'box2d3-wasm/compat'\nexport { box2d }",
+  ],
   ['engine', 'engine/lintFixture.ts', "import { step } from './step.ts'"],
   ['parts', 'parts/lintFixture.ts', "import { type Moment } from '../engine/index.ts'"],
   ['maps', 'maps/lintFixture.ts', "import { peg } from '../parts/peg.ts'"],

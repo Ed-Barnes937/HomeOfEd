@@ -246,7 +246,11 @@ One map exported to or imported from a file.
 A real map file at the caps, feeding the tripwire and the bench.
 
 **Tripwire**:
-The CI timing of the headless runner on the stress map.
+The CI timing of the headless runner on the stress map, as a ratio to a calibration workload
+timed in the same page.
+
+**Calibration workload**:
+A fixed Box2D and plain-JS workload, built from nothing in boing, that the tripwire divides by.
 
 **Bench**:
 Hidden page running the real engine and renderer on the stress map.

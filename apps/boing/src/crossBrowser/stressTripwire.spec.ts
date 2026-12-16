@@ -4,16 +4,20 @@ import { type BrowserType, chromium, expect, test, webkit } from '@playwright/te
 
 import { ENGINE_CAPS } from '../engine/index.ts'
 import { startPageServer } from './pageServer.ts'
-import { median, type TimedStress, tripwireLimit } from './stressTiming.ts'
+import { judgeStress, type TimedStress } from './stressTiming.ts'
 
 interface RecordedFigure {
   readonly status: string
-  readonly meanStepMillis: Readonly<Record<string, number>>
+  readonly stepToCalibrationRatio: Readonly<Record<string, number>>
 }
 
 const recorded = JSON.parse(
   readFileSync(new URL('./tripwireFigure.json', import.meta.url), 'utf8'),
 ) as RecordedFigure
+
+function list(values: readonly number[]): string {
+  return values.map((each) => each.toFixed(3)).join(', ')
+}
 
 async function timeStressIn(type: BrowserType, origin: string): Promise<TimedStress> {
   const browser = await type.launch()
@@ -48,23 +52,21 @@ test.describe('the stress map in the headless runner', () => {
     ['chromium', chromium],
     ['webkit', webkit],
   ] as const) {
-    test(`loads, reaches the caps and stays under twice the recorded step time in ${name}`, async () => {
+    test(`loads, reaches the caps and stays under twice the recorded ratio to the calibration in ${name}`, async () => {
       const timed = await timeStressIn(type, origin)
-      const measured = median(timed.windowMeans)
-      const figure = recorded.meanStepMillis[name]!
+      const judged = judgeStress(timed, recorded.stepToCalibrationRatio[name]!)
       console.log(
-        `stress ${name}: mean step ${measured.toFixed(3)} ms (windows ${timed.windowMeans
-          .map((each) => each.toFixed(3))
-          .join(
-            ', ',
-          )}); recorded ${figure} ms, ${recorded.status}, trips above ${tripwireLimit(figure).toFixed(3)} ms`,
+        `stress ${name}: ${judged.trips ? 'FAIL' : 'pass'}; stress step ${judged.stressMillis.toFixed(3)} ms, calibration step ${judged.calibrationMillis.toFixed(3)} ms, ratio ${judged.ratio.toFixed(3)}; recorded ratio ${judged.recordedRatio} (${recorded.status}), trips above ${judged.tripsAbove.toFixed(3)}`,
+      )
+      console.log(
+        `stress ${name} detail: windows ${list(timed.windowMeans)} ms; calibrations ${list(timed.calibrationMeans)} ms; window ratios ${list(judged.windowRatios)}`,
       )
 
       expect(timed.parts).toBe(ENGINE_CAPS.parts)
       expect(timed.shots).toBeGreaterThan(ENGINE_CAPS.shots * 0.9)
       expect(timed.marbles).toBeGreaterThan(ENGINE_CAPS.marbles * 0.9)
       expect(timed.windowMeans.length).toBeGreaterThan(1)
-      expect(measured).toBeLessThanOrEqual(tripwireLimit(figure))
+      expect(judged.ratio).toBeLessThanOrEqual(judged.tripsAbove)
     })
   }
 })
