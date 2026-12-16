@@ -3,18 +3,15 @@ import { expect } from '@playwright/experimental-ct-react'
 import { type HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
 
-const WIGGLE = /wiggle/
-const SHAKE = /shake/
-
 async function emptyArena(root: HomePagePom) {
   await root.verifyIsShown()
   await root.clearAll.click()
   await root.clearEverything.click()
-  await expect(root.trayPart('Core').locator('img')).toHaveCSS('animation-name', WIGGLE)
+  await expect.poll(() => root.motionsNow(root.trayPart('Core'))).toEqual(['wiggle'])
 }
 
 async function stillIcon(root: HomePagePom, part: string) {
-  await expect(root.trayPart(part).locator('img')).toHaveCSS('animation-name', 'none')
+  await expect.poll(() => root.motionsNow(root.trayPart(part))).toEqual([])
 }
 
 test('boing opens on the plain starter, ready, and the first press is Play', async ({
@@ -45,8 +42,8 @@ test('a side with no core greys Play, and pressing it shakes it, wiggles the cor
 
   await play.click({ force: true })
 
-  await expect(play.locator('svg')).toHaveCSS('animation-name', SHAKE)
-  await expect(root.trayPart('Core').locator('img')).toHaveCSS('animation-name', WIGGLE)
+  await expect.poll(() => root.motionStarts(play, 'shake')).toBe(1)
+  await expect.poll(() => root.motionsNow(root.trayPart('Core'))).toEqual(['wiggle'])
   await expect(root.bareHalf).toHaveCount(1)
   const half = (await root.bareHalf.boundingBox())!
   const arena = (await root.arena.boundingBox())!
@@ -90,7 +87,7 @@ test('a side missing a dropper, collector or cannon wiggles that tray part befor
   await root.tapArena(30, 60)
   await root.pressPart('Collector')
 
-  await expect(root.trayPart('Cannon').locator('img')).toHaveCSS('animation-name', WIGGLE)
+  await expect.poll(() => root.motionsNow(root.trayPart('Cannon'))).toEqual(['wiggle'])
   await stillIcon(root, 'Dropper')
   await stillIcon(root, 'Collector')
   await stillIcon(root, 'Core')
@@ -114,7 +111,7 @@ test('on an empty arena the core wiggles first, then the dropper once the core i
   await root.pressPart('Core')
 
   await stillIcon(root, 'Core')
-  await expect(root.trayPart('Dropper').locator('img')).toHaveCSS('animation-name', WIGGLE)
+  await expect.poll(() => root.motionsNow(root.trayPart('Dropper'))).toEqual(['wiggle'])
 })
 
 test('the empty-arena hint stops for good once a match has been played', async ({ mountApp }) => {
@@ -148,7 +145,7 @@ test('with reduced motion a blocked Play and a hinted part show a cue that does 
   await play.click({ force: true })
 
   await expect(play).toHaveCSS('outline-style', 'solid')
-  await expect(play.locator('svg')).toHaveCSS('animation-name', 'none')
+  expect(await root.motionStarts(play, 'shake')).toBe(0)
   await expect(root.bareHalf.first()).toHaveCSS('outline-style', 'solid')
 })
 

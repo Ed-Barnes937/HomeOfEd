@@ -22,7 +22,6 @@ const DRAWN_PARTS = [
   { at: CORNER_CANNON, drawn: { left: 0, top: 0, right: 4, bottom: 4 } },
 ]
 const ORANGE = 'rgb(242, 140, 40)'
-const SHAKE = /shake/
 const SETTLE_MS = 300
 
 test('tapping a placed part opens a ring around it that stays open, so three turns are three taps', async ({
@@ -137,10 +136,10 @@ test('longer and shorter go in steps; at the shortest the button shakes and noth
   await expect.poll(() => root.buildPart(wall)).toMatchObject({ size: 20 })
   await root.pressRing('Shorter', 4)
   await expect.poll(() => root.buildPart(wall)).toMatchObject({ size: 4 })
-  await expect(root.ringButton('Shorter').locator('span')).toHaveCSS('animation-name', 'none')
+  expect(await root.motionsNow(root.ringButton('Shorter'))).toEqual([])
 
   await root.pressRing('Shorter')
-  await expect(root.ringButton('Shorter').locator('span')).toHaveCSS('animation-name', SHAKE)
+  await expect.poll(() => root.motionStarts(root.ringButton('Shorter'), 'shake')).toBe(1)
   await page.waitForTimeout(SETTLE_MS)
   expect(await root.buildPart(wall)).toMatchObject({ size: 4 })
   await expect

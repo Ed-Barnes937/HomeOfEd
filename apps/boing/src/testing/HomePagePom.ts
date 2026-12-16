@@ -17,6 +17,14 @@ const PICTURE_SIDES = [
 
 export type Side = 'Left' | 'Right'
 
+const MOTIONS = ['shake', 'wiggle'] as const
+
+export type Motion = (typeof MOTIONS)[number]
+
+interface StartedMotions {
+  readonly motionsStarted: { readonly name: string; readonly path: EventTarget[] }[]
+}
+
 export type ControlName = 'Play' | 'Pause' | 'Reset' | '1x speed' | '2x speed' | '4x speed'
 
 export type RingButtonName =
@@ -215,6 +223,7 @@ export class HomePagePom extends BasePage {
   }
 
   async verifyIsShown(): Promise<void> {
+    await this.watchMotions()
     await expect(this.page.getByTestId('game-page')).toBeAttached()
     await expect(this.arena).toBeVisible()
   }
@@ -404,37 +413,35 @@ export class HomePagePom extends BasePage {
       )
   }
 
-  async tapArenaRepeatedly(x: number, y: number, times: number, apartMs: number): Promise<void> {
-    const box = (await this.arena.boundingBox())!
-    const at = {
-      x: box.x + (x / ARENA.width) * box.width,
-      y: box.y + (y / ARENA.height) * box.height,
-    }
-    for (let tap = 0; tap < times; tap++) {
-      if (tap > 0) await this.page.waitForTimeout(apartMs)
-      await this.page.mouse.click(at.x, at.y)
-    }
+  async motionStarts(owner: Locator, motion: Motion): Promise<number> {
+    return owner.evaluate(
+      (el, motion) =>
+        (window as unknown as StartedMotions).motionsStarted.filter(
+          ({ name, path }) => name.includes(motion) && path.includes(el),
+        ).length,
+      motion,
+    )
   }
 
-  async watchShakes(name: string): Promise<void> {
-    await this.page.evaluate((name) => {
-      const shakes = { lastTap: Infinity, lastShake: -Infinity }
-      Object.assign(window, { shakes })
-      const arena = document.querySelector('[data-testid="arena"]')!
-      arena.addEventListener('click', (event) => (shakes.lastTap = event.timeStamp))
-      document.addEventListener('animationstart', (event) => {
-        const part = (event.target as Element).closest('button')?.getAttribute('aria-label')
-        if (part === name && event.animationName.includes('shake')) {
-          shakes.lastShake = event.timeStamp
-        }
-      })
-    }, name)
+  async motionsNow(owner: Locator): Promise<Motion[]> {
+    return owner.evaluate((el, motions) => {
+      const running = el
+        .getAnimations({ subtree: true })
+        .filter((animation): animation is CSSAnimation => animation instanceof CSSAnimation)
+      return running.flatMap(({ animationName }) =>
+        motions.filter((motion) => animationName.includes(motion)),
+      )
+    }, MOTIONS)
   }
 
-  async shookSinceLastTap(): Promise<boolean> {
-    return this.page.evaluate(() => {
-      const { shakes } = window as unknown as { shakes: { lastTap: number; lastShake: number } }
-      return shakes.lastShake >= shakes.lastTap
+  private async watchMotions(): Promise<void> {
+    await this.page.evaluate(() => {
+      if ('motionsStarted' in window) return
+      const started: StartedMotions['motionsStarted'] = []
+      Object.assign(window, { motionsStarted: started })
+      document.addEventListener('animationstart', (event) =>
+        started.push({ name: event.animationName, path: event.composedPath() }),
+      )
     })
   }
 

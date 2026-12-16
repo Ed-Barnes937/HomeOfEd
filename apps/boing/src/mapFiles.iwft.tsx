@@ -2,7 +2,6 @@ import { expect } from '@playwright/experimental-ct-react'
 
 import { test } from './testing/iwftTest.tsx'
 
-const SHAKE = /shake/
 const PEG = { kind: 'peg', turn: 0, size: 0 }
 
 function mapFile(parts: object[], extra: object = {}) {
@@ -72,7 +71,7 @@ test('a saved file loads back as a new own map, and several files arrive togethe
 
   await expect.poll(() => root.ownMapIds()).toHaveLength(3)
   await expect(root.shelfMap('Map 3')).toBeVisible()
-  await expect(root.shelf).toHaveCSS('animation-name', 'none')
+  expect(await root.motionStarts(root.shelf, 'shake')).toBe(0)
   expect((await root.ownMapIds())[0]).toBe(first)
   expect(await root.openMapId()).toBe(first)
 })
@@ -86,17 +85,17 @@ test('a bad file is refused with the shake and adds nothing, whatever is wrong w
   await root.openShelf()
   const tooMany = Array.from({ length: 501 }, (_, at) => ({ id: at + 1, x: 10, y: 10, ...PEG }))
 
-  for (const text of [
+  for (const [refusal, text] of [
     'not a map at all',
     '',
     mapFile([{ id: 1, x: 30, y: 30, ...PEG }], { format: 9999 }),
     mapFile([{ id: 1, x: 30, y: 30, kind: 'nope', turn: 0, size: 0 }]),
     mapFile(tooMany),
-  ]) {
+  ].entries()) {
     await root.loadFiles([{ name: 'bad.json', text }])
 
-    await expect(root.shelf).toHaveCSS('animation-name', SHAKE)
-    await expect(root.shelf).toHaveCSS('animation-name', 'none')
+    await expect.poll(() => root.motionStarts(root.shelf, 'shake')).toBe(refusal + 1)
+    await expect(root.shelf).not.toHaveAttribute('data-refused')
     expect(await root.ownMapIds()).toHaveLength(1)
   }
   expect(await root.savedParts()).toEqual(before)
@@ -126,7 +125,7 @@ test('a refused file load thuds once, however many of its files are refused, and
   ])
   await expect.poll(() => root.ownMapIds()).toHaveLength(3)
   await expect.poll(thuds).toEqual(['noneLeft', 'noneLeft'])
-  await expect(root.shelf).toHaveCSS('animation-name', 'none')
+  expect(await root.motionStarts(root.shelf, 'shake')).toBe(0)
 })
 
 test('a file over a part limit is accepted', async ({ mountApp }) => {
@@ -145,7 +144,7 @@ test('a file over a part limit is accepted', async ({ mountApp }) => {
   await root.loadFiles([{ name: 'cores.json', text: mapFile(cores) }])
 
   await expect.poll(() => root.ownMapIds()).toHaveLength(2)
-  await expect(root.shelf).toHaveCSS('animation-name', 'none')
+  expect(await root.motionStarts(root.shelf, 'shake')).toBe(0)
 })
 
 test('with room for only some of several files, as many as fit are taken and the rest refused', async ({
@@ -163,12 +162,12 @@ test('with room for only some of several files, as many as fit are taken and the
   await root.loadFiles([onePeg(31), onePeg(32), onePeg(33)])
 
   await expect.poll(() => root.ownMapIds()).toHaveLength(6)
-  await expect(root.shelf).toHaveCSS('animation-name', SHAKE)
-  await expect(root.shelf).toHaveCSS('animation-name', 'none')
+  await expect.poll(() => root.motionStarts(root.shelf, 'shake')).toBe(1)
+  await expect(root.shelf).not.toHaveAttribute('data-refused')
 
   await root.loadFiles([onePeg(34)])
 
-  await expect(root.shelf).toHaveCSS('animation-name', SHAKE)
+  await expect.poll(() => root.motionStarts(root.shelf, 'shake')).toBe(2)
   expect(await root.ownMapIds()).toHaveLength(6)
 })
 
@@ -183,7 +182,7 @@ test('a map the shelf cannot read shows a bin, so a shelf full of them is never 
   expect(await root.ownMapIds()).toHaveLength(6)
   for (let at = 2; at <= 6; at++) await expect(root.shelfMap(`Bin map ${at}`)).toBeVisible()
   await root.shelfMap('New map').click()
-  await expect(root.shelf).toHaveCSS('animation-name', SHAKE)
+  await expect.poll(() => root.motionStarts(root.shelf, 'shake')).toBe(1)
 
   await root.shelfMap('Bin map 2').click()
   await root.shelfMap('Bin it').click()

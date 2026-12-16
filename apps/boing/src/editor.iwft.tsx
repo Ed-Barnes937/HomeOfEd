@@ -2,12 +2,9 @@ import { expect } from '@playwright/experimental-ct-react'
 
 import { test } from './testing/iwftTest.tsx'
 
-const WIGGLE = /wiggle/
-const SHAKE = /shake/
 const ORANGE = 'rgb(242, 140, 40)'
 const TEAL = 'rgb(31, 169, 156)'
 const SETTLE_MS = 300
-const TAPS_APART_MS = 120
 const FINGERTIP_PX = 40
 
 const TRAY = [
@@ -59,16 +56,16 @@ test('tapping a tray part arms it and it wiggles; tapping it again puts it down'
 
   await root.pressPart('Peg')
   await expect(peg).toHaveAttribute('aria-pressed', 'true')
-  await expect(peg.locator('img')).toHaveCSS('animation-name', WIGGLE)
+  await expect.poll(() => root.motionsNow(peg)).toEqual(['wiggle'])
 
   await root.pressPart('Wall')
   await expect(wall).toHaveAttribute('aria-pressed', 'true')
   await expect(peg).toHaveAttribute('aria-pressed', 'false')
-  await expect(peg.locator('img')).toHaveCSS('animation-name', 'none')
+  await expect.poll(() => root.motionsNow(peg)).toEqual([])
 
   await root.pressPart('Wall')
   await expect(wall).toHaveAttribute('aria-pressed', 'false')
-  await expect(wall.locator('img')).toHaveCSS('animation-name', 'none')
+  await expect.poll(() => root.motionsNow(wall)).toEqual([])
 })
 
 test('with reduced motion an armed part is still armed but does not wiggle', async ({
@@ -81,7 +78,8 @@ test('with reduced motion an armed part is still armed but does not wiggle', asy
 
   await root.pressPart('Peg')
   await expect(root.trayPart('Peg')).toHaveAttribute('aria-pressed', 'true')
-  await expect(root.trayPart('Peg').locator('img')).toHaveCSS('animation-name', 'none')
+  expect(await root.motionStarts(root.trayPart('Peg'), 'wiggle')).toBe(0)
+  expect(await root.motionsNow(root.trayPart('Peg'))).toEqual([])
 })
 
 test('an armed part stamps on every tap of the arena, snapped to the grid, blocks to a coarser one', async ({
@@ -164,7 +162,7 @@ test('with none left for a side the tray picture shakes and nothing is placed th
   const full = await root.partIds()
 
   await root.tapArena(30, 60)
-  await expect(core.locator('img')).toHaveCSS('animation-name', SHAKE)
+  await expect.poll(() => root.motionStarts(core, 'shake')).toBe(1)
   await page.waitForTimeout(SETTLE_MS)
   expect(await root.partsSince(full)).toEqual([])
 
@@ -181,10 +179,10 @@ test('every refusal of a full part shakes the tray picture again', async ({ moun
   await expect.poll(async () => (await root.limitDots('Core'))[0]?.filled).toEqual([])
   const full = await root.partIds()
 
-  await root.watchShakes('Core')
-  await root.tapArenaRepeatedly(30, 60, 3, TAPS_APART_MS)
-
-  await expect.poll(() => root.shookSinceLastTap()).toBe(true)
+  for (let refusal = 1; refusal <= 3; refusal++) {
+    await root.tapArena(30, 60)
+    await expect.poll(() => root.motionStarts(root.trayPart('Core'), 'shake')).toBe(refusal)
+  }
   expect(await root.partsSince(full)).toEqual([])
 })
 
@@ -205,7 +203,7 @@ test('with reduced motion a refusal still shows, without moving', async ({ mount
   await expect
     .poll(async () => (await root.looksSeen('Core')).filter((look) => look !== calm))
     .not.toEqual([])
-  await expect(core.locator('img')).toHaveCSS('animation-name', 'none')
+  expect(await root.motionStarts(core, 'shake')).toBe(0)
   await expect.poll(() => root.lookOf('Core')).toEqual(calm)
 })
 
@@ -272,7 +270,7 @@ test('a ghost where the stamp would be refused looks refused, and lifting there 
   await expect.poll(() => root.ghost()).toMatchObject({ refused: true, part: { side: 0 } })
 
   await root.lift()
-  await expect(root.trayPart('Core').locator('img')).toHaveCSS('animation-name', SHAKE)
+  await expect.poll(() => root.motionStarts(root.trayPart('Core'), 'shake')).toBe(1)
   await page.waitForTimeout(SETTLE_MS)
   expect(await root.partsSince(full)).toEqual([])
 })

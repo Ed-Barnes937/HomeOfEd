@@ -4,7 +4,6 @@ import { type MapPart } from './engine/index.ts'
 import { type HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
 
-const SHAKE = /shake/
 const LEFT_CANNON = { id: 9, x: 10, y: 48 }
 const RIGHT_CANNON = { id: 59 }
 
@@ -45,7 +44,7 @@ test('when the twin side has none left, the stamp is refused for both', async ({
 
   await root.tapArena(30, 40)
 
-  await expect(root.trayPart('Core').locator('img')).toHaveCSS('animation-name', SHAKE)
+  await expect.poll(() => root.motionStarts(root.trayPart('Core'), 'shake')).toBe(1)
   expect(await root.buildParts()).toEqual(before)
   expect(await filledDots(root, 'Core')).toEqual([2, 0])
 })
@@ -117,7 +116,7 @@ test('a move refused for one twin is refused for both', async ({ mountApp, page 
   await expect.poll(() => root.ghost()).toMatchObject({ refused: true })
   await root.lift()
 
-  await expect(root.trayPart('Cannon').locator('img')).toHaveCSS('animation-name', SHAKE)
+  await expect.poll(() => root.motionStarts(root.trayPart('Cannon'), 'shake')).toBe(1)
   await page.waitForTimeout(300)
   expect(await root.buildParts()).toEqual(before)
 })

@@ -7,7 +7,6 @@ import { test } from './testing/iwftTest.tsx'
 const WALL_SPOT = { x: 30, y: 62 }
 const LEFT_CANNON = { id: 9, x: 10, y: 48 }
 const LONE_CORE = { x: 30, y: 40 }
-const SHAKE = /shake/
 const SETTLE_MS = 300
 const JUST_A_SLIDE_PX = 9
 
@@ -84,7 +83,7 @@ test('a part on a full side still moves within its half, but cannot cross to a f
     .poll(() => root.ghost())
     .toMatchObject({ refused: true, part: { id: lone.id, side: 1 } })
   await root.lift()
-  await expect(root.trayPart('Core').locator('img')).toHaveCSS('animation-name', SHAKE)
+  await expect.poll(() => root.motionStarts(root.trayPart('Core'), 'shake')).toBe(1)
   await page.waitForTimeout(SETTLE_MS)
   expect(await root.buildPart(lone.id)).toMatchObject({ x: 20, y: 25 })
 })
@@ -124,11 +123,11 @@ test('with nothing left to undo, undo shakes and nothing changes', async ({ moun
   const { root } = await mountApp()
   await root.verifyIsShown()
   const before = await root.buildParts()
-  await expect(root.undo.locator('svg')).toHaveCSS('animation-name', 'none')
+  expect(await root.motionsNow(root.undo)).toEqual([])
 
   await root.undo.click()
 
-  await expect(root.undo.locator('svg')).toHaveCSS('animation-name', SHAKE)
+  await expect.poll(() => root.motionStarts(root.undo, 'shake')).toBe(1)
   await page.waitForTimeout(SETTLE_MS)
   expect(await root.buildParts()).toEqual(before)
 })
@@ -153,7 +152,7 @@ test('undo is always on screen, locked during a run, and does not reach back pas
   await root.shelfMap('New map').click()
   await expect.poll(() => root.buildParts()).toEqual([])
   await root.undo.click()
-  await expect(root.undo.locator('svg')).toHaveCSS('animation-name', SHAKE)
+  await expect.poll(() => root.motionStarts(root.undo, 'shake')).toBe(1)
   expect(await root.buildParts()).toEqual([])
 })
 
@@ -178,7 +177,7 @@ test('clear-all asks with a tick and a cross; the cross keeps the build, the tic
   await expect.poll(() => root.buildParts()).toEqual([])
   await expect.poll(() => root.savedParts()).toEqual([])
   await root.clearAll.click()
-  await expect(root.clearAll.locator('svg')).toHaveCSS('animation-name', SHAKE)
+  await expect.poll(() => root.motionStarts(root.clearAll, 'shake')).toBe(1)
   await expect(root.clearEverything).toHaveCount(0)
 
   await root.undo.click()
@@ -201,7 +200,7 @@ test('clearing an already empty build leaves nothing new to undo', async ({ moun
   await root.clearEverything.click()
 
   await root.undo.click()
-  await expect(root.undo.locator('svg')).toHaveCSS('animation-name', SHAKE)
+  await expect.poll(() => root.motionStarts(root.undo, 'shake')).toBe(1)
 })
 
 test('a drag onto a part of its own kind is refused: the ghost shows it, the part stays and the tray shakes', async ({
@@ -222,7 +221,7 @@ test('a drag onto a part of its own kind is refused: the ghost shows it, the par
   await expect.poll(() => root.ghost()).toMatchObject({ refused: true })
   await root.lift()
 
-  await expect(root.trayPart('Peg').locator('img')).toHaveCSS('animation-name', SHAKE)
+  await expect.poll(() => root.motionStarts(root.trayPart('Peg'), 'shake')).toBe(1)
   await page.waitForTimeout(SETTLE_MS)
   expect(await root.buildParts()).toEqual(before)
 })

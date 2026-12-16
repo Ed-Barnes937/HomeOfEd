@@ -3,9 +3,6 @@ import { expect } from '@playwright/experimental-ct-react'
 import { DOUBLER_LOOP_STARTER, FORTRESS_STARTER } from './maps/index.ts'
 import { test } from './testing/iwftTest.tsx'
 
-const WIGGLE = /wiggle/
-const SHAKE = /shake/
-
 test('the shelf shows the three starters, the empty arena, the open map and new, each named and with no words', async ({
   mountApp,
 }) => {
@@ -227,18 +224,18 @@ test('with six maps, new, the starter and the empty arena are refused: the shelf
   }
   const full = await root.ownMapIds()
   const open = await root.openMapId()
-  await expect(root.shelf).toHaveCSS('animation-name', 'none')
+  expect(await root.motionsNow(root.shelf)).toEqual([])
 
-  for (const name of ['New map', 'Plain starter', 'Empty arena']) {
+  for (const [refusal, name] of ['New map', 'Plain starter', 'Empty arena'].entries()) {
     await root.shelfMap(name).click()
 
-    await expect(root.shelf).toHaveCSS('animation-name', SHAKE)
+    await expect.poll(() => root.motionStarts(root.shelf, 'shake')).toBe(refusal + 1)
     for (const bin of ['Bin map 1', 'Bin map 5']) {
-      await expect(root.shelfMap(bin)).toHaveCSS('animation-name', WIGGLE)
+      await expect.poll(() => root.motionStarts(root.shelfMap(bin), 'wiggle')).toBe(refusal + 1)
     }
     expect(await root.ownMapIds()).toEqual(full)
     expect(await root.openMapId()).toBe(open)
     await expect(root.shelf).toBeVisible()
-    await expect(root.shelf).toHaveCSS('animation-name', 'none')
+    await expect.poll(() => root.motionsNow(root.shelf)).toEqual([])
   }
 })
