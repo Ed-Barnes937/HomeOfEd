@@ -142,7 +142,16 @@ function partDrawers(put: Put): Record<string, DrawPart> {
 export const pixels: Theme = {
   name: 'pixels',
   weight: 1,
-  colours: toyBox.colours,
+  colours: {
+    orange: '#f28c28',
+    yellow: '#f0b000',
+    green: '#4cb944',
+    teal: '#1fa99c',
+    blue: '#3a7fe0',
+    purple: '#8e5bd6',
+    pink: '#e14277',
+    red: '#e0383a',
+  },
   sounds: sharedToyBoxSounds,
   effects: {
     marbleReleased: 'nothing',
