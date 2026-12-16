@@ -1,8 +1,17 @@
 import { describe, expect, test } from 'vitest'
 
+import { coreDestruction } from '../modes/index.ts'
+import { partKindsFor } from '../parts/index.ts'
 import { CALIBRATION, TELL_APART_MARK } from './passMarks.ts'
 import { type SidePair } from './sideColours.ts'
-import { failuresOf, type PairMeasure, type ThemeMeasure } from './themeChecks.ts'
+import { type Picture } from './tellApart.ts'
+import {
+  failuresOf,
+  measurePair,
+  type PairMeasure,
+  type Painter,
+  type ThemeMeasure,
+} from './themeChecks.ts'
 
 const CLEARS = TELL_APART_MARK + 10
 const FALLS_SHORT = TELL_APART_MARK - 2
@@ -87,5 +96,39 @@ describe('the theme check failures', () => {
       'toy box: purple and red was not measured',
       'toy box: orange and teal must pass for deutan vision, measured 12.0',
     ])
+  })
+})
+
+describe('measuring a pair', () => {
+  const SIDE_TONES = [
+    [255, 128, 0],
+    [0, 160, 160],
+  ] as const
+  const GREY = [128, 128, 128] as const
+  const WHITE = [255, 255, 255] as const
+
+  function filled([r, g, b]: readonly [number, number, number]): Picture {
+    return {
+      width: 2,
+      height: 2,
+      data: Uint8ClampedArray.from({ length: 16 }, (_, at) => [r, g, b, 255][at % 4]!),
+    }
+  }
+
+  const coreLeftUncoloured: Painter = ({ parts, marbles, shots }) => {
+    const [thing] = [...parts, ...marbles, ...shots]
+    if (!thing) return filled(WHITE)
+    if ('kind' in thing && thing.kind === 'core') return filled(GREY)
+    return filled(SIDE_TONES[thing.side]!)
+  }
+
+  test('a side-coloured part drawn the same on both sides is the weakest in the sides check', () => {
+    const measure = measurePair(
+      CALIBRATION.mustPass,
+      partKindsFor(coreDestruction()),
+      coreLeftUncoloured,
+    )
+
+    expect(measure.sides.normal).toEqual({ score: 0, at: 'core' })
   })
 })

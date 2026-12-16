@@ -26,6 +26,15 @@ interface Shown {
 
 const SIDES = [0, 1] as const
 
+const SIDE_COLOURED_PARTS: readonly string[] = [
+  'dropper',
+  'collector',
+  'doubler',
+  'cannon',
+  'block',
+  'core',
+]
+
 function onSide(snapshot: Snapshot, side: number): Snapshot {
   return {
     ...snapshot,
@@ -65,7 +74,9 @@ export function measurePair(
     ...thing,
     on: SIDES.map((side) => paint(onSide(thing.snapshot, side))),
   }))
-  const sideColoured = shown.filter(({ isPart, on }) => !isPart || tellApart(on[0]!, on[1]!) > 0)
+  const sideColoured = shown.filter(
+    ({ isPart, name }) => !isPart || SIDE_COLOURED_PARTS.includes(name),
+  )
   const marbles = shown.filter(({ name }) => name.startsWith('marble'))
   const parts = shown.filter(({ isPart }) => isPart)
 
