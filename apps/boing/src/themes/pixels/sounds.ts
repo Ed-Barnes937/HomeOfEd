@@ -6,6 +6,7 @@ import {
   type RecordedVoice,
   type SoundSet,
   STAMP_RECORDING,
+  type Treatment,
   type VoiceTools,
 } from '../../sound/index.ts'
 
@@ -16,7 +17,6 @@ const SPEAKER_HZ = 3000
 const NOISE_SECONDS = 0.5
 const NOISE_HOLD = 6
 const CRUSH_LEVELS = 32
-const CRUSH_POINTS = 4097
 const RECORDING_SPEAKER_HZ = 2600
 const RECORDING_TRIM = 0.9
 
@@ -112,27 +112,15 @@ function made(...sounds: Sound[]): MadeVoice {
   }
 }
 
-const crushCurve = Float32Array.from({ length: CRUSH_POINTS }, (_, at) => {
-  const x = (at / (CRUSH_POINTS - 1)) * 2 - 1
-  return (Math.sign(x) * Math.floor(Math.abs(x) * CRUSH_LEVELS)) / CRUSH_LEVELS
-})
+const LOFI: Treatment = {
+  pitch: 1,
+  crushLevels: CRUSH_LEVELS,
+  muffleHz: RECORDING_SPEAKER_HZ,
+  trim: RECORDING_TRIM,
+}
 
 function lofi(recording: RecordedVoice): RecordedVoice {
-  return {
-    ...recording,
-    treat: ({ context, destination }) => {
-      const crush = context.createWaveShaper()
-      crush.curve = crushCurve
-      crush.oversample = 'none'
-      const speaker = context.createBiquadFilter()
-      speaker.type = 'lowpass'
-      speaker.frequency.value = RECORDING_SPEAKER_HZ
-      const trim = context.createGain()
-      trim.gain.value = RECORDING_TRIM
-      crush.connect(speaker).connect(trim).connect(destination)
-      return crush
-    },
-  }
+  return { ...recording, treatment: LOFI }
 }
 
 const WIN_RUN = [523, 659, 784, 1047]

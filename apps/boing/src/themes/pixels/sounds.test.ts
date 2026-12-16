@@ -25,12 +25,15 @@ test('pixels makes every match sound in its own code, none of them toy box voice
   }
 })
 
-test('pixels plays the same shared recordings and takes as toy box, each with its own treatment', () => {
+test('pixels plays the same shared recordings and takes as toy box, crushed, muffled and trimmed at their own pitch', () => {
   for (const name of EDITOR_SOUNDS) {
     const voice = pixels.sounds[name]
     if (voice.kind !== 'recorded') throw new Error(`${name} is not a recording`)
     expect(voice.file, name).toBe(SHARED_RECORDINGS[name].file)
     expect(voice.takes, name).toEqual(SHARED_RECORDINGS[name].takes)
-    expect(voice.treat, name).toBeTypeOf('function')
+    expect(voice.treatment?.pitch, name).toBe(1)
+    expect(voice.treatment?.crushLevels, name).toBeGreaterThan(1)
+    expect(voice.treatment?.muffleHz, name).toBeGreaterThan(0)
+    expect(voice.treatment?.trim, name).toBeLessThan(1)
   }
 })

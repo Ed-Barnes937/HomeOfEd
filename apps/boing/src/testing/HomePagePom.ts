@@ -7,6 +7,7 @@ import { type CDPSession, type Locator } from '@playwright/test'
 import { ARENA, type MapPart, type PartView, type Snapshot } from '../engine/index.ts'
 import { BOING_TEST_HOOK_KEY, type BoingTestHook } from '../runner/onScreen/testHook.ts'
 import { BOING_RELOAD_KEY, BOING_SHELF_KEY, type BoingShelfHook } from './shelfProtocol.ts'
+import { type RecordedVoice } from '../sound/index.ts'
 import { type Ghost } from '../themes/index.ts'
 import { BOING_SOUND_KEY, type BoingSoundHook } from './soundProtocol.ts'
 
@@ -333,22 +334,21 @@ export class HomePagePom extends BasePage {
     )
   }
 
-  async soundsPlayedFrom(theme: string): Promise<boolean[]> {
-    return this.page.evaluate(
-      ({ key, theme }) => {
-        const hook = (globalThis as unknown as Record<string, BoingSoundHook>)[key]!
-        const sounds = hook.themes.find(({ name }) => name === theme)!.sounds
-        return hook.output.played.map(({ sound, voice }) => sounds[sound] === voice)
-      },
-      { key: BOING_SOUND_KEY, theme },
-    )
-  }
-
   async soundPans(): Promise<number[]> {
     return this.page.evaluate(
       (key) =>
         (globalThis as unknown as Record<string, BoingSoundHook>)[key]!.output.played.map(
           ({ pan }) => pan,
+        ),
+      BOING_SOUND_KEY,
+    )
+  }
+
+  async recordingsPlayed(): Promise<RecordedVoice[]> {
+    return this.page.evaluate(
+      (key) =>
+        (globalThis as unknown as Record<string, BoingSoundHook>)[key]!.output.played.flatMap(
+          ({ voice }) => (voice.kind === 'recorded' ? [voice] : []),
         ),
       BOING_SOUND_KEY,
     )

@@ -1,4 +1,4 @@
-import { type EditorSoundName, type MatchSoundName } from '../sound/index.ts'
+import { type MatchSoundName } from '../sound/index.ts'
 
 export const VOICE_PROBE_KEY = '__boingVoiceProbe'
 
@@ -10,11 +10,5 @@ export interface VoiceMeasure {
 }
 
 export interface VoiceProbeApi {
-  measure(theme: string, name: MatchSoundName, rate: number): Promise<VoiceMeasure>
-  measureRecording(
-    theme: string,
-    name: EditorSoundName,
-    bytes: string,
-    treated: boolean,
-  ): Promise<VoiceMeasure>
+  measure(name: MatchSoundName, rate: number): Promise<VoiceMeasure>
 }
