@@ -14,7 +14,7 @@ export interface StoredChoice {
   readonly sideColours: readonly string[] | null
 }
 
-export function choiceOf(stored: StoredChoice, themes: readonly Theme[] = THEMES): ThemeChoice {
+export function choiceOf(stored: StoredChoice, themes: readonly Theme[]): ThemeChoice {
   return {
     theme: themes.find((theme) => theme.name === stored.theme) ?? toyBox,
     pair: sidePairOf(stored.sideColours),
