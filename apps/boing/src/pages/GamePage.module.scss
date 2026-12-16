@@ -27,10 +27,20 @@
 }
 
 .controls {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   grid-column: 2;
   gap: 4vmin;
   align-items: center;
+  justify-self: stretch;
+
+  > :first-child {
+    grid-column: 2;
+  }
+}
+
+.editTools {
+  justify-self: end;
 }
 
 .arenaBox {

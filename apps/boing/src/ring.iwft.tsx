@@ -7,6 +7,7 @@ import { test } from './testing/iwftTest.tsx'
 const WALL_SPOT = { x: 30, y: 62 }
 const SPINNER_SPOT = { x: 90, y: 62 }
 const DOUBLER_SPOT = { x: 60, y: 64 }
+const CORNER_CANNON = { x: 2, y: 2 }
 const EMPTY_SPOT = { x: 60, y: 50 }
 const LEFT_CANNON = { id: 9, x: 10, y: 48 }
 const LEFT_CORE = { id: 10, x: 10, y: 21 }
@@ -18,6 +19,7 @@ const DRAWN_PARTS = [
   { at: LEFT_CANNON, drawn: { left: 8, top: 46, right: 12, bottom: 50 } },
   { at: FIRST_DROPPER, drawn: { left: 28, top: 0.5, right: 32, bottom: 4.5 } },
   { at: DOUBLER_SPOT, drawn: { left: 56, top: 61.5, right: 64, bottom: 66.5 } },
+  { at: CORNER_CANNON, drawn: { left: 0, top: 0, right: 4, bottom: 4 } },
 ]
 const ORANGE = 'rgb(242, 140, 40)'
 const SHAKE = /shake/
@@ -200,6 +202,7 @@ for (const viewport of [
       const { root } = await mountApp()
       await root.verifyIsShown()
       await placed(root, 'Doubler', DOUBLER_SPOT)
+      await placed(root, 'Cannon', CORNER_CANNON)
       const arena = await root.onScreen({
         left: 0,
         top: 0,

@@ -1,6 +1,6 @@
 import { type PointerEvent, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
-import { type Point, type Snapshot } from '../engine/index.ts'
+import { type MapPart, type Point, type Snapshot } from '../engine/index.ts'
 import {
   coreDestructionMapContext,
   EMPTY_ARENA,
@@ -29,12 +29,15 @@ import {
 import {
   change,
   ghostOf,
+  move,
+  movedGhostOf,
   partAt,
   type RingButton,
   ringOf,
   stamp,
   supplyOf,
 } from './editor/build.ts'
+import { EditTools } from './editor/EditTools.tsx'
 import { Ring } from './editor/Ring.tsx'
 import { type Refusal, Tray, TrayTool } from './editor/Tray.tsx'
 import { useArenaPress } from './editor/useArenaPress.ts'
@@ -87,6 +90,8 @@ export function GamePage() {
   const [mode] = useState(coreDestruction)
   const [kinds] = useState(() => new Map(partKindsFor(mode).map((kind) => [kind.name, kind])))
   const [build, setBuild] = useState<SavedMap>(opened.map)
+  const [history, setHistory] = useState<readonly SavedMap[]>([])
+  const [askingClear, setAskingClear] = useState(false)
   const [armed, setArmed] = useState<string | null>(null)
   const [ringed, setRinged] = useState<number | null>(null)
   const ringRef = useRef<HTMLDivElement | null>(null)
@@ -94,13 +99,7 @@ export function GamePage() {
   const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const ghostRef = useRef<Ghost | null>(null)
   const armedKind = armed === null ? undefined : kinds.get(armed)
-  const press = useArenaPress(
-    () => phase === 'build',
-    (at) => {
-      ghostRef.current = at && armedKind ? ghostOf(build, armedKind, at, mode) : null
-    },
-    liftAt,
-  )
+  const press = useArenaPress(() => phase === 'build', slideTo, liftAt)
   const [choice, setChoice] = useState<ThemeChoice>(() => choiceOf(shelf.device()))
   const [painting, setPainting] = useState(false)
   const sides = useMemo(() => sidesOf(choice), [choice])
@@ -140,7 +139,7 @@ export function GamePage() {
     if (play === null) {
       void showBuild({
         ...board,
-        draw: (snapshot) => stage.draw(snapshot, ghostRef.current),
+        draw: (snapshot) => stage.draw(lifted(snapshot, ghostRef.current), ghostRef.current),
         ghost: () => ghostRef.current,
       }).then((stopShowing) => {
         if (left) stopShowing()
@@ -206,8 +205,24 @@ export function GamePage() {
     setArmed((was) => (was === kind ? null : kind))
   }
 
-  function liftAt(at: Point) {
+  function slideTo(at: Point | null, from: Point) {
+    if (!at) {
+      ghostRef.current = null
+      return
+    }
+    if (armedKind) {
+      ghostRef.current = ghostOf(build, armedKind, at, mode)
+      return
+    }
+    const picked = partAt(build, kinds, from)
+    if (picked) setRinged(null)
+    ghostRef.current = picked && movedGhostOf(build, kinds, mode, picked.id, at)
+  }
+
+  function liftAt(at: Point, from: Point, slid: boolean) {
     if (phase !== 'build') return
+    const picked = slid && !armedKind ? partAt(build, kinds, from) : null
+    if (picked) return moveTo(picked, at)
     if (!armedKind) return setRinged(partAt(build, kinds, at)?.id ?? null)
     const next = stamp(build, armedKind, at, mode)
     if (next) {
@@ -217,6 +232,18 @@ export function GamePage() {
       sound.press('noneLeft')
       refuse(armedKind.name)
     }
+  }
+
+  function moveTo(part: MapPart, at: Point) {
+    const next = move(build, kinds, mode, part.id, at)
+    if (next === build) return
+    if (!next) {
+      sound.press('noneLeft')
+      refuse(part.kind)
+      return
+    }
+    sound.press('stamp')
+    changeBuild(next)
   }
 
   function onRing(button: RingButton): boolean {
@@ -239,8 +266,44 @@ export function GamePage() {
   }
 
   function changeBuild(next: SavedMap) {
-    setBuild(next)
-    if (openId !== null) shelf.save(openId, next)
+    setHistory((was) => [...was, build])
+    keep(next)
+  }
+
+  function keep(map: SavedMap) {
+    setBuild(map)
+    if (openId !== null) shelf.save(openId, map)
+  }
+
+  function onUndo(): boolean {
+    const last = history.at(-1)
+    if (!last) {
+      sound.press('noneLeft')
+      return false
+    }
+    sound.press('click')
+    setHistory(history.slice(0, -1))
+    setRinged(null)
+    keep(last)
+    return true
+  }
+
+  function onClearAll(): boolean {
+    if (build.parts.length === 0) {
+      sound.press('noneLeft')
+      return false
+    }
+    sound.press('click')
+    setAskingClear(true)
+    return true
+  }
+
+  function onClearAnswer(clear: boolean) {
+    setAskingClear(false)
+    if (!clear) return sound.press('click')
+    sound.press('bin')
+    setRinged(null)
+    changeBuild({ ...build, parts: [] })
   }
 
   function onShelfButton() {
@@ -253,6 +316,8 @@ export function GamePage() {
     shelf.saveDevice({ open: id })
     setOpenId(id)
     setBuild(map)
+    setHistory([])
+    setAskingClear(false)
     setArmed(null)
     setRinged(null)
     setShelfOpen(false)
@@ -322,6 +387,7 @@ export function GamePage() {
     setShelfOpen(false)
     setPainting(false)
     setRinged(null)
+    setAskingClear(false)
     pausedRef.current = false
     setPhase('running')
     if (phase === 'build') {
@@ -454,9 +520,23 @@ export function GamePage() {
           onReset={onReset}
           onSpeed={onSpeed}
         />
+        <div className={styles.editTools}>
+          <EditTools
+            locked={phase !== 'build'}
+            asking={askingClear}
+            onUndo={onUndo}
+            onClearAll={onClearAll}
+            onAnswer={onClearAnswer}
+          />
+        </div>
       </div>
     </main>
   )
+}
+
+function lifted(snapshot: Snapshot, ghost: Ghost | null): Snapshot {
+  if (!ghost) return snapshot
+  return { ...snapshot, parts: snapshot.parts.filter((part) => part.id !== ghost.part.id) }
 }
 
 function ownMapsOn(slots: readonly Slot[]): OwnMap[] {

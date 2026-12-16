@@ -346,4 +346,42 @@ test.describe('on a touch screen', () => {
       .toMatchObject([{ kind: 'peg', x: 60, y: ghost.part.y }])
     expect(await root.ghost()).toBeNull()
   })
+
+  test('the ghost rises gently as a slide begins instead of jumping above the finger', async ({
+    mountApp,
+  }) => {
+    const { root } = await mountApp()
+    await root.verifyIsShown()
+    root.useTouchTaps()
+    await root.trayPart('Peg').tap()
+
+    await root.pressArena(50, 50)
+    await root.slideTo(52, 50)
+    await expect.poll(() => root.ghost()).toMatchObject({ part: { kind: 'peg', x: 52 } })
+    const ghost = (await root.ghost())!
+    expect((50 - ghost.part.y) * (await root.pxPerStep())).toBeLessThan(FINGERTIP_PX)
+  })
+
+  test('a slide reaches the top of the arena: with the finger in the top band the ghost stays at the top edge', async ({
+    mountApp,
+  }) => {
+    const { root } = await mountApp()
+    await root.verifyIsShown()
+    root.useTouchTaps()
+    const before = await root.partIds()
+    await root.trayPart('Peg').tap()
+
+    await root.pressArena(70, 40)
+    await root.slideTo(70, 2)
+    await expect
+      .poll(() => root.ghost())
+      .toMatchObject({ refused: false, part: { kind: 'peg', x: 70 } })
+    const ghost = (await root.ghost())!
+    expect(ghost.part.y).toBeLessThanOrEqual(2)
+
+    await root.lift()
+    await expect
+      .poll(() => root.partsSince(before))
+      .toMatchObject([{ kind: 'peg', x: 70, y: ghost.part.y }])
+  })
 })

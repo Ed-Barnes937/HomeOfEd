@@ -187,6 +187,31 @@ test('each ring button plays the shared click, a refused step plays noneLeft, an
   }
 })
 
+test('a move lands with the stamp sound; undo, clear-all and its cross click, its tick plays bin, and an empty undo plays noneLeft', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  const before = (await root.soundsPlayed()).length
+  const steps: [() => Promise<void>, string][] = [
+    [() => root.dragArena({ x: 10, y: 48 }, { x: 20, y: 55 }), 'stamp'],
+    [() => root.undo.click(), 'click'],
+    [() => root.undo.click(), 'noneLeft'],
+    [() => root.clearAll.click(), 'click'],
+    [() => root.keepEverything.click(), 'click'],
+    [() => root.clearAll.click(), 'click'],
+    [() => root.clearEverything.click(), 'bin'],
+  ]
+  const heard: string[] = []
+  for (const [act, sound] of steps) {
+    await act()
+    heard.push(sound)
+    await expect.poll(async () => (await root.soundsPlayed()).slice(before)).toEqual(heard)
+    await page.waitForTimeout(GAP_PAST_STAMP_MS)
+  }
+})
+
 test('a hidden tab is silent and sound comes back when it is shown again', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
