@@ -1,5 +1,6 @@
 import { type PartView, type ShotView, type Snapshot } from '../../engine/index.ts'
-import { CANNON_FILL_LEVELS, DAMAGE_STAGES, SHOT_VALUES } from './battleSprites.ts'
+import { DAMAGE_STAGES, damageStageOf } from '../theme.ts'
+import { CANNON_FILL_LEVELS, SHOT_VALUES } from './battleSprites.ts'
 import { type Layer } from './sprites.ts'
 
 export type Put = (name: string, x: number, y: number, angle?: number, width?: number) => void
@@ -47,8 +48,5 @@ function fillOf(pool: number): number {
 }
 
 function stageOf(part: PartView): number {
-  const damage = part.damage ?? 0
-  const health = part.health ?? 1
-  if (damage <= 0) return 0
-  return Math.min(1 + Math.floor(((DAMAGE_STAGES - 1) * damage) / health), DAMAGE_STAGES - 1)
+  return DAMAGE_STAGES.indexOf(damageStageOf(part))
 }

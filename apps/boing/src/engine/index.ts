@@ -27,6 +27,7 @@ export {
   type MarbleView,
   type MatchWonMoment,
   type Moment,
+  MOMENT_KINDS,
   type MomentKind,
   type PartMoment,
   type PartMomentKind,

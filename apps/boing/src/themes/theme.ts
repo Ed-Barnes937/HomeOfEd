@@ -1,4 +1,5 @@
-import { type PartView, type Snapshot } from '../engine/index.ts'
+import { type MomentKind, type PartView, type Snapshot } from '../engine/index.ts'
+import { type ModeName } from '../modes/index.ts'
 import { type SoundSet } from '../sound/index.ts'
 import { Renderer } from './renderer.ts'
 import { type ColourName, type SidePair } from './sideColours.ts'
@@ -20,10 +21,40 @@ export type TrayIcons = ReadonlyMap<string, string>
 
 export type PaintPicture = (snapshot: Snapshot) => string
 
+export const DAMAGE_STAGES = ['whole', 'cracked', 'nearlyGone'] as const
+
+export type DamageStage = (typeof DAMAGE_STAGES)[number]
+
+export function damageStageOf(part: PartView): DamageStage {
+  const damage = part.damage ?? 0
+  if (damage <= 0) return 'whole'
+  return damage * 2 < (part.health ?? 1) ? 'cracked' : 'nearlyGone'
+}
+
+export type EffectEntry = 'nothing' | 'flight' | 'crown'
+
+export type ModeLayer = 'empty'
+
+export type Motion = 'smooth' | 'stepped'
+
+export interface FurnitureStyle {
+  readonly page: string
+  readonly face: string
+  readonly ink: string
+  readonly shelf: string
+  readonly outline: string
+  readonly corner: string
+}
+
 export interface Theme {
   readonly name: string
+  readonly weight: number
   readonly colours: Readonly<Record<ColourName, string>>
   readonly sounds: SoundSet
+  readonly effects: Readonly<Record<MomentKind, EffectEntry>>
+  readonly modeLayers: Readonly<Record<ModeName, ModeLayer>>
+  readonly furniture: FurnitureStyle
+  readonly motion: Motion
   bake(renderer: Renderer, sides: SideColours): BakedTheme
   trayIcons(sides: SideColours): TrayIcons
   pictures(sides: SideColours): PaintPicture

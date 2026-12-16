@@ -1,5 +1,5 @@
 import { type SpriteDrawing } from '../spriteAtlas.ts'
-import { type SideColours } from '../theme.ts'
+import { DAMAGE_STAGES, type SideColours } from '../theme.ts'
 import {
   fillCircle,
   INK,
@@ -19,7 +19,6 @@ import {
 } from './sprites.ts'
 
 export const CANNON_FILL_LEVELS = 5
-export const DAMAGE_STAGES = 3
 export const SHOT_VALUES = 8
 
 const CANNON_RADIUS = 1
@@ -66,10 +65,10 @@ export function battleSprites(sides: SideColours): SpriteDrawing[] {
           cannon(`cannon${side}.${fill}.${layer}`, fill, layer, tones, false),
           cannon(`cannon${side}.${fill}.barrier.${layer}`, fill, layer, tones, true),
         ]),
-        ...range(DAMAGE_STAGES).map((stage) =>
+        ...range(DAMAGE_STAGES.length).map((stage) =>
           block(`block${side}.${stage}.${layer}`, stage, layer, tones),
         ),
-        ...range(DAMAGE_STAGES).map((stage) =>
+        ...range(DAMAGE_STAGES.length).map((stage) =>
           core(`core${side}.${stage}.${layer}`, stage, layer, tones),
         ),
         ...range(SHOT_VALUES).map((index) =>
@@ -244,7 +243,7 @@ const BLOCK_BITE: readonly Point[] = [
 function block(name: string, stage: number, layer: Layer, tones: Look): SpriteDrawing {
   const size = 2 * (BLOCK_HALF + PAD)
   const half = BLOCK_HALF - OUTLINE / 2
-  const bitten = stage === DAMAGE_STAGES - 1
+  const bitten = stage === DAMAGE_STAGES.length - 1
   return {
     name,
     width: size,
@@ -340,7 +339,7 @@ const CORE_BITE: readonly Point[] = [
 function core(name: string, stage: number, layer: Layer, tones: Look): SpriteDrawing {
   const size = 2 * (CORE_RADIUS + PAD)
   const inner = CORE_RADIUS - OUTLINE / 2
-  const bitten = stage === DAMAGE_STAGES - 1
+  const bitten = stage === DAMAGE_STAGES.length - 1
   return {
     name,
     width: size,

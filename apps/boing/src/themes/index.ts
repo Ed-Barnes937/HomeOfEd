@@ -7,6 +7,15 @@ export {
   type Tint,
 } from './renderer.ts'
 export { choiceOf, sidesOf, type StoredChoice, type ThemeChoice, THEMES } from './choice.ts'
+export { missingDrawings, missingEntries, type PictureOf } from './completeness.ts'
+export {
+  type DrawnState,
+  type DrawnThing,
+  EMPTY_BOARD,
+  everythingDrawn,
+  MARBLE_VALUES,
+  SHOT_SIZES,
+} from './everythingDrawn.ts'
 export { PICKER_SCENE, PICKER_VIEW } from './pickerScene.ts'
 export {
   allowedPairs,
@@ -20,7 +29,14 @@ export {
 export {
   type BakedTheme,
   createStage,
+  DAMAGE_STAGES,
+  type DamageStage,
+  damageStageOf,
+  type EffectEntry,
+  type FurnitureStyle,
   type Ghost,
+  type ModeLayer,
+  type Motion,
   type PaintPicture,
   type SideColours,
   sidesIn,

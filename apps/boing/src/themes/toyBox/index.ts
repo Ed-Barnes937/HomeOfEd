@@ -219,6 +219,7 @@ function allSprites(sides: SideColours): SpriteDrawing[] {
 
 export const toyBox: Theme = {
   name: 'toy box',
+  weight: 1,
   colours: {
     orange: '#f28c28',
     yellow: '#f0b000',
@@ -230,6 +231,31 @@ export const toyBox: Theme = {
     red: '#e0383a',
   },
   sounds: toyBoxSounds,
+  effects: {
+    marbleReleased: 'nothing',
+    marbleLost: 'nothing',
+    marbleFaded: 'nothing',
+    marbleCollected: 'nothing',
+    marbleDoubled: 'flight',
+    cannonFired: 'nothing',
+    shotsMet: 'nothing',
+    blockCracked: 'nothing',
+    blockBroke: 'nothing',
+    coreCracked: 'nothing',
+    coreBroke: 'nothing',
+    matchWon: 'crown',
+    bumperBoing: 'nothing',
+  },
+  modeLayers: { coreDestruction: 'empty' },
+  furniture: {
+    page: '#e6dbc2',
+    face: '#fffaf0',
+    ink: '#2d2a3a',
+    shelf: '#d9c9a6',
+    outline: '0.5vmin',
+    corner: '2vmin',
+  },
+  motion: 'smooth',
   trayIcons: (sides) =>
     paintTrayIcons(sides.length, allSprites(sides), partDrawers, [
       ...PART.shadow,

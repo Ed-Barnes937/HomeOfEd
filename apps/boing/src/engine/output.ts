@@ -73,6 +73,24 @@ export type Moment =
 
 export type MomentKind = Moment['kind']
 
+const EVERY_MOMENT: Readonly<Record<MomentKind, true>> = {
+  marbleReleased: true,
+  marbleLost: true,
+  marbleFaded: true,
+  marbleCollected: true,
+  marbleDoubled: true,
+  cannonFired: true,
+  shotsMet: true,
+  blockCracked: true,
+  blockBroke: true,
+  coreCracked: true,
+  coreBroke: true,
+  matchWon: true,
+  bumperBoing: true,
+}
+
+export const MOMENT_KINDS = Object.keys(EVERY_MOMENT) as readonly MomentKind[]
+
 export interface PartView {
   readonly id: number
   readonly kind: string
