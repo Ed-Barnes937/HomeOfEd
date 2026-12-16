@@ -27,9 +27,17 @@ describe('judging the stress map against the calibration', () => {
     expect(slow.calibrationMillis).toBe(4)
   })
 
-  it('divides each window by the calibrations timed either side of it', () => {
-    const judged = judgeStress({ windowMeans: [6, 3], calibrationMeans: [2, 4, 2] }, 1)
-    expect(judged.windowRatios).toEqual([2, 1])
+  it('divides each window by the quicker of the calibrations timed either side of it', () => {
+    const judged = judgeStress({ windowMeans: [6, 3], calibrationMeans: [2, 4, 3] }, 1)
+    expect(judged.windowRatios).toEqual([3, 1])
+  })
+
+  it('keeps the ratio within 5% when one inner calibration burst runs twice as slow', () => {
+    const windowMeans = [8, 8.4, 7.6, 8.2]
+    const clean = judgeStress({ windowMeans, calibrationMeans: [1, 1, 1, 1, 1] }, 4)
+    const oneSlowBurst = judgeStress({ windowMeans, calibrationMeans: [1, 1, 2, 1, 1] }, 4)
+    expect(clean.ratio).toBe(8.1)
+    expect(Math.abs(oneSlowBurst.ratio - clean.ratio) / clean.ratio).toBeLessThan(0.05)
   })
 
   it('takes the median ratio, so one noisy window cannot decide the run', () => {
@@ -43,6 +51,12 @@ describe('judging the stress map against the calibration', () => {
     expect(atTheLine.tripsAbove).toBe(3)
     expect(atTheLine.trips).toBe(false)
     expect(overTheLine.trips).toBe(true)
+  })
+
+  it('trips when the ratio cannot be measured', () => {
+    const unmeasured = judgeStress({ windowMeans: [Number.NaN], calibrationMeans: [2, 2] }, 1.5)
+    expect(unmeasured.ratio).toBeNaN()
+    expect(unmeasured.trips).toBe(true)
   })
 
   it('needs one calibration either side of every window', () => {

@@ -51,7 +51,7 @@ export function judgeStress(timed: CalibratedStress, recordedRatio: number): Str
     )
   }
   const windowRatios = windowMeans.map(
-    (window, index) => window / ((calibrationMeans[index]! + calibrationMeans[index + 1]!) / 2),
+    (window, index) => window / Math.min(calibrationMeans[index]!, calibrationMeans[index + 1]!),
   )
   const ratio = median(windowRatios)
   const tripsAbove = tripwireLimit(recordedRatio)
@@ -62,6 +62,6 @@ export function judgeStress(timed: CalibratedStress, recordedRatio: number): Str
     ratio,
     recordedRatio,
     tripsAbove,
-    trips: ratio > tripsAbove,
+    trips: !(ratio <= tripsAbove),
   }
 }
