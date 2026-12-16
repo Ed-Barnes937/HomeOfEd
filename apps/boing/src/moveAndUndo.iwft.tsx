@@ -88,9 +88,52 @@ test('a part on a full side still moves within its half, but cannot cross to a f
   expect(await root.buildPart(lone.id)).toMatchObject({ x: 20, y: 25 })
 })
 
-test('undo reverses every editor action, one at a time, and each undo is saved', async ({
-  mountApp,
-}) => {
+const OPEN_WALL_RING = async (root: HomePagePom) => {
+  const before = await root.buildParts()
+  await root.pressPart('Wall')
+  await root.tapArena(WALL_SPOT.x, WALL_SPOT.y)
+  await changedFrom(root, before)
+  await root.pressPart('Wall')
+  await root.tapArena(WALL_SPOT.x, WALL_SPOT.y)
+  await expect(root.ringButton('Bin')).toBeVisible()
+}
+
+const UNDOABLE_EDITS: readonly {
+  readonly name: string
+  readonly setUp?: (root: HomePagePom) => Promise<void>
+  readonly edit: (root: HomePagePom) => Promise<void>
+}[] = [
+  {
+    name: 'a stamp',
+    edit: async (root) => {
+      await root.pressPart('Wall')
+      await root.tapArena(WALL_SPOT.x, WALL_SPOT.y)
+    },
+  },
+  { name: 'a turn', setUp: OPEN_WALL_RING, edit: (root) => root.pressRing('Turn right') },
+  { name: 'a longer wall', setUp: OPEN_WALL_RING, edit: (root) => root.pressRing('Longer') },
+  { name: 'a shots setting', setUp: OPEN_WALL_RING, edit: (root) => root.pressRing('Stops shots') },
+  { name: 'a bin', setUp: OPEN_WALL_RING, edit: (root) => root.pressRing('Bin') },
+  { name: 'a move', edit: (root) => root.dragArena(LEFT_CANNON, { x: 20, y: 55 }) },
+]
+
+for (const { name, setUp, edit } of UNDOABLE_EDITS) {
+  test(`undo takes back ${name}, and the undo is saved`, async ({ mountApp }) => {
+    const { root } = await mountApp()
+    await root.verifyIsShown()
+    await setUp?.(root)
+    const before = await root.buildParts()
+
+    await edit(root)
+    await changedFrom(root, before)
+    await root.undo.click()
+
+    await expect.poll(() => root.buildParts()).toEqual(before)
+    await expect.poll(() => root.savedParts()).toEqual(before)
+  })
+}
+
+test('undo goes back one editor action at a time, and each undo is saved', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
   const builds = [await root.buildParts()]
@@ -102,14 +145,6 @@ test('undo reverses every editor action, one at a time, and each undo is saved',
   await root.pressPart('Wall')
   await root.tapArena(WALL_SPOT.x, WALL_SPOT.y)
   await root.pressRing('Turn right')
-  await changed()
-  await root.pressRing('Longer')
-  await changed()
-  await root.pressRing('Stops shots')
-  await changed()
-  await root.pressRing('Bin')
-  await changed()
-  await root.dragArena(LEFT_CANNON, { x: 20, y: 55 })
   await changed()
 
   for (let at = builds.length - 2; at >= 0; at--) {

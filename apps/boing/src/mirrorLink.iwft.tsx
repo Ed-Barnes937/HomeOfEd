@@ -49,62 +49,118 @@ test('when the twin side has none left, the stamp is refused for both', async ({
   expect(await filledDots(root, 'Core')).toEqual([2, 0])
 })
 
-test('every ring action and a move change both twins, mirrored, and undo takes each back as one step', async ({
-  mountApp,
-}) => {
-  test.setTimeout(150_000)
-  const { root } = await mountApp()
-  await root.verifyIsShown()
-  await root.pressPart('Wall')
-  await root.tapArena(30, 62)
-  await root.pressPart('Spinner')
-  await root.tapArena(40, 35)
-  await root.pressPart('Spinner')
-  const builds = [await root.buildParts()]
-  const [wall, wallTwin, spinner, spinnerTwin] = builds[0]!.slice(-4).map((part) => part.id)
-  const pair = async (id: number, twin: number) => [
-    await root.buildPart(id),
-    await root.buildPart(twin),
-  ]
-  const changed = async () => builds.push(await changedFrom(root, builds.at(-1)!))
+interface Twins {
+  readonly wall: number
+  readonly wallTwin: number
+  readonly spinner: number
+  readonly spinnerTwin: number
+}
 
-  await root.tapArena(90, 62)
-  await root.pressRing('Turn right')
-  await changed()
-  expect(await pair(wall!, wallTwin!)).toMatchObject([{ turn: 23 }, { turn: 13 }])
-  await root.pressRing('Longer')
-  await changed()
-  const [longer, longerTwin] = await pair(wall!, wallTwin!)
-  expect(longer!.size).toBe(longerTwin!.size)
-  await root.pressRing('Stops shots')
-  await changed()
-  expect(await pair(wall!, wallTwin!)).toMatchObject([
-    { setting: { stopsShots: false } },
-    { setting: { stopsShots: false } },
-  ])
-  await root.tapArena(80, 35)
-  await root.pressRing('Spins clockwise')
-  await changed()
-  expect(await pair(spinner!, spinnerTwin!)).toMatchObject([
-    { setting: { direction: -1 } },
-    { setting: { direction: 1 } },
-  ])
-  await root.dragArena({ x: 30, y: 62 }, { x: 40, y: 55 })
-  await changed()
-  expect(await pair(wall!, wallTwin!)).toMatchObject([
-    { x: 40, y: 55 },
-    { x: 80, y: 55 },
-  ])
-  await root.tapArena(80, 55)
-  await root.pressRing('Bin')
-  await changed()
-  expect(await pair(wall!, wallTwin!)).toEqual([undefined, undefined])
+const TWINNED_EDITS: readonly {
+  readonly name: string
+  readonly edit: (root: HomePagePom) => Promise<void>
+  readonly mirrored: (
+    pair: (id: number, twin: number) => Promise<unknown[]>,
+    twins: Twins,
+  ) => Promise<void>
+}[] = [
+  {
+    name: 'a turn',
+    edit: async (root) => {
+      await root.tapArena(90, 62)
+      await root.pressRing('Turn right')
+    },
+    mirrored: async (pair, { wall, wallTwin }) =>
+      expect(await pair(wall, wallTwin)).toMatchObject([{ turn: 23 }, { turn: 13 }]),
+  },
+  {
+    name: 'a longer wall',
+    edit: async (root) => {
+      await root.tapArena(90, 62)
+      await root.pressRing('Longer')
+    },
+    mirrored: async (pair, { wall, wallTwin }) => {
+      const [longer, longerTwin] = (await pair(wall, wallTwin)) as MapPart[]
+      expect(longer!.size).toBe(20)
+      expect(longerTwin!.size).toBe(longer!.size)
+    },
+  },
+  {
+    name: 'a shots setting',
+    edit: async (root) => {
+      await root.tapArena(90, 62)
+      await root.pressRing('Stops shots')
+    },
+    mirrored: async (pair, { wall, wallTwin }) =>
+      expect(await pair(wall, wallTwin)).toMatchObject([
+        { setting: { stopsShots: false } },
+        { setting: { stopsShots: false } },
+      ]),
+  },
+  {
+    name: 'a spin',
+    edit: async (root) => {
+      await root.tapArena(80, 35)
+      await root.pressRing('Spins clockwise')
+    },
+    mirrored: async (pair, { spinner, spinnerTwin }) =>
+      expect(await pair(spinner, spinnerTwin)).toMatchObject([
+        { setting: { direction: -1 } },
+        { setting: { direction: 1 } },
+      ]),
+  },
+  {
+    name: 'a move',
+    edit: (root) => root.dragArena({ x: 30, y: 62 }, { x: 40, y: 55 }),
+    mirrored: async (pair, { wall, wallTwin }) =>
+      expect(await pair(wall, wallTwin)).toMatchObject([
+        { x: 40, y: 55 },
+        { x: 80, y: 55 },
+      ]),
+  },
+  {
+    name: 'a bin',
+    edit: async (root) => {
+      await root.tapArena(90, 62)
+      await root.pressRing('Bin')
+    },
+    mirrored: async (pair, { wall, wallTwin }) =>
+      expect(await pair(wall, wallTwin)).toEqual([undefined, undefined]),
+  },
+]
 
-  for (let at = builds.length - 2; at >= 0; at--) {
+for (const { name, edit, mirrored } of TWINNED_EDITS) {
+  test(`${name} changes both twins, mirrored, and undo takes it back from both as one step`, async ({
+    mountApp,
+  }) => {
+    const { root } = await mountApp()
+    await root.verifyIsShown()
+    await root.pressPart('Wall')
+    await root.tapArena(30, 62)
+    await root.pressPart('Spinner')
+    await root.tapArena(40, 35)
+    await root.pressPart('Spinner')
+    await expect.poll(async () => (await root.buildParts()).at(-1)?.kind).toBe('spinner')
+    const before = await root.buildParts()
+    const [wall, wallTwin, spinner, spinnerTwin] = before.slice(-4).map((part) => part.id)
+    const pair = async (id: number, twin: number) => [
+      await root.buildPart(id),
+      await root.buildPart(twin),
+    ]
+
+    await edit(root)
+    await changedFrom(root, before)
+    await mirrored(pair, {
+      wall: wall!,
+      wallTwin: wallTwin!,
+      spinner: spinner!,
+      spinnerTwin: spinnerTwin!,
+    })
+
     await root.undo.click()
-    await expect.poll(() => root.buildParts()).toEqual(builds[at])
-  }
-})
+    await expect.poll(() => root.buildParts()).toEqual(before)
+  })
+}
 
 test('a move refused for one twin is refused for both', async ({ mountApp, page }) => {
   const { root } = await mountApp()
