@@ -118,6 +118,7 @@ export function GamePage() {
   const [painting, setPainting] = useState(false)
   const sides = useMemo(() => sidesOf(choice), [choice])
   const firstBake = useRef({ theme: choice.theme, sides })
+  const bakedRef = useRef(firstBake.current)
   const icons = useMemo(() => choice.theme.trayIcons(sides), [choice.theme, sides])
   const pictures = useMemo(() => choice.theme.pictures(sides), [choice.theme, sides])
   const barehalves = coreless(build, mode)
@@ -141,6 +142,7 @@ export function GamePage() {
 
   useEffect(() => {
     stageRef.current?.rebake(choice.theme, sides)
+    bakedRef.current = { theme: choice.theme, sides }
   }, [choice.theme, sides])
 
   useEffect(() => {
@@ -160,6 +162,7 @@ export function GamePage() {
         ...board,
         draw: (snapshot) => stage.draw(lifted(snapshot, liftedRef.current), ghostRef.current),
         ghost: () => ghostRef.current,
+        drawInputs: () => [liftedRef.current, bakedRef.current.theme, bakedRef.current.sides],
       }).then((stopShowing) => {
         if (left) stopShowing()
         else stop = stopShowing

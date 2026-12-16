@@ -31,6 +31,7 @@ interface SeenLook {
 interface WatchedCues {
   readonly motionsStarted: { readonly name: string; readonly path: EventTarget[] }[]
   readonly looksSeen: SeenLook[]
+  readonly arenaDraws: { count: number }
 }
 
 export interface ShownHalf {
@@ -193,10 +194,12 @@ export class HomePagePom extends BasePage {
   }
 
   async arenaSignature(side: Side): Promise<string> {
+    await this.hookIsSet()
     return this.arena.evaluate(
-      (arena, side) =>
+      (arena, [side, key]) =>
         new Promise<string>((resolve, reject) => {
           const canvas = arena as HTMLCanvasElement
+          ;(arena as unknown as Record<string, BoingTestHook>)[key]!.redraw?.()
           const tries = { left: 60 }
           const read = () =>
             requestAnimationFrame(() => {
@@ -224,7 +227,7 @@ export class HomePagePom extends BasePage {
             })
           read()
         }),
-      side,
+      [side, BOING_TEST_HOOK_KEY] as const,
     )
   }
 
@@ -447,8 +450,16 @@ export class HomePagePom extends BasePage {
   private async watchCues(): Promise<void> {
     await this.page.evaluate(() => {
       if ('motionsStarted' in window) return
-      const cues: WatchedCues = { motionsStarted: [], looksSeen: [] }
+      const cues: WatchedCues = { motionsStarted: [], looksSeen: [], arenaDraws: { count: 0 } }
       Object.assign(window, cues)
+      const clear = Object.getOwnPropertyDescriptor(WebGL2RenderingContext.prototype, 'clear')!
+        .value as (this: WebGL2RenderingContext, mask: GLbitfield) => void
+      WebGL2RenderingContext.prototype.clear = function (mask) {
+        if (this.canvas instanceof HTMLCanvasElement && this.canvas.dataset.testid === 'arena') {
+          cues.arenaDraws.count += 1
+        }
+        clear.call(this, mask)
+      }
       document.addEventListener('animationstart', (event) =>
         cues.motionsStarted.push({ name: event.animationName, path: event.composedPath() }),
       )
@@ -468,6 +479,27 @@ export class HomePagePom extends BasePage {
         }
       }).observe(document.documentElement, { subtree: true, childList: true, attributes: true })
     })
+  }
+
+  async arenaDraws(): Promise<number> {
+    return this.page.evaluate(() => (window as unknown as WatchedCues).arenaDraws.count)
+  }
+
+  async arenaDrawsOver(frames: number): Promise<number> {
+    return this.page.evaluate(
+      (frames) =>
+        new Promise<number>((resolve) => {
+          const { arenaDraws } = window as unknown as WatchedCues
+          const from = arenaDraws.count
+          let left = frames
+          requestAnimationFrame(function wait() {
+            left -= 1
+            if (left > 0) requestAnimationFrame(wait)
+            else resolve(arenaDraws.count - from)
+          })
+        }),
+      frames,
+    )
   }
 
   async lookOf(owner: Locator): Promise<string> {

@@ -8,4 +8,5 @@ export interface BoingTestHook {
   snapshot(): Snapshot
   ghost?(): Ghost | null
   build?(): BoardMap
+  redraw?(): void
 }

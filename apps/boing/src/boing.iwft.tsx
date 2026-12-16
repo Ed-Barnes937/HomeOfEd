@@ -37,6 +37,45 @@ test('opens in the build on the plain starter, where nothing moves', async ({ mo
   expect(await root.snapshot()).toEqual(board)
 })
 
+test('the build draws the arena only when something in its picture changes', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await expect.poll(() => root.arenaDrawsOver(30)).toBe(0)
+
+  const beforeClear = await root.arenaDraws()
+  await root.clearAll.click()
+  await root.clearEverything.click()
+  await expect.poll(() => root.arenaDraws()).toBeGreaterThan(beforeClear)
+  await expect.poll(() => root.arenaDrawsOver(30)).toBe(0)
+
+  await root.pressPart('Peg')
+  await root.pressArena(30, 30)
+  const beforeSlide = await root.arenaDraws()
+  await root.slideTo(40, 30)
+  await expect.poll(() => root.ghost()).toMatchObject({ part: { kind: 'peg', x: 40 } })
+  await expect.poll(() => root.arenaDraws()).toBeGreaterThan(beforeSlide)
+  await expect.poll(() => root.arenaDrawsOver(30)).toBe(0)
+  const beforeLift = await root.arenaDraws()
+  await root.lift()
+  await expect.poll(() => root.arenaDraws()).toBeGreaterThan(beforeLift)
+  await expect.poll(() => root.arenaDrawsOver(30)).toBe(0)
+
+  await root.paintbrush.click()
+  const beforePaint = await root.arenaDraws()
+  await root.colourDot('Left', 'Pink').click()
+  await expect.poll(() => root.arenaDraws()).toBeGreaterThan(beforePaint)
+  await expect.poll(() => root.arenaDrawsOver(30)).toBe(0)
+
+  const beforeResize = await root.arenaDraws()
+  const viewport = page.viewportSize()!
+  await page.setViewportSize({ width: viewport.width - 100, height: viewport.height - 60 })
+  await expect.poll(() => root.arenaDraws()).toBeGreaterThan(beforeResize)
+  await expect.poll(() => root.arenaDrawsOver(30)).toBe(0)
+})
+
 test('Play starts a match from the build, with marbles appearing and falling', async ({
   mountApp,
 }) => {
