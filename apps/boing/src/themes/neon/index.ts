@@ -9,7 +9,7 @@ import { isStretched, paintTrayIcons } from '../toyBox/trayIcons.ts'
 import { neonBattleSprites } from './battleSprites.ts'
 import { neonPicturePainter } from './pictures.ts'
 import { neonSpinnerAndBumperSprites } from './spinnerAndBumperSprites.ts'
-import { NEON_LAYERS, neonSprites, paintNeonBackdrop } from './sprites.ts'
+import { NEON_LAYERS, neonSprites, NIGHT, paintNeonBackdrop } from './sprites.ts'
 
 const PX_PER_STEP = 40
 const BACKDROP_PX_PER_STEP = 10
@@ -22,7 +22,7 @@ const TRAIL_TAIL_RADIUS = 0.2
 const ARC_BOW = 0.22
 
 const SHARED_SOUNDS = toyBox.sounds
-const SHARED_FURNITURE = toyBox.furniture
+const SHARED_FURNITURE = { ...toyBox.furniture, iconPlate: NIGHT }
 
 interface Pass {
   readonly layer: Layer

@@ -255,6 +255,7 @@ export const toyBox: Theme = {
     outline: '0.5vmin',
     corner: '2vmin',
     lift: '0.1vmin',
+    iconPlate: 'transparent',
   },
   motion: 'smooth',
   pixelGrid: null,

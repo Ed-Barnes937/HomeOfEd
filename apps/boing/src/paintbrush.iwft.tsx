@@ -234,6 +234,33 @@ test('pixels wiggles and shakes the page in steps where toy box moves smoothly',
   await expect.poll(() => root.easingsNow(root.trayPart('Core'))).toEqual(['steps(2, jump-none)'])
 })
 
+test('a dark-faced theme keeps the tick, the cross and the tray icons legible', async ({
+  mount,
+  page,
+}) => {
+  await mount(<IwftApp withTestTheme />)
+  const root = new HomePagePom(page)
+  await root.verifyIsShown()
+  const plate = () =>
+    root
+      .trayPart('Peg')
+      .locator('img')
+      .evaluate((icon) => getComputedStyle(icon).backgroundColor)
+  expect(await plate()).toBe('rgba(0, 0, 0, 0)')
+
+  await root.paintbrush.click()
+  await root.themePicture('Test').check()
+  await root.paintbrush.click()
+
+  await expect.poll(plate).toBe('rgb(16, 32, 48)')
+  await root.clearAll.click()
+  for (const answer of [root.clearEverything, root.keepEverything]) {
+    expect(await answer.locator('svg').evaluate((icon) => getComputedStyle(icon).color)).toBe(
+      'rgb(255, 250, 240)',
+    )
+  }
+})
+
 test('the theme and side colours are remembered on the device', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()

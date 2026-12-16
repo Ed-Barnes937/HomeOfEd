@@ -22,7 +22,7 @@ import {
 export const NEON_LAYERS = ['shadow', 'face'] as const satisfies readonly Layer[]
 export type NeonLayer = (typeof NEON_LAYERS)[number]
 
-const NIGHT = '#07060f'
+export const NIGHT = '#07060f'
 const GRID = 'rgba(120, 130, 255, 0.08)'
 const HAZE = 'rgba(70, 60, 150, 0.22)'
 export const NEUTRAL = '#a9b3ff'
