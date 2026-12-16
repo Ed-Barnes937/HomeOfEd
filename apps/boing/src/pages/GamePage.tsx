@@ -38,6 +38,7 @@ import {
 import { Ring } from './editor/Ring.tsx'
 import { type Refusal, Tray, TrayTool } from './editor/Tray.tsx'
 import { useArenaPress } from './editor/useArenaPress.ts'
+import { furnitureStyle } from './furniture.ts'
 import styles from './GamePage.module.scss'
 import { PaintbrushIcon, ShelfIcon } from './icons.tsx'
 import { MatchResult } from './MatchResult.tsx'
@@ -48,6 +49,7 @@ import { type OwnMap, Shelf, SHELF_ID, type ShelfStarter } from './shelf/Shelf.t
 import { browserShelf, ShelfContext } from './shelfContext.ts'
 import { browserSound, SoundContext } from './soundContext.ts'
 import { SpeakerButton } from './SpeakerButton.tsx'
+import { ThemesContext } from './themesContext.ts'
 import { winnerOf } from './winnerOf.ts'
 
 const SHAKE_MS = 400
@@ -101,7 +103,8 @@ export function GamePage() {
     },
     liftAt,
   )
-  const [choice, setChoice] = useState<ThemeChoice>(() => choiceOf(shelf.device()))
+  const themes = useContext(ThemesContext)
+  const [choice, setChoice] = useState<ThemeChoice>(() => choiceOf(shelf.device(), themes))
   const [painting, setPainting] = useState(false)
   const sides = useMemo(() => sidesOf(choice), [choice])
   const firstBake = useRef({ theme: choice.theme, sides })
@@ -363,7 +366,12 @@ export function GamePage() {
   }
 
   return (
-    <main data-testid="game-page" className={styles.page} onPointerDown={closeRingOutside}>
+    <main
+      data-testid="game-page"
+      className={styles.page}
+      style={furnitureStyle(choice.theme.furniture)}
+      onPointerDown={closeRingOutside}
+    >
       <Tray
         parts={mode.parts.map((kind) => ({ kind, supply: supplyOf(build, mode, kind) }))}
         icons={icons}
@@ -395,6 +403,7 @@ export function GamePage() {
         {painting && phase === 'build' && (
           <PaintPanel
             id={PAINT_PANEL_ID}
+            themes={themes}
             choice={choice}
             onPress={() => sound.press('click')}
             onTheme={onTheme}

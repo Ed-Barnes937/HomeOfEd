@@ -1,6 +1,7 @@
 import { expect } from '@playwright/experimental-ct-react'
 
-import { type HomePagePom, type Side } from './testing/HomePagePom.ts'
+import { HomePagePom, type Side } from './testing/HomePagePom.ts'
+import { IwftApp } from './testing/IwftApp.tsx'
 import { test } from './testing/iwftTest.tsx'
 
 const WHEEL = ['Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Purple', 'Pink', 'Red']
@@ -75,6 +76,29 @@ test('choosing a colour moves the greying and recolours the arena and the tray',
     .not.toBe(iconBefore)
   await expect.poll(() => root.arenaSignature('Left')).not.toBe(arenaBefore.left)
   expect(await root.arenaSignature('Right')).toBe(arenaBefore.right)
+})
+
+test('choosing a theme restyles the page furniture and recolours the shared icons', async ({
+  mount,
+  page,
+}) => {
+  await mount(<IwftApp withTestTheme />)
+  const root = new HomePagePom(page)
+  await root.verifyIsShown()
+  const face = () =>
+    root.trayPart('Core').evaluate((part) => getComputedStyle(part).backgroundColor)
+  const ink = () =>
+    root
+      .control('Play')
+      .locator('svg')
+      .evaluate((icon) => getComputedStyle(icon).color)
+  expect(await face()).toBe('rgb(255, 250, 240)')
+
+  await root.paintbrush.click()
+  await root.themePicture('Test').check()
+
+  await expect.poll(face).toBe('rgb(64, 80, 96)')
+  expect(await ink()).toBe('rgb(240, 224, 208)')
 })
 
 test('the theme and side colours are remembered on the device', async ({ mountApp }) => {

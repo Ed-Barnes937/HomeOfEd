@@ -1,8 +1,8 @@
 @use '../motion';
 
 .column {
-  --part-face: #fffaf0;
-  --part-edge: #2d2a3a;
+  --part-face: var(--furniture-face);
+  --part-edge: var(--furniture-ink);
   --part-armed: #f6c453;
   --part-refused: #d64545;
 
@@ -42,8 +42,8 @@
   display: grid;
   place-items: center;
   padding: 0;
-  border: 0.5vmin solid var(--part-edge);
-  border-radius: 2vmin;
+  border: var(--furniture-outline) solid var(--part-edge);
+  border-radius: var(--furniture-corner);
   background: var(--part-face);
   box-shadow: 0 0.7vmin 0 var(--part-edge);
   cursor: pointer;

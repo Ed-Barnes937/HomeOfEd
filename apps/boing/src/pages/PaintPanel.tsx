@@ -4,7 +4,6 @@ import {
   type ColourName,
   type Theme,
   type ThemeChoice,
-  THEMES,
 } from '../themes/index.ts'
 import styles from './PaintPanel.module.scss'
 import { ThemePicture } from './ThemePicture.tsx'
@@ -13,17 +12,18 @@ const SIDE_NAMES = ['Left', 'Right'] as const
 
 interface PaintPanelProps {
   readonly id: string
+  readonly themes: readonly Theme[]
   readonly choice: ThemeChoice
   readonly onPress: () => void
   readonly onTheme: (theme: Theme) => void
   readonly onColour: (side: number, colour: ColourName) => void
 }
 
-export function PaintPanel({ id, choice, onPress, onTheme, onColour }: PaintPanelProps) {
+export function PaintPanel({ id, themes, choice, onPress, onTheme, onColour }: PaintPanelProps) {
   return (
     <div id={id} role="dialog" aria-label="Themes and colours" className={styles.panel}>
       <div role="radiogroup" aria-label="Themes" className={styles.themes}>
-        {THEMES.map((theme) => (
+        {themes.map((theme) => (
           <label key={theme.name} className={styles.theme}>
             <input
               type="radio"
