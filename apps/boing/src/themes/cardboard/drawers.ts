@@ -49,11 +49,9 @@ function stackOf(depth: number, shadow: Shift, card: readonly (readonly [Layer, 
 }
 
 export const PART = stackOf(0.36, { x: 0.22, y: 0.5 }, [
-  ['cardDark', 1],
-  ['cardLight', 0.8],
-  ['cardLight', 0.6],
-  ['cardDark', 0.4],
-  ['cardLight', 0.2],
+  ['cardLight', 1],
+  ['cardDark', 2 / 3],
+  ['cardLight', 1 / 3],
 ])
 export const MARBLE = stackOf(0.14, { x: 0.12, y: 0.3 }, [['cardDark', 1]])
 export const SHOT = stackOf(0, { x: 0.22, y: 0.45 }, [])

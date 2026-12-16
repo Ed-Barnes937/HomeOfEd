@@ -1,7 +1,7 @@
 import { ARENA, type Snapshot } from '../../engine/index.ts'
 import { SHOT_SIZES } from '../everythingDrawn.ts'
 import { type Renderer, type SpriteFrame, SpriteBatch, type Tint } from '../renderer.ts'
-import { bakeAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
+import { bakeAtlas, type BakedAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
 import { type Ghost, type SideColours, type Theme } from '../theme.ts'
 import { toyBox } from '../toyBox/index.ts'
 import { paintBackdrop } from './backdrop.ts'
@@ -28,6 +28,17 @@ interface Sprite {
 
 function allSprites(sides: SideColours): SpriteDrawing[] {
   return [...cardboardSprites(sides), ...battleSprites(sides), ...confettiSprites(sides)]
+}
+
+let lastAtlas: { key: string; drawings: SpriteDrawing[]; atlas: BakedAtlas } | null = null
+
+function atlasFor(sides: SideColours) {
+  const key = sides.join()
+  if (lastAtlas?.key !== key) {
+    const drawings = allSprites(sides)
+    lastAtlas = { key, drawings, atlas: bakeAtlas(drawings, PX_PER_STEP) }
+  }
+  return lastAtlas
 }
 
 function shotSize(value: number): number {
@@ -69,8 +80,7 @@ export const cardboard: Theme = {
   trayIcons: (sides) => paintTrayIcons(sides.length, allSprites(sides), partDrawers),
   pictures: (sides) => picturePainter(allSprites(sides), partDrawers),
   bake(renderer, sides) {
-    const drawings = allSprites(sides)
-    const atlas = bakeAtlas(drawings, PX_PER_STEP)
+    const { drawings, atlas } = atlasFor(sides)
     const sheet = renderer.loadSheet(atlas.image, true)
     const backdropImage = paintBackdrop(BACKDROP_PX_PER_STEP)
     const backdrop = renderer.loadSheet(backdropImage, true)

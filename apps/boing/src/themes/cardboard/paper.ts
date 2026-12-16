@@ -33,6 +33,7 @@ export interface Stacked {
   readonly trace: Trace
   readonly face: PaintFace
   readonly cut?: Trace
+  readonly layers?: readonly Layer[]
 }
 
 const CARD_FILL: Readonly<Record<Exclude<Layer, 'shadow' | 'face'>, string>> = {
@@ -61,7 +62,7 @@ export function paintLayer(
 
 export function stacked(drawing: Stacked): SpriteDrawing[] {
   const pad = 2 * SHADOW_SPREAD
-  return LAYERS.map((layer) => ({
+  return (drawing.layers ?? LAYERS).map((layer) => ({
     name: `${drawing.name}.${layer}`,
     width: drawing.width + pad,
     height: drawing.height + pad,

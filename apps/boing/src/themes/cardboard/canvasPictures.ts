@@ -27,7 +27,7 @@ const FRAMING: Readonly<Record<string, Framing>> = {
   core: { across: 4 },
   peg: { across: 1.8, y: -0.1 },
   wall: { across: 6.4, size: 7, angle: -Math.PI / 4 },
-  spinner: { across: 6.4, size: 7, angle: Math.PI / 4 },
+  spinner: { across: 7.4, size: 6, angle: Math.PI / 4 },
   bumper: { across: 3.2 },
 }
 

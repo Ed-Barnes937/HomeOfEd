@@ -364,6 +364,7 @@ function marble(name: string, colour: string, value: number): SpriteDrawing[] {
     width: 2 * MARBLE_RADIUS,
     height: 2 * MARBLE_RADIUS,
     trace: circle(0, 0, MARBLE_RADIUS),
+    layers: ['shadow', 'cardDark', 'face'],
     face(c) {
       paperTop(
         c,
