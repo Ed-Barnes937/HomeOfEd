@@ -266,7 +266,7 @@ export function GamePage() {
   }
 
   function changeBuild(next: SavedMap) {
-    setHistory([...history, build])
+    setHistory((was) => [...was, build])
     keep(next)
   }
 

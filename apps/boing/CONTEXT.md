@@ -97,7 +97,16 @@ Tap a tray part so the next arena taps place it.
 Place the armed part where the child taps.
 
 **Ghost**:
-The see-through armed part that follows a press and slide, showing where it will land. It lands on lift.
+The see-through part that follows a press and slide, showing where it will land: the armed part, or a placed part being moved. It lands on lift.
+
+**Move**:
+Drag a placed part to a new spot, snapped like a stamp. The only drag in the editor.
+
+**Undo**:
+The always-on-screen button that takes back the last editor action, one at a time.
+
+**Clear-all**:
+Remove every part, after a tick to confirm; undo brings them back.
 
 **Ring**:
 The buttons around a placed part: turn, longer, shorter, its setting, bin. It shows only what that part can do.

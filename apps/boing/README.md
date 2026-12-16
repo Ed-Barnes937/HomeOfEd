@@ -124,6 +124,18 @@ button, and a bin. Each press is one editor action (`change(build, kinds, action
 a stamp; a turn wraps within 0 to 23, a turn or resize is kept inside the arena like a stamp, a
 setting flip never moves the part, and a size past its bounds is refused: the button shakes and
 nothing changes. A stamp without a `startSize` takes the smallest size. The test hook's `build()` reads the build.
+A ring in a corner, where the fan would step far out, packs its buttons close round the part instead.
+
+With nothing armed, press and slide on a placed part to move it (`move(build, kinds, mode, part, to)`,
+the one drag): it lifts out of the drawing and follows as a ghost, snapped and kept inside like a stamp,
+and lands on lift. It may not cross to a half with none of its kind left, nor land on its own kind.
+On touch the ghost rises above the fingertip as the slide grows, up to 72 px, and never above the
+arena's top edge, so a slide reaches the top band. Undo and clear-all sit at the right of the run
+controls (`src/pages/editor/EditTools.tsx`), locked during a run. Every editor action (stamp, ring
+step, bin, move, clear-all) goes through `changeBuild`, which keeps the build before it; undo takes
+them back one at a time and saves, and opening a map starts a fresh history. Clear-all asks with a
+tick and a cross. Undo with nothing to take back, or clear-all on an empty build, shakes and thuds.
+A move lands with the stamp sound, the tick with the bin sound, the other buttons click.
 
 Drawing goes through a theme's baked sprites and the WebGL2 renderer in `src/themes`, through a
 view (the whole arena for now). Whole-frontend tests read the arena through the test hook on
