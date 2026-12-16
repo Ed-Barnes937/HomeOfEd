@@ -497,6 +497,7 @@ export class HomePagePom extends BasePage {
     await this.chain.click()
     await expect(this.chain).toHaveAttribute('aria-pressed', 'false')
   }
+
   async storedSideColours(): Promise<readonly string[] | null> {
     return this.page.evaluate(
       (key) =>
