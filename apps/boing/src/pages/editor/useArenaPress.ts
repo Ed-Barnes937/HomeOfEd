@@ -8,7 +8,7 @@ const RIDE_ABOVE_FINGER_PX = 72
 interface Press {
   readonly id: number
   readonly from: Point
-  readonly at: Point
+  readonly start: Point
   readonly finger: boolean
   sliding: boolean
   farthest: number
@@ -38,13 +38,13 @@ export function useArenaPress(
   return {
     onPointerDown(event) {
       if (!event.isPrimary || event.button !== 0 || !canPress()) return
-      const at = arenaPointOf(event, 0)
-      if (!at) return
+      const start = arenaPointOf(event, 0)
+      if (!start) return
       event.currentTarget.setPointerCapture(event.pointerId)
       pressRef.current = {
         id: event.pointerId,
         from: { x: event.clientX, y: event.clientY },
-        at,
+        start,
         finger: event.pointerType === 'touch',
         sliding: false,
         farthest: 0,
@@ -57,21 +57,21 @@ export function useArenaPress(
       press.farthest = Math.max(press.farthest, moved)
       if (!press.sliding && moved < SLIDE_PX) return
       press.sliding = true
-      onSlide(slidPointOf(event, press), press.at)
+      onSlide(slidPointOf(event, press), press.start)
     },
     onPointerUp(event) {
       const press = pressOf(event)
       if (!press) return
       pressRef.current = null
       const at = slidPointOf(event, press)
-      onSlide(null, press.at)
-      if (at) onLift(at, press.at, press.sliding)
+      onSlide(null, press.start)
+      if (at) onLift(at, press.start, press.sliding)
     },
     onPointerCancel(event) {
       const press = pressOf(event)
       if (!press) return
       pressRef.current = null
-      onSlide(null, press.at)
+      onSlide(null, press.start)
     },
   }
 }
