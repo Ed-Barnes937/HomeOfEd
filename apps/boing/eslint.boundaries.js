@@ -23,7 +23,8 @@ const box2dStaysInTheEngine = {
 
 const calibrationImportsOnlyBox2D = {
   regex: '^(?!box2d3-wasm/compat$)',
-  message: 'The calibration workload imports only box2d3-wasm/compat, so boing cannot change its speed.',
+  message:
+    'The calibration workload imports only box2d3-wasm/compat, so boing cannot change its speed.',
 }
 
 const loosenedMaths = [
@@ -69,6 +70,11 @@ const clocksThroughTheGlobal = ['window', 'globalThis', 'self'].flatMap((object)
   clocks.map(({ name, message }) => ({ object, property: name, message })),
 )
 
+const nothingThroughTheGlobal = {
+  selector: 'MemberExpression[object.name=/^(globalThis|window|self)$/]',
+  message: 'Reach nothing through the global object.',
+}
+
 export const folderBoundaries = [
   {
     files: ['src/engine/**'],
@@ -98,6 +104,7 @@ export const folderBoundaries = [
           selector: 'ImportExpression',
           message: 'A dynamic import() can reach boing unseen; import statically.',
         },
+        nothingThroughTheGlobal,
       ],
     },
   },
@@ -127,10 +134,7 @@ export const folderBoundaries = [
           selector: "BinaryExpression[operator='**'], AssignmentExpression[operator='**=']",
           message: 'Browsers may round ** differently; multiply instead.',
         },
-        {
-          selector: 'MemberExpression[object.name=/^(globalThis|window|self)$/]',
-          message: 'Reach nothing through the global object.',
-        },
+        nothingThroughTheGlobal,
       ],
     },
   },

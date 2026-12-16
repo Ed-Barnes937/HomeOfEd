@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { cpus } from 'node:os'
 
 import { type BrowserType, chromium, expect, test, webkit } from '@playwright/test'
 
@@ -56,7 +57,7 @@ test.describe('the stress map in the headless runner', () => {
       const timed = await timeStressIn(type, origin)
       const judged = judgeStress(timed, recorded.stepToCalibrationRatio[name]!)
       console.log(
-        `stress ${name}: ${judged.trips ? 'FAIL' : 'pass'}; stress step ${judged.stressMillis.toFixed(3)} ms, calibration step ${judged.calibrationMillis.toFixed(3)} ms, ratio ${judged.ratio.toFixed(3)}; recorded ratio ${judged.recordedRatio} (${recorded.status}), trips above ${judged.tripsAbove.toFixed(3)}`,
+        `stress ${name}: ${judged.trips ? 'FAIL' : 'pass'}; stress step ${judged.stressMillis.toFixed(3)} ms, calibration step ${judged.calibrationMillis.toFixed(3)} ms, ratio ${judged.ratio.toFixed(3)}; recorded ratio ${judged.recordedRatio} (${recorded.status}), trips above ${judged.tripsAbove.toFixed(3)}; cpu ${cpus()[0]?.model ?? 'unknown'}`,
       )
       console.log(
         `stress ${name} detail: windows ${list(timed.windowMeans)} ms; calibrations ${list(timed.calibrationMeans)} ms; window ratios ${list(judged.windowRatios)}`,

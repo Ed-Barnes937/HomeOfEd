@@ -67,9 +67,17 @@ const forbiddenCrossings: [string, string, string][] = [
     'crossBrowser/calibrationLintFixture.ts',
     "export const engine = import('../engine/index.ts')",
   ],
+  ['calibration', 'crossBrowser/calibrationLintFixture.ts', 'export const x = window.x'],
+  [
+    'calibration',
+    'crossBrowser/calibrationLintFixture.ts',
+    'export const now = globalThis.performance.now()',
+  ],
+  ['calibration', 'crossBrowser/calibrationLintFixture.ts', "export const x = self['x']"],
 ]
 
 const allowedCrossings: [string, string, string][] = [
+  ['calibration', 'crossBrowser/calibrationLintFixture.ts', 'export const now = performance.now()'],
   [
     'calibration',
     'crossBrowser/calibrationLintFixture.ts',
