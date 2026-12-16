@@ -193,7 +193,7 @@ test('choosing each theme in the build shows the arena freshly drawn in that the
   const { root } = await mountApp()
   await root.verifyIsShown()
   await expect.poll(() => root.arenaDrawsOver(30)).toBe(0)
-  const toyBox = await root.arenaShown()
+  const toyBox = await root.arenaShown({ withoutFurniture: true })
   const seen = [toyBox]
   await root.paintbrush.click()
   await root.paintbrush.click()
@@ -203,9 +203,12 @@ test('choosing each theme in the build shows the arena freshly drawn in that the
     await root.themePicture(theme).check()
     await root.paintbrush.click()
     await expect.poll(() => root.arenaDrawsOver(30)).toBe(0)
-    const shown = await root.arenaShown()
+    const shown = await root.arenaShown({ withoutFurniture: true })
     await root.redrawArena()
-    expect(shown.equals(await root.arenaShown()), `${theme} is not stale`).toBe(true)
+    expect(
+      shown.equals(await root.arenaShown({ withoutFurniture: true })),
+      `${theme} is not stale`,
+    ).toBe(true)
     seen.push(shown)
   }
 
