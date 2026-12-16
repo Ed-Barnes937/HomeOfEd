@@ -145,6 +145,12 @@ A theme is one `Theme` (`src/themes/theme.ts`), with no default for anything
   `'empty'`), `furniture` (the page furniture's colours, outline and corner), `motion` (smooth
   or stepped) and `weight` (how heavy it is to draw; the bench takes the heaviest).
 
+The game page sets the chosen theme's `furniture` as `--furniture-*` custom properties on its
+root (`pages/furniture.ts`); the tray, ring, shelf, run controls and paint panel read them, and
+the one shared icon set (`pages/icons.tsx`) draws in `currentColor`, so it follows the ink. The
+highlight yellow and the refusal red are shared, not per theme. The page takes its theme list
+from `ThemesContext` (default `THEMES`); the paintbrush test adds a test theme through it.
+
 The completeness check has two halves. `missingEntries(theme)` (Vitest, over `THEMES`) lists any
 moment with no effect entry, any sound with no voice and any mode with no layer.
 `missingDrawings(theme, sides, kinds, pictureOf)` (run in the browser by

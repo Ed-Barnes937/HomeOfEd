@@ -47,6 +47,22 @@ test('the paintbrush opens a wordless panel: the theme picture and eight dots pe
   await expect(root.paintPanel).toHaveCount(0)
 })
 
+test('the open panel sits in the tray column below the paintbrush, so the whole arena stays in view', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  await root.paintbrush.click()
+
+  await expect(root.paintPanel).toBeVisible()
+  const panel = (await root.paintPanel.boundingBox())!
+  const arena = (await root.arena.boundingBox())!
+  const brush = (await root.paintbrush.boundingBox())!
+  expect(panel.x + panel.width).toBeLessThanOrEqual(arena.x)
+  expect(panel.y).toBeGreaterThanOrEqual(brush.y + brush.height)
+})
+
 test('choosing a colour moves the greying and recolours the arena and the tray', async ({
   mountApp,
 }) => {

@@ -6,10 +6,16 @@
 
   position: absolute;
   z-index: 2;
-  top: 0;
+  top: calc(var(--part-size) + var(--tray-gap));
+  right: 0;
   left: 0;
+  box-sizing: border-box;
   display: grid;
+  min-height: calc(100% - var(--part-size) - var(--tray-gap));
+  grid-template-columns: 1fr 1fr;
   gap: 2vmin;
+  align-content: space-between;
+  justify-items: center;
   padding: 2vmin;
   border: var(--furniture-outline) solid var(--panel-edge);
   border-radius: var(--furniture-corner);
@@ -19,12 +25,15 @@
 
 .themes {
   display: flex;
+  grid-column: 1 / -1;
   gap: 1.4vmin;
+  justify-self: stretch;
 }
 
 .theme {
   position: relative;
   display: block;
+  flex: 1;
   border: var(--furniture-outline) solid var(--panel-edge);
   border-radius: calc(var(--furniture-corner) * 0.7);
   overflow: hidden;
@@ -50,13 +59,14 @@
 
 .picture {
   display: block;
-  width: calc(var(--dot-size) * 4);
+  width: 100%;
   aspect-ratio: 5 / 3;
 }
 
 .dots {
   display: flex;
-  gap: 1.2vmin;
+  flex-direction: column;
+  gap: 1vmin;
 }
 
 .dot {

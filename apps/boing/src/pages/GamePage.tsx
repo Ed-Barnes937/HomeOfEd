@@ -372,34 +372,33 @@ export function GamePage() {
       style={furnitureStyle(choice.theme.furniture)}
       onPointerDown={closeRingOutside}
     >
-      <Tray
-        parts={mode.parts.map((kind) => ({ kind, supply: supplyOf(build, mode, kind) }))}
-        icons={icons}
-        sides={sides}
-        armed={armed}
-        refusal={refusal}
-        locked={phase !== 'build'}
-        onPick={onPick}
-        tools={
-          <>
-            <TrayTool
-              label="Themes and colours"
-              expanded={painting}
-              controls={PAINT_PANEL_ID}
-              disabled={phase !== 'build'}
-              onPress={() => {
-                sound.press('click')
-                setPainting((was) => !was)
-              }}
-            >
-              <PaintbrushIcon />
-            </TrayTool>
-            <SpeakerButton muted={muted} onToggle={onToggleSound} />
-          </>
-        }
-      />
-      <div className={styles.arenaBox}>
-        <canvas data-testid="arena" ref={canvasRef} className={styles.arena} {...press} />
+      <div className={styles.trayColumn}>
+        <Tray
+          parts={mode.parts.map((kind) => ({ kind, supply: supplyOf(build, mode, kind) }))}
+          icons={icons}
+          sides={sides}
+          armed={armed}
+          refusal={refusal}
+          locked={phase !== 'build'}
+          onPick={onPick}
+          tools={
+            <>
+              <TrayTool
+                label="Themes and colours"
+                expanded={painting}
+                controls={PAINT_PANEL_ID}
+                disabled={phase !== 'build'}
+                onPress={() => {
+                  sound.press('click')
+                  setPainting((was) => !was)
+                }}
+              >
+                <PaintbrushIcon />
+              </TrayTool>
+              <SpeakerButton muted={muted} onToggle={onToggleSound} />
+            </>
+          }
+        />
         {painting && phase === 'build' && (
           <PaintPanel
             id={PAINT_PANEL_ID}
@@ -410,6 +409,9 @@ export function GamePage() {
             onColour={onColour}
           />
         )}
+      </div>
+      <div className={styles.arenaBox}>
+        <canvas data-testid="arena" ref={canvasRef} className={styles.arena} {...press} />
         {phase === 'build' && ringedPart && ringedKind && (
           <Ring
             ref={ringRef}

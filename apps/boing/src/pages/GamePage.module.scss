@@ -33,6 +33,10 @@
   align-items: center;
 }
 
+.trayColumn {
+  position: relative;
+}
+
 .arenaBox {
   position: relative;
   border-radius: calc(var(--furniture-corner) * 0.8);
