@@ -48,26 +48,26 @@ Calibration: red and pink 15.8 (must fail), orange and teal 47.6 (must pass).
 
 | pair | sides | marble values | parts on backdrop | protan | deutan | tritan | lowest fill contrast |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| orange and green | 48.7 (dropper) | 34.9 (orange marble 1 and marble 2) | 64.7 (orange cannon) | **5.5** | **7.6** | 60.0 | orange 2.62:1 (dropper), green 2.59:1 (dropper) |
-| orange and teal | 47.6 (dropper) | 34.8 (teal marble 1 and marble 2) | 54.0 (teal cannon) | 25.1 | 35.0 | 59.3 | orange 2.62:1 (dropper), teal 2.35:1 (dropper) |
-| orange and blue | 52.9 (dropper) | 34.9 (orange marble 1 and marble 2) | 38.9 (blue cannon) | 57.4 | 62.4 | 64.9 | orange 2.62:1 (dropper), blue 1.94:1 (dropper) |
-| orange and purple | 55.2 (dropper) | 34.9 (orange marble 1 and marble 2) | 34.0 (purple cannon) | 60.1 | 61.8 | 29.9 | orange 2.62:1 (dropper), purple 1.77:1 (dropper) |
-| orange and pink | 39.6 (collector) | 34.9 (orange marble 1 and marble 2) | 43.6 (pink cannon) | 38.4 | 21.9 | **12.8** | orange 2.62:1 (dropper), pink 1.87:1 (dropper) |
-| yellow and teal | 42.8 (collector) | 32.6 (yellow marble 1 and marble 2) | 54.0 (teal cannon) | 27.4 | 38.1 | 52.8 | yellow 3.15:1 (dropper), teal 2.35:1 (dropper) |
-| yellow and blue | 60.1 (dropper) | 32.6 (yellow marble 1 and marble 2) | 38.9 (blue cannon) | 60.5 | 65.8 | 59.7 | yellow 3.15:1 (dropper), blue 1.94:1 (dropper) |
-| yellow and purple | 67.4 (dropper) | 32.6 (yellow marble 1 and marble 2) | 34.0 (purple cannon) | 64.0 | 65.2 | 31.0 | yellow 3.15:1 (dropper), purple 1.77:1 (dropper) |
-| yellow and pink | 54.1 (dropper) | 32.6 (yellow marble 1 and marble 2) | 43.6 (pink cannon) | 43.6 | 26.5 | 21.2 | yellow 3.15:1 (dropper), pink 1.87:1 (dropper) |
-| yellow and red | 43.3 (cannon) | 32.6 (yellow marble 1 and marble 2) | 46.2 (red cannon) | 32.5 | 19.8 | 22.7 | yellow 3.15:1 (dropper), red 1.75:1 (dropper) |
-| green and blue | 57.6 (dropper) | 35.4 (green marble 1 and marble 2) | 38.9 (blue cannon) | 57.2 | 55.8 | **15.5** | green 2.59:1 (dropper), blue 1.94:1 (dropper) |
-| green and purple | 57.5 (dropper) | 35.4 (green marble 1 and marble 2) | 34.0 (purple cannon) | 60.5 | 55.3 | 35.7 | green 2.59:1 (dropper), purple 1.77:1 (dropper) |
-| green and pink | 79.3 (dropper) | 35.4 (green marble 1 and marble 2) | 43.6 (pink cannon) | 40.3 | **15.1** | 68.5 | green 2.59:1 (dropper), pink 1.87:1 (dropper) |
-| green and red | 72.8 (dropper) | 35.4 (green marble 1 and marble 2) | 46.2 (red cannon) | 28.8 | **8.6** | 67.5 | green 2.59:1 (dropper), red 1.75:1 (dropper) |
-| teal and purple | 42.3 (dropper) | 34.8 (teal marble 1 and marble 2) | 34.0 (purple cannon) | 31.4 | 22.1 | 35.5 | teal 2.35:1 (dropper), purple 1.77:1 (dropper) |
-| teal and pink | 66.6 (dropper) | 34.8 (teal marble 1 and marble 2) | 43.6 (pink cannon) | 20.9 | **17.3** | 67.0 | teal 2.35:1 (dropper), pink 1.87:1 (dropper) |
-| teal and red | 62.0 (dropper) | 34.8 (teal marble 1 and marble 2) | 46.2 (red cannon) | 27.6 | 30.1 | 66.0 | teal 2.35:1 (dropper), red 1.75:1 (dropper) |
-| blue and pink | 40.5 (dropper) | 41.7 (blue marble 1 and marble 2) | 38.9 (blue cannon) | 21.7 | 39.5 | 70.4 | blue 1.94:1 (dropper), pink 1.87:1 (dropper) |
-| blue and red | 45.5 (dropper) | 41.7 (blue marble 1 and marble 2) | 38.9 (blue cannon) | 47.1 | 54.7 | 72.1 | blue 1.94:1 (dropper), red 1.75:1 (dropper) |
-| purple and red | 37.5 (dropper) | 45.5 (red marble 1 and marble 2) | 34.0 (purple cannon) | 46.7 | 53.9 | 31.8 | purple 1.77:1 (dropper), red 1.75:1 (dropper) |
+| orange and green | 48.7 (dropper) | 34.9 (orange marble 1 and marble 2) | 76.9 (orange dropper) | **5.5** | **7.6** | 60.0 | orange 2.62:1 (dropper), green 2.59:1 (dropper) |
+| orange and teal | 47.6 (dropper) | 34.8 (teal marble 1 and marble 2) | 70.2 (teal dropper) | 25.1 | 35.0 | 59.3 | orange 2.62:1 (dropper), teal 2.35:1 (dropper) |
+| orange and blue | 52.9 (dropper) | 34.9 (orange marble 1 and marble 2) | 59.8 (blue dropper) | 57.4 | 62.4 | 64.9 | orange 2.62:1 (dropper), blue 1.94:1 (dropper) |
+| orange and purple | 55.2 (dropper) | 34.9 (orange marble 1 and marble 2) | 56.0 (purple dropper) | 60.1 | 61.8 | 29.9 | orange 2.62:1 (dropper), purple 1.77:1 (dropper) |
+| orange and pink | 39.6 (dropper) | 34.9 (orange marble 1 and marble 2) | 58.9 (pink dropper) | 38.4 | 21.9 | **12.8** | orange 2.62:1 (dropper), pink 1.87:1 (dropper) |
+| yellow and teal | 42.8 (dropper) | 32.6 (yellow marble 1 and marble 2) | 70.2 (teal dropper) | 27.4 | 38.1 | 52.8 | yellow 3.15:1 (dropper), teal 2.35:1 (dropper) |
+| yellow and blue | 60.1 (dropper) | 32.6 (yellow marble 1 and marble 2) | 59.8 (blue dropper) | 60.5 | 65.8 | 59.7 | yellow 3.15:1 (dropper), blue 1.94:1 (dropper) |
+| yellow and purple | 67.4 (dropper) | 32.6 (yellow marble 1 and marble 2) | 56.0 (purple dropper) | 64.0 | 65.2 | 31.0 | yellow 3.15:1 (dropper), purple 1.77:1 (dropper) |
+| yellow and pink | 54.1 (dropper) | 32.6 (yellow marble 1 and marble 2) | 58.9 (pink dropper) | 43.6 | 26.5 | 21.2 | yellow 3.15:1 (dropper), pink 1.87:1 (dropper) |
+| yellow and red | 43.3 (dropper) | 32.6 (yellow marble 1 and marble 2) | 58.5 (red dropper) | 32.5 | 19.8 | 22.7 | yellow 3.15:1 (dropper), red 1.75:1 (dropper) |
+| green and blue | 57.6 (dropper) | 35.4 (green marble 1 and marble 2) | 59.8 (blue dropper) | 57.2 | 55.8 | **15.5** | green 2.59:1 (dropper), blue 1.94:1 (dropper) |
+| green and purple | 57.5 (dropper) | 35.4 (green marble 1 and marble 2) | 56.0 (purple dropper) | 60.5 | 55.3 | 35.7 | green 2.59:1 (dropper), purple 1.77:1 (dropper) |
+| green and pink | 79.3 (dropper) | 35.4 (green marble 1 and marble 2) | 58.9 (pink dropper) | 40.3 | **15.1** | 68.5 | green 2.59:1 (dropper), pink 1.87:1 (dropper) |
+| green and red | 72.8 (dropper) | 35.4 (green marble 1 and marble 2) | 58.5 (red dropper) | 28.8 | **8.6** | 67.5 | green 2.59:1 (dropper), red 1.75:1 (dropper) |
+| teal and purple | 42.3 (dropper) | 34.8 (teal marble 1 and marble 2) | 56.0 (purple dropper) | 31.4 | 22.1 | 35.5 | teal 2.35:1 (dropper), purple 1.77:1 (dropper) |
+| teal and pink | 66.6 (dropper) | 34.8 (teal marble 1 and marble 2) | 58.9 (pink dropper) | 20.9 | **17.3** | 67.0 | teal 2.35:1 (dropper), pink 1.87:1 (dropper) |
+| teal and red | 62.0 (dropper) | 34.8 (teal marble 1 and marble 2) | 58.5 (red dropper) | 27.6 | 30.1 | 66.0 | teal 2.35:1 (dropper), red 1.75:1 (dropper) |
+| blue and pink | 40.5 (dropper) | 41.7 (blue marble 1 and marble 2) | 58.9 (pink dropper) | 21.7 | 39.5 | 70.4 | blue 1.94:1 (dropper), pink 1.87:1 (dropper) |
+| blue and red | 45.5 (dropper) | 41.7 (blue marble 1 and marble 2) | 58.5 (red dropper) | 47.1 | 54.7 | 72.1 | blue 1.94:1 (dropper), red 1.75:1 (dropper) |
+| purple and red | 37.5 (dropper) | 45.5 (red marble 1 and marble 2) | 56.0 (purple dropper) | 46.7 | 53.9 | 31.8 | purple 1.77:1 (dropper), red 1.75:1 (dropper) |
 
 Colour-blind risks (two sides under the mark):
 

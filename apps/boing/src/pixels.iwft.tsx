@@ -96,6 +96,47 @@ test('pixels draws its tray icons in hard pixels with a few colours', async ({ m
   }
 })
 
+function hurt(kind: 'block' | 'core', damage: number): Snapshot {
+  const part: PartView = {
+    id: 1,
+    kind,
+    side: 0,
+    x: 30,
+    y: 30,
+    angle: 0,
+    size: 0,
+    setting: {},
+    health: 4,
+    damage,
+  }
+  return { ...EMPTY, parts: [part] }
+}
+
+async function colourAt(page: Page, snapshot: Snapshot, x: number, y: number) {
+  await expect.poll(() => page.evaluate((key) => key in window, THEME_PROBE_KEY)).toBe(true)
+  return page.evaluate(
+    ({ key, snapshot, x, y }) =>
+      (window as unknown as Record<string, ThemeProbeApi>)[key]!.colourAt(snapshot, x, y),
+    { key: THEME_PROBE_KEY, snapshot, x, y },
+  )
+}
+
+test('pixels knocks chunks off a block and a core once they are nearly gone', async ({
+  mount,
+  page,
+}) => {
+  await mount(<ThemeProbe themeName="pixels" />)
+
+  for (const [kind, x, y] of [
+    ['block', 30.75, 29.25],
+    ['core', 30.75, 29],
+  ] as const) {
+    const table = await colourAt(page, EMPTY, x, y)
+    expect(await colourAt(page, hurt(kind, 0), x, y), kind).not.toEqual(table)
+    expect(await colourAt(page, hurt(kind, 3), x, y), kind).toEqual(table)
+  }
+})
+
 function cannonWithPool(pool: number): Snapshot {
   const cannon: PartView = {
     id: 1,

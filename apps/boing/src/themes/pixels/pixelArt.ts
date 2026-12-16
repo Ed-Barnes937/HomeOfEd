@@ -75,6 +75,16 @@ export function square(width: number, height: number, fill: string): Pixels {
   return grid(width, height, () => fill)
 }
 
+export const CHIPPED = 'x'
+
+export function damaged(pixels: Pixels, marks: Pixels): Pixels {
+  return grid(widthOf(pixels), pixels.length, (x, y) => {
+    const mark = at(marks, x, y)
+    if (mark === CHIPPED) return CLEAR
+    return mark === CLEAR ? at(pixels, x, y) : mark
+  })
+}
+
 export function rising(size: number, thickness: number, fill: string): Pixels {
   return grid(size, size, (x, y) => {
     const along = x + y - (size - 1)

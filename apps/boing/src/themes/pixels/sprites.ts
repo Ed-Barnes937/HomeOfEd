@@ -5,6 +5,7 @@ import { DAMAGE_STAGES, type SideColours } from '../theme.ts'
 import {
   bevelled,
   CLEAR,
+  damaged,
   diamond,
   disc,
   mirrored,
@@ -149,25 +150,47 @@ function shot(value: number): Pixels {
   return outlined(core)
 }
 
-function cracked(pixels: Pixels, stage: number): Pixels {
-  if (stage === 0) return pixels
-  const size = pixels.length
-  const middle = Math.floor(size / 2)
-  const crack: string[] = Array.from({ length: size }, () => CLEAR.repeat(size))
-  const mark = (x: number, y: number) => {
-    const row = crack[y]!
-    crack[y] = row.slice(0, x) + 'k' + row.slice(x + 1)
-  }
-  const reach = stage === 1 ? 2 : middle - 1
-  for (let step = 0; step <= reach; step++) {
-    mark(middle - step, middle - Math.ceil(step / 2))
-    if (stage === 2) mark(middle + step, middle + Math.floor(step / 2))
-  }
-  return overlaid(pixels, crack)
+const BLOCK_FACE: Pixels = ['LLLLLS', 'LDDDSD', 'LDSSLD', 'LDSSLD', 'LSLLLD', 'SDDDDD']
+
+const BLOCK_DAMAGE: readonly Pixels[] = [
+  [],
+  ['....kx', '...k..', '...k..', '....k.'],
+  ['...kxx', '..k.xx', '.k..k.', '...k..', 'x.k...', 'xxk...'],
+]
+
+function gem(lit: boolean): Pixels {
+  const face = lit ? 'L' : 'D'
+  return overlaid(overlaid(diamond(6, 'D'), diamond(4, face), 1, 1), [lit ? 'w' : 'D'], 2, 2)
 }
 
-export const BLOCK = outlined(bevelled(square(6, 6, 'S'), 'S', 'L', 'D'))
-export const CORE = outlined(overlaid(bevelled(disc(10, 'S'), 'S', 'L', 'D'), disc(4, 'L'), 3, 3))
+const CORE_DAMAGE: readonly Pixels[] = [
+  [],
+  ['......x...', '......k...', '.....k....', '.....k....', '....k.....'],
+  [
+    '.....xxx..',
+    '......xx..',
+    '....k..xx.',
+    '....k...xx',
+    '...k.k....',
+    '..k...k...',
+    '.k........',
+    'xx......k.',
+    '.xx....k..',
+    '..xx......',
+  ],
+]
+
+function block(stage: number): Pixels {
+  return outlined(damaged(BLOCK_FACE, BLOCK_DAMAGE[stage]!))
+}
+
+function core(stage: number): Pixels {
+  const face = overlaid(bevelled(disc(10, 'S'), 'S', 'L', 'D'), gem(stage < 2), 2, 2)
+  return outlined(damaged(face, CORE_DAMAGE[stage]!))
+}
+
+export const BLOCK = block(0)
+export const CORE = core(0)
 export const FILL_FROM_POOL = [1, 5, 9, 25] as const
 
 const LOAD_PIXELS: readonly (readonly [number, number])[] = [
@@ -185,14 +208,17 @@ export function cannonBody(fill: number): Pixels {
 function cannon(fill: number): Pixels {
   return outlined(cannonBody(fill))
 }
-const BARREL = outlined(square(6, 2, 'D'))
+const BARREL = outlined(overlaid(square(6, 2, 'D'), ['L', 'L'], 5, 0))
 export const PEG = outlined(bevelled(disc(4, 'n'), 'n', 'l', 'd'))
-export const BUMPER = outlined(overlaid(bevelled(disc(10, 'n'), 'n', 'l', 'd'), disc(4, 'd'), 3, 3))
+export const BUMPER = outlined(overlaid(bevelled(disc(8, 'l'), 'l', 'w', 'n'), ring(6, 'd'), 1, 1))
 export const HUB = outlined(disc(4, 'd'))
 
 function barrierAround(pixels: Pixels): Pixels {
   const size = pixels.length + 2
-  return overlaid(ring(size, 'w'), pixels, 1, 1)
+  const dashes = ring(size, 'w').map((row, y) =>
+    [...row].map((key, x) => (key !== CLEAR && Math.floor((x + y) / 2) % 2 ? 'd' : key)).join(''),
+  )
+  return overlaid(dashes, pixels, 1, 1)
 }
 
 function sprite(name: string, pixels: Pixels, palette: Palette = NEUTRAL): SpriteDrawing {
@@ -238,8 +264,8 @@ export function pixelsSprites(sides: SideColours): SpriteDrawing[] {
         ]).flat(),
         sprite(`cannonBarrel${side}`, BARREL, palette),
         ...DAMAGE_STAGES.flatMap((_, stage) => [
-          sprite(`block${side}.${stage}`, cracked(BLOCK, stage), palette),
-          sprite(`core${side}.${stage}`, cracked(CORE, stage), palette),
+          sprite(`block${side}.${stage}`, block(stage), palette),
+          sprite(`core${side}.${stage}`, core(stage), palette),
         ]),
       ]
     }),

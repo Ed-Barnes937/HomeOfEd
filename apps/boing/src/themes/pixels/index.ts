@@ -29,8 +29,8 @@ const SHORTEST_SPINNER = 2
 const STRIPE_LENGTH = 3
 const ARROW_LEAD = 0.75
 
-const GHOST: Tint = { towards: [1, 1, 1], amount: 0.3, opacity: 0.6 }
-const REFUSED_GHOST: Tint = { towards: [0.55, 0.55, 0.6], amount: 0.85, opacity: 0.5 }
+const GHOST: Tint = { towards: [1, 1, 1], amount: 0.35, opacity: 0.8 }
+const REFUSED_GHOST: Tint = { towards: [0.55, 0.55, 0.6], amount: 0.85, opacity: 0.65 }
 
 const sharedToyBoxFurniture = toyBox.furniture
 const sharedToyBoxPictures: Theme['pictures'] = (sides) => toyBox.pictures(sides)
