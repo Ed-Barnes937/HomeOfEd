@@ -65,6 +65,7 @@ export class HomePagePom extends BasePage {
     exact: true,
   })
   readonly keepEverything = this.page.getByRole('button', { name: 'Keep everything', exact: true })
+  readonly chain = this.page.getByRole('button', { name: 'Mirror link', exact: true })
 
   shelfMap(name: string) {
     return this.shelf.getByRole('button', { name, exact: true })
@@ -472,6 +473,20 @@ export class HomePagePom extends BasePage {
       const slot = shelf.slots().find((found) => found.id === open)
       return slot && 'map' in slot ? [...slot.map.parts] : []
     }, BOING_SHELF_KEY)
+  }
+
+  async savedMirrorLink(): Promise<boolean | null> {
+    return this.page.evaluate((key) => {
+      const { shelf } = (globalThis as unknown as Record<string, BoingShelfHook>)[key]!
+      const open = shelf.device().open
+      const slot = shelf.slots().find((found) => found.id === open)
+      return slot && 'map' in slot ? slot.map.mirrorLink : null
+    }, BOING_SHELF_KEY)
+  }
+
+  async unlink(): Promise<void> {
+    await this.chain.click()
+    await expect(this.chain).toHaveAttribute('aria-pressed', 'false')
   }
 
   async storedSideColours(): Promise<readonly string[] | null> {

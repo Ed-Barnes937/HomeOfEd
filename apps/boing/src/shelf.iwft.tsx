@@ -34,12 +34,14 @@ test('each picture is drawn from its map in the side colours, and the open map f
   await root.verifyIsShown()
   await root.openShelf()
 
-  await expect.poll(() => root.pictureColours('Empty arena')).toEqual({
-    orangeLeft: 0,
-    orangeRight: 0,
-    tealLeft: 0,
-    tealRight: 0,
-  })
+  await expect
+    .poll(() => root.pictureColours('Empty arena'))
+    .toEqual({
+      orangeLeft: 0,
+      orangeRight: 0,
+      tealLeft: 0,
+      tealRight: 0,
+    })
   await expect
     .poll(async () => (await root.pictureColours('Plain starter'))?.orangeLeft)
     .toBeGreaterThan(100)
@@ -73,6 +75,7 @@ test('tapping the starter opens a fresh copy of it as a new map, and the starter
   await expect.poll(() => root.ownMapIds()).toHaveLength(2)
   const [, copy] = await root.ownMapIds()
   expect(await root.openMapId()).toBe(copy)
+  await root.unlink()
   await root.pressPart('Peg')
   await root.tapArena(21, 61)
   await expect.poll(async () => (await root.savedParts()).length).toBe(starter.length + 1)
@@ -123,6 +126,7 @@ test('the empty arena and new each start an empty map, and the map that was open
 test('tapping an own map opens it as it was left, asking nothing', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   const [first] = await root.ownMapIds()
   await root.pressPart('Peg')
   await root.tapArena(21, 61)
@@ -130,6 +134,7 @@ test('tapping an own map opens it as it was left, asking nothing', async ({ moun
   const firstParts = (await root.snapshot()).parts
   await root.openShelf()
   await root.shelfMap('Empty arena').click()
+  await root.unlink()
   await root.pressPart('Core')
   await root.tapArena(30, 40)
   await expect.poll(() => root.savedParts()).toMatchObject([{ kind: 'core', x: 30, y: 40 }])

@@ -90,6 +90,7 @@ test('an armed part stamps on every tap of the arena, snapped to the grid, block
 }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   const before = await root.partIds()
 
   await root.tapArena(21.2, 61.3)
@@ -119,6 +120,7 @@ test('limits show as dots, one row per side in its colour; a stamp uses up a dot
 }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
 
   expect(await root.limitDots('Peg')).toEqual([])
   expect(await root.limitDots('Core')).toEqual([
@@ -150,6 +152,7 @@ test('with none left for a side the tray picture shakes and nothing is placed th
 }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   const core = root.trayPart('Core')
 
   await root.pressPart('Core')
@@ -211,6 +214,7 @@ test('with a part armed, press and slide shows a ghost under the pointer, snappe
 }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   const before = await root.partIds()
   await root.pressPart('Peg')
 
@@ -254,6 +258,7 @@ test('a ghost where the stamp would be refused looks refused, and lifting there 
 }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   await root.pressPart('Core')
   await root.tapArena(30, 40)
   await root.tapArena(30, 50)
@@ -309,6 +314,7 @@ test.describe('on a touch screen', () => {
   test('a tap arms a tray part and a tap on the arena stamps it', async ({ mountApp }) => {
     const { root } = await mountApp()
     await root.verifyIsShown()
+    await root.unlink()
     root.useTouchTaps()
     const before = await root.partIds()
 
@@ -367,6 +373,7 @@ test.describe('on a touch screen', () => {
   }) => {
     const { root } = await mountApp()
     await root.verifyIsShown()
+    await root.unlink()
     root.useTouchTaps()
     const before = await root.partIds()
     await root.trayPart('Peg').tap()

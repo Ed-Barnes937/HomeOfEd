@@ -10,6 +10,7 @@ export const spinner = definePartKind({
   sizes: { smallest: 6, largest: 24, step: 3 },
   settings: { direction: 1 },
   settingChoices: { direction: [1, -1] },
+  mirroredSettings: ['direction'],
   shape: (part) => ({
     type: 'box',
     halfLength: Math.max(part.size, SHORTEST) / 2,

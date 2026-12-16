@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { type BoardMap } from '../../engine/index.ts'
 import { coreDestruction } from '../../modes/index.ts'
 import { partKindsFor } from '../../parts/index.ts'
-import { change, keepInside, stamp } from './build.ts'
+import { change, keepInside, move, stamp } from './build.ts'
 
 const EMPTY_SPOT = { x: 60, y: 70 }
 
@@ -160,5 +160,91 @@ describe('a change from the ring', () => {
         { id: 7, kind: 'wall', x: 2, y: 1, turn: 0, size: 16, setting: { stopsShots: false } },
       ],
     })
+  })
+})
+
+describe('twins', () => {
+  const mode = coreDestruction()
+  const kinds = new Map(partKindsFor(mode).map((kind) => [kind.name, kind]))
+  const empty: BoardMap = { parts: [] }
+  const LINKED = true
+
+  function twinned(kind: string, at: { x: number; y: number }): BoardMap {
+    return stamp(empty, kinds.get(kind)!, at, mode, LINKED)!
+  }
+
+  it('a linked stamp places a twin mirrored about the centre line, each holding the other id', () => {
+    expect(twinned('spinner', { x: 30, y: 40 }).parts).toEqual([
+      { id: 1, kind: 'spinner', x: 30, y: 40, turn: 0, size: 12, twin: 2 },
+      {
+        id: 2,
+        kind: 'spinner',
+        x: 90,
+        y: 40,
+        turn: 12,
+        size: 12,
+        twin: 1,
+        setting: { direction: -1 },
+      },
+    ])
+  })
+
+  it('a linked stamp on the centre line is placed alone', () => {
+    expect(twinned('peg', { x: 60, y: 40 }).parts).toEqual([
+      { id: 1, kind: 'peg', x: 60, y: 40, turn: 0, size: 0 },
+    ])
+  })
+
+  it('a linked stamp is refused for both when the twin lands on a part of its own kind', () => {
+    const pegAtTwinSpot = stamp(empty, kinds.get('peg')!, { x: 90, y: 40 }, mode)!
+
+    expect(stamp(pegAtTwinSpot, kinds.get('peg')!, { x: 30, y: 40 }, mode, LINKED)).toBeNull()
+  })
+
+  it('a ring change on either twin changes both, turn and spin direction mirrored', () => {
+    const walls = twinned('wall', { x: 30, y: 40 })
+    const turned = change(walls, kinds, { type: 'turn', part: 2, by: 1 })!
+    const spinners = twinned('spinner', { x: 30, y: 40 })
+    const flipped = change(spinners, kinds, { type: 'flip', part: 1, setting: 'direction' })!
+
+    expect(turned.parts.map((part) => part.turn)).toEqual([23, 13])
+    expect(flipped.parts.map((part) => part.setting)).toEqual([{ direction: -1 }, { direction: 1 }])
+    expect(change(walls, kinds, { type: 'bin', part: 2 })?.parts).toEqual([])
+  })
+
+  it('a ring change refused for one twin is refused for both', () => {
+    const longest = {
+      parts: twinned('wall', { x: 30, y: 40 }).parts.map((part) =>
+        part.id === 2 ? { ...part, size: 72 } : part,
+      ),
+    }
+
+    expect(change(longest, kinds, { type: 'resize', part: 1, by: 1 })).toBeNull()
+  })
+
+  it('a move takes the twin to the mirrored spot, and is refused for both if either cannot land', () => {
+    const cannons = twinned('cannon', { x: 30, y: 40 })
+    const blocked = {
+      parts: [...cannons.parts, { id: 3, kind: 'cannon', x: 80, y: 50, turn: 0, size: 0 }],
+    }
+
+    expect(move(cannons, kinds, mode, 2, { x: 100, y: 50 })?.parts).toMatchObject([
+      { id: 1, x: 20, y: 50 },
+      { id: 2, x: 100, y: 50 },
+    ])
+    expect(move(blocked, kinds, mode, 1, { x: 40, y: 50 })).toBeNull()
+    expect(move(cannons, kinds, mode, 1, { x: 60, y: 50 })).toBeNull()
+  })
+
+  it('twins that swap halves are not refused by a full side', () => {
+    const fullCannons = [10, 20, 30].reduce(
+      (build, y) => stamp(build, kinds.get('cannon')!, { x: 20, y }, mode, LINKED)!,
+      twinned('cannon', { x: 30, y: 40 }),
+    )
+
+    expect(move(fullCannons, kinds, mode, 1, { x: 100, y: 60 })?.parts.slice(0, 2)).toMatchObject([
+      { id: 1, x: 100, y: 60 },
+      { id: 2, x: 20, y: 60 },
+    ])
   })
 })

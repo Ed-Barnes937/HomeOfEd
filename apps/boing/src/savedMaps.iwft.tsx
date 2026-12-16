@@ -15,6 +15,7 @@ test('the first open starts as a saved copy of the plain starter', async ({ moun
 test('every editor change is saved as it is made', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   const before = await root.partIds()
   const added = async () => (await root.savedParts()).filter((part) => !before.has(part.id))
 
@@ -34,6 +35,7 @@ test('reloading reopens the same map as it was, and building carries on from it'
 }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()
+  await root.unlink()
   const before = await root.partIds()
   await root.pressPart('Peg')
   await root.tapArena(21, 61)
