@@ -39,6 +39,28 @@ export function ThemeProbe({ themeName = toyBox.name }: { readonly themeName?: s
         for (const byte of data) hash = Math.imul(hash ^ byte, 0x01000193) >>> 0
         return hash.toString(16)
       },
+      async trayIconPixels(kind) {
+        const source = theme.trayIcons(sidesIn(theme, FIRST_OPEN_PAIR)).get(kind)
+        if (!source) throw new Error(`${theme.name} has no tray icon for a "${kind}"`)
+        const image = new Image()
+        image.src = source
+        await image.decode()
+        const icon = document.createElement('canvas')
+        icon.width = image.naturalWidth
+        icon.height = image.naturalHeight
+        const context = icon.getContext('2d')!
+        context.drawImage(image, 0, 0)
+        const { data } = context.getImageData(0, 0, icon.width, icon.height)
+        const colours = new Set<string>()
+        let partlySeeThrough = 0
+        for (let at = 0; at < data.length; at += 4) {
+          const alpha = data[at + 3]!
+          if (alpha === 0) continue
+          if (alpha < 255) partlySeeThrough++
+          colours.add(`${data[at]},${data[at + 1]},${data[at + 2]}`)
+        }
+        return { colours: colours.size, partlySeeThrough }
+      },
     }
     ;(window as unknown as Record<string, ThemeProbeApi>)[THEME_PROBE_KEY] = api
     return () => {

@@ -66,6 +66,36 @@ test('pixels turns a spinner in steps', async ({ mount, page }) => {
   expect(turnedAStep).not.toBe(level)
 })
 
+const TRAY_KINDS = [
+  'dropper',
+  'collector',
+  'doubler',
+  'cannon',
+  'block',
+  'core',
+  'peg',
+  'wall',
+  'spinner',
+  'bumper',
+] as const
+
+const FEW_COLOURS = 16
+
+test('pixels draws its tray icons in hard pixels with a few colours', async ({ mount, page }) => {
+  await mount(<ThemeProbe themeName="pixels" />)
+  await expect.poll(() => page.evaluate((key) => key in window, THEME_PROBE_KEY)).toBe(true)
+
+  for (const kind of TRAY_KINDS) {
+    const icon = await page.evaluate(
+      ({ key, kind }) =>
+        (window as unknown as Record<string, ThemeProbeApi>)[key]!.trayIconPixels(kind),
+      { key: THEME_PROBE_KEY, kind },
+    )
+    expect(icon.partlySeeThrough, kind).toBe(0)
+    expect(icon.colours, kind).toBeLessThanOrEqual(FEW_COLOURS)
+  }
+})
+
 function cannonWithPool(pool: number): Snapshot {
   const cannon: PartView = {
     id: 1,

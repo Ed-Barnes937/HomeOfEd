@@ -75,6 +75,25 @@ export function square(width: number, height: number, fill: string): Pixels {
   return grid(width, height, () => fill)
 }
 
+export function rising(size: number, thickness: number, fill: string): Pixels {
+  return grid(size, size, (x, y) => {
+    const along = x + y - (size - 1)
+    return along >= 0 && along < thickness ? fill : CLEAR
+  })
+}
+
+export function beside(...pieces: readonly Pixels[]): Pixels {
+  const height = Math.max(...pieces.map((piece) => piece.length))
+  return Array.from({ length: height }, (_, y) =>
+    pieces.map((piece) => piece[y] ?? CLEAR.repeat(widthOf(piece))).join(''),
+  )
+}
+
+export function centredIn(under: Pixels, over: Pixels, dy = 0): Pixels {
+  const dx = Math.floor((widthOf(under) - widthOf(over)) / 2)
+  return overlaid(under, over, dx, Math.floor((under.length - over.length) / 2) + dy)
+}
+
 export function bevelled(pixels: Pixels, fill: string, light: string, dark: string): Pixels {
   return grid(widthOf(pixels), pixels.length, (x, y) => {
     const key = at(pixels, x, y)

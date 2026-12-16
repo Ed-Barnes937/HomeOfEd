@@ -28,7 +28,7 @@ const TABLE_DOT = '#2c2c64'
 const TILE = 8
 const DOT_EVERY = 4
 
-const NEUTRAL: Palette = {
+export const NEUTRAL: Palette = {
   k: INK_COLOUR,
   w: '#ffffff',
   l: '#eaeaff',
@@ -37,7 +37,7 @@ const NEUTRAL: Palette = {
   r: '#e0483e',
 }
 
-function sidePalette(colour: string): Palette {
+export function sidePalette(colour: string): Palette {
   return {
     ...NEUTRAL,
     L: mix(colour, '#ffffff', 0.45),
@@ -53,7 +53,7 @@ export const LINE_HALF_THICKNESS = 0.25
 export const CANNON_REACH = 1
 export const BADGE_DROP = { collector: 0.375, doubler: 0.125 } as const
 
-const DROPPER: Pixels = [
+export const DROPPER: Pixels = [
   'LLLLLLLLLLLL',
   'SSSSSSSSSSSS',
   'SDDDDDDDDDDS',
@@ -64,7 +64,7 @@ const DROPPER: Pixels = [
   '....SSSS....',
 ]
 
-const COLLECTOR_END: Pixels = [
+export const COLLECTOR_END: Pixels = [
   '.kkkkk',
   'kLLLLL',
   'kSSSSS',
@@ -83,9 +83,9 @@ const COLLECTOR_END: Pixels = [
   '...kkk',
 ]
 
-const COLLECTOR_MIDDLE: Pixels = 'kLSSDkSSSSSSSSDk'.split('')
+export const COLLECTOR_MIDDLE: Pixels = 'kLSSDkSSSSSSSSDk'.split('')
 
-const DOUBLER_END: Pixels = [
+export const DOUBLER_END: Pixels = [
   'kkkkkk',
   'kLLLLL',
   'kLSSSS',
@@ -104,11 +104,18 @@ const DOUBLER_END: Pixels = [
   'kkkkkk',
 ]
 
-const DOUBLER_MIDDLE: Pixels = 'kLSSSSSSSSSSSSDk'.split('')
+export const DOUBLER_MIDDLE: Pixels = 'kLSSSSSSSSSSSSDk'.split('')
 
-const COLLECTOR_BADGE: Pixels = outlined(['wwwww', '.www.', '..w..'])
+export const COLLECTOR_BADGE: Pixels = outlined(['wwwww', '.www.', '..w..'])
 
-const DOUBLER_BADGE: Pixels = outlined(['..w..', '.www.', 'ww.ww', '..w..', '.www.', 'ww.ww'])
+export const DOUBLER_BADGE: Pixels = outlined([
+  '..w..',
+  '.www.',
+  'ww.ww',
+  '..w..',
+  '.www.',
+  'ww.ww',
+])
 
 const REFUSED_MARK: Pixels = outlined([
   'rr.....rr',
@@ -159,8 +166,8 @@ function cracked(pixels: Pixels, stage: number): Pixels {
   return overlaid(pixels, crack)
 }
 
-const BLOCK = outlined(bevelled(square(6, 6, 'S'), 'S', 'L', 'D'))
-const CORE = outlined(overlaid(bevelled(disc(10, 'S'), 'S', 'L', 'D'), disc(4, 'L'), 3, 3))
+export const BLOCK = outlined(bevelled(square(6, 6, 'S'), 'S', 'L', 'D'))
+export const CORE = outlined(overlaid(bevelled(disc(10, 'S'), 'S', 'L', 'D'), disc(4, 'L'), 3, 3))
 export const FILL_FROM_POOL = [1, 5, 9, 25] as const
 
 const LOAD_PIXELS: readonly (readonly [number, number])[] = [
@@ -170,16 +177,18 @@ const LOAD_PIXELS: readonly (readonly [number, number])[] = [
   [3, 2],
 ]
 
-function cannon(fill: number): Pixels {
+export function cannonBody(fill: number): Pixels {
   const empty = overlaid(disc(6, 'S'), square(2, 2, 'D'), 2, 2)
-  return outlined(
-    LOAD_PIXELS.slice(0, fill).reduce((loaded, [x, y]) => overlaid(loaded, ['w'], x, y), empty),
-  )
+  return LOAD_PIXELS.slice(0, fill).reduce((loaded, [x, y]) => overlaid(loaded, ['w'], x, y), empty)
+}
+
+function cannon(fill: number): Pixels {
+  return outlined(cannonBody(fill))
 }
 const BARREL = outlined(square(6, 2, 'D'))
-const PEG = outlined(bevelled(disc(4, 'n'), 'n', 'l', 'd'))
-const BUMPER = outlined(overlaid(bevelled(disc(10, 'n'), 'n', 'l', 'd'), disc(4, 'd'), 3, 3))
-const HUB = outlined(disc(4, 'd'))
+export const PEG = outlined(bevelled(disc(4, 'n'), 'n', 'l', 'd'))
+export const BUMPER = outlined(overlaid(bevelled(disc(10, 'n'), 'n', 'l', 'd'), disc(4, 'd'), 3, 3))
+export const HUB = outlined(disc(4, 'd'))
 
 function barrierAround(pixels: Pixels): Pixels {
   const size = pixels.length + 2

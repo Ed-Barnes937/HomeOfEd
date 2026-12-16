@@ -18,6 +18,7 @@ import {
   pixelsSprites,
   TURNS,
 } from './sprites.ts'
+import { pixelsTrayIcons } from './trayIcons.ts'
 
 type Put = (name: string, x: number, y: number, angle?: number, width?: number) => void
 
@@ -32,7 +33,6 @@ const GHOST: Tint = { towards: [1, 1, 1], amount: 0.3, opacity: 0.6 }
 const REFUSED_GHOST: Tint = { towards: [0.55, 0.55, 0.6], amount: 0.85, opacity: 0.5 }
 
 const sharedToyBoxFurniture = toyBox.furniture
-const sharedToyBoxTrayIcons: Theme['trayIcons'] = (sides) => toyBox.trayIcons(sides)
 const sharedToyBoxPictures: Theme['pictures'] = (sides) => toyBox.pictures(sides)
 
 interface Sprite {
@@ -175,7 +175,7 @@ export const pixels: Theme = {
   furniture: sharedToyBoxFurniture,
   motion: 'stepped',
   pixelGrid: { perStep: PIXELS_PER_STEP, turns: TURNS },
-  trayIcons: sharedToyBoxTrayIcons,
+  trayIcons: pixelsTrayIcons,
   pictures: sharedToyBoxPictures,
   bake(renderer, sides) {
     const drawings = pixelsSprites(sides)
