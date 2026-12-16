@@ -7,6 +7,7 @@ export {
   type SpriteFrame,
   type Tint,
 } from './renderer.ts'
+export { cardboard } from './cardboard/index.ts'
 export {
   choiceOf,
   heaviestTheme,
