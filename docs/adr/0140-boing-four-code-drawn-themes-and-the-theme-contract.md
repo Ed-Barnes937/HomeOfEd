@@ -171,3 +171,11 @@ fails when anything is missing, before it is started.
 - **Every theme's match voices meet toy box's marks.** The offline voice checks run over
   `THEMES` with the marks unchanged, so a theme's sounds cannot merge louder, longer or
   harsher than toy box's.
+
+## Addendum - 2026-12-16, neon's furniture (45b)
+
+- **`furniture.iconPlate` is any CSS background value**, not only a colour. Neon's is a
+  gradient of its night that covers the top 88% of the plate, so it stops above the limit
+  dots. No layout changed.
+- **The watch-test script takes a theme** as an optional third argument, so the seven-line
+  watch test can be run with the match drawn in any theme.
