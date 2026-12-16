@@ -16,7 +16,8 @@ import {
   SHOT,
   tapeDrawer,
 } from './drawers.ts'
-import { confettiOf, confettiSprites, hopTracker, puckOf } from './flight.ts'
+import { flightTracker, puckOf } from '../flight.ts'
+import { confettiOf, confettiSprites, HOP } from './flight.ts'
 import { CARD_DARK, CARD_LIGHT, PAPER, TABLE, UNDER_TABLE } from './paper.ts'
 import { isStretched } from './slices.ts'
 import { cardboardSounds } from './sounds.ts'
@@ -154,7 +155,7 @@ export const cardboard: Theme = {
       renderer.draw(sheet, markBatch)
     }
 
-    const hops = hopTracker()
+    const hops = flightTracker(HOP)
 
     return {
       draw(renderer, snapshot, _view, ghost) {
@@ -169,9 +170,9 @@ export const cardboard: Theme = {
           }
         }
         const hopping = hops(snapshot)
-        const pucks = hopping.filter(({ waiting }) => waiting).map(puckOf)
+        const pucks = hopping.filter(({ queued }) => queued).map(puckOf)
         const confetti = hopping.flatMap((hop) =>
-          confettiOf(hop).map((at) => ({ ...at, side: hop.hop.side })),
+          confettiOf(hop).map((at) => ({ ...at, side: hop.flight.side })),
         )
         const drawConfetti = (pass: Pass) => {
           for (const dot of confetti) {

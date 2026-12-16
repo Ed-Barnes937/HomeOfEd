@@ -1,4 +1,5 @@
-import { ARENA, MARBLE_RADIUS, type Point, type Snapshot } from '../../engine/index.ts'
+import { ARENA, type Snapshot } from '../../engine/index.ts'
+import { type FlightTiming, flightTracker, type InFlight, puckOf, streakOf } from '../flight.ts'
 import { type Renderer, type SpriteFrame, SpriteBatch, type Tint } from '../renderer.ts'
 import { bakeAtlas, type SpriteDrawing } from '../spriteAtlas.ts'
 import { type FurnitureStyle, type Ghost, type SideColours, type Theme } from '../theme.ts'
@@ -15,12 +16,7 @@ import { NEON_LAYERS, neonSprites, NIGHT, paintNeonBackdrop } from './sprites.ts
 const PX_PER_STEP = 40
 const BACKDROP_PX_PER_STEP = 10
 
-const FLIGHT_STEPS = 24
-const TRAIL_LAG_STEPS = 9
-const TRAIL_SPACING = 0.15
-const TRAIL_MOST_DOTS = 320
-const TRAIL_TAIL_RADIUS = 0.2
-const ARC_BOW = 0.22
+const FLIGHT: FlightTiming = { steps: 24, lagSteps: 9, bow: 0.22 }
 
 const FURNITURE: FurnitureStyle = {
   page: '#0b0a16',
@@ -47,51 +43,10 @@ const PASSES = [GLOW_PASS_ON_SHADOW, LINE_PASS_ON_FACE]
 const GHOST: Tint = { towards: [1, 1, 1], amount: 0.2, opacity: 0.55 }
 const REFUSED_GHOST: Tint = { towards: [0.4, 0.4, 0.45], amount: 0.85, opacity: 0.4 }
 
-interface Flight {
-  readonly from: Point
-  readonly bend: Point
-  readonly to: Point
-  readonly side: number
-  readonly value: number
-  readonly queuedAt: number
-}
-
-interface InFlight {
-  readonly flight: Flight
-  readonly tail: number
-  readonly head: number
-  readonly queued: boolean
-}
-
 interface Sprite {
   readonly frame: SpriteFrame
   readonly width: number
   readonly height: number
-}
-
-function easeOut(t: number): number {
-  return 1 - (1 - t) ** 3
-}
-
-function clamp01(t: number): number {
-  return Math.min(1, Math.max(0, t))
-}
-
-function along(flight: Flight, t: number): Point {
-  const u = 1 - t
-  return {
-    x: u * u * flight.from.x + 2 * u * t * flight.bend.x + t * t * flight.to.x,
-    y: u * u * flight.from.y + 2 * u * t * flight.bend.y + t * t * flight.to.y,
-  }
-}
-
-function arc(from: Point, to: Point): Point {
-  const dx = to.x - from.x
-  const dy = to.y - from.y
-  const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
-  const outward = middle.x < ARENA.width / 2 ? -1 : 1
-  const sign = Math.sign(-dy * outward) || 1
-  return { x: middle.x - dy * ARC_BOW * sign, y: middle.y + dx * ARC_BOW * sign }
 }
 
 function allSprites(sides: SideColours): SpriteDrawing[] {
@@ -187,50 +142,11 @@ export const neon: Theme = {
       renderer.draw(sheet, markBatch, 'additive')
     }
 
-    const flights = new Map<string, Flight>()
-    let lastStep = -1
+    const fly = flightTracker(FLIGHT)
 
-    const fly = (snapshot: Snapshot) => {
-      if (snapshot.step < lastStep) flights.clear()
-      lastStep = snapshot.step
-      const partsById = new Map(snapshot.parts.map((part) => [part.id, part]))
-      const waiting = new Set<string>()
-      for (const queued of snapshot.queued) {
-        const key = `${queued.dropper}:${queued.by}:${queued.queuedAt}:${queued.value}`
-        waiting.add(key)
-        if (flights.has(key)) continue
-        const doubler = partsById.get(queued.by)
-        const dropper = partsById.get(queued.dropper)
-        if (!doubler || !dropper) continue
-        const from = { x: doubler.x, y: doubler.y }
-        const to = { x: dropper.x, y: dropper.y }
-        flights.set(key, { ...queued, from, to, bend: arc(from, to) })
-      }
-      const inFlight: InFlight[] = []
-      for (const [key, flight] of flights) {
-        const age = snapshot.step - flight.queuedAt
-        const queued = waiting.has(key)
-        const tail = easeOut(clamp01((age - TRAIL_LAG_STEPS) / FLIGHT_STEPS))
-        if (!queued && tail >= 1) {
-          flights.delete(key)
-          continue
-        }
-        const head = queued ? easeOut(clamp01(age / FLIGHT_STEPS)) : 1
-        inFlight.push({ flight, tail, head, queued })
-      }
-      return inFlight
-    }
-
-    const trail = (flight: Flight, tail: number, head: number) => {
-      const reach = Math.hypot(flight.to.x - flight.from.x, flight.to.y - flight.from.y)
-      const dots = Math.min(TRAIL_MOST_DOTS, Math.ceil(((head - tail) * reach) / TRAIL_SPACING))
-      const sprite = sprites.get(`streak${flight.side}`)!
-      for (let dot = 0; dot <= dots; dot++) {
-        const share = dots === 0 ? 1 : dot / dots
-        const at = along(flight, tail + (head - tail) * share)
-        const radius = TRAIL_TAIL_RADIUS + (MARBLE_RADIUS * 1.25 - TRAIL_TAIL_RADIUS) * share
-        batch.add(sprite.frame, at.x, at.y, 2 * radius, 2 * radius)
-      }
+    const trail = (flying: InFlight) => {
+      const sprite = sprites.get(`streak${flying.flight.side}`)!
+      streakOf(flying, (at, radius) => batch.add(sprite.frame, at.x, at.y, 2 * radius, 2 * radius))
     }
 
     return {
@@ -238,9 +154,7 @@ export const neon: Theme = {
         renderer.draw(backdrop, backdropBatch)
         batch.clear()
         const inFlight = fly(snapshot)
-        const pucks = inFlight
-          .filter(({ queued }) => queued)
-          .map(({ flight, head }) => ({ ...flight, ...along(flight, head) }))
+        const pucks = inFlight.filter(({ queued }) => queued).map(puckOf)
         for (const pass of PASSES) {
           for (const part of snapshot.parts) {
             const drawPart = parts[part.kind]
@@ -249,7 +163,7 @@ export const neon: Theme = {
             drawPart(part, pass.layer, part.x, part.y, snapshot)
           }
           if (pass === LINE_PASS_ON_FACE) {
-            for (const { flight, tail, head } of inFlight) trail(flight, tail, head)
+            for (const flying of inFlight) trail(flying)
           }
           for (const marble of [...snapshot.marbles, ...pucks]) {
             put(`marble${marble.side}x${marble.value}.${pass.layer}`, marble.x, marble.y)
