@@ -158,19 +158,18 @@ fails when anything is missing, before it is started.
   limit and dropped the arena's own context, leaving it blank. The panel lays the four
   pictures two by two.
 
-## Addendum - 2026-12-16, a theme's sounds (45b)
+## Addendum - 2026-12-16, neon's sounds (45b)
 
-- **A theme's treatment of the shared recordings** is data on its `RecordedVoice`: an optional
-  `treatment` with a playback `rate` (multiplying the layer's small variation) and one biquad
-  `filter` (lowpass, highpass or bandpass, Q at most 1, so any lift at the cutoff stays
-  under 2 dB, before the layer's level and ceilings). The four files and
-  their takes stay shared ([ADR 0139](0139-boing-recordings-copied-in-own-sound-layer.md)).
-  Toy box has no treatment.
-- **The chosen theme's sounds play.** The one sound layer takes a new `SoundSet` through
-  `setSounds`; the game follows the paintbrush choice, and the sound board has a theme row.
-- **Every theme's match voices meet toy box's marks.** The offline voice checks run over
-  `THEMES` with the marks unchanged, so a theme's sounds cannot merge louder, longer or
-  harsher than toy box's.
+- **Neon's recordings** use ADR 0139's recording `treatment`, pitch and muffle only: stamp at
+  pitch 1.25 and click at 1.4, unmuffled, so both are thinner and quicker; bin at 1.2 with a
+  1.6 kHz muffle, a quick, radio-dull drop; none left at 0.85 with a 700 Hz muffle, low and
+  dull. The muffle is a lowpass at Web Audio's default Q (1 dB), so it lifts about 1 dB at
+  its cutoff and just under 2 dB at most, a little below it, before the layer's level and
+  ceilings.
+- **Neon's match voices** are its own, made in code: square and saw tones through a lowpass
+  that can sweep, a mains buzz and short hiss bursts. They face the same checks as toy box's in
+  their own suite (length per kind, peak between 0.05 and 0.8, high-pitch share, every two
+  voices apart in pitch or length, a higher rate sounds higher), with the marks unchanged.
 
 ## Addendum - 2026-12-16, neon's furniture (45b)
 
