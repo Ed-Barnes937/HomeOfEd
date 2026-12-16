@@ -1,8 +1,9 @@
 import { type SidePair, sidePairOf } from './sideColours.ts'
 import { type SideColours, sidesIn, type Theme } from './theme.ts'
+import { pixels } from './pixels/index.ts'
 import { toyBox } from './toyBox/index.ts'
 
-export const THEMES: readonly Theme[] = [toyBox]
+export const THEMES: readonly Theme[] = [toyBox, pixels]
 
 export interface ThemeChoice {
   readonly theme: Theme

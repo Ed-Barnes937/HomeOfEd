@@ -1,0 +1,246 @@
+import { ARENA, MARBLE_RADIUS } from '../../engine/index.ts'
+import { MARBLE_VALUES, SHOT_SIZES } from '../everythingDrawn.ts'
+import { type SpriteDrawing } from '../spriteAtlas.ts'
+import { DAMAGE_STAGES, type SideColours } from '../theme.ts'
+import {
+  bevelled,
+  CLEAR,
+  diamond,
+  disc,
+  mirrored,
+  mix,
+  outlined,
+  overlaid,
+  type Palette,
+  pixelSprite,
+  type Pixels,
+  ring,
+  square,
+} from './pixelArt.ts'
+
+export const PIXELS_PER_STEP = 4
+export const TURNS = 32
+
+const INK_COLOUR = '#07071a'
+const TABLE = '#181838'
+const TABLE_TILE = '#1b1b40'
+const TABLE_DOT = '#2c2c64'
+const TILE = 8
+const DOT_EVERY = 4
+
+const NEUTRAL: Palette = {
+  k: INK_COLOUR,
+  w: '#ffffff',
+  l: '#eaeaff',
+  n: '#b0b0e0',
+  d: '#6a6aa6',
+  r: '#e0483e',
+}
+
+function sidePalette(colour: string): Palette {
+  return {
+    ...NEUTRAL,
+    L: mix(colour, '#ffffff', 0.45),
+    S: colour,
+    D: mix(colour, INK_COLOUR, 0.45),
+  }
+}
+
+export const DROPPER_CENTRE_Y = -0.75
+export const PICKUP_LENGTH = 8
+export const PICKUP_END = 1.5
+export const LINE_HALF_THICKNESS = 0.25
+export const CANNON_REACH = 1
+export const BADGE_DROP = { collector: 0.375, doubler: 0.125 } as const
+
+const DROPPER: Pixels = [
+  'LLLLLLLLLLLL',
+  'SSSSSSSSSSSS',
+  'SDDDDDDDDDDS',
+  '.SDDDDDDDDS.',
+  '..SDDDDDDS..',
+  '...SDDDDS...',
+  '....SDDS....',
+  '....SSSS....',
+]
+
+const COLLECTOR_END: Pixels = [
+  '.kkkkk',
+  'kLLLLL',
+  'kSSSSS',
+  'kSSSSS',
+  'kDDDDD',
+  'kkkkkk',
+  '.kLSSS',
+  '.kLSSS',
+  '.kLSSS',
+  '.kLSSS',
+  '.kLSSS',
+  '.kLSSS',
+  '.kLSSS',
+  '..kSSS',
+  '..kDDD',
+  '...kkk',
+]
+
+const COLLECTOR_MIDDLE: Pixels = 'kLSSDkSSSSSSSSDk'.split('')
+
+const DOUBLER_END: Pixels = [
+  'kkkkkk',
+  'kLLLLL',
+  'kLSSSS',
+  'kLSSSS',
+  'kLSSSS',
+  'kLSSSS',
+  'kLSSSS',
+  'kLSSSS',
+  'kLSSSS',
+  'kLSSSS',
+  'kLSSSS',
+  'kLSSSS',
+  'kLSSSS',
+  'kLSSSS',
+  'kDDDDD',
+  'kkkkkk',
+]
+
+const DOUBLER_MIDDLE: Pixels = 'kLSSSSSSSSSSSSDk'.split('')
+
+const COLLECTOR_BADGE: Pixels = outlined(['wwwww', '.www.', '..w..'])
+
+const DOUBLER_BADGE: Pixels = outlined(['..w..', '.www.', 'ww.ww', '..w..', '.www.', 'ww.ww'])
+
+const REFUSED_MARK: Pixels = outlined([
+  'rr.....rr',
+  'rrr...rrr',
+  '.rrr.rrr.',
+  '..rrrrr..',
+  '...rrr...',
+  '..rrrrr..',
+  '.rrr.rrr.',
+  'rrr...rrr',
+  'rr.....rr',
+])
+
+const SPIN_ARROW: Pixels = outlined(['w..', 'ww.', 'www', 'ww.', 'w..'])
+
+const MARBLE_SIZE = Math.round(2 * MARBLE_RADIUS * PIXELS_PER_STEP) - 1
+
+const SHINE = square(2, 2, 'w')
+
+function marble(value: number): Pixels {
+  const body = square(MARBLE_SIZE, MARBLE_SIZE, 'S')
+  const shone = value >= 2 ? overlaid(body, SHINE) : body
+  const twice = value >= 4 ? overlaid(shone, SHINE, MARBLE_SIZE - 2, MARBLE_SIZE - 2) : shone
+  return outlined(twice, value >= 8 ? 'w' : 'k')
+}
+
+function shot(value: number): Pixels {
+  const size = value + 1
+  const body = diamond(size, 'S')
+  const core = size >= 5 ? overlaid(body, diamond(size - 4, 'w'), 2, 2) : body
+  return outlined(core)
+}
+
+function cracked(pixels: Pixels, stage: number): Pixels {
+  if (stage === 0) return pixels
+  const size = pixels.length
+  const middle = Math.floor(size / 2)
+  const crack: string[] = Array.from({ length: size }, () => CLEAR.repeat(size))
+  const mark = (x: number, y: number) => {
+    const row = crack[y]!
+    crack[y] = row.slice(0, x) + 'k' + row.slice(x + 1)
+  }
+  const reach = stage === 1 ? 2 : middle - 1
+  for (let step = 0; step <= reach; step++) {
+    mark(middle - step, middle - Math.ceil(step / 2))
+    if (stage === 2) mark(middle + step, middle + Math.floor(step / 2))
+  }
+  return overlaid(pixels, crack)
+}
+
+const BLOCK = outlined(bevelled(square(6, 6, 'S'), 'S', 'L', 'D'))
+const CORE = outlined(overlaid(bevelled(disc(10, 'S'), 'S', 'L', 'D'), disc(4, 'L'), 3, 3))
+const CANNON = outlined(bevelled(disc(6, 'S'), 'S', 'L', 'D'))
+const BARREL = outlined(square(6, 2, 'D'))
+const PEG = outlined(bevelled(disc(4, 'n'), 'n', 'l', 'd'))
+const BUMPER = outlined(overlaid(bevelled(disc(10, 'n'), 'n', 'l', 'd'), disc(4, 'd'), 3, 3))
+const HUB = outlined(disc(4, 'd'))
+
+function barrierAround(pixels: Pixels): Pixels {
+  const size = pixels.length + 2
+  return overlaid(ring(size, 'w'), pixels, 1, 1)
+}
+
+function sprite(name: string, pixels: Pixels, palette: Palette = NEUTRAL): SpriteDrawing {
+  return pixelSprite(name, pixels, palette, PIXELS_PER_STEP)
+}
+
+function pickupSprites(kind: string, side: number, end: Pixels, middle: Pixels, palette: Palette) {
+  return [
+    sprite(`${kind}${side}Left`, end, palette),
+    sprite(`${kind}${side}Middle`, middle, palette),
+    sprite(`${kind}${side}Right`, mirrored(end), palette),
+  ]
+}
+
+export function pixelsSprites(sides: SideColours): SpriteDrawing[] {
+  return [
+    sprite('peg', PEG),
+    sprite('peg.barrier', barrierAround(PEG)),
+    sprite('bumper', BUMPER),
+    sprite('bumper.barrier', barrierAround(BUMPER)),
+    sprite('hub', HUB),
+    sprite('spinArrow', SPIN_ARROW),
+    sprite('lineInk', square(4, 4, 'k')),
+    sprite('lineFill', square(2, 2, 'n')),
+    sprite('lineLight', square(2, 2, 'w')),
+    sprite('lineDark', square(2, 2, 'd')),
+    sprite('collectorBadge', COLLECTOR_BADGE),
+    sprite('doublerBadge', DOUBLER_BADGE),
+    sprite('refusedMark', REFUSED_MARK),
+    ...sides.flatMap((colour, side) => {
+      const palette = sidePalette(colour)
+      return [
+        sprite(`dropper${side}`, outlined(DROPPER), palette),
+        ...pickupSprites('collector', side, COLLECTOR_END, COLLECTOR_MIDDLE, palette),
+        ...pickupSprites('doubler', side, DOUBLER_END, DOUBLER_MIDDLE, palette),
+        ...MARBLE_VALUES.map((value) => sprite(`marble${side}x${value}`, marble(value), palette)),
+        ...Array.from({ length: SHOT_SIZES }, (_, index) =>
+          sprite(`shot${side}.${index + 1}`, shot(index + 1), palette),
+        ),
+        sprite(`cannon${side}`, CANNON, palette),
+        sprite(`cannon${side}.barrier`, barrierAround(CANNON), palette),
+        sprite(`cannonBarrel${side}`, BARREL, palette),
+        ...DAMAGE_STAGES.flatMap((_, stage) => [
+          sprite(`block${side}.${stage}`, cracked(BLOCK, stage), palette),
+          sprite(`core${side}.${stage}`, cracked(CORE, stage), palette),
+        ]),
+      ]
+    }),
+  ]
+}
+
+export function paintBackdrop(): HTMLCanvasElement {
+  const image = document.createElement('canvas')
+  image.width = ARENA.width * PIXELS_PER_STEP
+  image.height = ARENA.height * PIXELS_PER_STEP
+  const c = image.getContext('2d')
+  if (!c) throw new Error('could not paint the backdrop: no 2D canvas')
+  c.scale(PIXELS_PER_STEP, PIXELS_PER_STEP)
+  c.fillStyle = TABLE
+  c.fillRect(0, 0, ARENA.width, ARENA.height)
+  c.fillStyle = TABLE_TILE
+  for (let y = 0; y < ARENA.height; y += TILE) {
+    for (let x = (y / TILE) % 2 === 0 ? 0 : TILE; x < ARENA.width; x += 2 * TILE) {
+      c.fillRect(x, y, TILE, TILE)
+    }
+  }
+  c.fillStyle = TABLE_DOT
+  for (let y = DOT_EVERY; y < ARENA.height; y += DOT_EVERY) {
+    for (let x = DOT_EVERY; x < ARENA.width; x += DOT_EVERY) {
+      c.fillRect(x, y, 1 / PIXELS_PER_STEP, 1 / PIXELS_PER_STEP)
+    }
+  }
+  return image
+}

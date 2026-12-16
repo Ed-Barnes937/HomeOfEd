@@ -53,5 +53,6 @@ export {
   type Theme,
   type TrayIcons,
 } from './theme.ts'
+export { pixels } from './pixels/index.ts'
 export { toyBox } from './toyBox/index.ts'
 export { type View, WHOLE_ARENA } from './view.ts'

@@ -1,0 +1,67 @@
+import { expect } from '@playwright/experimental-ct-react'
+import type { Page } from '@playwright/test'
+
+import { type PartView, type Snapshot } from './engine/index.ts'
+import { ThemeProbe } from './testing/ThemeProbe.tsx'
+import { THEME_PROBE_KEY, type ThemeProbeApi } from './testing/themeProbeApi.ts'
+import { test } from './testing/iwftTest.tsx'
+
+const EMPTY: Snapshot = {
+  step: 1,
+  pools: [0, 0],
+  queued: [],
+  parts: [],
+  marbles: [],
+  cannons: [],
+  shots: [],
+}
+
+function marbleAt(x: number): Snapshot {
+  return { ...EMPTY, marbles: [{ id: 1, side: 0, value: 1, dropper: 0, x, y: 30 }] }
+}
+
+function spinnerTurned(turned: number): Snapshot {
+  const spinner: PartView = {
+    id: 1,
+    kind: 'spinner',
+    side: 0,
+    x: 30,
+    y: 30,
+    angle: 0,
+    size: 12,
+    setting: { direction: 1 },
+    turned,
+  }
+  return { ...EMPTY, parts: [spinner] }
+}
+
+async function signatureOf(page: Page, snapshot: Snapshot): Promise<string> {
+  await expect.poll(() => page.evaluate((key) => key in window, THEME_PROBE_KEY)).toBe(true)
+  return page.evaluate(
+    ({ key, snapshot }) =>
+      (window as unknown as Record<string, ThemeProbeApi>)[key]!.signatureOf(snapshot),
+    { key: THEME_PROBE_KEY, snapshot },
+  )
+}
+
+test('pixels moves a marble a whole pixel at a time', async ({ mount, page }) => {
+  await mount(<ThemeProbe themeName="pixels" />)
+
+  const there = await signatureOf(page, marbleAt(30))
+  const nudged = await signatureOf(page, marbleAt(30.1))
+  const onePixelOn = await signatureOf(page, marbleAt(30.25))
+
+  expect(nudged).toBe(there)
+  expect(onePixelOn).not.toBe(there)
+})
+
+test('pixels turns a spinner in steps', async ({ mount, page }) => {
+  await mount(<ThemeProbe themeName="pixels" />)
+
+  const level = await signatureOf(page, spinnerTurned(0))
+  const barelyTurned = await signatureOf(page, spinnerTurned(0.05))
+  const turnedAStep = await signatureOf(page, spinnerTurned(Math.PI / 16))
+
+  expect(barelyTurned).toBe(level)
+  expect(turnedAStep).not.toBe(level)
+})
