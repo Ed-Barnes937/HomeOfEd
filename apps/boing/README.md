@@ -169,6 +169,12 @@ A theme is one `Theme` (`src/themes/theme.ts`), with no default for anything
   `'empty'`), `furniture` (the page furniture's colours, outline and corner), `motion` (smooth
   or stepped) and `weight` (how heavy it is to draw; the bench takes the heaviest).
 
+The game page sets the chosen theme's `furniture` as `--furniture-*` custom properties on its
+root (`pages/furniture.ts`); the tray, ring, shelf, run controls and paint panel read them, and
+the one shared icon set (`pages/icons.tsx`) draws in `currentColor`, so it follows the ink. The
+highlight yellow and the refusal red are shared, not per theme. The page takes its theme list
+from `ThemesContext` (default `THEMES`); the paintbrush test adds a test theme through it.
+
 The completeness check has two halves. `missingEntries(theme)` (Vitest, over `THEMES`) lists any
 moment with no effect entry, any sound with no voice and any mode with no layer.
 `missingDrawings(theme, sides, kinds, pictureOf)` (run in the browser by
@@ -206,6 +212,15 @@ its own Vite server on port 3942 (`CONTACT_SHEET_PORT` overrides), draws a small
 in all 20 pairs on the real GPU (Chromium, `--use-angle=metal`) at the arena's size on a
 1440 x 900 page, adds a shot of the panel open, and writes `contact-sheet.png`. It is not part
 of the test suite.
+
+The hidden `/sheet` page (`src/pages/sheet/SheetPage.tsx`) draws everything `everythingDrawn`
+lists, plus the cannon at seven pool sizes, the tray icons, the picker picture and the plain
+starter's map picture, in every theme and each of the 20 pairs, side 0 beside side 1, at about the
+Air's scale. `node scripts/sheetShots.ts <out dir>` (port 3943) shoots it whole and two pairs up
+close. `node scripts/watchTest.ts <out dir>` (port 3944) plays a toy box match on the plain
+starter with extra droppers and doublers under Playwright's clock and writes `watch-test.png`,
+a frame or a short run of frames for each line of the spec's seven-line watch test. A pool of 5
+or more is rare in play, so line 4 may need a few runs.
 
 ## Maps on the device
 

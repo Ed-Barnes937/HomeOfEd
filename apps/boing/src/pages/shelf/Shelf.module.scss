@@ -1,8 +1,8 @@
 @use '../motion';
 
 .shelf {
-  --shelf-ink: #2d2a3a;
-  --shelf-face: #fffaf0;
+  --shelf-ink: var(--furniture-ink);
+  --shelf-face: var(--furniture-face);
   --shelf-open: #f6c453;
   --shelf-tick: #3a9d4a;
   --shelf-cross: #d8483b;
@@ -17,9 +17,9 @@
   flex-direction: column;
   gap: calc(var(--shelf-gap) * 1.6);
   padding: var(--shelf-pad);
-  border-radius: 1.6vmin;
-  background: #d9c9a6;
-  box-shadow: 0 0 0 0.7vmin var(--shelf-ink);
+  border-radius: calc(var(--furniture-corner) * 0.8);
+  background: var(--furniture-shelf);
+  box-shadow: 0 0 0 calc(var(--furniture-outline) * 1.4) var(--shelf-ink);
 
   &[data-refused] {
     @include motion.shake;
@@ -34,14 +34,14 @@
 
 .row + .row {
   padding-top: calc(var(--shelf-gap) * 0.8);
-  border-top: 0.6vmin solid rgb(45 42 58 / 35%);
+  border-top: calc(var(--furniture-outline) * 1.2) solid rgb(from var(--shelf-ink) r g b / 35%);
 }
 
 %tile {
   aspect-ratio: 5 / 3;
   padding: 0;
-  border: 0.5vmin solid var(--shelf-ink);
-  border-radius: 1.4vmin;
+  border: var(--furniture-outline) solid var(--shelf-ink);
+  border-radius: calc(var(--furniture-corner) * 0.7);
   box-shadow: 0 0.7vmin 0 var(--shelf-ink);
   cursor: pointer;
   touch-action: manipulation;
@@ -71,8 +71,8 @@
   &[aria-current='true'] {
     border-color: var(--shelf-open);
     box-shadow:
-      0 0 0 0.5vmin var(--shelf-ink),
-      0 0.7vmin 0 0.5vmin var(--shelf-ink);
+      0 0 0 var(--furniture-outline) var(--shelf-ink),
+      0 0.7vmin 0 var(--furniture-outline) var(--shelf-ink);
   }
 }
 
@@ -91,7 +91,7 @@
   place-items: center;
   border-style: dashed;
   color: var(--shelf-ink);
-  background: rgb(255 250 240 / 55%);
+  background: rgb(from var(--shelf-face) r g b / 55%);
 }
 
 .newIcon {
@@ -103,7 +103,7 @@
   display: grid;
   place-items: center;
   padding: 0;
-  border: 0.45vmin solid var(--shelf-ink);
+  border: calc(var(--furniture-outline) * 0.9) solid var(--shelf-ink);
   border-radius: 50%;
   box-shadow: 0 0.4vmin 0 var(--shelf-ink);
   cursor: pointer;
@@ -150,8 +150,8 @@
   gap: 18%;
   align-items: center;
   justify-content: center;
-  border-radius: 1.4vmin;
-  background: rgb(45 42 58 / 45%);
+  border-radius: calc(var(--furniture-corner) * 0.7);
+  background: rgb(from var(--shelf-ink) r g b / 45%);
 }
 
 .tick,

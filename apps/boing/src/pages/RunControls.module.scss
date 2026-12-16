@@ -1,7 +1,7 @@
 .controls {
-  --control-face: #fffaf0;
-  --control-ink: #2d2a3a;
-  --control-edge: #2d2a3a;
+  --control-face: var(--furniture-face);
+  --control-ink: var(--furniture-ink);
+  --control-edge: var(--furniture-ink);
   --control-pressed: #f6c453;
 
   display: flex;
@@ -23,8 +23,8 @@
   width: var(--control-size);
   height: var(--control-size);
   padding: 0;
-  border: 0.5vmin solid var(--control-edge);
-  border-radius: 2vmin;
+  border: var(--furniture-outline) solid var(--control-edge);
+  border-radius: var(--furniture-corner);
   color: var(--control-ink);
   background: var(--control-face);
   box-shadow: 0 0.7vmin 0 var(--control-edge);
@@ -42,6 +42,7 @@
   }
 
   &[aria-pressed='true'] {
+    color: var(--furniture-on-highlight);
     background: var(--control-pressed);
   }
 

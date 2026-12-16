@@ -13,12 +13,14 @@ import { coreDestructionMapContext, inMemoryShelf } from '../maps/index.ts'
 import { SeedContext } from '../pages/seed.ts'
 import { ShelfContext } from '../pages/shelfContext.ts'
 import { SoundContext } from '../pages/soundContext.ts'
+import { ThemesContext } from '../pages/themesContext.ts'
 import { appRouter } from '../server/router.ts'
 import { createSoundLayer, FakeSoundOutput } from '../sound/index.ts'
-import { toyBox } from '../themes/index.ts'
+import { THEMES, toyBox } from '../themes/index.ts'
 import { FIRST_SEED } from './seeds.ts'
 import { BOING_RELOAD_KEY, BOING_SHELF_KEY, type BoingShelfHook } from './shelfProtocol.ts'
 import { BOING_SOUND_KEY, type BoingSoundHook } from './soundProtocol.ts'
+import { TEST_THEME } from './testTheme.ts'
 
 exposeDispatcher(
   createDispatcher({
@@ -41,7 +43,7 @@ function seedsFrom(first: number): () => number {
   return () => next++
 }
 
-export function IwftApp() {
+export function IwftApp({ withTestTheme = false }: { withTestTheme?: boolean }) {
   const [nextSeed] = useState(() => seedsFrom(FIRST_SEED))
   const [visit, setVisit] = useState(0)
   useEffect(() => {
@@ -64,7 +66,9 @@ export function IwftApp() {
     <ShelfContext value={shelf}>
       <SoundContext value={heard.layer}>
         <SeedContext value={nextSeed}>
-          <App key={visit} />
+          <ThemesContext value={withTestTheme ? [...THEMES, TEST_THEME] : THEMES}>
+            <App key={visit} />
+          </ThemesContext>
         </SeedContext>
       </SoundContext>
     </ShelfContext>

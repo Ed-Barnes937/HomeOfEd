@@ -23,7 +23,7 @@
   min-height: 100dvh;
   margin: 0;
   padding: var(--page-pad);
-  background: #e6dbc2;
+  background: var(--furniture-page);
 }
 
 .controls {
@@ -43,19 +43,23 @@
   justify-self: end;
 }
 
+.trayColumn {
+  position: relative;
+}
+
 .arenaBox {
   position: relative;
-  border-radius: 1.6vmin;
+  border-radius: calc(var(--furniture-corner) * 0.8);
 }
 
 .arena {
   display: block;
   width: calc(var(--arena-height) * 5 / 3);
   aspect-ratio: 5 / 3;
-  border-radius: 1.6vmin;
+  border-radius: calc(var(--furniture-corner) * 0.8);
   box-shadow:
-    0 0 0 0.7vmin #2d2a3a,
-    0 1.4vmin 0 0.7vmin rgb(45 42 58 / 22%);
+    0 0 0 calc(var(--furniture-outline) * 1.4) var(--furniture-ink),
+    0 1.4vmin 0 calc(var(--furniture-outline) * 1.4) rgb(from var(--furniture-ink) r g b / 22%);
   touch-action: none;
 }
 
@@ -70,16 +74,16 @@
   width: var(--control-size);
   height: var(--control-size);
   padding: 0;
-  border: 0.5vmin solid #2d2a3a;
-  border-radius: 2vmin;
-  color: #2d2a3a;
-  background: #fffaf0;
-  box-shadow: 0 0.7vmin 0 #2d2a3a;
+  border: var(--furniture-outline) solid var(--furniture-ink);
+  border-radius: var(--furniture-corner);
+  color: var(--furniture-ink);
+  background: var(--furniture-face);
+  box-shadow: 0 0.7vmin 0 var(--furniture-ink);
   cursor: pointer;
   touch-action: manipulation;
 
   &:active:not(:disabled) {
-    box-shadow: 0 0.2vmin 0 #2d2a3a;
+    box-shadow: 0 0.2vmin 0 var(--furniture-ink);
     transform: translateY(0.5vmin);
   }
 
@@ -89,6 +93,7 @@
   }
 
   &[aria-expanded='true'] {
+    color: var(--furniture-on-highlight);
     background: #f6c453;
   }
 

@@ -18,6 +18,7 @@ export { missingDrawings, missingEntries, type PictureOf } from './completeness.
 export {
   type DrawnState,
   type DrawnThing,
+  DRAWN_AT,
   EMPTY_BOARD,
   everythingDrawn,
   MARBLE_VALUES,

@@ -1,8 +1,8 @@
 @use '../motion';
 
 .ring {
-  --ring-face: #fffaf0;
-  --ring-edge: #2d2a3a;
+  --ring-face: var(--furniture-face);
+  --ring-edge: var(--furniture-ink);
   --ring-pressed: #f6c453;
   --ring-refused: #d64545;
   --ring-button: clamp(40px, 7.5vmin, 64px);
@@ -28,7 +28,7 @@
   width: var(--ring-button);
   height: var(--ring-button);
   padding: 0;
-  border: 0.5vmin solid var(--ring-edge);
+  border: var(--furniture-outline) solid var(--ring-edge);
   border-radius: 50%;
   color: var(--ring-edge);
   background: var(--ring-face);
@@ -49,6 +49,7 @@
   }
 
   &[aria-pressed='true'] {
+    color: var(--furniture-on-highlight);
     background: var(--ring-pressed);
   }
 

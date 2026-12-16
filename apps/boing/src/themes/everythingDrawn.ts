@@ -12,7 +12,7 @@ export const MARBLE_VALUES = [1, 2, 4, 8] as const
 export const SHOT_SIZES = 8
 
 const SIDE = 0
-const AT = { x: ARENA.width / 4, y: ARENA.height / 2 }
+export const DRAWN_AT = { x: ARENA.width / 4, y: ARENA.height / 2 }
 const DAMAGE_SHARE = { whole: 0, cracked: 0.25, nearlyGone: 0.75 } as const
 
 export interface DrawnState {
@@ -41,7 +41,7 @@ function placed(kind: PartKind, setting = kind.settings ?? {}, damage = 0): Part
     id: 1,
     kind: kind.name,
     side: SIDE,
-    ...AT,
+    ...DRAWN_AT,
     angle: 0,
     size: kind.startSize ?? kind.sizes?.smallest ?? 0,
     setting,
@@ -92,7 +92,7 @@ export function everythingDrawn(kinds: readonly PartKind[]): DrawnThing[] {
         state: `${value}`,
         snapshot: {
           ...EMPTY_BOARD,
-          marbles: [{ id: 1, side: SIDE, value, dropper: 0, ...AT }],
+          marbles: [{ id: 1, side: SIDE, value, dropper: 0, ...DRAWN_AT }],
         },
         ghost: null,
       })),
@@ -103,7 +103,7 @@ export function everythingDrawn(kinds: readonly PartKind[]): DrawnThing[] {
         state: `${index + 1}`,
         snapshot: {
           ...EMPTY_BOARD,
-          shots: [{ id: 1, side: SIDE, cannon: 0, value: index + 1, ...AT }],
+          shots: [{ id: 1, side: SIDE, cannon: 0, value: index + 1, ...DRAWN_AT }],
         },
         ghost: null,
       })),

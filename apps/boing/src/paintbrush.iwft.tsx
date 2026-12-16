@@ -1,6 +1,7 @@
 import { expect } from '@playwright/experimental-ct-react'
 
-import { type HomePagePom, type Side } from './testing/HomePagePom.ts'
+import { HomePagePom, type Side } from './testing/HomePagePom.ts'
+import { IwftApp } from './testing/IwftApp.tsx'
 import { test } from './testing/iwftTest.tsx'
 
 const WHEEL = ['Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Purple', 'Pink', 'Red']
@@ -46,6 +47,22 @@ test('the paintbrush opens a wordless panel: the theme picture and eight dots pe
   await expect(root.paintPanel).toHaveCount(0)
 })
 
+test('the open panel sits in the tray column below the paintbrush, so the whole arena stays in view', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  await root.paintbrush.click()
+
+  await expect(root.paintPanel).toBeVisible()
+  const panel = (await root.paintPanel.boundingBox())!
+  const arena = (await root.arena.boundingBox())!
+  const brush = (await root.paintbrush.boundingBox())!
+  expect(panel.x + panel.width).toBeLessThanOrEqual(arena.x)
+  expect(panel.y).toBeGreaterThanOrEqual(brush.y + brush.height)
+})
+
 test('choosing a colour moves the greying and recolours the arena and the tray', async ({
   mountApp,
 }) => {
@@ -75,6 +92,55 @@ test('choosing a colour moves the greying and recolours the arena and the tray',
     .not.toBe(iconBefore)
   await expect.poll(() => root.arenaSignature('Left')).not.toBe(arenaBefore.left)
   expect(await root.arenaSignature('Right')).toBe(arenaBefore.right)
+})
+
+test('choosing a theme restyles the page furniture and recolours the shared icons', async ({
+  mount,
+  page,
+}) => {
+  await mount(<IwftApp withTestTheme />)
+  const root = new HomePagePom(page)
+  await root.verifyIsShown()
+  const face = () =>
+    root.trayPart('Core').evaluate((part) => getComputedStyle(part).backgroundColor)
+  const ink = () =>
+    root
+      .control('Play')
+      .locator('svg')
+      .evaluate((icon) => getComputedStyle(icon).color)
+  expect(await face()).toBe('rgb(255, 250, 240)')
+
+  await root.paintbrush.click()
+  await root.themePicture('Test').check()
+
+  await expect.poll(face).toBe('rgb(64, 80, 96)')
+  expect(await ink()).toBe('rgb(240, 224, 208)')
+  expect(
+    await root.paintbrush.locator('svg').evaluate((icon) => getComputedStyle(icon).color),
+  ).toBe('rgb(45, 42, 58)')
+  expect(
+    await page.getByTestId('game-page').evaluate((main) => getComputedStyle(main).backgroundColor),
+  ).toBe('rgb(32, 48, 64)')
+  expect(await root.trayPart('Core').evaluate((part) => getComputedStyle(part).borderRadius)).toBe(
+    '0px',
+  )
+  await root.paintbrush.click()
+
+  await root.pressPart('Wall')
+  await root.tapArena(30, 62)
+  await root.pressPart('Wall')
+  await root.tapArena(30, 62)
+
+  await expect(root.ringButton('Bin')).toBeVisible()
+  expect(
+    await root.ringButton('Bin').evaluate((button) => getComputedStyle(button).backgroundColor),
+  ).toBe('rgb(64, 80, 96)')
+
+  await root.openShelf()
+
+  expect(await root.shelf.evaluate((shelf) => getComputedStyle(shelf).backgroundColor)).toBe(
+    'rgb(96, 112, 128)',
+  )
 })
 
 test('the theme and side colours are remembered on the device', async ({ mountApp }) => {

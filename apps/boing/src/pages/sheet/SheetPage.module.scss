@@ -1,0 +1,82 @@
+:global(body) {
+  margin: 0;
+}
+
+.page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 16px;
+  background: #3b3847;
+  color: #f3ead6;
+  font-family: system-ui, sans-serif;
+}
+
+.themeName {
+  margin: 0 0 8px;
+  font-size: 24px;
+}
+
+.index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 16px;
+  font-size: 14px;
+
+  a {
+    color: inherit;
+  }
+}
+
+.pair {
+  margin-bottom: 24px;
+}
+
+.pairName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #f3ead6;
+}
+
+.cells {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.cell {
+  margin: 0;
+  font-size: 12px;
+}
+
+.drawing {
+  display: block;
+}
+
+.icon {
+  display: block;
+  width: 64px;
+  height: 64px;
+}
+
+.map {
+  display: block;
+  width: 240px;
+}
+
+.offscreen {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  display: block;
+}

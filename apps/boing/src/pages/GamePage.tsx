@@ -44,6 +44,7 @@ import { EditTools } from './editor/EditTools.tsx'
 import { Ring } from './editor/Ring.tsx'
 import { type Refusal, Tray, TrayTool } from './editor/Tray.tsx'
 import { useArenaPress } from './editor/useArenaPress.ts'
+import { furnitureStyle } from './furniture.ts'
 import styles from './GamePage.module.scss'
 import { PaintbrushIcon, ShelfIcon } from './icons.tsx'
 import { MatchResult } from './MatchResult.tsx'
@@ -54,6 +55,7 @@ import { type OwnMap, Shelf, SHELF_ID, type ShelfStarter } from './shelf/Shelf.t
 import { browserShelf, ShelfContext } from './shelfContext.ts'
 import { browserSound, SoundContext } from './soundContext.ts'
 import { SpeakerButton } from './SpeakerButton.tsx'
+import { ThemesContext } from './themesContext.ts'
 import { winnerOf } from './winnerOf.ts'
 
 const SHAKE_MS = 400
@@ -106,7 +108,8 @@ export function GamePage() {
   const liftedRef = useRef<number | null>(null)
   const armedKind = armed === null ? undefined : kinds.get(armed)
   const press = useArenaPress(() => phase === 'build', slideTo, liftAt)
-  const [choice, setChoice] = useState<ThemeChoice>(() => choiceOf(shelf.device()))
+  const themes = useContext(ThemesContext)
+  const [choice, setChoice] = useState<ThemeChoice>(() => choiceOf(shelf.device(), themes))
   const [painting, setPainting] = useState(false)
   const sides = useMemo(() => sidesOf(choice), [choice])
   const firstBake = useRef({ theme: choice.theme, sides })
@@ -442,44 +445,52 @@ export function GamePage() {
   }
 
   return (
-    <main data-testid="game-page" className={styles.page} onPointerDown={closeRingOutside}>
-      <Tray
-        parts={mode.parts.map((kind) => ({ kind, supply: supplyOf(build, mode, kind) }))}
-        icons={icons}
-        sides={sides}
-        armed={armed}
-        refusal={refusal}
-        locked={phase !== 'build'}
-        onPick={onPick}
-        tools={
-          <>
-            <TrayTool
-              label="Themes and colours"
-              expanded={painting}
-              controls={PAINT_PANEL_ID}
-              disabled={phase !== 'build'}
-              onPress={() => {
-                sound.press('click')
-                setPainting((was) => !was)
-              }}
-            >
-              <PaintbrushIcon />
-            </TrayTool>
-            <SpeakerButton muted={muted} onToggle={onToggleSound} />
-          </>
-        }
-      />
-      <div className={styles.arenaBox}>
-        <canvas data-testid="arena" ref={canvasRef} className={styles.arena} {...press} />
+    <main
+      data-testid="game-page"
+      className={styles.page}
+      style={furnitureStyle(choice.theme.furniture)}
+      onPointerDown={closeRingOutside}
+    >
+      <div className={styles.trayColumn}>
+        <Tray
+          parts={mode.parts.map((kind) => ({ kind, supply: supplyOf(build, mode, kind) }))}
+          icons={icons}
+          sides={sides}
+          armed={armed}
+          refusal={refusal}
+          locked={phase !== 'build'}
+          onPick={onPick}
+          tools={
+            <>
+              <TrayTool
+                label="Themes and colours"
+                expanded={painting}
+                controls={PAINT_PANEL_ID}
+                disabled={phase !== 'build'}
+                onPress={() => {
+                  sound.press('click')
+                  setPainting((was) => !was)
+                }}
+              >
+                <PaintbrushIcon />
+              </TrayTool>
+              <SpeakerButton muted={muted} onToggle={onToggleSound} />
+            </>
+          }
+        />
         {painting && phase === 'build' && (
           <PaintPanel
             id={PAINT_PANEL_ID}
+            themes={themes}
             choice={choice}
             onPress={() => sound.press('click')}
             onTheme={onTheme}
             onColour={onColour}
           />
         )}
+      </div>
+      <div className={styles.arenaBox}>
+        <canvas data-testid="arena" ref={canvasRef} className={styles.arena} {...press} />
         {phase === 'build' && <ChainButton linked={build.mirrorLink} onToggle={onChain} />}
         {phase === 'build' && ringedPart && ringedKind && (
           <Ring

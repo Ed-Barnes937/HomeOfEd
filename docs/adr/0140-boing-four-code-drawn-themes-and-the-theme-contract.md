@@ -48,12 +48,20 @@ fails when anything is missing, before it is started.
   - `modeLayers`: one per mode; core destruction's is `'empty'`.
   - `furniture`: the page furniture's style (page, face, ink, shelf colours, outline width,
     corner). Toy box's entry holds the values the page uses today; ticket 43c restyles the tray,
-    ring, shelf and buttons from it.
+    ring, shelf and buttons from it. The page furniture reads `--furniture-*` custom properties
+    that `furnitureStyle` sets from this entry; `outline` and `corner` are lengths with units,
+    because the stylesheets scale them with `calc()`.
   - `motion`: smooth or stepped. Wiggle and shake are one shared motion; pixels steps.
   - `weight`: how heavy the theme is to draw. The bench draws with the heaviest
     (`heaviestTheme`), so it measures the worst case.
+- **Every theme side-colours the same six parts:** dropper, collector, doubler, cannon, block
+  and core.
 - **Shared, not per theme:** one set of button icons recoloured by the theme, the wiggle and
-  shake motion, and the armed and selected highlights.
+  shake motion, and the armed and selected highlights. The armed and selected yellow, the
+  on-highlight ink its icons are drawn in, the refusal red and the shelf's tick green and cross
+  red are the same in every theme. The win and tie overlay keeps its hard-coded inks: the
+  crown's outline and shadow are part of the shared crown, and the tie grey matches no
+  furniture value in toy box.
 - **The completeness check** fails a merge when anything is missing, in any theme on `THEMES`:
   - The type system makes `effects` cover every `MomentKind`, `sounds` every sound name and
     `modeLayers` every mode, so a new moment, sound or mode does not compile until every theme
