@@ -20,12 +20,23 @@ interface TrayProps {
   readonly sides: SideColours
   readonly armed: string | null
   readonly refusal: Refusal | null
+  readonly hinted: ReadonlySet<string>
   readonly locked: boolean
   readonly onPick: (kind: string) => void
   readonly tools?: ReactNode
 }
 
-export function Tray({ parts, icons, sides, armed, refusal, locked, onPick, tools }: TrayProps) {
+export function Tray({
+  parts,
+  icons,
+  sides,
+  armed,
+  refusal,
+  hinted,
+  locked,
+  onPick,
+  tools,
+}: TrayProps) {
   return (
     <div className={styles.column}>
       <div className={styles.tools}>{tools}</div>
@@ -37,6 +48,7 @@ export function Tray({ parts, icons, sides, armed, refusal, locked, onPick, tool
             aria-label={nameOf(kind)}
             aria-pressed={armed === kind}
             data-refused={refusal?.kind === kind || undefined}
+            data-hinted={(!locked && hinted.has(kind)) || undefined}
             disabled={locked}
             className={styles.part}
             onClick={() => onPick(kind)}

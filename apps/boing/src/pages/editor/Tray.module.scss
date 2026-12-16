@@ -65,6 +65,10 @@
     background: var(--part-armed);
   }
 
+  &[data-hinted] {
+    @include motion.still-hint(var(--part-edge));
+  }
+
   &[data-refused] {
     @include motion.still-refusal(var(--part-refused));
   }
@@ -83,6 +87,10 @@
 }
 
 .part[aria-pressed='true'] .icon {
+  @include motion.wiggle;
+}
+
+.part[data-hinted] .icon {
   @include motion.wiggle;
 }
 

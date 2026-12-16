@@ -9,13 +9,24 @@ export type Phase = 'build' | 'running' | 'paused' | 'over'
 interface RunControlsProps {
   readonly phase: Phase
   readonly speed: Speed
+  readonly blocked: boolean
+  readonly refusal: number | null
   readonly onPlay: () => void
   readonly onPause: () => void
   readonly onReset: () => void
   readonly onSpeed: (speed: Speed) => void
 }
 
-export function RunControls({ phase, speed, onPlay, onPause, onReset, onSpeed }: RunControlsProps) {
+export function RunControls({
+  phase,
+  speed,
+  blocked,
+  refusal,
+  onPlay,
+  onPause,
+  onReset,
+  onSpeed,
+}: RunControlsProps) {
   const inRun = phase !== 'build'
   const over = phase === 'over'
   const mainRef = useRef<HTMLButtonElement>(null)
@@ -51,10 +62,12 @@ export function RunControls({ phase, speed, onPlay, onPause, onReset, onSpeed }:
           ref={mainRef}
           type="button"
           aria-label="Play"
+          aria-disabled={blocked || undefined}
+          data-refused={refusal !== null || undefined}
           className={styles.button}
           onClick={onPlay}
         >
-          <PlayIcon className={styles.icon} />
+          <PlayIcon key={refusal ?? 0} className={styles.icon} />
         </button>
       )}
       {inRun && (

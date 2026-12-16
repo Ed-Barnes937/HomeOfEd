@@ -1,3 +1,5 @@
+@use 'motion';
+
 :global(body) {
   margin: 0;
 }
@@ -106,4 +108,33 @@
 .shelfIcon {
   width: 62%;
   height: 62%;
+}
+
+.bareHalf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  overflow: hidden;
+  border-radius: 1.6vmin;
+  pointer-events: none;
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    background: rgb(214 69 69 / 18%);
+    content: '';
+
+    @include motion.wiggle;
+  }
+
+  @include motion.still-refusal(#d64545);
+
+  &[data-side='0'] {
+    left: 0;
+  }
+
+  &[data-side='1'] {
+    left: 50%;
+  }
 }
