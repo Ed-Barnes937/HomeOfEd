@@ -195,16 +195,15 @@ test('with reduced motion a refusal still shows, without moving', async ({ mount
   await root.tapArena(30, 40)
   await root.tapArena(30, 50)
   await expect.poll(async () => (await root.limitDots('Core'))[0]?.filled).toEqual([])
-  await root.watchLooks('Core')
-  await expect.poll(() => root.lookOf('Core')).not.toEqual('')
-  const calm = await root.lookOf('Core')
+  const calm = await root.lookOf(core)
+  const since = await root.cueMark()
 
   await root.tapArena(30, 60)
   await expect
-    .poll(async () => (await root.looksSeen('Core')).filter((look) => look !== calm))
+    .poll(async () => (await root.looksSeen(core, since)).filter((look) => look !== calm))
     .not.toEqual([])
+  await expect.poll(() => root.lookOf(core)).toEqual(calm)
   expect(await root.motionStarts(core, 'shake')).toBe(0)
-  await expect.poll(() => root.lookOf('Core')).toEqual(calm)
 })
 
 test('with a part armed, press and slide shows a ghost under the pointer, snapped as it will land, and it lands there on lift', async ({

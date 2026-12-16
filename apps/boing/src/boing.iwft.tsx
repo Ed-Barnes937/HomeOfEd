@@ -1,5 +1,7 @@
 import { expect } from '@playwright/experimental-ct-react'
 
+import { HomePagePom } from './testing/HomePagePom.ts'
+import { IwftApp } from './testing/IwftApp.tsx'
 import { FIRST_SEED } from './testing/seeds.ts'
 import { test } from './testing/iwftTest.tsx'
 
@@ -35,6 +37,54 @@ test('opens in the build on the plain starter, where nothing moves', async ({ mo
 
   await page.waitForTimeout(500)
   expect(await root.snapshot()).toEqual(board)
+})
+
+async function drawsAfter(root: HomePagePom, change: () => Promise<unknown>) {
+  const before = await root.buildDraws()
+  await change()
+  await expect.poll(() => root.buildDraws()).toBeGreaterThan(before)
+  await expect.poll(() => root.arenaDrawsOver(30)).toBe(0)
+}
+
+test('the build draws the arena only when something in its picture changes', async ({
+  mount,
+  page,
+}) => {
+  await mount(<IwftApp withTestTheme />)
+  const root = new HomePagePom(page)
+  await root.verifyIsShown()
+  await expect.poll(() => root.arenaDrawsOver(30)).toBe(0)
+
+  await root.press('Play')
+  await expect.poll(() => root.arenaDrawsOver(5)).toBeGreaterThan(0)
+  await drawsAfter(root, () => root.press('Reset'))
+
+  await drawsAfter(root, async () => {
+    await root.clearAll.click()
+    await root.clearEverything.click()
+  })
+
+  await root.pressPart('Peg')
+  await root.pressArena(30, 30)
+  await drawsAfter(root, async () => {
+    await root.slideTo(40, 30)
+    await expect.poll(() => root.ghost()).toMatchObject({ part: { kind: 'peg', x: 40 } })
+  })
+  await drawsAfter(root, () => root.lift())
+  await drawsAfter(root, () => root.undo.click())
+
+  await root.openShelf()
+  await root.loadFiles([{ name: 'quick.json', text: QUICK_MATCH }])
+  await drawsAfter(root, () => root.shelfMap('Map 2').click())
+
+  await root.paintbrush.click()
+  await drawsAfter(root, () => root.colourDot('Left', 'Pink').click())
+  await drawsAfter(root, () => root.themePicture('Test').check())
+
+  const viewport = page.viewportSize()!
+  await drawsAfter(root, () =>
+    page.setViewportSize({ width: viewport.width - 100, height: viewport.height - 60 }),
+  )
 })
 
 test('Play starts a match from the build, with marbles appearing and falling', async ({

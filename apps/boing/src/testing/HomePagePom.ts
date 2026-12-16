@@ -21,8 +21,23 @@ const MOTIONS = ['shake', 'wiggle'] as const
 
 export type Motion = (typeof MOTIONS)[number]
 
-interface StartedMotions {
+interface SeenLook {
+  readonly el: Element
+  readonly outline: string
+  readonly look: string
+  readonly box: DOMRect
+}
+
+interface WatchedCues {
   readonly motionsStarted: { readonly name: string; readonly path: EventTarget[] }[]
+  readonly looksSeen: SeenLook[]
+  readonly arenaDraws: { count: number; build: number }
+}
+
+export interface ShownHalf {
+  readonly side: string | null
+  readonly x: number
+  readonly outline: string
 }
 
 export type ControlName = 'Play' | 'Pause' | 'Reset' | '1x speed' | '2x speed' | '4x speed'
@@ -42,10 +57,6 @@ export interface Box {
   readonly top: number
   readonly right: number
   readonly bottom: number
-}
-
-interface WatchedPart {
-  readonly looks: { readonly seen: Set<string>; readonly now: string }
 }
 
 export interface PictureColours {
@@ -183,12 +194,14 @@ export class HomePagePom extends BasePage {
   }
 
   async arenaSignature(side: Side): Promise<string> {
+    await this.hookIsSet()
     return this.arena.evaluate(
-      (arena, side) =>
+      (arena, [side, key]) =>
         new Promise<string>((resolve, reject) => {
           const canvas = arena as HTMLCanvasElement
           const tries = { left: 60 }
-          const read = () =>
+          const read = () => {
+            ;(arena as unknown as Record<string, BoingTestHook>)[key]!.redraw?.()
             requestAnimationFrame(() => {
               const copy = document.createElement('canvas')
               copy.width = canvas.width
@@ -212,9 +225,10 @@ export class HomePagePom extends BasePage {
               for (const byte of data) hash = Math.imul(hash ^ byte, 0x01000193) >>> 0
               resolve(hash.toString(16))
             })
+          }
           read()
         }),
-      side,
+      [side, BOING_TEST_HOOK_KEY] as const,
     )
   }
 
@@ -223,7 +237,7 @@ export class HomePagePom extends BasePage {
   }
 
   async verifyIsShown(): Promise<void> {
-    await this.watchMotions()
+    await this.watchCues()
     await expect(this.page.getByTestId('game-page')).toBeAttached()
     await expect(this.arena).toBeVisible()
   }
@@ -416,9 +430,18 @@ export class HomePagePom extends BasePage {
   async motionStarts(owner: Locator, motion: Motion): Promise<number> {
     return owner.evaluate(
       (el, motion) =>
-        (window as unknown as StartedMotions).motionsStarted.filter(
-          ({ name, path }) => name.includes(motion) && path.includes(el),
-        ).length,
+        new Promise<number>((resolve) => {
+          let frames = 3
+          requestAnimationFrame(function wait() {
+            frames -= 1
+            if (frames > 0) return requestAnimationFrame(wait)
+            resolve(
+              (window as unknown as WatchedCues).motionsStarted.filter(
+                ({ name, path }) => name.includes(motion) && path.includes(el),
+              ).length,
+            )
+          })
+        }),
       motion,
     )
   }
@@ -434,36 +457,146 @@ export class HomePagePom extends BasePage {
     }, MOTIONS)
   }
 
-  private async watchMotions(): Promise<void> {
-    await this.page.evaluate(() => {
+  private async watchCues(): Promise<void> {
+    await this.page.evaluate((key) => {
       if ('motionsStarted' in window) return
-      const started: StartedMotions['motionsStarted'] = []
-      Object.assign(window, { motionsStarted: started })
+      const cues: WatchedCues = {
+        motionsStarted: [],
+        looksSeen: [],
+        arenaDraws: { count: 0, build: 0 },
+      }
+      Object.assign(window, cues)
+      const clear = Object.getOwnPropertyDescriptor(WebGL2RenderingContext.prototype, 'clear')!
+        .value as (this: WebGL2RenderingContext, mask: GLbitfield) => void
+      WebGL2RenderingContext.prototype.clear = function (mask) {
+        if (this.canvas instanceof HTMLCanvasElement && this.canvas.dataset.testid === 'arena') {
+          cues.arenaDraws.count += 1
+          const hook = (this.canvas as unknown as Record<string, BoingTestHook | undefined>)[key]
+          if (hook?.build) cues.arenaDraws.build += 1
+        }
+        clear.call(this, mask)
+      }
       document.addEventListener('animationstart', (event) =>
-        started.push({ name: event.animationName, path: event.composedPath() }),
+        cues.motionsStarted.push({ name: event.animationName, path: event.composedPath() }),
       )
+      const sample = (el: Element): SeenLook => {
+        const style = getComputedStyle(el)
+        return {
+          el,
+          outline: style.outlineStyle,
+          look: [style.outlineStyle, style.outlineColor, style.borderColor].join(' '),
+          box: el.getBoundingClientRect(),
+        }
+      }
+      const changed = new Set<Element>()
+      const painted = { looks: [] as SeenLook[], next: false }
+      const paint = () => {
+        painted.next = false
+        for (const seen of painted.looks) {
+          if (seen.el.isConnected && sample(seen.el).look === seen.look) cues.looksSeen.push(seen)
+        }
+        painted.looks = [...changed].filter((el) => el.isConnected).map(sample)
+        changed.clear()
+        if (painted.looks.length > 0) awaitPaint()
+      }
+      const awaitPaint = () => {
+        if (painted.next) return
+        painted.next = true
+        requestAnimationFrame(paint)
+      }
+      const see = (el: Element) => {
+        changed.add(el)
+        awaitPaint()
+      }
+      new MutationObserver((changes) => {
+        for (const change of changes) {
+          if (change.target instanceof Element && change.type === 'attributes') see(change.target)
+          for (const added of change.addedNodes) if (added instanceof Element) see(added)
+        }
+      }).observe(document.documentElement, { subtree: true, childList: true, attributes: true })
+    }, BOING_TEST_HOOK_KEY)
+  }
+
+  async arenaDraws(): Promise<number> {
+    return this.page.evaluate(() => (window as unknown as WatchedCues).arenaDraws.count)
+  }
+
+  async buildDraws(): Promise<number> {
+    return this.page.evaluate(() => (window as unknown as WatchedCues).arenaDraws.build)
+  }
+
+  async cueMark(): Promise<number> {
+    return this.page.evaluate(
+      () =>
+        new Promise<number>((resolve) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() =>
+              resolve((window as unknown as WatchedCues).looksSeen.length),
+            ),
+          ),
+        ),
+    )
+  }
+
+  async arenaDrawsOver(frames: number): Promise<number> {
+    return this.page.evaluate(
+      (frames) =>
+        new Promise<number>((resolve) => {
+          const { arenaDraws } = window as unknown as WatchedCues
+          const from = arenaDraws.count
+          let left = frames
+          requestAnimationFrame(function wait() {
+            left -= 1
+            if (left > 0) requestAnimationFrame(wait)
+            else resolve(arenaDraws.count - from)
+          })
+        }),
+      frames,
+    )
+  }
+
+  async lookOf(owner: Locator): Promise<string> {
+    return owner.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return [style.outlineStyle, style.outlineColor, style.borderColor].join(' ')
     })
   }
 
-  async watchLooks(name: string): Promise<void> {
-    await this.trayPart(name).evaluate((part) => {
-      const looks = { seen: new Set<string>(), now: '' }
-      Object.assign(part, { looks })
-      requestAnimationFrame(function sample() {
-        const style = getComputedStyle(part)
-        looks.now = [style.outlineStyle, style.outlineColor, style.borderColor].join(' ')
-        looks.seen.add(looks.now)
-        requestAnimationFrame(sample)
-      })
-    })
+  async looksSeen(owner: Locator, since: number): Promise<string[]> {
+    return owner.evaluate(
+      (el, since) =>
+        (window as unknown as WatchedCues).looksSeen
+          .slice(since)
+          .filter((seen) => seen.el === el)
+          .map(({ look }) => look),
+      since,
+    )
   }
 
-  async lookOf(name: string): Promise<string> {
-    return this.trayPart(name).evaluate((part) => (part as unknown as WatchedPart).looks.now)
+  async outlinesSeen(owner: Locator, since: number): Promise<string[]> {
+    return owner.evaluate(
+      (el, since) =>
+        (window as unknown as WatchedCues).looksSeen
+          .slice(since)
+          .filter((seen) => seen.el === el)
+          .map(({ outline }) => outline),
+      since,
+    )
   }
 
-  async looksSeen(name: string): Promise<string[]> {
-    return this.trayPart(name).evaluate((part) => [...(part as unknown as WatchedPart).looks.seen])
+  async bareHalvesShown(since: number): Promise<ShownHalf[]> {
+    return this.page.evaluate(
+      (since) =>
+        (window as unknown as WatchedCues).looksSeen
+          .slice(since)
+          .filter(({ el }) => el.getAttribute('data-testid') === 'bare-half')
+          .map(({ el, box, outline }) => ({
+            side: el.getAttribute('data-side'),
+            x: box.x,
+            outline,
+          })),
+      since,
+    )
   }
 
   async partIds(): Promise<Set<number>> {

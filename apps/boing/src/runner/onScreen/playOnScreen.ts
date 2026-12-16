@@ -27,6 +27,7 @@ export interface OnScreenBoard {
 
 export interface OnScreenBuild extends OnScreenBoard {
   ghost(): Ghost | null
+  drawInputs(): readonly unknown[]
 }
 
 export interface OnScreenMatch extends OnScreenBoard {
@@ -71,11 +72,34 @@ export async function stillOf(map: BoardMap): Promise<Snapshot> {
 
 export async function showBuild(board: OnScreenBuild): Promise<() => void> {
   const build = await stillOf(board.map)
+  const { canvas } = board
+  let drawn: readonly unknown[] = []
   return showOnCanvas(
-    board.canvas,
-    { seed: null, snapshot: () => build, ghost: () => board.ghost(), build: () => board.map },
-    () => board.draw(build),
+    canvas,
+    {
+      seed: null,
+      snapshot: () => build,
+      ghost: () => board.ghost(),
+      build: () => board.map,
+      redraw: () => (drawn = []),
+    },
+    () => {
+      const inputs = [
+        board.ghost(),
+        ...board.drawInputs(),
+        canvas.clientWidth,
+        canvas.clientHeight,
+        window.devicePixelRatio,
+      ]
+      if (sameInputs(inputs, drawn)) return
+      drawn = inputs
+      board.draw(build)
+    },
   )
+}
+
+function sameInputs(inputs: readonly unknown[], drawn: readonly unknown[]): boolean {
+  return inputs.length === drawn.length && inputs.every((input, at) => input === drawn[at])
 }
 
 export async function playOnScreen(match: OnScreenMatch): Promise<OnScreenRun> {
