@@ -162,7 +162,8 @@ fails when anything is missing, before it is started.
 
 - **A theme's treatment of the shared recordings** is data on its `RecordedVoice`: an optional
   `treatment` with a playback `rate` (multiplying the layer's small variation) and one biquad
-  `filter` (lowpass, highpass or bandpass, Q at most 1, so it never boosts). The four files and
+  `filter` (lowpass, highpass or bandpass, Q at most 1, so any lift at the cutoff stays
+  under 2 dB, before the layer's level and ceilings). The four files and
   their takes stay shared ([ADR 0139](0139-boing-recordings-copied-in-own-sound-layer.md)).
   Toy box has no treatment.
 - **The chosen theme's sounds play.** The one sound layer takes a new `SoundSet` through

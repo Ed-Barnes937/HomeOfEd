@@ -269,7 +269,7 @@ with their notice (`ATTRIBUTION.txt`, `LICENSE.txt`), copied in and served from 
 origin ([ADR 0139](../../docs/adr/0139-boing-recordings-copied-in-own-sound-layer.md)). The game
 and the sound board hand the chosen theme's `SoundSet` to `layer.setSounds`. A theme plays the
 same four recordings and may give each a `treatment`: its own speed and one filter (low, high or
-band pass), applied by the Web Audio output and never louder than the file.
+band pass, gentle Q), applied by the Web Audio output before the layer's level.
 
 Toy box's ten match voices in `themes/toyBox/sounds.ts` are code-made first drafts in a wooden,
 plastic and springy character: sine plinks, wood knocks (a tone, its 2.76x overtone and a short
