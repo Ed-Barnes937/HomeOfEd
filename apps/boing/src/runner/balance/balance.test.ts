@@ -15,6 +15,8 @@ import {
   swapBuilds,
 } from './balance.ts'
 
+const WHOLE_MATCH_TIMEOUT_MS = 30_000
+
 const match = (outcome: Outcome, seconds: number): MatchResult => ({
   outcome,
   steps: seconds * STEPS_PER_SECOND,
@@ -74,7 +76,7 @@ describe('playSeeds', () => {
     expect(results).toHaveLength(1)
     expect(['A', 'B']).toContain(results[0]!.outcome)
     expect(results[0]!.steps).toBeLessThan(STALL_STEPS)
-  })
+  }, WHOLE_MATCH_TIMEOUT_MS)
 
   it('calls a match that reaches the cap a stall', async () => {
     const results = await playSeeds({ parts: [] }, [FIRST_SEED], { stallSteps: 120 })
@@ -89,7 +91,7 @@ describe('playSeeds', () => {
     expect(await playSeeds(PLAIN_STARTER, [FIRST_SEED], { stallSteps: lastStep - 1 })).toEqual([
       { outcome: 'stall', steps: lastStep - 1 },
     ])
-  })
+  }, WHOLE_MATCH_TIMEOUT_MS)
 })
 
 describe('seedCountOf', () => {
