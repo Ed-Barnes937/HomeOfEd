@@ -3,18 +3,19 @@ import { SHOT_SIZES } from '../everythingDrawn.ts'
 import { type Renderer, type SpriteFrame, SpriteBatch, type Tint } from '../renderer.ts'
 import { bakeAtlas } from '../spriteAtlas.ts'
 import { type Ghost, type Theme, damageStageOf, DAMAGE_STAGES } from '../theme.ts'
-import { toyBox } from '../toyBox/index.ts'
 import {
   BADGE_DROP,
   CANNON_REACH,
   DROPPER_CENTRE_Y,
   FILL_FROM_POOL,
+  INK_COLOUR,
   LINE_HALF_THICKNESS,
   paintBackdrop,
   PICKUP_END,
   PICKUP_LENGTH,
   PIXELS_PER_STEP,
   pixelsSprites,
+  TABLE,
   TURNS,
 } from './sprites.ts'
 import { type DrawPart, picturePainter, type Put } from './pictures.ts'
@@ -33,7 +34,10 @@ const MIDDLE_TUCK = 1 / PIXELS_PER_STEP
 const GHOST: Tint = { towards: [1, 1, 1], amount: 0.35, opacity: 0.8 }
 const REFUSED_GHOST: Tint = { towards: [0.55, 0.55, 0.6], amount: 0.85, opacity: 0.65 }
 
-const sharedToyBoxFurniture = toyBox.furniture
+const PAGE = '#24245a'
+const FACE = '#eaeaff'
+const SHELF = '#4a4a9a'
+const PLATE_DOWN_TO_THE_DOTS = 'calc(106.25% - var(--part-size) * 0.085)'
 
 interface Sprite {
   readonly frame: SpriteFrame
@@ -202,7 +206,16 @@ export const pixels: Theme = {
     bumperBoing: 'nothing',
   },
   modeLayers: { coreDestruction: 'empty' },
-  furniture: sharedToyBoxFurniture,
+  furniture: {
+    page: PAGE,
+    face: FACE,
+    ink: INK_COLOUR,
+    shelf: SHELF,
+    outline: 'max(2px, round(0.5vmin, 1px))',
+    corner: '0',
+    lift: 'max(1px, round(0.1vmin, 1px))',
+    iconPlate: `linear-gradient(${TABLE} ${PLATE_DOWN_TO_THE_DOTS}, transparent 0)`,
+  },
   motion: 'stepped',
   pixelGrid: { perStep: PIXELS_PER_STEP, turns: TURNS },
   trayIcons: pixelsTrayIcons,
