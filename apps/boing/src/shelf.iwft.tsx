@@ -1,11 +1,12 @@
 import { expect } from '@playwright/experimental-ct-react'
 
+import { DOUBLER_LOOP_STARTER, FORTRESS_STARTER } from './maps/index.ts'
 import { test } from './testing/iwftTest.tsx'
 
 const WIGGLE = /wiggle/
 const SHAKE = /shake/
 
-test('the shelf shows the plain starter, the empty arena, the open map and new, each named and with no words', async ({
+test('the shelf shows the three starters, the empty arena, the open map and new, each named and with no words', async ({
   mountApp,
 }) => {
   const { root } = await mountApp()
@@ -17,6 +18,8 @@ test('the shelf shows the plain starter, the empty arena, the open map and new, 
 
   expect(await root.shelfNames()).toEqual([
     'Plain starter',
+    'Doubler loop starter',
+    'Fortress starter',
     'Empty arena',
     'Map 1',
     'Save map 1',
@@ -57,6 +60,22 @@ test('each picture is drawn from its map in the side colours, and the open map f
     .poll(async () => (await root.pictureColours('Map 1'))?.orangeLeft)
     .toBeGreaterThan(starter.orangeLeft)
 })
+
+for (const [name, starter] of [
+  ['Doubler loop starter', DOUBLER_LOOP_STARTER],
+  ['Fortress starter', FORTRESS_STARTER],
+] as const) {
+  test(`tapping the ${name.toLowerCase()} opens a copy of it`, async ({ mountApp }) => {
+    const { root } = await mountApp()
+    await root.verifyIsShown()
+
+    await root.openShelf()
+    await root.shelfMap(name).click()
+
+    await expect.poll(() => root.ownMapIds()).toHaveLength(2)
+    await expect.poll(() => root.savedParts()).toEqual(starter.parts)
+  })
+}
 
 test('tapping the starter opens a fresh copy of it as a new map, and the starter itself never changes', async ({
   mountApp,
@@ -102,6 +121,8 @@ test('the empty arena and new each start an empty map, and the map that was open
   await root.openShelf()
   expect(await root.shelfNames()).toEqual([
     'Plain starter',
+    'Doubler loop starter',
+    'Fortress starter',
     'Empty arena',
     'Map 1',
     'Save map 1',
@@ -176,6 +197,8 @@ test('a bin asks with a tick and a cross: the cross keeps the map, the tick bins
   await expect.poll(() => root.ownMapIds()).toEqual([open])
   expect(await root.shelfNames()).toEqual([
     'Plain starter',
+    'Doubler loop starter',
+    'Fortress starter',
     'Empty arena',
     'Map 1',
     'Save map 1',

@@ -3,7 +3,9 @@ import { type PointerEvent, useContext, useEffect, useMemo, useRef, useState } f
 import { type MapPart, type Point, type Snapshot } from '../engine/index.ts'
 import {
   coreDestructionMapContext,
+  DOUBLER_LOOP_STARTER,
   EMPTY_ARENA,
+  FORTRESS_STARTER,
   mapFileText,
   openOnShelf,
   PLAIN_STARTER,
@@ -57,6 +59,8 @@ const SHAKE_MS = 400
 const SHELF_REFUSAL_MS = 1500
 const STARTERS: readonly ShelfStarter[] = [
   { name: 'Plain starter', map: PLAIN_STARTER },
+  { name: 'Doubler loop starter', map: DOUBLER_LOOP_STARTER },
+  { name: 'Fortress starter', map: FORTRESS_STARTER },
   { name: 'Empty arena', map: EMPTY_ARENA },
 ]
 const PAINT_PANEL_ID = 'paint-panel'

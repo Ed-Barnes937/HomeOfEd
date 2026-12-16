@@ -67,7 +67,7 @@ jobs:
           # Always set on pull_request, the workflow's only trigger.
           TURBO_SCM_BASE: origin/${{ github.base_ref }}
 
-      - name: Boing balance check (200 seeds per starter, about a minute each)
+      - name: Boing balance check (200 seeds per starter, about five minutes)
         env:
           TURBO_SCM_BASE: origin/${{ github.base_ref }}
         run: |
