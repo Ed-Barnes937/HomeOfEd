@@ -189,6 +189,29 @@ test('choosing each theme in the build shows the arena freshly drawn in that the
   expect(new Set(seen.slice(0, -1).map((shot) => shot.toString('base64'))).size).toBe(4)
 })
 
+test('pixels wiggles and shakes the page in steps where toy box moves smoothly', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.clearAll.click()
+  await root.clearEverything.click()
+  const play = root.control('Play')
+  await play.click({ force: true })
+  await expect.poll(() => root.motionEasings(play, 'shake')).toEqual(['ease-in-out'])
+  await expect.poll(() => root.easingsNow(root.trayPart('Core'))).toEqual(['ease-in-out'])
+
+  await root.paintbrush.click()
+  await root.themePicture('Pixels').check()
+  await root.paintbrush.click()
+  await play.click({ force: true })
+
+  await expect
+    .poll(() => root.motionEasings(play, 'shake'))
+    .toEqual(['ease-in-out', 'steps(2, jump-none)'])
+  await expect.poll(() => root.easingsNow(root.trayPart('Core'))).toEqual(['steps(2, jump-none)'])
+})
+
 test('the theme and side colours are remembered on the device', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()

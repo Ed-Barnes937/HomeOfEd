@@ -470,7 +470,7 @@ export function GamePage() {
     <main
       data-testid="game-page"
       className={styles.page}
-      style={furnitureStyle(choice.theme.furniture)}
+      style={furnitureStyle(choice.theme.furniture, choice.theme.motion)}
       onPointerDown={closeRingOutside}
     >
       <div className={styles.trayColumn}>

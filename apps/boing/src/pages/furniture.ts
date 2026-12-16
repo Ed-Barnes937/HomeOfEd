@@ -1,11 +1,17 @@
 import { type CSSProperties } from 'react'
 
-import { type FurnitureStyle } from '../themes/index.ts'
+import { type FurnitureStyle, type Motion } from '../themes/index.ts'
 
 const ON_HIGHLIGHT = '#2d2a3a'
 
-export function furnitureStyle(furniture: FurnitureStyle): CSSProperties {
+const EASING: Readonly<Record<Motion, string>> = {
+  smooth: 'ease-in-out',
+  stepped: 'steps(2, jump-none)',
+}
+
+export function furnitureStyle(furniture: FurnitureStyle, motion: Motion): CSSProperties {
   return {
+    '--motion-easing': EASING[motion],
     '--furniture-page': furniture.page,
     '--furniture-face': furniture.face,
     '--furniture-ink': furniture.ink,

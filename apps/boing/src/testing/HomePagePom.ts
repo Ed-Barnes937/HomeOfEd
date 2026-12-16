@@ -29,7 +29,11 @@ interface SeenLook {
 }
 
 interface WatchedCues {
-  readonly motionsStarted: { readonly name: string; readonly path: EventTarget[] }[]
+  readonly motionsStarted: {
+    readonly name: string
+    readonly path: EventTarget[]
+    readonly easing: string
+  }[]
   readonly looksSeen: SeenLook[]
   readonly arenaDraws: { count: number; build: number }
 }
@@ -462,6 +466,28 @@ export class HomePagePom extends BasePage {
     )
   }
 
+  async motionEasings(owner: Locator, motion: Motion): Promise<string[]> {
+    return owner.evaluate(
+      (el, motion) =>
+        (window as unknown as WatchedCues).motionsStarted
+          .filter(({ name, path }) => name.includes(motion) && path.includes(el))
+          .map(({ easing }) => easing),
+      motion,
+    )
+  }
+
+  async easingsNow(owner: Locator): Promise<string[]> {
+    return owner.evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .filter((animation): animation is CSSAnimation => animation instanceof CSSAnimation)
+        .map(
+          ({ effect }) =>
+            getComputedStyle((effect as KeyframeEffect).target!).animationTimingFunction,
+        ),
+    )
+  }
+
   async motionsNow(owner: Locator): Promise<Motion[]> {
     return owner.evaluate((el, motions) => {
       const running = el
@@ -493,7 +519,11 @@ export class HomePagePom extends BasePage {
         clear.call(this, mask)
       }
       document.addEventListener('animationstart', (event) =>
-        cues.motionsStarted.push({ name: event.animationName, path: event.composedPath() }),
+        cues.motionsStarted.push({
+          name: event.animationName,
+          path: event.composedPath(),
+          easing: getComputedStyle(event.target as Element).animationTimingFunction,
+        }),
       )
       const sample = (el: Element): SeenLook => {
         const style = getComputedStyle(el)
