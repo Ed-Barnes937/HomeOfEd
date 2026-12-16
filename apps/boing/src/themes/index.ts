@@ -1,5 +1,6 @@
 export {
   type Blend,
+  type PixelGrid,
   Renderer,
   type Sheet,
   SpriteBatch,
@@ -53,5 +54,6 @@ export {
   type TrayIcons,
 } from './theme.ts'
 export { neon } from './neon/index.ts'
+export { pixels } from './pixels/index.ts'
 export { toyBox } from './toyBox/index.ts'
 export { type View, WHOLE_ARENA } from './view.ts'

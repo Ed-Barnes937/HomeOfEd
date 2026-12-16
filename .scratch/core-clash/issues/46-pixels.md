@@ -9,13 +9,13 @@ how a match plays. See [name and look](11-name-and-look.md); the look prototype 
 
 **Status:** ready-for-agent
 
-- [ ] The theme supplies everything on the theme contract; the completeness check passes
-- [ ] The tell-apart checks pass for all 20 pairs with the recorded pass marks unchanged; a failure is fixed in the theme
-- [ ] Orange and teal pass the colour-blind run; the report is updated
+- [x] The theme supplies everything on the theme contract; the completeness check passes
+- [x] The tell-apart checks pass for all 20 pairs with the recorded pass marks unchanged; a failure is fixed in the theme
+- [x] Orange and teal pass the colour-blind run; the report is updated
 - [ ] The theme appears in the paintbrush panel and on the sheet
 - [ ] The page furniture is restyled
 - [ ] The seven-line watch test from the spec holds
-- [ ] Sizes and behaviour in the match are unchanged from toy box
+- [x] Sizes and behaviour in the match are unchanged from toy box
 - [ ] Drawn without smoothing, with stepped motion for wiggle and shake
 - [ ] The recordings get the lofi treatment
 

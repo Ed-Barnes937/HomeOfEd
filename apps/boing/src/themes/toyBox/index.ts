@@ -256,6 +256,7 @@ export const toyBox: Theme = {
     corner: '2vmin',
   },
   motion: 'smooth',
+  pixelGrid: null,
   trayIcons: (sides) =>
     paintTrayIcons(sides.length, allSprites(sides), partDrawers, [
       ...PART.shadow,
@@ -267,9 +268,9 @@ export const toyBox: Theme = {
   bake(renderer, sides) {
     const drawings = allSprites(sides)
     const atlas = bakeAtlas(drawings, PX_PER_STEP)
-    const sheet = renderer.loadSheet(atlas.image, true)
+    const sheet = renderer.loadSheet(atlas.image)
     const backdropImage = paintBackdrop(BACKDROP_PX_PER_STEP)
-    const backdrop = renderer.loadSheet(backdropImage, true)
+    const backdrop = renderer.loadSheet(backdropImage)
 
     const sprites = new Map<string, Sprite>()
     for (const drawing of drawings) {
