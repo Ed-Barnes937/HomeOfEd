@@ -80,7 +80,7 @@ describe('cannons', () => {
     expect(waiting.snapshot.pools).toEqual([3, 0])
   })
 
-  it('swing around the aim the builder set, 20 degrees each way, there and back every 4 seconds, sweeping evenly and pausing at each end for a fifth of that, even idle with an empty pool', async () => {
+  it('swing around the aim the builder set, 20 degrees each way, there and back every 4 seconds, resting at the aim for 30% of that and at each end for 10%, sweeping evenly between, even idle with an empty pool', async () => {
     const map: BoardMap = { parts: [part(1, 'cannon', 50, 10, { turn: 6 })] }
     const degrees: Record<number, number> = {}
 
@@ -96,22 +96,24 @@ describe('cannons', () => {
     expect(firings(moments)).toEqual([])
     expect(snapshot.pools).toEqual([0, 0])
     const expected: [number, number][] = [
-      [9, 95],
-      [18, 100],
-      [27, 105],
-      [36, 110],
-      [60, 110],
-      [84, 110],
-      [102, 100],
+      [1, 90],
+      [36, 90],
+      [51, 100],
+      [66, 110],
+      [78, 110],
+      [90, 110],
+      [105, 100],
       [120, 90],
-      [156, 70],
-      [180, 70],
-      [204, 70],
-      [222, 80],
+      [138, 90],
+      [156, 90],
+      [171, 80],
+      [186, 70],
+      [210, 70],
+      [225, 80],
       [240, 90],
-      [276, 110],
+      [306, 110],
       [360, 90],
-      [420, 70],
+      [440, 70],
       [480, 90],
     ]
     for (const [step, angle] of expected) expect(degrees[step]).toBeCloseTo(angle, 9)
@@ -133,8 +135,8 @@ describe('cannons', () => {
     const angleAfter = async (steps: number) =>
       (await runHeadless({ map, seed: SEED, steps })).snapshot.cannons[0]!.angle
 
-    expect(await angleAfter(137)).toBe(await angleAfter(137))
-    expect(await angleAfter(137)).not.toBe(await angleAfter(138))
+    expect(await angleAfter(171)).toBe(await angleAfter(171))
+    expect(await angleAfter(171)).not.toBe(await angleAfter(172))
   })
 
   it('fire each shot along the angle the barrel has at the step it fires', async () => {

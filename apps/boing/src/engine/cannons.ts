@@ -102,16 +102,21 @@ interface Swing {
   readonly cos: number
 }
 
-const PAUSE_SHARE_AT_EACH_END = 0.2
+const REST_SHARE_AT_AIM = 0.3
+const REST_SHARE_AT_EACH_END = 0.1
+const SWEEP_SHARE_EACH_WAY = (1 - REST_SHARE_AT_AIM - 2 * REST_SHARE_AT_EACH_END) / 4
 
-function sweepWithPauses(phase: number): number {
-  const evenSweep = phase < 0.25 ? 4 * phase : phase < 0.75 ? 2 - 4 * phase : 4 * phase - 4
-  return Math.max(-1, Math.min(1, evenSweep / (1 - 2 * PAUSE_SHARE_AT_EACH_END)))
+function sweepWithRests(phase: number): number {
+  const sinceHalf = phase < 0.5 ? phase : phase - 0.5
+  const out = sinceHalf - REST_SHARE_AT_AIM / 2
+  const back = 0.5 - sinceHalf
+  const reach = Math.max(0, Math.min(1, Math.min(out, back) / SWEEP_SHARE_EACH_WAY))
+  return phase < 0.5 ? reach : -reach
 }
 
 function swingAt({ degreesEachWay, periodSteps }: CannonSwing, step: number): Swing {
   const phase = (step % periodSteps) / periodSteps
-  const radians = ((degreesEachWay * Math.PI) / 180) * sweepWithPauses(phase)
+  const radians = ((degreesEachWay * Math.PI) / 180) * sweepWithRests(phase)
   const sin = sineWithinQuarter(radians)
   return { radians, sin, cos: Math.sqrt(1 - sin * sin) }
 }
