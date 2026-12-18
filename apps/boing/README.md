@@ -38,9 +38,12 @@ marble and 4 apart let it through. Box2D sees a grid step as 0.2 m
 Shots are not in Box2D: a shot is a circle of radius 0.4 grid steps swept straight each step
 over a grid of the parts that stop shots, so it cannot tunnel. Its speed (0.75 grid steps a
 step) and flight time are in the mode's rules object. A cannon aims along its turn and swings
-smoothly either side of it by match step, firing or not; the swing's size (20 degrees each way)
-and period (4 seconds) are in the rules object too. A shot leaves at the barrel's angle at the
-step it fires. The sine is a fixed series in `engine/directions.ts`, never `Math.sin`.
+either side of it by match step, firing or not: an even sweep that pauses at each end for a
+fifth of the period ([ADR 0143](../../docs/adr/0143-boing-cannon-swing-pauses-at-its-ends.md)).
+The swing's size (20 degrees each way) and period (4 seconds) are in the rules object too. A shot
+leaves at the barrel's angle at the step it fires. The barrel's sine is a fixed series in
+`engine/directions.ts`, never `Math.sin`. Each starter's cannon points straight across and sits
+low enough that the end of its upward swing lines up with the enemy core.
 
 Blocks (a 2 by 2 square) and cores (radius 1.5) sit on the shot layer only. A shot passes its
 own side's, takes what it can from the first enemy one it touches, and carries on with what is

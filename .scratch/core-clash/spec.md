@@ -365,9 +365,10 @@ destruction), themes, runner. Nothing moves to a package until a second app want
 - One shared **pool** per side. Its cannons take turns drawing from it, firing on a steady
   beat while the pool has anything. Each shot takes what it can, up to 8, in sizes worth 1,
   2, 4 and 8.
-- Cannon aim is set by the builder. Through the match every cannon swings smoothly around
-  that aim, 20 degrees each way, there and back every 4 seconds, firing or not, and a shot
-  leaves at the barrel's angle at that moment (ticket 51). Cannons cannot be destroyed. One
+- Cannon aim is set by the builder. Through the match every cannon swings around that aim,
+  20 degrees each way, there and back every 4 seconds, firing or not: an even sweep that
+  pauses at each end for a fifth of the time. A shot leaves at the barrel's angle at that
+  moment (tickets 51 and 52). Cannons cannot be destroyed. One
   firing style ships, stored as a cannon setting so others can be added.
 - Shots fly straight, bounce off walls, pass through their own side's blocks and cores, and
   damage the first enemy block or core they hit. A shot that breaks something carries on
