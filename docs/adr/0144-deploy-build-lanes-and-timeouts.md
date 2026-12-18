@@ -57,6 +57,12 @@ both B (`needs: a`, `if: !cancelled()`) and C (printing `needs.a.result`, which 
 ran. `cancelled()` tracks the run, not the job. The run's conclusion was `cancelled` rather than
 `failure`, so a timed-out deploy shows grey, not red.
 
+**The `deploy-timeouts` job.** Because a timed-out deploy leaves the run grey with no failed job, a
+final job `needs` every deploy job and runs on `!cancelled()`. It fails with an `::error::` naming
+each app whose deploy result is `cancelled`, and ignores `skipped`, `success` and `failure` (a failed
+deploy already turns the run red). When a person cancels the whole run, `cancelled()` is true, the
+job is skipped and reports nothing.
+
 ## Consequences
 
 A full-estate deploy runs about five builds in sequence per lane rather than one, a few minutes

@@ -16,7 +16,7 @@
 # deploy-family carries the same kind of gate on FAMILY_GO_LIVE: hoe-family
 # does not exist until first-slice ticket 08.
 #
-# Flow per app: is the app turbo-affected by this push? → flyctl deploy
+# Flow per app: `changes` says once if the app is turbo-affected → flyctl deploy
 # (a DB-backed app's fly.toml release_command runs its journal-tracked
 # migrations first; Fly's health checks gate the rollout, so a failing
 # /health keeps the previous healthy release serving traffic — safe because
@@ -1109,3 +1109,36 @@ jobs:
           test -n "$asset"
           curl -fsS "$APP_URL/$asset" > /dev/null
           echo "smoke OK"
+
+  # A job cut off by its time limit ends cancelled, so nothing turns red (ADR 0144).
+  deploy-timeouts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs:
+      [
+        deploy-hub,
+        deploy-boids,
+        deploy-espy,
+        deploy-karesansui,
+        deploy-boop,
+        deploy-fleet,
+        deploy-boing,
+        deploy-armoury,
+        deploy-silt,
+        deploy-fridge,
+        deploy-wotd,
+        deploy-sprout,
+        deploy-sprout-pipeline,
+        deploy-family,
+      ]
+    if: ${{ !cancelled() }}
+    env:
+      NEEDS: ${{ toJSON(needs) }}
+    steps:
+      - name: Fail naming any deploy that timed out
+        run: |
+          timed_out=$(echo "$NEEDS" | jq -r 'to_entries[] | select(.value.result == "cancelled") | .key' | paste -sd, -)
+          if [ -n "$timed_out" ]; then
+            echo "::error::Deploy timed out (cancelled) for: $timed_out"
+            exit 1
+          fi
