@@ -1,5 +1,6 @@
-# Deploy on merge to main - one job per app (copy the deploy-boop job and swap
-# the app name/paths/URL when adding an app; hub's smoke refuses a gated app).
+# Deploy on merge to main - one job per app. A new app needs a flag in
+# `changes`, a copy of deploy-boop (not hub: its smoke refuses a gated app)
+# chained onto the shortest lane, and a line in record-deploys (ADR 0144).
 #
 # INERT UNTIL PHASE 4: every action step is gated on FLY_API_TOKEN being set
 # as a repo secret (runbook G4.2). Until then the workflow runs, prints a
@@ -15,7 +16,7 @@
 # deploy-family carries the same kind of gate on FAMILY_GO_LIVE: hoe-family
 # does not exist until first-slice ticket 08.
 #
-# Flow per app: is the app turbo-affected by this push? → flyctl deploy
+# Flow per app: `changes` says once if the app is turbo-affected → flyctl deploy
 # (a DB-backed app's fly.toml release_command runs its journal-tracked
 # migrations first; Fly's health checks gate the rollout, so a failing
 # /health keeps the previous healthy release serving traffic — safe because
@@ -46,15 +47,64 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      hub: ${{ steps.affected.outputs.hub }}
+      boids: ${{ steps.affected.outputs.boids }}
+      espy: ${{ steps.affected.outputs.espy }}
+      karesansui: ${{ steps.affected.outputs.karesansui }}
+      boop: ${{ steps.affected.outputs.boop }}
+      fleet: ${{ steps.affected.outputs.fleet }}
+      boing: ${{ steps.affected.outputs.boing }}
+      armoury: ${{ steps.affected.outputs.armoury }}
+      silt: ${{ steps.affected.outputs.silt }}
+      fridge: ${{ steps.affected.outputs.fridge }}
+      wotd: ${{ steps.affected.outputs.wotd }}
+      sprout: ${{ steps.affected.outputs.sprout }}
+      sprout-pipeline: ${{ steps.affected.outputs.sprout-pipeline }}
+      family: ${{ steps.affected.outputs.family }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Which apps are affected by this push?
+        id: affected
+        env:
+          TURBO_SCM_BASE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          affected=$(pnpm exec turbo ls --affected --output=json | jq -c '[.packages.items[].name]')
+          for app in hub boids espy karesansui boop fleet boing armoury silt fridge wotd sprout sprout-pipeline family; do
+            if jq -e --arg app "$app" 'any(.[]; . == $app)' <<< "$affected" > /dev/null; then
+              echo "$app=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::notice::$app not affected by this push - skipping deploy."
+              echo "$app=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
   deploy-hub:
     runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.hub == 'true' }}
+    timeout-minutes: 20
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-hub.fly.dev
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on deploy token (inert until Phase 4)
         id: gate
@@ -66,42 +116,17 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is hub affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "hub")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::hub not affected by this push — skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Deploy hub (release_command runs migrations)
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/hub/fly.toml --remote-only
 
       - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "deep /health (real Store → Postgres round-trip)"
@@ -117,16 +142,17 @@ jobs:
 
   deploy-boids:
     runs-on: ubuntu-latest
+    needs: [changes, deploy-hub]
+    if: ${{ !cancelled() && needs.changes.outputs.boids == 'true' }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
-      deployed: ${{ steps.affected.outputs.deploy }}
+      deployed: ${{ steps.gate.outputs.ready }}
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-boids.fly.dev
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on deploy token (inert until Phase 4)
         id: gate
@@ -138,42 +164,17 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is boids affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "boids")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::boids not affected by this push — skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Deploy boids
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/boids/fly.toml --remote-only
 
       - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "/health (in-memory liveness ping — boids has no database, ADR 0006)"
@@ -201,16 +202,17 @@ jobs:
 
   deploy-espy:
     runs-on: ubuntu-latest
+    needs: [changes, deploy-boids]
+    if: ${{ !cancelled() && needs.changes.outputs.espy == 'true' }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
-      deployed: ${{ steps.affected.outputs.deploy }}
+      deployed: ${{ steps.gate.outputs.ready }}
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-espy.fly.dev
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on deploy token (inert until Phase 4)
         id: gate
@@ -222,42 +224,17 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is espy affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "espy")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::espy not affected by this push — skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Deploy espy
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/espy/fly.toml --remote-only
 
       - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "/health (in-memory liveness ping — espy has no database, ADR 0008)"
@@ -285,16 +262,17 @@ jobs:
 
   deploy-karesansui:
     runs-on: ubuntu-latest
+    needs: [changes, deploy-espy]
+    if: ${{ !cancelled() && needs.changes.outputs.karesansui == 'true' }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
-      deployed: ${{ steps.affected.outputs.deploy }}
+      deployed: ${{ steps.gate.outputs.ready }}
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-karesansui.fly.dev
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on deploy token (inert until Phase 4)
         id: gate
@@ -306,42 +284,17 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is karesansui affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "karesansui")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::karesansui not affected by this push — skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Deploy karesansui
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/karesansui/fly.toml --remote-only
 
       - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "/health (in-memory liveness ping — karesansui has no database, ADR 0008)"
@@ -369,16 +322,17 @@ jobs:
 
   deploy-boop:
     runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.boop == 'true' }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
-      deployed: ${{ steps.affected.outputs.deploy }}
+      deployed: ${{ steps.gate.outputs.ready }}
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-boop.fly.dev
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on deploy token (inert until Phase 4)
         id: gate
@@ -390,42 +344,17 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is boop affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "boop")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::boop not affected by this push — skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Deploy boop
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/boop/fly.toml --remote-only
 
       - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "/health (process liveness only — boop has no database, ADR 0008)"
@@ -453,16 +382,17 @@ jobs:
 
   deploy-fleet:
     runs-on: ubuntu-latest
+    needs: [changes, deploy-boop]
+    if: ${{ !cancelled() && needs.changes.outputs.fleet == 'true' }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
-      deployed: ${{ steps.affected.outputs.deploy }}
+      deployed: ${{ steps.gate.outputs.ready }}
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-fleet.fly.dev
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on deploy token (inert until Phase 4)
         id: gate
@@ -474,42 +404,17 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is fleet affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "fleet")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::fleet not affected by this push - skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Deploy fleet
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/fleet/fly.toml --remote-only
 
       - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "/health (process liveness only - fleet has no database, ADR 0008)"
@@ -537,16 +442,17 @@ jobs:
 
   deploy-boing:
     runs-on: ubuntu-latest
+    needs: [changes, deploy-fleet]
+    if: ${{ !cancelled() && needs.changes.outputs.boing == 'true' }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
-      deployed: ${{ steps.affected.outputs.deploy }}
+      deployed: ${{ steps.gate.outputs.ready }}
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-boing.fly.dev
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on deploy token (inert until Phase 4)
         id: gate
@@ -558,42 +464,17 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is boing affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "boing")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::boing not affected by this push — skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Deploy boing
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/boing/fly.toml --remote-only
 
       - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "/health (process liveness only — boing has no database, ADR 0008)"
@@ -621,16 +502,17 @@ jobs:
 
   deploy-armoury:
     runs-on: ubuntu-latest
+    needs: [changes, deploy-boing]
+    if: ${{ !cancelled() && needs.changes.outputs.armoury == 'true' }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
-      deployed: ${{ steps.affected.outputs.deploy }}
+      deployed: ${{ steps.gate.outputs.ready }}
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-armoury.fly.dev
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on deploy token (inert until Phase 4)
         id: gate
@@ -642,42 +524,17 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is armoury affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "armoury")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::armoury not affected by this push — skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Deploy armoury
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/armoury/fly.toml --remote-only
 
       - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "/health (process liveness only — armoury has no database, ADR 0008)"
@@ -705,16 +562,17 @@ jobs:
 
   deploy-silt:
     runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.silt == 'true' }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
-      deployed: ${{ steps.affected.outputs.deploy }}
+      deployed: ${{ steps.gate.outputs.ready }}
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-silt.fly.dev
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on deploy token (inert until Phase 4)
         id: gate
@@ -726,42 +584,17 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is silt affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "silt")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::silt not affected by this push — skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Deploy silt
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/silt/fly.toml --remote-only
 
       - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "/health (in-memory liveness ping — silt has no database, ADR 0008)"
@@ -789,16 +622,17 @@ jobs:
 
   deploy-fridge:
     runs-on: ubuntu-latest
+    needs: [changes, deploy-silt]
+    if: ${{ !cancelled() && needs.changes.outputs.fridge == 'true' }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
-      deployed: ${{ steps.affected.outputs.deploy }}
+      deployed: ${{ steps.gate.outputs.ready }}
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-fridge.fly.dev
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on deploy token (inert until Phase 4)
         id: gate
@@ -810,42 +644,17 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is fridge affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "fridge")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::fridge not affected by this push — skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Deploy fridge
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/fridge/fly.toml --remote-only
 
       - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "/health (process liveness only — fridge has no database yet, ADR 0008)"
@@ -873,16 +682,17 @@ jobs:
 
   deploy-wotd:
     runs-on: ubuntu-latest
+    needs: [changes, deploy-fridge]
+    if: ${{ !cancelled() && needs.changes.outputs.wotd == 'true' }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
-      deployed: ${{ steps.affected.outputs.deploy }}
+      deployed: ${{ steps.gate.outputs.ready }}
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-wotd.fly.dev
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on deploy token (inert until Phase 4)
         id: gate
@@ -894,42 +704,17 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is wotd affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "wotd")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::wotd not affected by this push — skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Deploy wotd (release_command runs migrations)
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/wotd/fly.toml --remote-only
 
       - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "deep /health (real Store → Postgres round-trip)"
@@ -963,19 +748,20 @@ jobs:
   # pipeline, and chat fails closed if the pipeline is momentarily unreachable
   # (plan §12), so the web smoke never depends on the pipeline being up. Each
   # app therefore keeps its own independent affected-gated job (matching every
-  # other app here) — no cross-job `needs`.
+  # other app here) - neither sprout job `needs` the other.
   #
   # NOTE (P11, plan §9.3): requires an ORG-scoped FLY_API_TOKEN — the existing
   # hoe-hub app-scoped token cannot deploy hoe-sprout.
   deploy-sprout:
     runs-on: ubuntu-latest
+    needs: [changes, deploy-karesansui]
+    if: ${{ !cancelled() && needs.changes.outputs.sprout == 'true' }}
+    timeout-minutes: 20
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-sprout.fly.dev
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on go-live (P11) + deploy token
         id: gate
@@ -992,36 +778,11 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is sprout affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "sprout")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::sprout not affected by this push — skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Deploy sprout (release_command runs migrations)
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/sprout/fly.toml --remote-only
@@ -1034,7 +795,7 @@ jobs:
       # were removed by design. The final check asserts the refusal itself:
       # the load-bearing boundary is live on the deployed app.
       - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "deep /health (real Store → Postgres round-trip)"
@@ -1059,12 +820,13 @@ jobs:
   # Cloudflare CNAME/cert for this app — it stays private (.flycast).
   deploy-sprout-pipeline:
     runs-on: ubuntu-latest
+    needs: [changes, deploy-armoury]
+    if: ${{ !cancelled() && needs.changes.outputs.sprout-pipeline == 'true' }}
+    timeout-minutes: 20
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on go-live (P11) + deploy token
         id: gate
@@ -1081,42 +843,17 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is sprout-pipeline affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "sprout-pipeline")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::sprout-pipeline not affected by this push — skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       - name: Deploy sprout-pipeline (no release_command — stateless)
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/sprout-pipeline/fly.toml --remote-only
 
       - name: Post-deploy status (no public smoke — private .flycast service)
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "sprout-pipeline is private (no public hostname) — the deploy above"
@@ -1131,6 +868,9 @@ jobs:
   # deploy. A human flips FAMILY_GO_LIVE=true at go-live.
   deploy-family:
     runs-on: ubuntu-latest
+    needs: [changes, deploy-wotd]
+    if: ${{ !cancelled() && needs.changes.outputs.family == 'true' }}
+    timeout-minutes: 20
     # Not in record-deploys: family is infrastructure with no hub card, so it
     # has no New / Updated pill to record (the sprout jobs are excluded too).
     env:
@@ -1138,8 +878,6 @@ jobs:
       APP_URL: https://hoe-family.fly.dev
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Gate on go-live (ticket 08) + deploy token
         id: gate
@@ -1156,44 +894,19 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: pnpm/action-setup@v4
-        if: steps.gate.outputs.ready == 'true'
-
-      - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ready == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-        if: steps.gate.outputs.ready == 'true'
-
-      - name: Is family affected by this push?
-        id: affected
-        if: steps.gate.outputs.ready == 'true'
-        env:
-          TURBO_SCM_BASE: ${{ github.event.before }}
-        run: |
-          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "family")' > /dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::family not affected by this push — skipping deploy."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: superfly/flyctl-actions/setup-flyctl@master
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
 
       # fly.toml's release_command runs family's journal-tracked migrations
       # before the new machines take traffic.
       - name: Deploy family
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         # From the repo root: the Dockerfile needs the whole monorepo as its
         # build context (turbo prune).
         run: flyctl deploy --config apps/family/fly.toml --remote-only
 
       - name: Post-deploy smoke
-        if: steps.affected.outputs.deploy == 'true'
+        if: steps.gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           echo "/health (a real Store round-trip: main.ts closes healthCheck over store.ping())"
@@ -1208,7 +921,7 @@ jobs:
   # Spec: .scratch/automatic-homepage-labels/spec.md.
   #
   # One collector rather than a step inside each deploy job: the deploy-* jobs
-  # run in parallel, and a shared-package change makes every app affected, so
+  # run in parallel lanes, and a shared-package change makes every app affected, so
   # ten jobs racing to push to main is ten rejected pushes.
   #
   # Not in `needs`: deploy-sprout and deploy-sprout-pipeline. They are gated on
@@ -1217,6 +930,7 @@ jobs:
   # homepage (it doesn't), but so this job's hub deploy cannot race that one.
   record-deploys:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs:
       [
         deploy-hub,
@@ -1272,9 +986,9 @@ jobs:
         id: record
         if: steps.gate.outputs.ready == 'true'
         env:
-          # An app shipped only when its job succeeded AND it was affected — a
-          # skipped app's job is "success" too, so `result` alone would record
-          # every app on every push.
+          # An app shipped only when its job succeeded AND its gate let the
+          # deploy run - a job held back by its gate is "success" too. An
+          # unaffected app's job is skipped, with no outputs.
           BOIDS: ${{ needs.deploy-boids.result == 'success' && needs.deploy-boids.outputs.deployed == 'true' }}
           ESPY: ${{ needs.deploy-espy.result == 'success' && needs.deploy-espy.outputs.deployed == 'true' }}
           KARESANSUI: ${{ needs.deploy-karesansui.result == 'success' && needs.deploy-karesansui.outputs.deployed == 'true' }}
@@ -1395,3 +1109,36 @@ jobs:
           test -n "$asset"
           curl -fsS "$APP_URL/$asset" > /dev/null
           echo "smoke OK"
+
+  # A job cut off by its time limit ends cancelled, so nothing turns red (ADR 0144).
+  deploy-timeouts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs:
+      [
+        deploy-hub,
+        deploy-boids,
+        deploy-espy,
+        deploy-karesansui,
+        deploy-boop,
+        deploy-fleet,
+        deploy-boing,
+        deploy-armoury,
+        deploy-silt,
+        deploy-fridge,
+        deploy-wotd,
+        deploy-sprout,
+        deploy-sprout-pipeline,
+        deploy-family,
+      ]
+    if: ${{ !cancelled() }}
+    env:
+      NEEDS: ${{ toJSON(needs) }}
+    steps:
+      - name: Fail naming any deploy that timed out
+        run: |
+          timed_out=$(echo "$NEEDS" | jq -r 'to_entries[] | select(.value.result == "cancelled") | .key' | paste -sd, -)
+          if [ -n "$timed_out" ]; then
+            echo "::error::Deploy timed out (cancelled) for: $timed_out"
+            exit 1
+          fi
