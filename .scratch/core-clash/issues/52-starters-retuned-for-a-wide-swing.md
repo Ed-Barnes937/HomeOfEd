@@ -1,6 +1,6 @@
 # 52 - The starter maps are retuned so cannons can swing wide
 
-**Status:** ready-for-agent
+**Status:** resolved
 **Blocked by:** 51 (engine half, on `boing-51`)
 **Branch:** `boing-52` off `boing-51`; goes into `boing` (PR #252) with 51, before launch
 
@@ -35,11 +35,11 @@ shots fly past them.
 
 ## Acceptance
 
-- [ ] A table of the layouts and swing settings tried, with stalls, side shares and match
+- [x] A table of the layouts and swing settings tried, with stalls, side shares and match
       lengths, in the report.
 - [ ] `balance:check` green on CI (the orchestrator runs it by pushing; it is not run locally).
-- [ ] Recorded balance figures and any text that states them (README, tests, ADR) updated from
+- [x] Recorded balance figures and any text that states them (README, tests, ADR) updated from
       measurement.
-- [ ] Shelf pictures and screenshots of the starters regenerated where tests hold them; the
+- [x] Shelf pictures and screenshots of the starters regenerated where tests hold them; the
       three starters shown in a contact sheet for Ed's eye.
-- [ ] typecheck, lint, unit and component suites green.
+- [x] typecheck, lint, unit and component suites green.

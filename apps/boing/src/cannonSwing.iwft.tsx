@@ -44,7 +44,7 @@ test('in the build each cannon rests at the aim its builder set, and nothing red
   expect(await root.snapshot()).toEqual(build)
 })
 
-test('in play an idle cannon with an empty pool swings, and its barrel is drawn at each new angle', async ({
+test('in play an idle cannon with an empty pool reports a changing barrel angle and is drawn differently, with no shot fired', async ({
   mountApp,
 }) => {
   const { root } = await mountApp()

@@ -390,6 +390,7 @@ destruction), themes, runner. Nothing moves to a package until a second app want
 | Dropper rate | 1 marble every 0.7 s |
 | Limits per side | 3 cores, 4 cannons, 4 droppers, 4 collectors, 3 doublers; other kinds limited only by the overall part cap |
 | Cannon beat | 1 shot every 0.25 s while the pool has anything |
+| Cannon swing | 20 degrees each way; 4 s cycle: rests at the aim, sweeps evenly, rests briefly at each end (ADR 0143) |
 | Core / block health | 20 / 3 |
 | Shot flight before fading | 5 s |
 | Stuck marble fades after | 3 s still |

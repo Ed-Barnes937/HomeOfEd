@@ -37,14 +37,25 @@ line it holds on to be the one they aimed along.
 - An even sweep with rests only at its ends was tried first (commits 6cadf646 and 51df96a5): it
   met the targets only with each cannon moved so the end of its swing met the core, which made a
   cannon aimed at a core miss it most of the time.
-- Figures, 60 seeds each way from FIRST_SEED (to be replaced by CI's 200-seed run):
+- Figures, 200 seeds each way from FIRST_SEED (the seeds the balance check uses), measured locally on
+  2026-12-18, as built:
 
-  | Starter | A / B / tie / stall (both seatings) | Middle as built / swapped | Today's middle |
+  | Starter | A / B (both seatings) | Ties / stalls | Middle length |
   | --- | --- | --- | --- |
-  | Plain | 56 / 64 / 0 / 0 | 58.7 / 59.6 s | 68 s |
-  | Doubler loop | 59 / 61 / 0 / 0 | 130.4 / 124.7 s | 148 s |
-  | Fortress | 56 / 64 / 0 / 0 | 139.4 / 140.5 s | 152 s |
+  | Plain | 103 / 97 | 0 / 0 | 60 s |
+  | Doubler loop | 101 / 99 | 0 / 0 | 123 s |
+  | Fortress | 94 / 106 | 0 / 0 | 139 s |
 
+  Today's middles were 68, 148 and 152 s.
+- Every cannon of both sides swings the same way at the same step, so one side is the other's mirror
+  half a period later; over a period both sweep the same spread. The figures show no bias (side A won
+  298 of 600 across the three starters at 200 seeds each). Mirroring the swing for one side was not
+  done: it would need a new balance run for no measured gain.
+- `directions.ts` keeps its 96-entry turn table although cannons now use only whole turns of 4,
+  because shrinking it would change every match fingerprint for no gain.
+- Limits the two rules must stay within: a period of at least about 8 steps and never 0, and a width
+  from 0 to under 90 degrees. Both are code constants in `STARTING_RULES`, not something a map or a
+  player sets.
 - A sine of the same size was measured too: with the starters re-laid for it, its best middles
   were about 105 s on plain, 320 s on the doubler loop and 307 s on the fortress, above twice
   today's. The full log is `.scratch/core-clash/reports/52-retune-log.md`.

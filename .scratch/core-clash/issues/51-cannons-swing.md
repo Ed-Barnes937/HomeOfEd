@@ -1,6 +1,6 @@
 # 51 - Cannons swing smoothly through a wider arc
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 Branch: `boing` (goes into PR #252, before launch)
 
@@ -16,6 +16,8 @@ shots fly on five fixed lines and the barrel only moves when it fires.
   match, whether or not it is firing. A shot leaves at the angle the barrel has at that moment.
 - Starting figures, as two named constants in one place: 20 degrees each way, one full swing
   (there and back) every 4 seconds, eased at the ends (a sine). Ed will tune them by eye.
+  Ticket 52 replaced the sine with an even sweep that rests at the aim and at each end
+  (ADR 0143).
 - The swing comes from match time in simulation steps, never the wall clock, so a match stays
   deterministic and the balance check repeatable.
 - Nothing new for the builder to set and nothing new in a saved map: the map format does not
@@ -26,18 +28,18 @@ shots fly on five fixed lines and the barrel only moves when it fires.
 
 ## Acceptance
 
-- [ ] Unit tests: the angle over time (centre at the set aim, extremes at plus and minus the
+- [x] Unit tests: the angle over time (centre at the set aim, extremes at plus and minus the
       constant, period as set, same result for the same step count); a shot's direction equals
       the barrel angle at the step it fires; an idle cannon with an empty pool still swings.
-- [ ] A component test shows the drawn barrel angle changing between frames while no shot is
+- [x] A component test shows the drawn barrel angle changing between frames while no shot is
       fired, using the existing cue log, without a fixed-time wait.
-- [ ] Saved maps from before this change load and play; the map format tests are untouched.
+- [x] Saved maps from before this change load and play; the map format tests are untouched.
 - [ ] `balance:check` is run and its figures are in the report, beside the figures from before
       the change. If a mark fails, report it and park: no mark is loosened and no other
       balance figure is changed to pass.
-- [ ] Screenshots or a short frame strip of a match in Chromium and WebKit show the swing;
+- [x] Screenshots or a short frame strip of a match in Chromium and WebKit show the swing;
       paths in the report.
-- [ ] typecheck, lint, unit and component tests green.
+- [x] typecheck, lint, unit and component tests green.
 
 ## Out of scope
 

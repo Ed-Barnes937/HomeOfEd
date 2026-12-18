@@ -58,8 +58,8 @@ side's blocks and cores. A side whose last core breaks is out.
 - A cannon fires on a steady beat while the pool has anything. Each shot takes
   what it can from the pool, up to 8, in four sizes worth 1, 2, 4 and 8. Size
   and colour show the value. Good building raises shot power, not shot count.
-- Aim is set by the builder; in play the cannon swings smoothly around it, 20 degrees each
-  way every 4 seconds (ticket 51). Cannons cannot be destroyed
+- Aim is set by the builder; in play the cannon swings around it, 20 degrees each
+  way every 4 seconds, resting at the aim and briefly at each end (ticket 51, ADR 0143). Cannons cannot be destroyed
   in the first release.
 - One firing style ships. It is stored as a cannon setting so others ("rapid
   small shots", "save up for a huge one") can be added as choices later.

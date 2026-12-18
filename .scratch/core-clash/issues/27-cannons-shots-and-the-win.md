@@ -9,7 +9,7 @@ side whose last core breaks is out. See the spec's "Core destruction rules" and 
 
 **Status:** resolved
 
-- [x] Cannon, block and core exist as part kinds; a cannon has an aim set by the builder with a small sweep (since ticket 51: a smooth swing, 20 degrees each way every 4 seconds), and a firing-style setting with one value
+- [x] Cannon, block and core exist as part kinds; a cannon has an aim set by the builder with a small sweep (since ticket 51: a swing that rests at the aim and at each end, 20 degrees each way every 4 seconds; ADR 0143), and a firing-style setting with one value
 - [x] Each shot takes what it can from the pool, up to 8, in sizes worth 1, 2, 4 and 8; a side's cannons take turns
 - [x] Shots fly straight, bounce off walls, pass through their own side's blocks and cores, and damage the first enemy block or core they hit
 - [x] A shot that breaks something carries on with the value it has left
