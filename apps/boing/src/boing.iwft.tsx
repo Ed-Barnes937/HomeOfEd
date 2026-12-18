@@ -14,7 +14,7 @@ const QUICK_MATCH = JSON.stringify({
     ...[10, 20, 30, 40].flatMap((x, lane) => [
       { id: 1 + lane * 3, kind: 'dropper', x, y: 2 },
       { id: 2 + lane * 3, kind: 'collector', x, y: 12, size: 8 },
-      { id: 3 + lane * 3, kind: 'cannon', x, y: 16 + lane * 2 },
+      { id: 3 + lane * 3, kind: 'cannon', x: 46 + lane * 2, y: 16 + lane * 2 },
     ]),
     { id: 13, kind: 'core', x: 5, y: 40 },
     { id: 14, kind: 'core', x: 62, y: 19 },
