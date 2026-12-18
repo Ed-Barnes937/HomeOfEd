@@ -9,6 +9,7 @@ test('the sheet paints every part, state, marble and shot in every theme and pai
   mountApp,
   page,
 }) => {
+  test.setTimeout(240_000)
   await mountApp()
   await page.evaluate(() => {
     window.history.pushState({}, '', '/sheet')
@@ -16,7 +17,7 @@ test('the sheet paints every part, state, marble and shot in every theme and pai
   })
 
   const sheet = page.getByTestId('sheet-page')
-  await expect(sheet).toHaveAttribute('aria-busy', 'false', { timeout: 60_000 })
+  await expect(sheet).toHaveAttribute('aria-busy', 'false', { timeout: 180_000 })
 
   const kinds = partKindsFor(coreDestruction())
   const expected = everythingDrawn(kinds).flatMap(({ thing, states }) =>

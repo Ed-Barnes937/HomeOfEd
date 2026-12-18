@@ -8,6 +8,11 @@ export interface Tint {
   readonly opacity: number
 }
 
+export interface PixelGrid {
+  readonly perStep: number
+  readonly turns: number
+}
+
 const NO_TINT: Tint = { towards: [0, 0, 0], amount: 0, opacity: 1 }
 
 export interface SpriteFrame {
@@ -31,6 +36,7 @@ layout(location = 1) in vec2 a_size;
 layout(location = 2) in float a_angle;
 layout(location = 3) in vec4 a_frame;
 uniform vec4 u_view;
+uniform vec2 u_grid;
 out vec2 v_uv;
 const vec2 CORNERS[6] = vec2[6](
   vec2(-0.5, -0.5), vec2(0.5, -0.5), vec2(-0.5, 0.5),
@@ -39,9 +45,16 @@ const vec2 CORNERS[6] = vec2[6](
 void main() {
   vec2 corner = CORNERS[gl_VertexID];
   vec2 local = corner * a_size;
-  float c = cos(a_angle);
-  float s = sin(a_angle);
-  vec2 world = a_centre + vec2(local.x * c - local.y * s, local.x * s + local.y * c);
+  vec2 centre = a_centre;
+  float angle = a_angle;
+  if (u_grid.x > 0.0) {
+    centre = floor((a_centre - a_size * 0.5) * u_grid.x + 0.5) / u_grid.x + a_size * 0.5;
+    float turn = 6.283185307179586 / u_grid.y;
+    angle = floor(a_angle / turn + 0.5) * turn;
+  }
+  float c = cos(angle);
+  float s = sin(angle);
+  vec2 world = centre + vec2(local.x * c - local.y * s, local.x * s + local.y * c);
   vec2 unit = (world - u_view.xy) / u_view.zw;
   gl_Position = vec4(unit.x * 2.0 - 1.0, 1.0 - unit.y * 2.0, 0.0, 1.0);
   v_uv = mix(a_frame.xy, a_frame.zw, corner + 0.5);
@@ -118,15 +131,20 @@ export class Renderer {
   readonly #vertexArray: WebGLVertexArrayObject
   readonly #instances: WebGLBuffer
   readonly #viewUniform: WebGLUniformLocation | null
+  readonly #gridUniform: WebGLUniformLocation | null
   readonly #tintUniform: WebGLUniformLocation | null
   readonly #opacityUniform: WebGLUniformLocation | null
   readonly #sheets: GlSheet[] = []
+  readonly #smoothSampler: WebGLSampler
+  readonly #hardSampler: WebGLSampler
+  #grid: PixelGrid | null = null
 
   private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
     this.#canvas = canvas
     this.#gl = gl
     this.#program = linkProgram(gl)
     this.#viewUniform = gl.getUniformLocation(this.#program, 'u_view')
+    this.#gridUniform = gl.getUniformLocation(this.#program, 'u_grid')
     this.#tintUniform = gl.getUniformLocation(this.#program, 'u_tint')
     this.#opacityUniform = gl.getUniformLocation(this.#program, 'u_opacity')
     this.#instances = gl.createBuffer()
@@ -147,6 +165,8 @@ export class Renderer {
     }
     gl.bindVertexArray(null)
     gl.enable(gl.BLEND)
+    this.#smoothSampler = createSampler(gl, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR)
+    this.#hardSampler = createSampler(gl, gl.NEAREST, gl.NEAREST)
   }
 
   static create(canvas: HTMLCanvasElement): Renderer {
@@ -155,22 +175,17 @@ export class Renderer {
     return new Renderer(canvas, gl)
   }
 
-  loadSheet(image: TexImageSource & { width: number; height: number }, smoothing: boolean): Sheet {
+  useGrid(grid: PixelGrid | null): void {
+    this.#grid = grid
+  }
+
+  loadSheet(image: TexImageSource & { width: number; height: number }): Sheet {
     const gl = this.#gl
     const texture = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, texture)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    if (smoothing) {
-      gl.generateMipmap(gl.TEXTURE_2D)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-    } else {
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
-    }
+    gl.generateMipmap(gl.TEXTURE_2D)
     const sheet = new GlSheet(texture, image.width, image.height)
     this.#sheets.push(sheet)
     return sheet
@@ -198,6 +213,8 @@ export class Renderer {
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.useProgram(this.#program)
     gl.uniform4f(this.#viewUniform, view.x, view.y, view.width, view.height)
+    gl.uniform2f(this.#gridUniform, this.#grid?.perStep ?? 0, this.#grid?.turns ?? 1)
+    gl.bindSampler(0, this.#grid ? this.#hardSampler : this.#smoothSampler)
   }
 
   draw(sheet: Sheet, batch: SpriteBatch, blend: Blend = 'normal', tint: Tint = NO_TINT): void {
@@ -220,10 +237,21 @@ export class Renderer {
     const gl = this.#gl
     for (const sheet of this.#sheets) gl.deleteTexture(sheet.texture)
     this.#sheets.length = 0
+    gl.deleteSampler(this.#smoothSampler)
+    gl.deleteSampler(this.#hardSampler)
     gl.deleteBuffer(this.#instances)
     gl.deleteVertexArray(this.#vertexArray)
     gl.deleteProgram(this.#program)
   }
+}
+
+function createSampler(gl: WebGL2RenderingContext, min: GLenum, mag: GLenum): WebGLSampler {
+  const sampler = gl.createSampler()
+  gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+  gl.samplerParameteri(sampler, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+  gl.samplerParameteri(sampler, gl.TEXTURE_MIN_FILTER, min)
+  gl.samplerParameteri(sampler, gl.TEXTURE_MAG_FILTER, mag)
+  return sampler
 }
 
 function linkProgram(gl: WebGL2RenderingContext): WebGLProgram {

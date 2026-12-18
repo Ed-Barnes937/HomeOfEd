@@ -52,6 +52,12 @@ fails when anything is missing, before it is started.
     that `furnitureStyle` sets from this entry; `outline` and `corner` are lengths with units,
     because the stylesheets scale them with `calc()`.
   - `motion`: smooth or stepped. Wiggle and shake are one shared motion; pixels steps.
+  - `pixelGrid`: `null`, or the grid a hard-pixel theme draws on (`perStep` cells a step,
+    `turns` steps a full turn). With a grid the renderer samples every sheet without smoothing
+    and snaps each drawn sprite's corner to the grid and its angle to the turn steps, in the
+    vertex shader. Only the drawing moves: the engine's positions, hit shapes and match are
+    untouched. `createStage` hands the grid to the renderer before each bake. Toy box's is
+    `null`; pixels' is 4 cells a step and 32 turns.
   - `weight`: how heavy the theme is to draw. The bench draws with the heaviest
     (`heaviestTheme`), so it measures the worst case.
 - **Every theme side-colours the same six parts:** dropper, collector, doubler, cannon, block
@@ -124,3 +130,82 @@ fails when anything is missing, before it is started.
   looking, not a gate.
 - `furniture` and `motion` are declared before anything reads them; 43c and the pixels theme
   are their first readers.
+
+## Addendum - 2026-12-16, theme plumbing (44p)
+
+- **`furniture.lift`** is one step of lift. Every drop shadow and press offset on the page is a
+  whole multiple of it: a raised button drops 7 lifts and 2 when pressed, moving down the 5
+  between; a ring button 6, 2 and 4; a shelf round button 4; the arena's shadow 14; the win
+  mark's drop 6 across and 8 down. Toy box's lift is `0.1vmin`, so every figure is the one it
+  had. A flat theme sets `0`; a hard-edged one can set a pixel size. Colours of those shadows
+  stay with the ink, as before.
+- **`motion`** is read: wiggle and shake ease `ease-in-out` when smooth and
+  `steps(2, jump-none)` when stepped, through one page variable. Pixels is stepped. The
+  reduced-motion rules (no wiggle or shake, a still outline instead) are unchanged and ignore
+  `motion`.
+- **`furniture.iconPlate`** is the colour drawn behind each tray icon, inside its tile, for a
+  theme whose icons are drawn for a dark ground. It also sits under the shared yellow
+  highlight when a part is armed, so light icons stay readable there. The plate stays level
+  while the icon on it wiggles or shakes. Toy box's is
+  `transparent`. Neon's is its own night (`#07060f`) as a stand-in until 45b sets its
+  furniture.
+- **One shared light ink on the tick and cross** (`#fffaf0`, toy box's face), as the yellow
+  highlight has one shared dark ink. The tick green and cross red stay shared; the icon on them
+  no longer takes the theme's face, which would be dark on a dark-faced theme.
+- **Theme pictures in the paint panel paint once and let go of WebGL**: each is drawn on a
+  short-lived canvas, copied, and that context is released at once. Four pictures, each
+  reopening of the panel making four contexts, had pushed the browser past its live-context
+  limit and dropped the arena's own context, leaving it blank. The panel lays the four
+  pictures two by two.
+
+<<<<<<< HEAD
+## Addendum - 2026-12-16, pixels' sounds, weight and furniture (46b)
+
+- **Pixels' recordings** use ADR 0139's recording `treatment`, which gains two optional
+  fields for it: `crushLevels`, a wave shaper that rounds each sample toward zero onto that
+  many levels (so it never adds level), and `trim`, a gain after the muffle. Pixels gives
+  every recording pitch 1, a 32-level crush, a 2.6 kHz muffle and a 0.9 trim. A treated
+  recording is always quieter than the recording itself, and stays under the same
+  high-pitch share as the match voices.
+- **Pixels' match voices** are its own, made in code, and face the same checks as toy box's
+  in their own suite (length per kind, peak between 0.05 and 0.8, high-pitch share, every
+  two voices apart in pitch or length, a higher rate sounds higher).
+- **The themes' weights are now measured**: neon 0.6, pixels 0.6 and cardboard 0.7, all from
+  draw-only measurements against toy box. Pixels' draw measurement put its median at 3.49
+  against toy box's 5.86 ms per frame on a dense scene. Cardboard was re-measured at 0.66 of
+  toy box; the earlier 1.25 came from a different timing. The bench keeps toy box.
+- **Pixels' furniture** is its own: its night ink (`#07071a`) on a light lavender face
+  (`#eaeaff`), a dusk-blue page (`#24245a`) and shelf (`#4a4a9a`), square corners (`0`), and
+  an outline and a lift rounded to whole pixels (`max(2px, round(0.5vmin, 1px))` and
+  `max(1px, round(0.1vmin, 1px))`), so every drop shadow and press is a hard edge on a whole
+  pixel with no blur. On a phone the 1px floor makes its shadows deeper than toy box's.
+- **A theme's `iconPlate` may be any CSS background**, not only a colour. Pixels' plate is its
+  arena table (`#181838`, the ground its tray icons are drawn for) as a hard-stop gradient
+  that ends where the limit dots begin, `calc(106.25% - var(--part-size) * 0.085)` down the
+  plate, so the dots sit right against it. The figure follows the tray's shared geometry
+  (plate 80% of the tile, dots 5% up and 8.5% of a part tall); pixels' own suite checks the
+  dots meet the plate's edge, so a change there shows up. No shared file changed.
+- Pixels has no type of its own: the furniture contract carries no font, and the page shows
+  icons, not words.
+=======
+## Addendum - 2026-12-16, neon's sounds (45b)
+
+- **Neon's recordings** use ADR 0139's recording `treatment`, pitch and muffle only: stamp at
+  pitch 1.25 and click at 1.4, unmuffled, so both are thinner and quicker; bin at 1.2 with a
+  1.6 kHz muffle, a quick, radio-dull drop; none left at 0.85 with a 700 Hz muffle, low and
+  dull. The muffle is a lowpass at Web Audio's default Q (1 dB), so it lifts about 1 dB at
+  its cutoff and just under 2 dB at most, a little below it, before the layer's level and
+  ceilings.
+- **Neon's match voices** are its own, made in code: square and saw tones through a lowpass
+  that can sweep, a mains buzz and short hiss bursts. They face the same checks as toy box's in
+  their own suite (length per kind, peak between 0.05 and 0.8, high-pitch share, every two
+  voices apart in pitch or length, a higher rate sounds higher), with the marks unchanged.
+
+## Addendum - 2026-12-16, neon's furniture (45b)
+
+- **`furniture.iconPlate` is any CSS background value**, not only a colour. Neon's is a
+  gradient of its night that covers the top 88% of the plate, so it stops above the limit
+  dots. No layout changed.
+- **The watch-test script takes a theme** as an optional third argument, so the seven-line
+  watch test can be run with the match drawn in any theme.
+>>>>>>> boing-45b

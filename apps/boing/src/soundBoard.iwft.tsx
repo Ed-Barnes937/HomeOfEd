@@ -3,6 +3,7 @@ import { expect } from '@playwright/experimental-ct-react'
 import { CEILINGS } from './sound/ceilings.ts'
 import { MATCH_SOUNDS, SOUND_LIST } from './sound/index.ts'
 import { test } from './testing/iwftTest.tsx'
+import { cardboardSounds } from './themes/cardboard/sounds.ts'
 
 const MATCH_SOUND_NAMES: readonly string[] = MATCH_SOUNDS
 const BURST_DONE_MS = 1500
@@ -18,6 +19,16 @@ test('the sound board plays every sound on the list, each from its own button', 
     await expect.poll(async () => (await root.soundsPlayed())[index]).toBe(sound)
   }
   expect(await root.soundsPlayed()).toEqual([...SOUND_LIST])
+})
+
+test('the board plays the sounds of the theme chosen on it', async ({ mountApp, page }) => {
+  const { root } = await mountApp()
+  await root.openSoundBoard()
+
+  await page.getByRole('button', { name: 'cardboard and paper', exact: true }).click()
+  await root.soundBoardButton('stamp', 'Play').click()
+
+  await expect.poll(() => root.recordingsPlayed()).toEqual([cardboardSounds.stamp])
 })
 
 test('a match sound on the board can come from either side, leaning to that side', async ({

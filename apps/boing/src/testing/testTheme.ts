@@ -10,5 +10,7 @@ export const TEST_THEME: Theme = {
     shelf: '#607080',
     outline: '1vmin',
     corner: '0vmin',
+    lift: '0vmin',
+    iconPlate: '#102030',
   },
 }

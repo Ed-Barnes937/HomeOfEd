@@ -20,12 +20,13 @@
   border: var(--furniture-outline) solid var(--panel-edge);
   border-radius: var(--furniture-corner);
   background: var(--panel-face);
-  box-shadow: 0 0.7vmin 0 var(--panel-edge);
+  box-shadow: 0 calc(var(--furniture-lift) * 7) 0 var(--panel-edge);
 }
 
 .themes {
-  display: flex;
+  display: grid;
   grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr;
   gap: 1.4vmin;
   justify-self: stretch;
 }
@@ -33,7 +34,6 @@
 .theme {
   position: relative;
   display: block;
-  flex: 1;
   border: var(--furniture-outline) solid var(--panel-edge);
   border-radius: calc(var(--furniture-corner) * 0.7);
   overflow: hidden;

@@ -17,10 +17,18 @@ export interface Take {
   readonly duration: number
 }
 
+export interface Treatment {
+  readonly pitch: number
+  readonly muffleHz?: number
+  readonly crushLevels?: number
+  readonly trim?: number
+}
+
 export interface RecordedVoice {
   readonly kind: 'recorded'
   readonly file: string
   readonly takes: readonly Take[]
+  readonly treatment?: Treatment
 }
 
 export type Voice = MadeVoice | RecordedVoice

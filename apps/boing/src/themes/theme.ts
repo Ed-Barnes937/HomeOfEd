@@ -1,7 +1,7 @@
 import { type MomentKind, type PartView, type Snapshot } from '../engine/index.ts'
 import { type ModeName } from '../modes/index.ts'
 import { type SoundSet } from '../sound/index.ts'
-import { Renderer } from './renderer.ts'
+import { type PixelGrid, Renderer } from './renderer.ts'
 import { type ColourName, type SidePair } from './sideColours.ts'
 import { type View, WHOLE_ARENA } from './view.ts'
 
@@ -44,6 +44,8 @@ export interface FurnitureStyle {
   readonly shelf: string
   readonly outline: string
   readonly corner: string
+  readonly lift: string
+  readonly iconPlate: string
 }
 
 export interface Theme {
@@ -55,6 +57,7 @@ export interface Theme {
   readonly modeLayers: Readonly<Record<ModeName, ModeLayer>>
   readonly furniture: FurnitureStyle
   readonly motion: Motion
+  readonly pixelGrid: PixelGrid | null
   bake(renderer: Renderer, sides: SideColours): BakedTheme
   trayIcons(sides: SideColours): TrayIcons
   pictures(sides: SideColours): PaintPicture
@@ -78,6 +81,7 @@ export function createStage(
 ): Stage {
   const renderer = Renderer.create(canvas)
   let bakedFor = { theme, sides }
+  renderer.useGrid(theme.pixelGrid)
   let baked = theme.bake(renderer, sides)
   return {
     draw(snapshot, ghost = null) {
@@ -88,6 +92,7 @@ export function createStage(
       if (theme === bakedFor.theme && sides === bakedFor.sides) return
       baked.release(renderer)
       bakedFor = { theme, sides }
+      renderer.useGrid(theme.pixelGrid)
       baked = theme.bake(renderer, sides)
     },
     destroy() {

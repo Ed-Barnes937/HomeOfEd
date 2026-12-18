@@ -207,6 +207,8 @@ export function GamePage() {
 
   useEffect(() => sound.setMuted(muted), [sound, muted])
 
+  useEffect(() => sound.setSounds(choice.theme.sounds), [sound, choice.theme])
+
   useEffect(() => {
     const follow = () => sound.setHidden(document.hidden)
     follow()
@@ -470,7 +472,7 @@ export function GamePage() {
     <main
       data-testid="game-page"
       className={styles.page}
-      style={furnitureStyle(choice.theme.furniture)}
+      style={furnitureStyle(choice.theme.furniture, choice.theme.motion)}
       onPointerDown={closeRingOutside}
     >
       <div className={styles.trayColumn}>

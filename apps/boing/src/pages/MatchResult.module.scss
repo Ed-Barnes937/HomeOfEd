@@ -17,5 +17,7 @@
   width: 34%;
   height: auto;
   stroke: #2d2a3a;
-  filter: drop-shadow(0.6vmin 0.8vmin 0 rgb(45 42 58 / 35%));
+  filter: drop-shadow(
+    calc(var(--furniture-lift) * 6) calc(var(--furniture-lift) * 8) 0 rgb(45 42 58 / 35%)
+  );
 }

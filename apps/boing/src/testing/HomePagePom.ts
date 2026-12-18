@@ -7,6 +7,7 @@ import { type CDPSession, type Locator } from '@playwright/test'
 import { ARENA, type MapPart, type PartView, type Snapshot } from '../engine/index.ts'
 import { BOING_TEST_HOOK_KEY, type BoingTestHook } from '../runner/onScreen/testHook.ts'
 import { BOING_RELOAD_KEY, BOING_SHELF_KEY, type BoingShelfHook } from './shelfProtocol.ts'
+import { type RecordedVoice } from '../sound/index.ts'
 import { type Ghost } from '../themes/index.ts'
 import { BOING_SOUND_KEY, type BoingSoundHook } from './soundProtocol.ts'
 
@@ -29,7 +30,11 @@ interface SeenLook {
 }
 
 interface WatchedCues {
-  readonly motionsStarted: { readonly name: string; readonly path: EventTarget[] }[]
+  readonly motionsStarted: {
+    readonly name: string
+    readonly path: EventTarget[]
+    readonly easing: string
+  }[]
   readonly looksSeen: SeenLook[]
   readonly arenaDraws: { count: number; build: number }
 }
@@ -232,6 +237,26 @@ export class HomePagePom extends BasePage {
     )
   }
 
+  async arenaShown({ withoutFurniture = false } = {}): Promise<Buffer> {
+    if (!withoutFurniture) return this.arena.screenshot()
+    return this.arena.screenshot({
+      style:
+        'body *:not([data-testid="arena"], [data-testid="arena"] *, :has([data-testid="arena"])) { visibility: hidden !important }',
+    })
+  }
+
+  async redrawArena(): Promise<void> {
+    await this.hookIsSet()
+    await this.arena.evaluate(
+      (arena, key) =>
+        new Promise<void>((resolve) => {
+          ;(arena as unknown as Record<string, BoingTestHook>)[key]!.redraw?.()
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        }),
+      BOING_TEST_HOOK_KEY,
+    )
+  }
+
   trayPart(name: string) {
     return this.tray.getByRole('button', { name, exact: true })
   }
@@ -318,6 +343,16 @@ export class HomePagePom extends BasePage {
       (key) =>
         (globalThis as unknown as Record<string, BoingSoundHook>)[key]!.output.played.map(
           ({ pan }) => pan,
+        ),
+      BOING_SOUND_KEY,
+    )
+  }
+
+  async recordingsPlayed(): Promise<RecordedVoice[]> {
+    return this.page.evaluate(
+      (key) =>
+        (globalThis as unknown as Record<string, BoingSoundHook>)[key]!.output.played.flatMap(
+          ({ voice }) => (voice.kind === 'recorded' ? [voice] : []),
         ),
       BOING_SOUND_KEY,
     )
@@ -446,6 +481,28 @@ export class HomePagePom extends BasePage {
     )
   }
 
+  async motionEasings(owner: Locator, motion: Motion): Promise<string[]> {
+    return owner.evaluate(
+      (el, motion) =>
+        (window as unknown as WatchedCues).motionsStarted
+          .filter(({ name, path }) => name.includes(motion) && path.includes(el))
+          .map(({ easing }) => easing),
+      motion,
+    )
+  }
+
+  async easingsNow(owner: Locator): Promise<string[]> {
+    return owner.evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .filter((animation): animation is CSSAnimation => animation instanceof CSSAnimation)
+        .map(
+          ({ effect }) =>
+            getComputedStyle((effect as KeyframeEffect).target!).animationTimingFunction,
+        ),
+    )
+  }
+
   async motionsNow(owner: Locator): Promise<Motion[]> {
     return owner.evaluate((el, motions) => {
       const running = el
@@ -477,7 +534,11 @@ export class HomePagePom extends BasePage {
         clear.call(this, mask)
       }
       document.addEventListener('animationstart', (event) =>
-        cues.motionsStarted.push({ name: event.animationName, path: event.composedPath() }),
+        cues.motionsStarted.push({
+          name: event.animationName,
+          path: event.composedPath(),
+          easing: getComputedStyle(event.target as Element).animationTimingFunction,
+        }),
       )
       const sample = (el: Element): SeenLook => {
         const style = getComputedStyle(el)

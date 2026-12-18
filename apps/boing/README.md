@@ -289,6 +289,11 @@ win one to two seconds), its peak (under 0.8 before the master level), its softn
 tenth of its energy above 4 kHz) and that every two kinds differ in pitch or length. The final
 choice is by ear on the sound board (ticket 47).
 
+Neon's match voices (`themes/neon/sounds.ts`) are electric: square and saw tones through a
+lowpass that can sweep, a mains buzz and short hiss bursts. Its four recordings are the shared
+files with neon's own `treatment` (ADR 0139's pitch and muffle). `neonSounds.iwft.tsx` holds
+its voices to the same marks as toy box's.
+
 The sound board (`/sound-board`, `pages/soundBoard/`) plays every sound on the list through the
 real layer, unmuted. A match sound plays from the left or right side (it builds a moment of that
 kind and hands it to `layer.hear`, as a match does); an editor sound through `layer.press`.

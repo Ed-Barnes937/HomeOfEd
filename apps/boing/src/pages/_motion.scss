@@ -20,13 +20,13 @@
 
 @mixin wiggle {
   @media (prefers-reduced-motion: no-preference) {
-    animation: wiggle 0.5s ease-in-out infinite alternate;
+    animation: wiggle 0.5s var(--motion-easing) infinite alternate;
   }
 }
 
 @mixin shake {
   @media (prefers-reduced-motion: no-preference) {
-    animation: shake 0.4s ease-in-out;
+    animation: shake 0.4s var(--motion-easing);
   }
 }
 

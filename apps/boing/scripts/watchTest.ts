@@ -10,8 +10,9 @@ import plain from '../src/maps/starters/plain.json' with { type: 'json' }
 
 const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const outArgument = process.argv[2]
-if (!outArgument) throw new Error('usage: node scripts/watchTest.ts <out dir>')
+if (!outArgument) throw new Error('usage: node scripts/watchTest.ts <out dir> [theme]')
 const OUT_DIR = resolve(outArgument)
+const THEME = process.argv[3]
 const PORT = Number(process.env.WATCH_TEST_PORT ?? 3944)
 const VIEWPORT = { width: 1440, height: 900 }
 const SCALE = 2
@@ -200,6 +201,12 @@ try {
   await page.goto(`${base}/`)
   const arena = page.getByTestId('arena')
   await arena.waitFor()
+  if (THEME) {
+    const paintbrush = page.getByRole('button', { name: 'Themes and colours' })
+    await paintbrush.click()
+    await page.getByRole('radio', { name: THEME, exact: true }).check()
+    await paintbrush.click()
+  }
   await page.getByRole('button', { name: 'Shelf', exact: true }).click()
   const shelf = page.getByRole('group', { name: 'Shelf' })
   const chooser = page.waitForEvent('filechooser')

@@ -1,4 +1,5 @@
 import { type SoundOutput, type SoundRequest } from './output.ts'
+import { treatmentInto } from './treatment.ts'
 import { type RecordedVoice, type Voice } from './voice.ts'
 
 export function createWebAudioOutput(): SoundOutput {
@@ -40,12 +41,13 @@ export function createWebAudioOutput(): SoundOutput {
     const take = voice.takes[Math.floor(request.chance * voice.takes.length)]!
     const source = opened.createBufferSource()
     source.buffer = buffer
-    source.playbackRate.value = request.rate
+    source.playbackRate.value = request.rate * (voice.treatment?.pitch ?? 1)
     const level = opened.createGain()
     level.gain.value = request.gain
     const panner = opened.createStereoPanner()
     panner.pan.value = request.pan
-    source.connect(level).connect(panner).connect(bus)
+    level.connect(panner).connect(bus)
+    source.connect(treatmentInto(opened, voice.treatment, level))
     source.start(0, take.start, take.duration)
   }
 

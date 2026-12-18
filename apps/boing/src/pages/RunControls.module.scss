@@ -30,13 +30,13 @@
   border-radius: var(--furniture-corner);
   color: var(--control-ink);
   background: var(--control-face);
-  box-shadow: 0 0.7vmin 0 var(--control-edge);
+  box-shadow: 0 calc(var(--furniture-lift) * 7) 0 var(--control-edge);
   cursor: pointer;
   touch-action: manipulation;
 
   &:active:not(:disabled) {
-    box-shadow: 0 0.2vmin 0 var(--control-edge);
-    transform: translateY(0.5vmin);
+    box-shadow: 0 calc(var(--furniture-lift) * 2) 0 var(--control-edge);
+    transform: translateY(calc(var(--furniture-lift) * 5));
   }
 
   &:focus-visible {
