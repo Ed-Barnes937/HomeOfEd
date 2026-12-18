@@ -12,6 +12,8 @@ makes stays on the device.
 
 The stress tripwire is not part of `test`: `pnpm --filter boing run tripwire` times the stress map
 in Chromium and WebKit, and CI runs it alone in its own step ([ADR 0133](../../docs/adr/0133-boing-stack-box2d-own-shots-webgl2-main-thread.md)).
+It trips on the ratio of the stress step time to a calibration workload timed in the same page,
+at twice the recorded ratio in `src/crossBrowser/tripwireFigure.json` ([ADR 0142](../../docs/adr/0142-boing-tripwire-normalised-against-a-calibration-workload.md)).
 
 Routes: `/` the game; `/bench`, `/sheet` and `/sound-board` are hidden tool pages.
 
