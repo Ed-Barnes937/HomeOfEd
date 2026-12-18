@@ -5,12 +5,15 @@ import {
   type ModeState,
   type Point,
   type Ranking,
+  STEPS_PER_SECOND,
 } from '../engine/index.ts'
 
 export interface CoreDestructionRules {
   readonly dropperEverySteps: number
   readonly stillStepsToFade: number
   readonly cannonBeatSteps: number
+  readonly cannonSwingDegrees: number
+  readonly cannonSwingPeriodSteps: number
   readonly coreHealth: number
   readonly blockHealth: number
   readonly shotFlightSteps: number
@@ -23,6 +26,8 @@ export const STARTING_RULES: CoreDestructionRules = {
   dropperEverySteps: 42,
   stillStepsToFade: 180,
   cannonBeatSteps: 15,
+  cannonSwingDegrees: 20,
+  cannonSwingPeriodSteps: 4 * STEPS_PER_SECOND,
   coreHealth: 20,
   blockHealth: 3,
   shotFlightSteps: 300,

@@ -19,7 +19,7 @@ const bothSides: BoardMap = {
     part(3, 'collector', 30, 40),
     part(4, 'cannon', 10, 60),
     part(5, 'block', 50, 66),
-    part(6, 'core', 10, 66),
+    part(6, 'core', 45, 66),
     part(11, 'dropper', 90, 2),
     part(17, 'dropper', 80, 2),
     part(12, 'doubler', 80, 14),
@@ -27,7 +27,7 @@ const bothSides: BoardMap = {
     part(14, 'cannon', 110, 66, { turn: 12 }),
     part(18, 'cannon', 100, 66, { turn: 12 }),
     part(15, 'block', 70, 60),
-    part(16, 'core', 110, 60),
+    part(16, 'core', 75, 60),
   ],
 }
 
