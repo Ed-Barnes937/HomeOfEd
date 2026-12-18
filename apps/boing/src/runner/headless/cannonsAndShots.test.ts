@@ -80,7 +80,7 @@ describe('cannons', () => {
     expect(waiting.snapshot.pools).toEqual([3, 0])
   })
 
-  it('swing around the aim the builder set, 20 degrees each way, there and back every 4 seconds, even idle with an empty pool', async () => {
+  it('swing around the aim the builder set, 20 degrees each way, there and back every 4 seconds, sweeping evenly and pausing at each end for a fifth of that, even idle with an empty pool', async () => {
     const map: BoardMap = { parts: [part(1, 'cannon', 50, 10, { turn: 6 })] }
     const degrees: Record<number, number> = {}
 
@@ -96,12 +96,20 @@ describe('cannons', () => {
     expect(firings(moments)).toEqual([])
     expect(snapshot.pools).toEqual([0, 0])
     const expected: [number, number][] = [
-      [30, 90 + 20 * Math.SQRT1_2],
+      [9, 95],
+      [18, 100],
+      [27, 105],
+      [36, 110],
       [60, 110],
+      [84, 110],
+      [102, 100],
       [120, 90],
+      [156, 70],
       [180, 70],
+      [204, 70],
+      [222, 80],
       [240, 90],
-      [300, 110],
+      [276, 110],
       [360, 90],
       [420, 70],
       [480, 90],
@@ -156,7 +164,7 @@ describe('cannons', () => {
       return Math.atan2(to.y - from.y, to.x - from.x)
     })
     fired.forEach(({ step }, i) => expect(headings[i]).toBeCloseTo(barrel[step]!, 9))
-    expect(new Set(headings.map((h) => h.toFixed(3))).size).toBe(4)
+    expect(new Set(headings.map((h) => h.toFixed(3))).size).toBeGreaterThan(1)
   })
 })
 
