@@ -366,8 +366,9 @@ destruction), themes, runner. Nothing moves to a package until a second app want
   beat while the pool has anything. Each shot takes what it can, up to 8, in sizes worth 1,
   2, 4 and 8.
 - Cannon aim is set by the builder. Through the match every cannon swings around that aim,
-  20 degrees each way, there and back every 4 seconds, firing or not: an even sweep that
-  pauses at each end for a fifth of the time. A shot leaves at the barrel's angle at that
+  20 degrees each way, there and back every 4 seconds, firing or not: it rests on its aim for
+  30% of the time, sweeps evenly, and rests at each end for 10%. Point the cannon at what you
+  want to hit; it also sprays to both sides. A shot leaves at the barrel's angle at that
   moment (tickets 51 and 52). Cannons cannot be destroyed. One
   firing style ships, stored as a cannon setting so others can be added.
 - Shots fly straight, bounce off walls, pass through their own side's blocks and cores, and

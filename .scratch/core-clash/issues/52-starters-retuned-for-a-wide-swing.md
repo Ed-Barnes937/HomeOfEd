@@ -18,6 +18,10 @@ shots fly past them.
   targets spread across the arc, cannons nearer their targets, or whatever the measurements show
   works. Each keeps its character (plain is the simple one, doubler loop shows the doubler,
   fortress has cores behind blocks) and stays mirror-fair for the two sides.
+- As built (ADR 0143): the swing keeps 20 degrees and 4 s, and rests on the builder's aim for
+  30% of the period, sweeps evenly, and rests at each end for 10%. The starters' cannons stay
+  aimed straight at the enemy core, where they were before ticket 51. For builders: point the
+  cannon at what you want to hit; it also sprays to both sides.
 - The swing's shape may change (for example an even sweep instead of a sine that lingers at the
   ends) and its period may change, if measurement shows it helps. Both stay driven by sim steps.
 - Not allowed without parking for Ed: any balance mark, the stall cap, any other rules number
