@@ -37,7 +37,7 @@ shots fly past them.
 
 - [x] A table of the layouts and swing settings tried, with stalls, side shares and match
       lengths, in the report.
-- [ ] `balance:check` green on CI (the orchestrator runs it by pushing; it is not run locally).
+- [x] `balance:check` green on CI (the orchestrator runs it by pushing; it is not run locally).
 - [x] Recorded balance figures and any text that states them (README, tests, ADR) updated from
       measurement.
 - [x] Shelf pictures and screenshots of the starters regenerated where tests hold them; the

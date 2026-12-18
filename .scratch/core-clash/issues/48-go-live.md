@@ -5,7 +5,7 @@ launch. These are human-gated steps; follow the go-live runbook and the adding-a
 
 **Blocked by:** 39 (Kid-proofing), 40 (Starters and the balance harness), 43 (Theme contract, checks and the sheet)
 
-**Status:** ready-for-human
+**Status:** resolved (Ed ran go-live 2026-12-18; boing.homeofed.com answers)
 
 - [ ] The Fly app is created and deployed
 - [ ] The Cloudflare record is proxied with Full (strict) TLS and the Fly certificate is issued

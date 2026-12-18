@@ -34,7 +34,7 @@ shots fly on five fixed lines and the barrel only moves when it fires.
 - [x] A component test shows the drawn barrel angle changing between frames while no shot is
       fired, using the existing cue log, without a fixed-time wait.
 - [x] Saved maps from before this change load and play; the map format tests are untouched.
-- [ ] `balance:check` is run and its figures are in the report, beside the figures from before
+- [x] `balance:check` is run and its figures are in the report, beside the figures from before
       the change. If a mark fails, report it and park: no mark is loosened and no other
       balance figure is changed to pass.
 - [x] Screenshots or a short frame strip of a match in Chromium and WebKit show the swing;
