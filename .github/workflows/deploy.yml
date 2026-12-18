@@ -28,6 +28,8 @@
 # smoke accepts in place of the index, so a gate needs no workflow change. Hub
 # and family are never gated, so their smokes still demand the 200 index.
 #
+# New app jobs join the shortest lane (needs + !cancelled(), ADR 0144).
+#
 # Required secrets (G4.2): FLY_API_TOKEN
 name: Deploy
 
@@ -45,9 +47,14 @@ concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: false
 
+# At most three app builds hit Fly's one remote builder at once: the deploy jobs
+# form three chains via `needs`, each later job running whatever its predecessor
+# did (`!cancelled()`). Every job is cut off after 20 minutes. ADR 0144.
+
 jobs:
   deploy-hub:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-hub.fly.dev
@@ -117,6 +124,9 @@ jobs:
 
   deploy-boids:
     runs-on: ubuntu-latest
+    needs: deploy-hub
+    if: ${{ !cancelled() }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
       deployed: ${{ steps.affected.outputs.deploy }}
@@ -201,6 +211,9 @@ jobs:
 
   deploy-espy:
     runs-on: ubuntu-latest
+    needs: deploy-boids
+    if: ${{ !cancelled() }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
       deployed: ${{ steps.affected.outputs.deploy }}
@@ -285,6 +298,9 @@ jobs:
 
   deploy-karesansui:
     runs-on: ubuntu-latest
+    needs: deploy-espy
+    if: ${{ !cancelled() }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
       deployed: ${{ steps.affected.outputs.deploy }}
@@ -369,6 +385,7 @@ jobs:
 
   deploy-boop:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
       deployed: ${{ steps.affected.outputs.deploy }}
@@ -453,6 +470,9 @@ jobs:
 
   deploy-fleet:
     runs-on: ubuntu-latest
+    needs: deploy-boop
+    if: ${{ !cancelled() }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
       deployed: ${{ steps.affected.outputs.deploy }}
@@ -537,6 +557,9 @@ jobs:
 
   deploy-boing:
     runs-on: ubuntu-latest
+    needs: deploy-fleet
+    if: ${{ !cancelled() }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
       deployed: ${{ steps.affected.outputs.deploy }}
@@ -621,6 +644,9 @@ jobs:
 
   deploy-armoury:
     runs-on: ubuntu-latest
+    needs: deploy-boing
+    if: ${{ !cancelled() }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
       deployed: ${{ steps.affected.outputs.deploy }}
@@ -705,6 +731,7 @@ jobs:
 
   deploy-silt:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
       deployed: ${{ steps.affected.outputs.deploy }}
@@ -789,6 +816,9 @@ jobs:
 
   deploy-fridge:
     runs-on: ubuntu-latest
+    needs: deploy-silt
+    if: ${{ !cancelled() }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
       deployed: ${{ steps.affected.outputs.deploy }}
@@ -873,6 +903,9 @@ jobs:
 
   deploy-wotd:
     runs-on: ubuntu-latest
+    needs: deploy-fridge
+    if: ${{ !cancelled() }}
+    timeout-minutes: 20
     # Read by record-deploys, to turn a green deploy into the homepage pill.
     outputs:
       deployed: ${{ steps.affected.outputs.deploy }}
@@ -969,6 +1002,9 @@ jobs:
   # hoe-hub app-scoped token cannot deploy hoe-sprout.
   deploy-sprout:
     runs-on: ubuntu-latest
+    needs: deploy-karesansui
+    if: ${{ !cancelled() }}
+    timeout-minutes: 20
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       APP_URL: https://hoe-sprout.fly.dev
@@ -1059,6 +1095,9 @@ jobs:
   # Cloudflare CNAME/cert for this app — it stays private (.flycast).
   deploy-sprout-pipeline:
     runs-on: ubuntu-latest
+    needs: deploy-armoury
+    if: ${{ !cancelled() }}
+    timeout-minutes: 20
     env:
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
     steps:
@@ -1131,6 +1170,9 @@ jobs:
   # deploy. A human flips FAMILY_GO_LIVE=true at go-live.
   deploy-family:
     runs-on: ubuntu-latest
+    needs: deploy-wotd
+    if: ${{ !cancelled() }}
+    timeout-minutes: 20
     # Not in record-deploys: family is infrastructure with no hub card, so it
     # has no New / Updated pill to record (the sprout jobs are excluded too).
     env:
@@ -1217,6 +1259,7 @@ jobs:
   # homepage (it doesn't), but so this job's hub deploy cannot race that one.
   record-deploys:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs:
       [
         deploy-hub,
