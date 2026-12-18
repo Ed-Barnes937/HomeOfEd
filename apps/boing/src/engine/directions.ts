@@ -48,10 +48,3 @@ export function sineWithinQuarter(radians: number): number {
   }
   return sum
 }
-
-export function sineOfCircleFraction(fraction: number): number {
-  const half = fraction < 0.5 ? fraction : fraction - 0.5
-  const quarter = half <= 0.25 ? half : 0.5 - half
-  const sine = sineWithinQuarter(2 * Math.PI * quarter)
-  return fraction < 0.5 ? sine : -sine
-}
