@@ -25,6 +25,7 @@ test('home page renders the wordmark, lede, and the live app links', async ({ mo
   await root.verifySiltLink()
   await root.verifyArmouryLink()
   await root.verifyFleetLink()
+  await root.verifyBoingLink()
 })
 
 test('with nobody playing, the home page offers Sign in, which opens /account', async ({
@@ -144,6 +145,13 @@ test('the Fleet preview plays a loop, not a still picture', async ({ page, mount
   const { root } = await mountApp()
   await root.verifyIsShown()
   await root.verifyPreviewAnimates('fleet')
+})
+
+test('the boing preview plays a loop, not a still picture', async ({ page, mountApp }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.verifyPreviewAnimates('boing')
 })
 
 test('a theme toggle repaints the static frames under prefers-reduced-motion', async ({

@@ -7,7 +7,17 @@ import { pillFor } from './pillFor.ts'
 import { useColourTheme } from './useColourTheme'
 
 type PreviewKind =
-  'boids' | 'magnets' | 'word' | 'ink' | 'garden' | 'boop' | 'silt' | 'armoury' | 'fleet' | 'idle'
+  | 'boids'
+  | 'magnets'
+  | 'word'
+  | 'ink'
+  | 'garden'
+  | 'boop'
+  | 'silt'
+  | 'armoury'
+  | 'fleet'
+  | 'boing'
+  | 'idle'
 type AppLink = {
   name: string
   status: 'LIVE' | 'SOON'
@@ -59,6 +69,13 @@ const APPS: AppLink[] = [
     kind: 'fleet',
     href: 'https://fleet.homeofed.com',
     pkg: 'fleet',
+  },
+  {
+    name: 'boing',
+    status: 'LIVE',
+    kind: 'boing',
+    href: 'https://boing.homeofed.com',
+    pkg: 'boing',
   },
   { name: 'HEIG', status: 'SOON', kind: 'idle' },
 ]
@@ -392,6 +409,7 @@ function usePreviews(ref: React.RefObject<HTMLDivElement | null>, theme: string)
         else if (kind === 'silt') previews.push(drawSilt(cv, darkRef, drive))
         else if (kind === 'armoury') previews.push(drawArmoury(cv, darkRef, drive))
         else if (kind === 'fleet') previews.push(drawFleet(cv, darkRef, drive))
+        else if (kind === 'boing') previews.push(drawBoing(cv, darkRef, drive))
         else previews.push(drawIdle(cv, darkRef, drive))
       }
     }, 90)
@@ -1202,6 +1220,266 @@ function drawFleet(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Previ
       count(9, x - 5 * cos - 14 * sin, y + 14 * cos - 5 * sin, 11, true)
     }
     ctx.globalAlpha = 1
+  }
+  return drivePreview(step, drive)
+}
+
+function drawBoing(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Preview {
+  const { ctx, w, h } = cvctx(cv)
+  const SIDES = ['#f28c28', '#1fa99c'] as const
+  const GOLD = '#ffc83a'
+  const TAU = Math.PI * 2
+  const GRAVITY = 0.08
+  const SWING = 0.05
+  const SHOT_SPEED = 2.6
+  const HITS_TO_BREAK = 3
+  const BURST_FRAMES = 60
+  const STILL_FRAME = 270
+  const x0 = 6
+  const x1 = w - 6
+  const y0 = 6
+  const y1 = h - 6
+  const cores = [
+    { x: x0 + 17, y: y1 - 15, hits: 0 },
+    { x: x1 - 17, y: y1 - 15, hits: 0 },
+  ]
+  const CORE_R = 10
+  const cannons = [
+    { x: x0 + 15, y: y0 + 18, phase: 0 },
+    { x: x1 - 15, y: y0 + 18, phase: Math.PI },
+  ]
+  const pegs = [
+    { x: w / 2, y: h * 0.52, r: 7 },
+    { x: w / 2 - 26, y: h * 0.3, r: 4 },
+    { x: w / 2 + 26, y: h * 0.3, r: 4 },
+  ]
+  const MARBLE_R = 4
+  const start = (): { x: number; y: number; vx: number; vy: number; side: number }[] => [
+    { x: w * 0.3, y: y0 + 10, vx: 1.3, vy: 0, side: 0 },
+    { x: w * 0.4, y: y0 + 30, vx: -0.9, vy: -1, side: 0 },
+    { x: w * 0.7, y: y0 + 14, vx: -1.2, vy: 0, side: 1 },
+    { x: w * 0.6, y: y0 + 34, vx: 1, vy: -0.8, side: 1 },
+  ]
+  let marbles = start()
+  let shots: { x: number; y: number; vx: number; vy: number; side: number }[] = []
+  let flashes: { at: number; age: number }[] = []
+  let broken = -1
+  let burst = 0
+  let f = 0
+
+  const aimOf = (side: number): number => {
+    const c = cannons[side]!
+    const target = cores[1 - side]!
+    return Math.atan2(target.y - c.y, target.x - c.x)
+  }
+  const bounceOff = (
+    m: { x: number; y: number; vx: number; vy: number },
+    cx: number,
+    cy: number,
+    r: number,
+  ): void => {
+    const dx = m.x - cx
+    const dy = m.y - cy
+    const d = Math.hypot(dx, dy)
+    if (d === 0 || d >= r + MARBLE_R) return
+    const nx = dx / d
+    const ny = dy / d
+    m.x = cx + nx * (r + MARBLE_R)
+    m.y = cy + ny * (r + MARBLE_R)
+    const along = m.vx * nx + m.vy * ny
+    if (along < 0) {
+      m.vx -= 2 * along * nx
+      m.vy -= 2 * along * ny
+    }
+  }
+
+  const simulate = (): void => {
+    f++
+    for (let sub = 0; sub < 2; sub++) {
+      for (const m of marbles) {
+        m.vy += GRAVITY / 2
+        m.x += m.vx / 2
+        m.y += m.vy / 2
+        m.x = Math.min(Math.max(m.x, x0 + MARBLE_R), x1 - MARBLE_R)
+        if (m.x === x0 + MARBLE_R) m.vx = Math.abs(m.vx)
+        if (m.x === x1 - MARBLE_R) m.vx = -Math.abs(m.vx)
+        m.y = Math.min(Math.max(m.y, y0 + MARBLE_R), y1 - MARBLE_R)
+        if (m.y === y0 + MARBLE_R) m.vy = Math.abs(m.vy)
+        if (m.y === y1 - MARBLE_R) m.vy = -Math.abs(m.vy)
+        for (const p of pegs) bounceOff(m, p.x, p.y, p.r)
+        cores.forEach((c, i) => {
+          if (i !== broken) bounceOff(m, c.x, c.y, CORE_R)
+        })
+      }
+    }
+    if (broken < 0) {
+      cannons.forEach((c, side) => {
+        const before = Math.sin((f - 1) * SWING + c.phase)
+        const now = Math.sin(f * SWING + c.phase)
+        if (before < 0 && now >= 0) {
+          const a = aimOf(side)
+          shots.push({
+            x: c.x + Math.cos(a) * 14,
+            y: c.y + Math.sin(a) * 14,
+            vx: Math.cos(a) * SHOT_SPEED,
+            vy: Math.sin(a) * SHOT_SPEED,
+            side,
+          })
+        }
+      })
+    }
+    shots = shots.filter((s) => {
+      s.x += s.vx
+      s.y += s.vy
+      const target = cores[1 - s.side]!
+      if (Math.hypot(s.x - target.x, s.y - target.y) > CORE_R) return true
+      if (broken < 0) {
+        target.hits++
+        flashes.push({ at: 1 - s.side, age: 0 })
+        if (target.hits >= HITS_TO_BREAK) broken = 1 - s.side
+      }
+      return false
+    })
+    flashes = flashes.filter((fl) => ++fl.age < 16)
+    if (broken >= 0 && ++burst > BURST_FRAMES) {
+      broken = -1
+      burst = 0
+      shots = []
+      marbles = start()
+      for (const c of cores) c.hits = 0
+    }
+  }
+
+  const paint = (): void => {
+    const dark = darkRef.current
+    const ink = dark ? '#ece5da' : '#2d2a3a'
+    ctx.clearRect(0, 0, w, h)
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+
+    ctx.beginPath()
+    ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 8)
+    ctx.fillStyle = dark ? 'rgba(236,229,218,0.06)' : '#f3ead6'
+    ctx.fill()
+    ctx.strokeStyle = dark ? 'rgba(236,229,218,0.35)' : 'rgba(45,42,58,0.35)'
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+
+    for (const p of pegs) {
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, p.r, 0, TAU)
+      ctx.fillStyle = '#fffaf0'
+      ctx.fill()
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 1.3
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, p.r * 0.4, 0, TAU)
+      ctx.fillStyle = GOLD
+      ctx.fill()
+    }
+
+    cores.forEach((c, i) => {
+      if (i === broken) {
+        const p = burst / BURST_FRAMES
+        ctx.globalAlpha = Math.max(0, 1 - p * 1.6)
+        ctx.fillStyle = SIDES[i]!
+        for (let k = 0; k < 7; k++) {
+          const a = (k / 7) * TAU + 0.3
+          const d = 4 + p * 34
+          ctx.fillRect(c.x + Math.cos(a) * d - 2, c.y + Math.sin(a) * d - 2, 4, 4)
+        }
+        ctx.globalAlpha = 1
+        return
+      }
+      const s = CORE_R
+      ctx.beginPath()
+      ctx.roundRect(c.x - s, c.y - s, s * 2, s * 2, 5)
+      ctx.fillStyle = SIDES[i]!
+      ctx.fill()
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(c.x, c.y, s * 0.42, 0, TAU)
+      ctx.fillStyle = '#fffaf0'
+      ctx.fill()
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 1.1
+      for (let k = 0; k < c.hits; k++) {
+        const a = k * 2.2 + (i === 0 ? 0.5 : 2.6)
+        const nx = Math.cos(a)
+        const ny = Math.sin(a)
+        ctx.beginPath()
+        ctx.moveTo(c.x + nx * 2, c.y + ny * 2)
+        ctx.lineTo(c.x + nx * 5 - ny * 2.5, c.y + ny * 5 + nx * 2.5)
+        ctx.lineTo(c.x + nx * 9.5, c.y + ny * 9.5)
+        ctx.stroke()
+      }
+    })
+
+    for (const fl of flashes) {
+      const c = cores[fl.at]!
+      ctx.globalAlpha = 1 - fl.age / 16
+      ctx.strokeStyle = GOLD
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.arc(c.x, c.y, CORE_R + 2 + fl.age * 0.9, 0, TAU)
+      ctx.stroke()
+      ctx.globalAlpha = 1
+    }
+
+    for (const m of marbles) {
+      ctx.beginPath()
+      ctx.arc(m.x, m.y, MARBLE_R, 0, TAU)
+      ctx.fillStyle = SIDES[m.side]!
+      ctx.fill()
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 1
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(m.x - 1.3, m.y - 1.3, 1.1, 0, TAU)
+      ctx.fillStyle = '#ffffff'
+      ctx.fill()
+    }
+
+    cannons.forEach((c, side) => {
+      const a = aimOf(side) + Math.sin(f * SWING + c.phase) * 0.45
+      ctx.save()
+      ctx.translate(c.x, c.y)
+      ctx.rotate(a)
+      ctx.beginPath()
+      ctx.roundRect(-2, -3.5, 16, 7, 3)
+      ctx.fillStyle = '#4a4560'
+      ctx.fill()
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 1.3
+      ctx.stroke()
+      ctx.restore()
+      ctx.beginPath()
+      ctx.arc(c.x, c.y, 6, 0, TAU)
+      ctx.fillStyle = SIDES[side]!
+      ctx.fill()
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 1.3
+      ctx.stroke()
+    })
+
+    for (const s of shots) {
+      ctx.beginPath()
+      ctx.arc(s.x, s.y, 2.8, 0, TAU)
+      ctx.fillStyle = ink
+      ctx.fill()
+      ctx.strokeStyle = SIDES[s.side]!
+      ctx.lineWidth = 1.4
+      ctx.stroke()
+    }
+  }
+
+  if (drive === 'still') for (let i = 0; i < STILL_FRAME; i++) simulate()
+  const step = (): void => {
+    if (drive === 'motion') simulate()
+    paint()
   }
   return drivePreview(step, drive)
 }
