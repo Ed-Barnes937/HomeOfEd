@@ -9,14 +9,14 @@ const SPINNER_SPOT = { x: 90, y: 62 }
 const DOUBLER_SPOT = { x: 60, y: 64 }
 const CORNER_CANNON = { x: 2, y: 2 }
 const EMPTY_SPOT = { x: 60, y: 50 }
-const LEFT_CANNON = { id: 9, x: 10, y: 48 }
+const LEFT_CANNON = { id: 9, x: 10, y: 57 }
 const LEFT_CORE = { id: 10, x: 10, y: 21 }
 const COLLECTOR = { id: 8, x: 30, y: 32 }
 const FIRST_PEG = { id: 2, x: 30, y: 12 }
 const FIRST_DROPPER = { id: 1, x: 30, y: 3 }
 const DRAWN_PARTS = [
   { at: COLLECTOR, drawn: { left: 18, top: 29.5, right: 42, bottom: 34.5 } },
-  { at: LEFT_CANNON, drawn: { left: 8, top: 46, right: 12, bottom: 50 } },
+  { at: LEFT_CANNON, drawn: { left: 8, top: 55, right: 12, bottom: 59 } },
   { at: FIRST_DROPPER, drawn: { left: 28, top: 0.5, right: 32, bottom: 4.5 } },
   { at: DOUBLER_SPOT, drawn: { left: 56, top: 61.5, right: 64, bottom: 66.5 } },
   { at: CORNER_CANNON, drawn: { left: 0, top: 0, right: 4, bottom: 4 } },

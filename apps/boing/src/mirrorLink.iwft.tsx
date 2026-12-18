@@ -4,7 +4,7 @@ import { type MapPart } from './engine/index.ts'
 import { type HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
 
-const LEFT_CANNON = { id: 9, x: 10, y: 48 }
+const LEFT_CANNON = { id: 9, x: 10, y: 57 }
 const RIGHT_CANNON = { id: 59 }
 
 test('the chain sits on the centre line, starts on, and a stamp places a mirrored twin from each side with one sound', async ({

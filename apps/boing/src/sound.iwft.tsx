@@ -195,7 +195,7 @@ test('a move lands with the stamp sound; undo, clear-all and its cross click, it
   await root.verifyIsShown()
   const before = (await root.soundsPlayed()).length
   const steps: [() => Promise<void>, string][] = [
-    [() => root.dragArena({ x: 10, y: 48 }, { x: 20, y: 55 }), 'stamp'],
+    [() => root.dragArena({ x: 10, y: 57 }, { x: 20, y: 55 }), 'stamp'],
     [() => root.undo.click(), 'click'],
     [() => root.undo.click(), 'noneLeft'],
     [() => root.clearAll.click(), 'click'],

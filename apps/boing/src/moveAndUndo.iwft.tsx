@@ -5,7 +5,7 @@ import { type HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
 
 const WALL_SPOT = { x: 30, y: 62 }
-const LEFT_CANNON = { id: 9, x: 10, y: 48 }
+const LEFT_CANNON = { id: 9, x: 10, y: 57 }
 const LONE_CORE = { x: 30, y: 40 }
 const SETTLE_MS = 300
 const JUST_A_SLIDE_PX = 9
@@ -22,7 +22,7 @@ test('dragging a placed part moves it, snapped to the grid, and the move is save
   await expect
     .poll(() => root.ghost())
     .toMatchObject({ refused: false, part: { id: LEFT_CANNON.id, kind: 'cannon', x: 20, y: 55 } })
-  expect(await root.buildPart(LEFT_CANNON.id)).toMatchObject({ x: 10, y: 48 })
+  expect(await root.buildPart(LEFT_CANNON.id)).toMatchObject({ x: 10, y: 57 })
 
   await root.lift()
   await expect.poll(() => root.buildPart(LEFT_CANNON.id)).toMatchObject({ x: 20, y: 55 })
@@ -39,14 +39,14 @@ test('a drag lifted off the arena leaves the part where it was', async ({ mountA
   await root.verifyIsShown()
 
   await root.pressArena(LEFT_CANNON.x, LEFT_CANNON.y)
-  await root.slideTo(20, 48)
+  await root.slideTo(20, 57)
   await expect.poll(() => root.ghost()).toMatchObject({ part: { id: LEFT_CANNON.id } })
-  await root.slideTo(-8, 48)
+  await root.slideTo(-8, 57)
   await expect.poll(() => root.ghost()).toBeNull()
   await root.lift()
 
   await page.waitForTimeout(SETTLE_MS)
-  expect(await root.buildPart(LEFT_CANNON.id)).toMatchObject({ x: 10, y: 48 })
+  expect(await root.buildPart(LEFT_CANNON.id)).toMatchObject({ x: 10, y: 57 })
 })
 
 test('a part on a full side still moves within its half, but cannot cross to a full half', async ({
