@@ -5,14 +5,14 @@
 
 **Blocked by:** 35 (Mirror link and twins), 37 (The shelf)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] On first open the plain starter is loaded as an own map and ready, so the first press is Play
-- [ ] A side with no core: Play stays on screen greyed; pressing it shakes it, and the core in the tray and the half that has none wiggle
-- [ ] A side with no dropper, no collector or no cannon: that part's tray icon wiggles gently before Play, for the side missing it, and Play is not blocked
-- [ ] Every other odd map runs, including a walled-in core
-- [ ] On an empty arena the tray part needed next wiggles (core, then dropper, collector, cannon)
-- [ ] The empty-arena hint stops for good once a match has ever been played, remembered on the device
-- [ ] Wiggle and shake are one shared motion used everywhere
-- [ ] Every signal is visible with sound off
-- [ ] Tested as iwft
+- [x] On first open the plain starter is loaded as an own map and ready, so the first press is Play
+- [x] A side with no core: Play stays on screen greyed; pressing it shakes it, and the core in the tray and the half that has none wiggle
+- [x] A side with no dropper, no collector or no cannon: that part's tray icon wiggles gently before Play, for the side missing it, and Play is not blocked
+- [x] Every other odd map runs, including a walled-in core
+- [x] On an empty arena the tray part needed next wiggles (core, then dropper, collector, cannon)
+- [x] The empty-arena hint stops for good once a match has ever been played, remembered on the device
+- [x] Wiggle and shake are one shared motion used everywhere
+- [x] Every signal is visible with sound off
+- [x] Tested as iwft

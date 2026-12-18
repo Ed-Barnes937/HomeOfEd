@@ -51,12 +51,13 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
-      - name: Install Playwright chromium (for *.iwft CT runs)
+      - name: Install Playwright chromium + webkit (for *.iwft CT runs and boing cross-browser)
         # Via a package that declares playwright — it isn't a root dep, so the
         # binary isn't in the root .bin.
-        run: pnpm --filter hub exec playwright install --with-deps chromium
+        run: pnpm --filter hub exec playwright install --with-deps chromium webkit
 
       - name: Affected lint / typecheck / build / test
+        id: affected
         # --concurrency=3 (down from turbo's default 10): when a shared package
         # changes, EVERY app is affected and the runner has 2 cores — running
         # several Playwright CT suites (Chromium + Vite dev server + in-browser
@@ -66,6 +67,29 @@ jobs:
         env:
           # Always set on pull_request, the workflow's only trigger.
           TURBO_SCM_BASE: origin/${{ github.base_ref }}
+
+      - name: Boing balance check (200 seeds per starter, about five minutes)
+        env:
+          TURBO_SCM_BASE: origin/${{ github.base_ref }}
+        run: |
+          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "boing")' > /dev/null; then
+            pnpm --filter boing run balance:check
+          else
+            echo "::notice::boing not affected - skipping the balance check."
+          fi
+
+      - name: Boing stress tripwire (Chromium and WebKit, alone on the runner)
+        # Runs after turbo so nothing else contends for the 2 cores (ADR 0133), and even when
+        # the balance check fails, so the step-time figures print on every run.
+        if: ${{ !cancelled() && steps.affected.outcome == 'success' }}
+        env:
+          TURBO_SCM_BASE: origin/${{ github.base_ref }}
+        run: |
+          if pnpm exec turbo ls --affected --output=json | jq -e '.packages.items[] | select(.name == "boing")' > /dev/null; then
+            pnpm --filter boing run tripwire
+          else
+            echo "::notice::boing not affected - skipping the stress tripwire."
+          fi
 
   postgres:
     name: real-Postgres suite

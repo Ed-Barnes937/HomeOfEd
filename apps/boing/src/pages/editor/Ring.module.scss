@@ -1,0 +1,75 @@
+@use '../motion';
+
+.ring {
+  --ring-face: var(--furniture-face);
+  --ring-edge: var(--furniture-ink);
+  --ring-pressed: #f6c453;
+  --ring-refused: #d64545;
+  --ring-button: clamp(40px, 7.5vmin, 64px);
+
+  position: absolute;
+  top: var(--ring-y);
+  left: var(--ring-x);
+  width: 0;
+  height: 0;
+  pointer-events: none;
+
+  &:not([data-measured]) {
+    visibility: hidden;
+  }
+}
+
+.button {
+  position: absolute;
+  top: var(--dy, 0);
+  left: var(--dx, 0);
+  display: grid;
+  place-items: center;
+  width: var(--ring-button);
+  height: var(--ring-button);
+  padding: 0;
+  border: var(--furniture-outline) solid var(--ring-edge);
+  border-radius: 50%;
+  color: var(--ring-edge);
+  background: var(--ring-face);
+  box-shadow: 0 0.6vmin 0 var(--ring-edge);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  translate: -50% -50%;
+
+  &:active {
+    box-shadow: 0 0.2vmin 0 var(--ring-edge);
+    transform: translateY(0.4vmin);
+  }
+
+  &:focus-visible {
+    outline: 0.6vmin solid var(--ring-pressed);
+    outline-offset: 0.4vmin;
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--furniture-on-highlight);
+    background: var(--ring-pressed);
+  }
+
+  &[data-refused] {
+    @include motion.still-refusal(var(--ring-refused));
+  }
+}
+
+.icon {
+  display: grid;
+  width: 62%;
+  height: 62%;
+  pointer-events: none;
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.button[data-refused] .icon {
+  @include motion.shake;
+}

@@ -25,4 +25,5 @@ export const ESTATE_APPS: readonly EstateApp[] = [
   { appId: 'silt', host: 'silt.homeofed.com', devPort: 3009, composePort: 8089 },
   { appId: 'armoury', host: 'armoury.homeofed.com', devPort: 3011, composePort: 8091 },
   { appId: 'fleet', host: 'fleet.homeofed.com', devPort: 3013, composePort: 8093 },
+  { appId: 'boing', host: 'boing.homeofed.com', devPort: 3014, composePort: 8094 },
 ]

@@ -7,17 +7,17 @@ Press and slide shows a ghost that lands on lift. Part limits show as dots. See 
 
 **Blocked by:** 32 (Play, pause, reset and speed)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The tray reads its parts, limits and settings from the mode through the seam
-- [ ] An armed part stays armed and wiggles; tapping it again puts it down
-- [ ] A stamped part snaps to the grid (blocks to a coarser one) and takes the side of the half it lands in
-- [ ] Press and slide shows a ghost that follows and lands on lift; on touch the ghost rides above the fingertip
-- [ ] A side part's tray icon is drawn half in each side's colour
-- [ ] Limits show as dots under the icon, one row per side in that side's colour; a used dot goes hollow
-- [ ] With none left for that side the tray icon shakes and nothing is placed
-- [ ] The tray and arena are locked during a run
-- [ ] Works with a mouse and with touch; no hover is needed anywhere
-- [ ] Tested as iwft, reading the arena through the snapshot hook
+- [x] The tray reads its parts, limits and settings from the mode through the seam
+- [x] An armed part stays armed and wiggles; tapping it again puts it down
+- [x] A stamped part snaps to the grid (blocks to a coarser one) and takes the side of the half it lands in
+- [x] Press and slide shows a ghost that follows and lands on lift; on touch the ghost rides above the fingertip
+- [x] A side part's tray icon is drawn half in each side's colour
+- [x] Limits show as dots under the icon, one row per side in that side's colour; a used dot goes hollow
+- [x] With none left for that side the tray icon shakes and nothing is placed
+- [x] The tray and arena are locked during a run
+- [x] Works with a mouse and with touch; no hover is needed anywhere
+- [x] Tested as iwft, reading the arena through the snapshot hook
 
 **Notes:** The editor prototype (branch `core-clash-editor-prototype`, variant "D - Tray and ring") is the reference for feel. Evidence, not code to port.

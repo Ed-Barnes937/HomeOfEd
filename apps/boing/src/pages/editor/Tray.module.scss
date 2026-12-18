@@ -1,0 +1,135 @@
+@use '../motion';
+
+.column {
+  --part-face: var(--furniture-face);
+  --part-edge: var(--furniture-ink);
+  --part-armed: #f6c453;
+  --part-refused: #d64545;
+
+  display: grid;
+  gap: var(--tray-gap);
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(2, var(--part-size));
+  grid-auto-rows: var(--part-size);
+  gap: var(--tray-gap);
+}
+
+.tool {
+  color: var(--part-edge);
+
+  &[aria-expanded='true'] {
+    color: var(--furniture-on-highlight);
+    background: var(--part-armed);
+  }
+
+  svg {
+    width: 62%;
+    height: 62%;
+  }
+}
+
+.tray {
+  display: grid;
+  grid-template-columns: repeat(2, var(--part-size));
+  grid-auto-rows: var(--part-size);
+  gap: var(--tray-gap);
+}
+
+.part {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: var(--furniture-outline) solid var(--part-edge);
+  border-radius: var(--furniture-corner);
+  background: var(--part-face);
+  box-shadow: 0 0.7vmin 0 var(--part-edge);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:active:not(:disabled) {
+    box-shadow: 0 0.2vmin 0 var(--part-edge);
+    transform: translateY(0.5vmin);
+  }
+
+  &:focus-visible {
+    outline: 0.6vmin solid var(--part-armed);
+    outline-offset: 0.4vmin;
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--furniture-on-highlight);
+    background: var(--part-armed);
+  }
+
+  &[data-hinted] {
+    @include motion.still-hint(var(--part-edge));
+  }
+
+  &[data-refused] {
+    @include motion.still-refusal(var(--part-refused));
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+.icon {
+  width: 80%;
+  height: 80%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.part[aria-pressed='true'] .icon {
+  @include motion.wiggle;
+}
+
+.part[data-hinted] .icon {
+  @include motion.wiggle;
+}
+
+.part[data-refused] .icon {
+  @include motion.shake;
+}
+
+.dots {
+  position: absolute;
+  right: 0;
+  bottom: 5%;
+  left: 0;
+  display: flex;
+  gap: calc(var(--part-size) * 0.08);
+  justify-content: center;
+  pointer-events: none;
+}
+
+.row {
+  display: flex;
+  gap: calc(var(--part-size) * 0.025);
+}
+
+%dot {
+  box-sizing: border-box;
+  width: calc(var(--part-size) * 0.085);
+  height: calc(var(--part-size) * 0.085);
+  border: calc(var(--part-size) * 0.018) solid currentcolor;
+  border-radius: 50%;
+}
+
+.dot {
+  @extend %dot;
+
+  background: currentcolor;
+}
+
+.usedDot {
+  @extend %dot;
+
+  background: transparent;
+}

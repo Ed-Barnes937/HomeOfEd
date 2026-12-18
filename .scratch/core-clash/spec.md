@@ -312,7 +312,7 @@ destruction), themes, runner. Nothing moves to a package until a second app want
 - The engine knows no part by name. Parts and modes speak only the engine's words (shapes,
   layers, "push this", "remove that") and never touch Box2D.
 - Two fixed layers for every mode: the **marble layer** and the **shot layer**. A part says
-  which it is on; the "stops shots" setting puts a part on the shot layer.
+  which it is on; the "stops shots" setting puts a part on the shot layer as well as its own (ADR 0137).
 - Shot rules belong to the engine. A part only says "I can be hurt, with this much health"
   and hears "you were hit" and "you broke". New shot kinds are added in the engine.
 - The engine enforces the caps for every mode: 300 marbles, 1,500 shots, 500 parts. A mode
@@ -365,7 +365,11 @@ destruction), themes, runner. Nothing moves to a package until a second app want
 - One shared **pool** per side. Its cannons take turns drawing from it, firing on a steady
   beat while the pool has anything. Each shot takes what it can, up to 8, in sizes worth 1,
   2, 4 and 8.
-- Cannon aim is set by the builder, with a small sweep. Cannons cannot be destroyed. One
+- Cannon aim is set by the builder. Through the match every cannon swings around that aim,
+  20 degrees each way, there and back every 4 seconds, firing or not: it rests on its aim for
+  30% of the time, sweeps evenly, and rests at each end for 10%. Point the cannon at what you
+  want to hit; it also sprays to both sides. A shot leaves at the barrel's angle at that
+  moment (tickets 51 and 52). Cannons cannot be destroyed. One
   firing style ships, stored as a cannon setting so others can be added.
 - Shots fly straight, bounce off walls, pass through their own side's blocks and cores, and
   damage the first enemy block or core they hit. A shot that breaks something carries on
@@ -386,6 +390,7 @@ destruction), themes, runner. Nothing moves to a package until a second app want
 | Dropper rate | 1 marble every 0.7 s |
 | Limits per side | 3 cores, 4 cannons, 4 droppers, 4 collectors, 3 doublers; other kinds limited only by the overall part cap |
 | Cannon beat | 1 shot every 0.25 s while the pool has anything |
+| Cannon swing | 20 degrees each way; 4 s cycle: rests at the aim, sweeps evenly, rests briefly at each end (ADR 0143) |
 | Core / block health | 20 / 3 |
 | Shot flight before fading | 5 s |
 | Stuck marble fades after | 3 s still |

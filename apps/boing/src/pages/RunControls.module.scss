@@ -1,0 +1,70 @@
+@use 'motion';
+
+.controls {
+  --control-face: var(--furniture-face);
+  --control-ink: var(--furniture-ink);
+  --control-edge: var(--furniture-ink);
+  --control-pressed: #f6c453;
+  --control-refused: #d64545;
+
+  display: flex;
+  gap: 2vmin;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-size);
+}
+
+.speeds {
+  display: flex;
+  gap: 1vmin;
+  margin-inline-start: 2vmin;
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  width: var(--control-size);
+  height: var(--control-size);
+  padding: 0;
+  border: var(--furniture-outline) solid var(--control-edge);
+  border-radius: var(--furniture-corner);
+  color: var(--control-ink);
+  background: var(--control-face);
+  box-shadow: 0 0.7vmin 0 var(--control-edge);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:active:not(:disabled) {
+    box-shadow: 0 0.2vmin 0 var(--control-edge);
+    transform: translateY(0.5vmin);
+  }
+
+  &:focus-visible {
+    outline: 0.6vmin solid var(--control-pressed);
+    outline-offset: 0.4vmin;
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--furniture-on-highlight);
+    background: var(--control-pressed);
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  &[data-refused] {
+    @include motion.still-refusal(var(--control-refused));
+  }
+}
+
+.button[data-refused] .icon {
+  @include motion.shake;
+}
+
+.icon {
+  width: 62%;
+  height: 62%;
+}

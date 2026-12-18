@@ -6,13 +6,13 @@ setting on, or binning either one changes both.
 
 **Blocked by:** 34 (The ring, moving and undo)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] With the link on, stamping a part places its twin, using one dot from each side's limit
-- [ ] If the twin's side has none left, the stamp is refused for both
-- [ ] Every ring action and a move apply to both twins; spinner direction and cannon aim mirror
-- [ ] With the link off, new parts are placed alone
-- [ ] Turning the link off leaves existing twins linked
-- [ ] Undo treats a twinned action as one step
-- [ ] The link is editor and map data; the engine knows nothing of it
-- [ ] Tested as iwft
+- [x] With the link on, stamping a part places its twin, using one dot from each side's limit
+- [x] If the twin's side has none left, the stamp is refused for both
+- [x] Every ring action and a move apply to both twins; spinner direction and cannon aim mirror
+- [x] With the link off, new parts are placed alone
+- [x] Turning the link off leaves existing twins linked
+- [x] Undo treats a twinned action as one step
+- [x] The link is editor and map data; the engine knows nothing of it
+- [x] Tested as iwft

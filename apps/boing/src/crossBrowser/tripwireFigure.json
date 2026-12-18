@@ -1,0 +1,7 @@
+{
+  "status": "RECORDED",
+  "measuredOn": "CI (GitHub Actions run 49880696299, attempts 1 to 3, runner CPUs AMD EPYC 7763, 9V45 and 9V74); median of three runs, 2026-12-16 (docs/adr/0142)",
+  "meaning": "median over four 250-step windows (after the caps are reached) of the window's mean step time divided by the quicker of the calibration bursts timed just before and just after it; the tripwire fails above twice this",
+  "replaceWith": "re-record from several CI runs only after a box2d3-wasm bump; the figure is never raised to pass a check",
+  "stepToCalibrationRatio": { "chromium": 5.88, "webkit": 4.58 }
+}

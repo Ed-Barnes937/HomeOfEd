@@ -7,13 +7,13 @@ prints a copyable results block. See [performance guard](18-performance-guard.md
 
 **Blocked by:** 25 (Watch it on screen), 28 (Spinner, bumper and part settings)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The stress map reaches and holds the caps, proven by a test
-- [ ] The tripwire times mean step time on the stress map in Chromium and WebKit and fails at about 2x a recorded figure for the CI machine; the figure lives in the repo
-- [ ] The bench page runs the stress map at a chosen speed (1x, 2x, 4x) for a chosen length, including a 5-minute soak, in the heaviest theme available with sound on when sound exists
-- [ ] The results block reports frame-time percentiles, mean step time, sim time lost, the longest single step and Play to first moving frame, and can be copied in one action
-- [ ] A committed log file beside the bench holds dated entries: the results block and the commit
-- [ ] CI fails if the stress map stops loading
+- [x] The stress map reaches and holds the caps, proven by a test
+- [x] The tripwire times mean step time on the stress map in Chromium and WebKit and fails at about 2x a recorded figure for the CI machine; the figure lives in the repo
+- [x] The bench page runs the stress map at a chosen speed (1x, 2x, 4x) for a chosen length, including a 5-minute soak, in the heaviest theme available with sound on when sound exists
+- [x] The results block reports frame-time percentiles, mean step time, sim time lost, the longest single step and Play to first moving frame, and can be copied in one action
+- [x] A committed log file beside the bench holds dated entries: the results block and the commit
+- [x] CI fails if the stress map stops loading
 
 **Notes:** The bake-off harness on the branch `prototype/core-clash-bake-off` is prior art for the results block and for serving a page to another device. Evidence, not code to port.

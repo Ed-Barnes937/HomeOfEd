@@ -1,0 +1,43 @@
+.chain {
+  --chain-face: var(--furniture-face);
+  --chain-edge: var(--furniture-ink);
+  --chain-on: #f6c453;
+  --chain-size: calc(var(--control-size) * 0.8);
+
+  position: absolute;
+  top: 1.2vmin;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--chain-size);
+  height: var(--chain-size);
+  padding: 0;
+  border: var(--furniture-outline) solid var(--chain-edge);
+  border-radius: var(--furniture-corner);
+  color: var(--chain-edge);
+  background: var(--chain-face);
+  box-shadow: 0 0.7vmin 0 var(--chain-edge);
+  cursor: pointer;
+  transform: translateX(-50%);
+  touch-action: manipulation;
+
+  &:active {
+    box-shadow: 0 0.2vmin 0 var(--chain-edge);
+    transform: translate(-50%, 0.5vmin);
+  }
+
+  &:focus-visible {
+    outline: 0.6vmin solid var(--chain-on);
+    outline-offset: 0.4vmin;
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--furniture-on-highlight);
+    background: var(--chain-on);
+  }
+}
+
+.icon {
+  width: 66%;
+  height: 66%;
+}

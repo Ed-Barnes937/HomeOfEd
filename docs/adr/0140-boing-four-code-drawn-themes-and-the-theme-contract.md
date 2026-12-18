@@ -1,0 +1,126 @@
+# 0140 - boing: four code-drawn themes with colour-alone sides, the theme contract and its checks
+
+- **Status:** Accepted
+- **Date:** 2026-12-16
+- **Related:** [ADR 0133](0133-boing-stack-box2d-own-shots-webgl2-main-thread.md) (WebGL2 renderer),
+  [ADR 0136](0136-boing-engine-and-mode-seam.md) (moments, snapshot, mode layer),
+  [ADR 0139](0139-boing-recordings-copied-in-own-sound-layer.md) (the sound list),
+  `.scratch/core-clash/issues/11-name-and-look.md`,
+  `.scratch/core-clash/issues/20-theme-contract-and-checks.md`,
+  `.scratch/core-clash/issues/42-side-colours-and-the-paintbrush.md`,
+  `.scratch/core-clash/issues/43-theme-contract-checks-and-the-sheet.md`
+
+## Context
+
+boing ships four themes (toy box, neon, cardboard and paper, pixels), all open from the start,
+and Ed makes no art for them. A child picks any theme with any allowed pair of side colours. A
+side has no name and no mark, so its colour is the only thing that tells the sides apart. Toy
+box was built first and grew piece by piece (drawings, ghost, tray icons, shelf pictures,
+sounds, colours); a second theme needs one complete list of what it owes, and a check that
+fails when anything is missing, before it is started.
+
+## Decision
+
+- **Four themes, all drawn in code.** Each paints its sprites into an atlas at bake time and
+  draws through the WebGL2 renderer. A theme changes only how things look and sound, never a
+  size or a behaviour.
+- **Sides are colour alone.** Eight colour names in wheel order (orange, yellow, green, teal,
+  blue, purple, pink, red). The neighbour rule bars the other side's colour and its two wheel
+  neighbours, leaving 20 pairs. Each theme maps every name to its own tone (`theme.colours`),
+  so "orange" is one choice that every theme draws its own way. The choice is device state,
+  never map data.
+- **One rebake.** The page holds one choice of theme and pair; a change calls `stage.rebake`
+  once, and the arena, tray icons, limit dots, result, shelf pictures and theme picture all
+  follow that one choice.
+- **The theme contract is one interface, `Theme` in `apps/boing/src/themes/theme.ts`.** A
+  theme supplies, with no default for anything:
+  - `bake`: the backdrop; every part kind as placed, as a ghost (plain and refused), in three
+    damage stages if it can be hurt (whole, cracked, nearly gone, from the shared
+    `damageStageOf`), and in each setting that changes behaviour (stops shots must show); four
+    marble looks, one per value; one shot design at eight sizes. The picker picture is the one
+    shared `PICKER_SCENE`, drawn live through `bake` in the current colours.
+  - `trayIcons` (one per part kind) and `pictures` (the shelf's pictures).
+  - `colours`, `sounds` (every sound on the fixed list, match and editor; never blank).
+  - `effects`: an effect entry for every moment the engine emits. An entry may say
+    `'nothing'`; a missing one fails. Toy box answers `'flight'` for a doubled marble, `'crown'`
+    for the win and `'nothing'` for the rest. A theme that draws a new effect adds its name to
+    `EffectEntry`.
+  - `modeLayers`: one per mode; core destruction's is `'empty'`.
+  - `furniture`: the page furniture's style (page, face, ink, shelf colours, outline width,
+    corner). Toy box's entry holds the values the page uses today; ticket 43c restyles the tray,
+    ring, shelf and buttons from it. The page furniture reads `--furniture-*` custom properties
+    that `furnitureStyle` sets from this entry; `outline` and `corner` are lengths with units,
+    because the stylesheets scale them with `calc()`.
+  - `motion`: smooth or stepped. Wiggle and shake are one shared motion; pixels steps.
+  - `weight`: how heavy the theme is to draw. The bench draws with the heaviest
+    (`heaviestTheme`), so it measures the worst case.
+- **Every theme side-colours the same six parts:** dropper, collector, doubler, cannon, block
+  and core.
+- **Shared, not per theme:** one set of button icons recoloured by the theme, the wiggle and
+  shake motion, and the armed and selected highlights. The armed and selected yellow, the
+  on-highlight ink its icons are drawn in, the refusal red and the shelf's tick green and cross
+  red are the same in every theme. The win and tie overlay keeps its hard-coded inks: the
+  crown's outline and shadow are part of the shared crown, and the tie grey matches no
+  furniture value in toy box.
+- **The completeness check** fails a merge when anything is missing, in any theme on `THEMES`:
+  - The type system makes `effects` cover every `MomentKind`, `sounds` every sound name and
+    `modeLayers` every mode, so a new moment, sound or mode does not compile until every theme
+    answers it.
+  - `missingEntries` (a unit test over `THEMES`) checks the same at run time.
+  - `missingDrawings` (a whole-frontend test over `THEMES`) draws every item of
+    `everythingDrawn(kinds)`, built from the part kinds themselves, and fails on a part kind
+    with no tray icon, a state the theme cannot draw, a state drawn as nothing, or a state drawn
+    the same as another state of the same thing (a damage stage like the last, a setting that
+    does not show, two marble values or shot sizes alike).
+- **The tell-apart checks** (built in ticket 43b) measure the baked pictures, not the colours a
+  theme says it uses, because neon's glow and paper's texture make stated colours unreliable.
+  They measure at the size things appear on the MacBook Air. For every theme and each of the
+  20 pairs, three things must tell apart: the two sides, the four marble values, and parts
+  from the backdrop.
+  - The pass marks are calibrated, not invented: red against pink must fail and orange against
+    teal must pass, with the marks between. They are kept in a file in the repo and changed
+    only on purpose.
+  - A failure blocks the merge, and the fix is to the theme. No pair is ever greyed out in one
+    theme; the same 20 work everywhere.
+  - A colour-blind run writes a report kept in the repo. It does not block, except that orange
+    and teal, the first-open pair, must pass it in every theme.
+  - **How it is measured** (43b, `src/themeChecks.iwft.tsx`, `src/themes/tellApart.ts`,
+    `src/themes/themeChecks.ts`). The real stage draws each thing on the theme's backdrop at
+    the Air's size: a 1440 x 900 page at device scale 2, where the arena is 1137.5 CSS px wide
+    (9.48 CSS px a step; a test keeps that figure true). The picture is read back at CSS
+    pixels. Two pictures are compared patch by patch, a patch being 2 x 2 CSS px, the smallest
+    thing that reads at a glance, and the figure is the strongest CIEDE2000 difference
+    between the same patch in each. Each check takes its weakest thing: the two sides compare
+    every side-coloured part, each marble value and each shot size drawn for one side and for
+    the other; the marble values compare each pair of the four values on each side; parts
+    against the backdrop compare every part kind, on each side, with the empty arena.
+  - **One pass mark for all three checks: 18**, in `src/themes/passMarks.ts`. Calibrated in
+    toy box on 2026-12-16: red against pink measured 16.3 (must fail), orange against teal
+    39.0 (must pass). The lowest offered figures were purple and red's sides at 28.2 and
+    teal's marble 4 against marble 8 at 20.7, so the mark sits between 16.3 and 20.7. The
+    test fails if red against pink ever clears the mark.
+  - **Colour-blind run:** the sides measure after a Machado, Oliveira and Fernandes (2009)
+    simulation at full severity (protan, deutan, tritan), applied in linear RGB. The report,
+    with every theme's figures per pair and the fill contrast of each side's weakest part
+    against the backdrop, is `apps/boing/theme-checks.md`, rewritten by every run.
+  - It runs with the whole-frontend tests in the `verify` job of `.github/workflows/pr.yml`
+    whenever boing is affected; a failure fails the job. No new dependency: the colour maths
+    is in the app.
+- **What a new part owes:** its drawing in every state, its tray icon, and the sound and effect
+  entry for any new moment, in every theme, in the same change. **A new mode owes** its mode
+  layer in every theme, its parts and moments on the same terms, and its end-of-match picture;
+  a mode with more than two sides owes its own colour check.
+
+## Consequences
+
+- A second theme starts from a list the compiler and the tests enforce, not from reading toy
+  box. Neon, cardboard and paper, and pixels are each done when the checks pass.
+- Adding a part kind, a moment, a sound or a mode is a change to every theme at once; nothing
+  lands behind a flag or a placeholder.
+- The drawing half of the check needs a browser (it bakes and reads back pixels), so it runs
+  with the whole-frontend tests, not the unit tests.
+- "Drawn differently" is the completeness bar; whether the difference reads at a glance is the
+  tell-apart checks' job, and whether a drawing is ugly is the sheet's (43c), which is for
+  looking, not a gate.
+- `furniture` and `motion` are declared before anything reads them; 43c and the pixels theme
+  are their first readers.
