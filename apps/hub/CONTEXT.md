@@ -7,7 +7,8 @@ the homepage; `/account` has its own ADRs (0081, 0103).
 
 **Home**:
 One selectable layout of the homepage: Sandbox, Toy box, Console or Cards
-(internal id `polish`). A visitor picks one and the choice sticks on that device.
+(internal id `polish`); only Cards is built so far, the rest are planned. A
+visitor picks one (picker planned) and the choice sticks on that device.
 _Avoid_: Theme (that is light/dark only), skin, view.
 
 **Shell**:
@@ -21,7 +22,8 @@ home reads. A registry entry with `href: null` is not yet released.
 _Avoid_: App list, APPS array (in prose).
 
 **Toy**:
-The playful representation of one app inside the Sandbox or Toy box home.
+The playful representation of one app inside the Sandbox or Toy box home
+(planned; neither home is built yet).
 
 **Fallback toy**:
 The generic toy a home draws for an app that has no bespoke toy, so a new
@@ -29,5 +31,6 @@ registry entry works in every home with no other change.
 
 **Preferences**:
 What the shell remembers on this device in `localStorage`: the chosen home, the
-set of apps switched off in the sandbox, and a last-opened stamp per app.
+set of apps switched off in the sandbox, and a last-opened stamp per app
+(stamping is planned).
 _Avoid_: Settings, profile (nothing here is per child).

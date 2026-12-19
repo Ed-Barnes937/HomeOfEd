@@ -111,6 +111,7 @@ playwright-ct.config.ts  defineIwftConfig({ ctPort: 3100 })
   be skipped under reduce too.
 - **Every home reads the one registry** (`pages/appRegistry.ts`); a home never
   keeps its own app list. A released app has a real `<a href>` in every home. The
-  sandbox toggles affect only the sandbox, and at least 2 released apps stay on.
+  preferences store refuses a sandbox-toggle change that would leave fewer than 2
+  released apps on.
 - **Preferences go through `features/homePreferences`**, never `localStorage`
   directly, so tests use the in-memory fake.

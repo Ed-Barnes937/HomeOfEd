@@ -16,7 +16,7 @@ stick on that device. The spec is `.scratch/homepage-homes/spec.md`.
 
 - **Homes, not themes.** A home is a layout. "Theme" stays light/dark, and every
   home works in both. The four homes are `sandbox` (labelled Sandbox, the
-  default), `toybox` (Toy box), `console` (Console) and `polish` (Cards).
+  target default; see Consequences), `toybox` (Toy box), `console` (Console) and `polish` (Cards).
   "Polish" is the internal name only.
 - **Eager shell, lazy homes.** `/` renders a small eager shell
   (`pages/HomeShell.tsx`) that holds the who's-playing chip and the home
@@ -29,7 +29,7 @@ stick on that device. The spec is `.scratch/homepage-homes/spec.md`.
 - **One registry, fallback toys.** All four homes read one typed registry
   (`pages/appRegistry.ts`), seeded from the old `APPS` array. The preview drawers
   moved out of `HomePage.tsx` into `pages/previews.ts`, keyed by `kind`; Cards
-  and Console run off them. Sandbox and Toy box have a bespoke toy per app id and
+  and Console run off them. Planned: Sandbox and Toy box have a bespoke toy per app id and
   a generic fallback toy for any app without one. Reason: adding an app to the
   registry must give a working, linked entry in all four homes with no other
   change; bespoke toys are optional follow-ups. The New and Updated pills keep
@@ -46,7 +46,7 @@ stick on that device. The spec is `.scratch/homepage-homes/spec.md`.
     refuse a change that would leave fewer. A not-yet-released app (`href: null`)
     has no toggle and does not count.
   - Toggles affect only the sandbox; the other three homes always show every app.
-  - Last opened is a timestamp per app id, stamped by the shell when an app link
+  - Planned: last opened is a timestamp per app id, stamped by the shell when an app link
     is followed from any home. It backs Console's order and its "Carry on" line,
     works signed out, and makes no backend call.
 - **Why not the family service.** Per-child or cross-device storage would put a
@@ -64,7 +64,7 @@ stick on that device. The spec is `.scratch/homepage-homes/spec.md`.
 ## Considered options
 
 - **Rejected: nine other directions.** Wooden shelf, living wordmark, orbit, map
-  (island, high street), zine, swipe deck, featured slot and the desk were cut
+  (island and high street, counted as two), zine, swipe deck, featured slot and the desk were cut
   at planning and are not to be re-proposed.
 - **Rejected: a "classic" fifth home.** Polish carries the old page's coverage
   forward instead.
@@ -77,9 +77,9 @@ stick on that device. The spec is `.scratch/homepage-homes/spec.md`.
 
 - The shell and the picker are shared code; a home only has to read the registry
   and keep the shell's top-right corner clear.
-- The home picker (a "homes" button beside the chip, opening a sheet of four named
+- Planned: the home picker (a "homes" button beside the chip, opening a sheet of four named
   thumbnails) lists the homes registered in the shell, so it is correct while only
   some homes exist.
-- The default home constant stays `polish` until the Sandbox is complete, then
-  flips to `sandbox`.
+- The target default is `sandbox`, but the default home constant is `polish`
+  today and flips to `sandbox` once the Sandbox ships.
 - A new app costs one registry entry; a bespoke toy for it is optional.
