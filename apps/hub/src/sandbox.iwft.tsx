@@ -10,6 +10,8 @@ import { SandboxPom } from './testing/SandboxPom.ts'
 const LONG_NAME = 'Bartholomew Montgomery-Fitzwilliam'
 const MAGNET_COLOURS = ['#d98a5b', '#7fa99b', '#c96a58']
 const WORD_WIDE = 70
+const FALLBACK_BLOCKS = ['#ff6b5c', '#b78bff']
+const ABOVE_THE_FLOOR = { x: 0, y: 0, width: 1440, height: 736 }
 
 const SIZES = [
   { name: 'desktop', width: 1440, height: 800 },
@@ -80,6 +82,36 @@ test('an app added to the registry with no toy of its own gets the fallback toy 
   const sandbox = new SandboxPom(page)
   await sandbox.verifyIsShown()
 
+  await sandbox.verifyFallbackToyWithWorkingLink('Kite', 'https://kite.homeofed.com')
+})
+
+test('an app with no toy switched on mid-session does not land on another app with no toy', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  for (const { id, name } of [
+    { id: 'kite', name: 'Kite' },
+    { id: 'yoyo', name: 'Yoyo' },
+  ])
+    await HomePagePom.givenAnotherApp(page, {
+      id,
+      name,
+      status: 'LIVE',
+      kind: 'idle',
+      href: `https://${id}.homeofed.com`,
+      blurb: 'A toy with no sandbox toy of its own.',
+    })
+  await SandboxPom.givenSwitchedOff(page, ['kite'])
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  await sandbox.openAllToys()
+
+  await sandbox.switchToy('Kite', true)
+
+  await sandbox.verifyColoursApart(FALLBACK_BLOCKS, ABOVE_THE_FLOOR)
   await sandbox.verifyFallbackToyWithWorkingLink('Kite', 'https://kite.homeofed.com')
 })
 

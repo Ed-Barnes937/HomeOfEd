@@ -32,6 +32,7 @@ interface Gesture {
 
 interface PlacedToy {
   entry: StageEntry
+  slot: Slot
   toy: ToyInstance
   width: number
   height: number
@@ -57,6 +58,8 @@ const readPalette = (root: HTMLElement, dark: boolean): Palette => {
     bg: token('--bg'),
   }
 }
+
+const sameSlot = (a: Slot, b: Slot): boolean => a.x === b.x && a.y === b.y && a.size === b.size
 
 const labelArea = (width: number, height: number, keepOut: Box[]): LabelArea => ({
   bounds: { left: 8, top: 8, right: width - 8, bottom: height - 6 },
@@ -120,11 +123,16 @@ export class SandboxStage {
     const staying = new Set(entries.map((entry) => entry.app.id))
     for (const [id, { toy }] of placed) if (!staying.has(id)) toy.dispose?.()
     this.toys = entries.map((entry) => {
+      const slot = slots.get(entry.app.id)!
       const kept = placed.get(entry.app.id)
-      if (kept) return { ...kept, entry }
+      if (kept) {
+        if (!sameSlot(kept.slot, slot)) this.toyIn(entry, slot, kept.toy)
+        return { ...kept, entry, slot }
+      }
       return {
         entry,
-        toy: this.toyIn(entry, slots.get(entry.app.id)!, undefined),
+        slot,
+        toy: this.toyIn(entry, slot, undefined),
         width: entry.label.offsetWidth,
         height: entry.label.offsetHeight,
         box: null,
@@ -183,13 +191,17 @@ export class SandboxStage {
     )
     const keepToys = width === this.laidOutWidth && this.toys.length === entries.length
     this.laidOutWidth = width
-    this.toys = entries.map((entry, i) => ({
-      entry,
-      toy: this.toyIn(entry, slots.get(entry.app.id)!, keepToys ? this.toys[i]!.toy : undefined),
-      width: entry.label.offsetWidth,
-      height: entry.label.offsetHeight,
-      box: null,
-    }))
+    this.toys = entries.map((entry, i) => {
+      const slot = slots.get(entry.app.id)!
+      return {
+        entry,
+        slot,
+        toy: this.toyIn(entry, slot, keepToys ? this.toys[i]!.toy : undefined),
+        width: entry.label.offsetWidth,
+        height: entry.label.offsetHeight,
+        box: null,
+      }
+    })
     this.measureCorner()
     this.palette = readPalette(root, this.options.isDark())
     this.draw()

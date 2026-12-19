@@ -159,6 +159,15 @@ export class SandboxPom extends BasePage {
     await expect(this.page).toHaveURL(`${href}/`)
   }
 
+  async verifyColoursApart(colours: readonly string[], area: Box): Promise<void> {
+    await this.waitForSettledStage()
+    const bounds = await Promise.all(colours.map((colour) => this.colourBounds(colour, area)))
+    for (const [i, box] of bounds.entries()) {
+      expect(box, colours[i]).not.toBeNull()
+      for (const other of bounds.slice(i + 1)) expect(intersects(box!, other!)).toBe(false)
+    }
+  }
+
   async dragProbeOntoItsLabel(app: string): Promise<{ from: Point; to: Point }> {
     const from = await this.probeAt(app)
     const { name } = PROBES.find((probe) => probe.id === app)!
@@ -242,6 +251,42 @@ export class SandboxPom extends BasePage {
       }
       return { count, checksum }
     }, area)
+  }
+
+  private colourBounds(colour: string, area: Box): Promise<Box | null> {
+    return this.page.evaluate(
+      ({ box, hex }) => {
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
+        const scale = canvas.width / canvas.getBoundingClientRect().width
+        const width = Math.round(box.width * scale)
+        const { data } = canvas
+          .getContext('2d')!
+          .getImageData(box.x * scale, box.y * scale, width, box.height * scale)
+        const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+        let left = Infinity
+        let right = -Infinity
+        let top = Infinity
+        let bottom = -Infinity
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] !== r || data[i + 1] !== g || data[i + 2] !== b || data[i + 3] !== 255)
+            continue
+          const column = (i / 4) % width
+          const row = Math.floor(i / 4 / width)
+          left = Math.min(left, column)
+          right = Math.max(right, column)
+          top = Math.min(top, row)
+          bottom = Math.max(bottom, row)
+        }
+        if (right < left) return null
+        return {
+          x: box.x + left / scale,
+          y: box.y + top / scale,
+          width: (right - left + 1) / scale,
+          height: (bottom - top + 1) / scale,
+        }
+      },
+      { box: area, hex: colour },
+    )
   }
 
   inkSpan(area: Box): Promise<number> {
