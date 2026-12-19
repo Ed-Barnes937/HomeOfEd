@@ -133,6 +133,36 @@ describe('boing toy', () => {
     expect(marblesDrawn(instance)).toHaveLength(1)
   })
 
+  it('flies a fired marble the same way over one second at 60 and at 120 frames per second', () => {
+    const world = fakeWorld()
+    const cannon = cannonSlot(world)
+    const sixty = make(world)
+    const oneTwenty = make(world)
+    sixty.poke(cannon.x, cannon.y - 10)
+    oneTwenty.poke(cannon.x, cannon.y - 10)
+    const fired = marblesDrawn(sixty)
+
+    for (let frame = 0; frame < 60; frame++) sixty.step(frame * (1000 / 60), 1)
+    for (let frame = 0; frame < 120; frame++) oneTwenty.step(frame * (1000 / 120), 0.5)
+
+    expect(marblesDrawn(sixty)).not.toEqual(fired)
+    expect(marblesDrawn(oneTwenty)).toEqual(marblesDrawn(sixty))
+  })
+
+  it('runs no more than three steps after a 5 second gap between frames', () => {
+    const world = fakeWorld()
+    const cannon = cannonSlot(world)
+    const [gapped, threeSteps, fourSteps] = [make(world), make(world), make(world)]
+    for (const instance of [gapped, threeSteps, fourSteps]) instance.poke(cannon.x, cannon.y - 10)
+
+    gapped.step(5000, 300)
+    run(threeSteps, 3)
+    run(fourSteps, 4)
+
+    expect(marblesDrawn(gapped)).toEqual(marblesDrawn(threeSteps))
+    expect(marblesDrawn(gapped)).not.toEqual(marblesDrawn(fourSteps))
+  })
+
   it('keeps at most 14 marbles however often it is poked', () => {
     const world = fakeWorld()
     const instance = make(world)

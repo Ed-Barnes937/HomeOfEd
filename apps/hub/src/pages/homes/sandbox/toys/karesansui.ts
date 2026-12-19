@@ -47,17 +47,18 @@ export const toy: Toy = {
     }
 
     return {
-      step() {
+      step(_now, frames) {
         if (phase === 'roll') {
-          progress = Math.min(1, progress + ROLL_SPEED)
+          progress = Math.min(1, progress + ROLL_SPEED * frames)
           if (progress === 1) {
             phase = 'hold'
             hold = 0
           }
         } else if (phase === 'hold') {
-          if (++hold > HOLD_FRAMES) phase = 'fade'
+          hold += frames
+          if (hold > HOLD_FRAMES) phase = 'fade'
         } else {
-          alpha -= FADE_SPEED
+          alpha -= FADE_SPEED * frames
           if (alpha <= 0) rakeAgain()
         }
       },

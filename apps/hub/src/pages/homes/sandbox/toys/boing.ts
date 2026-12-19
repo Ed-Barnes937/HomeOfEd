@@ -1,3 +1,4 @@
+import { fixedSteps } from '../fixedSteps.ts'
 import type { Toy } from '../toy.ts'
 import { addMarble, createMarbles, dropOldest, type Marbles, stepMarbles } from './boing/marbles.ts'
 
@@ -48,6 +49,7 @@ export const createBoingToy = (random: () => number = Math.random): Toy => ({
     let untilShot = FIRST_SHOT_FRAMES
     let kick = 0
     let shots = 0
+    const stepsFor = fixedSteps()
 
     const add = (x: number, y: number, vx: number, vy: number): void =>
       addMarble(marbles, {
@@ -97,6 +99,15 @@ export const createBoingToy = (random: () => number = Math.random): Toy => ({
       kick = 1
     }
 
+    const tick = (): void => {
+      stepMarbles(marbles, world)
+      if (--untilShot < 0) {
+        if (marbles.count < AUTO_FIRE_BELOW) fire(0)
+        untilShot = SHOT_GAP_FRAMES + random() * SHOT_GAP_SPREAD
+      }
+      kick *= KICK_FADE
+    }
+
     if (reducedMotion) {
       for (let i = 0; i < RESTING_MARBLES; i++)
         add(cannon.x + ROW_START + i * ROW_GAP, world.floorY - 30, 0, 0)
@@ -104,13 +115,8 @@ export const createBoingToy = (random: () => number = Math.random): Toy => ({
     }
 
     return {
-      step() {
-        stepMarbles(marbles, world)
-        if (--untilShot < 0) {
-          if (marbles.count < AUTO_FIRE_BELOW) fire(0)
-          untilShot = SHOT_GAP_FRAMES + random() * SHOT_GAP_SPREAD
-        }
-        kick *= KICK_FADE
+      step(_now, frames) {
+        for (let i = stepsFor(frames); i > 0; i--) tick()
       },
 
       draw(ctx, palette) {

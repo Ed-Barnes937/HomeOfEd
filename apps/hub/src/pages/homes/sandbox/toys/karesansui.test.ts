@@ -42,6 +42,19 @@ describe('karesansui', () => {
     expect(restarted).toBe(true)
   })
 
+  it('rakes, holds and fades at the same speed at 60 and at 120 steps per second', () => {
+    const at60 = bedOverEightSeconds(60)
+    const at120 = bedOverEightSeconds(120)
+
+    expect(at60).toHaveLength(160)
+    expect(at60.some((bed) => bed.alpha < 1)).toBe(true)
+    expect(at60.at(-1)!.raked).toBeLessThan(Math.max(...at60.map((bed) => bed.raked)))
+    at120.forEach((bed, i) => {
+      expect(Math.abs(bed.raked - at60[i]!.raked)).toBeLessThanOrEqual(1)
+      expect(bed.alpha).toBeCloseTo(at60[i]!.alpha, 1)
+    })
+  })
+
   it('a poke starts the rake over from the beginning', () => {
     const bed = createToy(toy, 'karesansui', SLOT)
     for (let i = 0; i < 120; i++) bed.step(i * 16, 1)
@@ -74,6 +87,19 @@ describe('karesansui', () => {
     expect(frame.at(-1)!.name).toBe('restore')
   })
 })
+
+function bedOverEightSeconds(stepsPerSecond: number): { raked: number; alpha: number }[] {
+  const bed = createToy(toy, 'karesansui', SLOT)
+  const samples = []
+  for (let i = 1; i <= stepsPerSecond * 8; i++) {
+    bed.step((i * 1000) / stepsPerSecond, 60 / stepsPerSecond)
+    if ((i * 20) % stepsPerSecond === 0) {
+      const frame = drawnFrame(bed)
+      samples.push({ raked: rakedPoints(frame), alpha: alpha(frame) })
+    }
+  }
+  return samples
+}
 
 function path(frame: DrawCall[]): number[][] {
   return frame

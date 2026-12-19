@@ -163,6 +163,34 @@ describe('the Silt toy', () => {
     expect(grains(world)).toBeGreaterThan(50)
   })
 
+  it('pours the same sand over one second at 60 and at 120 frames per second', () => {
+    const at60Hz = fakeWorld()
+    const at120Hz = fakeWorld()
+    const sixty = make(at60Hz)
+    const oneTwenty = make(at120Hz)
+    const before = at60Hz.sand.slice()
+
+    for (let frame = 0; frame < 60; frame++) sixty.step(frame * (1000 / 60), 1)
+    for (let frame = 0; frame < 120; frame++) oneTwenty.step(frame * (1000 / 120), 0.5)
+
+    expect(at60Hz.sand).not.toEqual(before)
+    expect(at120Hz.sand).toEqual(at60Hz.sand)
+  })
+
+  it('runs no more than three steps after a 5 second gap between frames', () => {
+    const gapped = fakeWorld()
+    const threeSteps = fakeWorld()
+    const fourSteps = fakeWorld()
+    const afterGap = make(gapped)
+
+    afterGap.step(5000, 300)
+    run(make(threeSteps), 3)
+    run(make(fourSteps), 4)
+
+    expect(gapped.sand).toEqual(threeSteps.sand)
+    expect(gapped.sand).not.toEqual(fourSteps.sand)
+  })
+
   it('is hit at its spout, labels to the right of it, and moves with its slot', () => {
     const world = fakeWorld()
     const instance = make(world)
