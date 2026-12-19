@@ -54,3 +54,52 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     await sandbox.followListedLink(name, href!)
   })
 }
+
+const MINIMUM_REASON = 'At least 2 toys need to stay out.'
+
+test('the minimum: with 2 released apps on, neither can be switched off, and the list says why', async ({
+  page,
+  mountApp,
+}) => {
+  const [first, second, ...rest] = releasedApps()
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenSwitchedOff(
+    page,
+    rest.map((app) => app.id),
+  )
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  await sandbox.verifyAllToysCount(2)
+  await sandbox.openAllToys()
+
+  for (const app of [first!, second!]) {
+    await sandbox.verifyRefusesToSwitchOff(app.name, MINIMUM_REASON)
+    await sandbox.verifyAppLink(app.name, app.href!)
+  }
+  await sandbox.verifyAllToysCount(2)
+  await sandbox.switchToy(rest[0]!.name, true)
+  await sandbox.verifyAllToysCount(3)
+  await sandbox.switchToy(first!.name, false)
+  await sandbox.verifyAbsent(first!.name)
+})
+
+test('HEIG has no link and no switch, and every released app but 2 can be switched off with HEIG there', async ({
+  page,
+  mountApp,
+}) => {
+  const released = releasedApps()
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  await sandbox.openAllToys()
+
+  for (const app of released.slice(2)) await sandbox.switchToy(app.name, false)
+
+  await sandbox.verifyAllToysCount(2)
+  for (const app of released.slice(0, 2))
+    await sandbox.verifyRefusesToSwitchOff(app.name, MINIMUM_REASON)
+  for (const app of unreleasedApps()) {
+    await sandbox.verifyListedWithNoLinkAndNoSwitch(app.name)
+    await sandbox.verifyComingSoonIsNotALink(app.name)
+  }
+})

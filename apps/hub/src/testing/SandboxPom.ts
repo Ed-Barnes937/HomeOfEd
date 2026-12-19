@@ -298,6 +298,18 @@ export class SandboxPom extends BasePage {
     await expect(toggle).toHaveAttribute('aria-checked', String(on))
   }
 
+  async verifyRefusesToSwitchOff(name: string, reason: string): Promise<void> {
+    const toggle = this.allToysSwitch(name)
+    await expect(this.allToysList().getByText(reason, { exact: true })).toBeVisible()
+    await expect(toggle).toHaveAttribute('aria-disabled', 'true')
+    await expect(toggle).toHaveAccessibleDescription(reason)
+    await toggle.click({ force: true })
+    await toggle.focus()
+    await expect(toggle).toBeFocused()
+    await this.page.keyboard.press('Space')
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+  }
+
   async followListedLink(name: string, href: string): Promise<void> {
     await this.page.route(`${href}/**`, (route) =>
       route.fulfill({ contentType: 'text/html', body: `<h1>${name}</h1>` }),
