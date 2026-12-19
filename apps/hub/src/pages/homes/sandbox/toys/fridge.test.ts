@@ -71,7 +71,7 @@ describe('fridge magnets', () => {
 function tiltsOverASecondAfterAPoke(stepsPerSecond: number): number[][] {
   const magnets = createToy(toy, 'fridge', SLOT)
   magnets.poke(SLOT.x, SLOT.y - 6)
-  const frames = []
+  const frames: number[][] = []
   for (let i = 1; i <= stepsPerSecond; i++) {
     magnets.step((i * 1000) / stepsPerSecond, 60 / stepsPerSecond)
     if ((i * 20) % stepsPerSecond === 0) frames.push(tilts(drawnFrame(magnets)) as number[])
