@@ -6,6 +6,11 @@ type Point = { x: number; y: number }
 
 const SILT_LABEL_OFFSET = { x: 26, y: 2 }
 const SPOUT_TAP_DEPTH = 10
+const BOIDS_LABEL_LIFT = 34
+const FLOCK_SEARCH = 160
+const CROWD_REACH = 40
+
+type Poke = { at: Point; crowdBefore: number }
 
 export class SandboxToysPom extends SandboxPom {
   async verifyToyLink(name: string, href: string, kind: string): Promise<void> {
@@ -20,6 +25,23 @@ export class SandboxToysPom extends SandboxPom {
     await this.waitForSettledStage()
     const spout = await this.siltSpout()
     await this.page.mouse.click(spout.x, spout.y + SPOUT_TAP_DEPTH)
+  }
+
+  async pokeBoids(): Promise<Poke> {
+    await this.waitForSettledStage()
+    const label = this.page.getByRole('link', { name: 'Boids', exact: true })
+    await expect(label).toBeVisible()
+    const box = (await label.boundingBox())!
+    const guess = { x: box.x + box.width / 2, y: box.y + box.height + BOIDS_LABEL_LIFT }
+    const at = await this.nearestInk(guess, FLOCK_SEARCH)
+    const crowdBefore = await this.inkWithin(at, CROWD_REACH)
+    await this.page.mouse.click(at.x, at.y)
+    return { at, crowdBefore }
+  }
+
+  async verifyFlockScatteredFrom({ at, crowdBefore }: Poke): Promise<void> {
+    expect(crowdBefore).toBeGreaterThan(0)
+    await expect.poll(() => this.inkWithin(at, CROWD_REACH)).toBeLessThan(crowdBefore / 2)
   }
 
   async sandPixels(): Promise<number> {
@@ -38,6 +60,43 @@ export class SandboxToysPom extends SandboxPom {
 
   async verifyMoreSandThan(before: number, atLeast: number): Promise<void> {
     await expect.poll(() => this.sandPixels()).toBeGreaterThan(before + atLeast)
+  }
+
+  private inkPoints(around: Point, reach: number): Promise<Point[]> {
+    return this.page.evaluate(
+      ({ around, reach }) => {
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
+        const scale = canvas.width / canvas.getBoundingClientRect().width
+        const left = Math.max(0, Math.round((around.x - reach) * scale))
+        const top = Math.max(0, Math.round((around.y - reach) * scale))
+        const size = Math.round(reach * 2 * scale)
+        const { data, width, height } = canvas
+          .getContext('2d')!
+          .getImageData(left, top, size, size)
+        const ink: Point[] = []
+        for (let y = 0; y < height; y++)
+          for (let x = 0; x < width; x++) {
+            const i = (y * width + x) * 4
+            if (data[i + 3] === 255 && data[i]! < 90 && data[i + 1]! < 90 && data[i + 2]! < 90)
+              ink.push({ x: (left + x) / scale, y: (top + y) / scale })
+          }
+        return ink
+      },
+      { around, reach },
+    )
+  }
+
+  private async nearestInk(around: Point, reach: number): Promise<Point> {
+    const ink = await this.inkPoints(around, reach)
+    expect(ink.length).toBeGreaterThan(0)
+    const distance = (p: Point) => Math.hypot(p.x - around.x, p.y - around.y)
+    const nearest = ink.reduce((best, p) => (distance(p) < distance(best) ? p : best))
+    return { x: Math.round(nearest.x), y: Math.round(nearest.y) }
+  }
+
+  private async inkWithin(at: Point, reach: number): Promise<number> {
+    const ink = await this.inkPoints(at, reach)
+    return ink.filter((p) => Math.hypot(p.x - at.x, p.y - at.y) < reach).length
   }
 
   private async siltSpout(): Promise<Point> {

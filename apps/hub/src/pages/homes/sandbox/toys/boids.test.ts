@@ -109,4 +109,39 @@ describe('Boids toy', () => {
 
     expect(birdsWithin(birdsDrawn(instance), bird, 40)).toBeLessThan(crowdBefore / 2)
   })
+
+  it('follows the pointer while it moves over the stage, and drifts home once it rests', () => {
+    const world = fakeWorld()
+    const instance = make(world)
+    const pointer = { x: 680, y: 380 }
+    Object.assign(world.pointer, { ...pointer, inside: true, movedAt: 0 })
+    for (let now = 0; now < 3000; now += 16) instance.step(now)
+
+    const near = birdsWithin(birdsDrawn(instance), pointer, 120)
+    for (let now = 3000; now < 14000; now += 16) instance.step(now)
+
+    expect(near).toBeGreaterThanOrEqual(29)
+    expect(birdsWithin(birdsDrawn(instance), pointer, 120)).toBeLessThan(10)
+  })
+
+  it('labels above its flock and glides with it, never jumping, even through a scatter', () => {
+    const world = fakeWorld()
+    const instance = make(world)
+    const birds = birdsDrawn(instance)
+    const middleY = birds.reduce((sum, bird) => sum + bird.y, 0) / birds.length
+    let anchor = instance.label()
+    let biggestStep = 0
+
+    expect(anchor.side).toBe('above')
+    expect(anchor.y).toBeLessThan(middleY - 20)
+    instance.poke(birds[0]!.x, birds[0]!.y)
+    for (let now = 0; now < 2000; now += 16) {
+      instance.step(now)
+      const next = instance.label()
+      biggestStep = Math.max(biggestStep, Math.hypot(next.x - anchor.x, next.y - anchor.y))
+      anchor = next
+    }
+
+    expect(biggestStep).toBeLessThan(2.5)
+  })
 })

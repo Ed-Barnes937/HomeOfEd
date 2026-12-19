@@ -25,3 +25,24 @@ test('poking Silt pours more sand onto the stage', async ({ page, mountApp }) =>
 
   await sandbox.verifyMoreSandThan(before, GRAINS_IN_A_POKE)
 })
+
+test('Boids keeps its label link, now drawn by its own toy', async ({ page, mountApp }) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await mountApp()
+  const sandbox = new SandboxToysPom(page)
+
+  await sandbox.verifyToyLink('Boids', 'https://boids.homeofed.com', 'bespoke')
+})
+
+test('poking Boids scatters its flock away from the poke', async ({ page, mountApp }) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await mountApp()
+  const sandbox = new SandboxToysPom(page)
+
+  const poke = await sandbox.pokeBoids()
+
+  await sandbox.verifyFlockScatteredFrom(poke)
+})
