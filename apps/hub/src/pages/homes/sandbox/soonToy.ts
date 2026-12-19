@@ -1,5 +1,7 @@
 import type { Toy } from './toy.ts'
 
+const WOBBLE_FADE = 0.92
+
 export const soonToy: Toy = {
   create({ slot, world, reducedMotion }) {
     const radius = world.phone ? 18 : 24
@@ -9,9 +11,9 @@ export const soonToy: Toy = {
     return {
       behindWordmark: true,
 
-      step(now) {
+      step(now, frames) {
         breath = Math.sin(now * 0.0012) * 0.12
-        wobble *= 0.92
+        wobble *= WOBBLE_FADE ** frames
       },
 
       draw(ctx, palette) {
