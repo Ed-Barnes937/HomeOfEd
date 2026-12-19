@@ -16,6 +16,9 @@ import {
 
 type Box = { x: number; y: number; width: number; height: number }
 type Point = { x: number; y: number }
+type DrawnText = { text: string; x: number; y: number; width: number; size: number }
+
+const WOTD_CAPTION = 'do you know the meaning of'
 
 const TAP_SLOP = 8
 const PROBES = [POURING_PROBE, READING_PROBE, CORNER_PROBE]
@@ -82,6 +85,28 @@ export class SandboxPom extends BasePage {
       }
     })
     return () => page.evaluate(() => (globalThis as unknown as { __frames: number }).__frames)
+  }
+
+  static async recordCanvasText(page: Page): Promise<void> {
+    await page.evaluate(() => {
+      const scope = globalThis as unknown as { __canvasText: DrawnText[] }
+      scope.__canvasText = []
+      const proto = CanvasRenderingContext2D.prototype
+      const clear = proto.clearRect
+      const fill = proto.fillText
+      proto.clearRect = function (...args) {
+        scope.__canvasText = []
+        return clear.apply(this, args)
+      }
+      proto.fillText = function (text, x, y, maxWidth) {
+        const size = Number(/(\d+(?:\.\d+)?)px/.exec(this.font)?.[1] ?? 0)
+        const width = this.measureText(text).width
+        scope.__canvasText.push({ text, x, y, width, size })
+        return maxWidth === undefined
+          ? fill.call(this, text, x, y)
+          : fill.call(this, text, x, y, maxWidth)
+      }
+    })
   }
 
   async verifyIsShown(): Promise<void> {
@@ -313,6 +338,29 @@ export class SandboxPom extends BasePage {
     await this.waitForSettledStage()
     const label = (await this.apps().getByRole('link', { name, exact: true }).boundingBox())!
     return { x: label.x + label.width / 2 - width / 2, y: label.y - height - 2, width, height }
+  }
+
+  async verifyWordOfTheDayAsks(word: string): Promise<void> {
+    await expect
+      .poll(async () => (await this.wordOfTheDayText()).map(({ text }) => text).join(' '))
+      .toBe(`${WOTD_CAPTION} "${word}"?`)
+  }
+
+  async verifyWordOfTheDayKeepsToItsRoom(roomWidth: number): Promise<void> {
+    await this.waitForSettledStage()
+    const own = (await this.apps().getByRole('link', { name: 'WOTD', exact: true }).boundingBox())!
+    const neighbours = (await this.boxes(this.labels())).filter(
+      (box) => box.x !== own.x || box.y !== own.y,
+    )
+    const centre = own.x + own.width / 2
+    const lines = await this.wordOfTheDayText()
+    expect(lines).toHaveLength(2)
+    for (const { x, y, width, size } of lines) {
+      const ink = { x, y: y - size * 0.8, width, height: size * 1.05 }
+      expect(ink.x).toBeGreaterThanOrEqual(centre - roomWidth / 2)
+      expect(ink.x + ink.width).toBeLessThanOrEqual(centre + roomWidth / 2)
+      for (const label of neighbours) expect(intersects(ink, label)).toBe(false)
+    }
   }
 
   async pokeToyIn(room: Box): Promise<void> {
@@ -779,6 +827,13 @@ export class SandboxPom extends BasePage {
     )
     const { x, y } = placed.at(-1)!
     return { x: Math.round(x), y: Math.round(y) }
+  }
+
+  private async wordOfTheDayText(): Promise<DrawnText[]> {
+    const drawn = await this.page.evaluate(
+      () => (globalThis as unknown as { __canvasText: DrawnText[] }).__canvasText,
+    )
+    return drawn.filter(({ text }) => text === WOTD_CAPTION || /^".*"\?$/.test(text))
   }
 
   private apps(): Locator {
