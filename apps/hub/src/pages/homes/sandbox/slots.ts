@@ -36,17 +36,17 @@ const phoneSlots = ({ width: W, height: H, wordmark }: StageGeometry): SlotTable
   const home = segments[0]!
   const floorY = H - floorBand(true)
   return {
-    boids: { x: W * 0.3, y: H * 0.12, size: 120 },
+    boids: { x: W * 0.44, y: H * 0.215, size: 120 },
     fridge: { x: W * 0.27, y: H * 0.69, size: 110 },
     wotd: { x: W / 2, y: wordmark.lastBaseline + fs * 0.42, size: 240 },
     espy: { x: W * 0.27, y: H * 0.81, size: 60 },
-    karesansui: { x: W * 0.77, y: H * 0.69, size: 80 },
+    karesansui: { x: W * 0.81, y: H * 0.69, size: 80 },
     boop: { x: W * 0.5, y: floorY + floorBand(true) / 2, size: 40 },
     silt: { x: home.x + home.width * 0.63, y: 104, size: 40 },
-    armoury: { x: home.x + fs * 0.11, y: home.baseline - fs * 0.7 - 35, size: 70 },
+    armoury: { x: home.x + fs * 0.11, y: home.baseline - fs * 0.7 - 35, size: 65 },
     fleet: { x: W * 0.79, y: H * 0.175, size: 104 },
     boing: { x: 30, y: floorY - 16, size: 56 },
-    heig: { x: W * 0.73, y: H * 0.81, size: 44 },
+    heig: { x: W * 0.81, y: H * 0.81, size: 44 },
   }
 }
 
