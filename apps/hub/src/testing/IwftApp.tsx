@@ -186,10 +186,7 @@ function playAs(name: string, sub: string): void {
 }
 
 function harnessHomePreferences(): HomePreferences {
-  const preferences = createHomePreferences({
-    apps: APPS,
-    storage: new InMemoryPreferenceStorage(),
-  })
+  const preferences = createHomePreferences({ apps: APPS, storage: new InMemoryPreferenceStorage() })
   const saved = pageGlobals[HOME_CHOSEN_KEY]
   if (typeof saved === 'string') preferences.setHome(saved)
   return preferences

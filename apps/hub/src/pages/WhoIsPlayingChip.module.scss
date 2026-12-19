@@ -4,7 +4,7 @@
   display: flex;
   align-items: center;
   max-width: 320px;
-  height: 34px;
+  height: 44px;
   padding: 0 14px;
   border: 1px solid var(--toggle-border);
   border-radius: 999px;
@@ -13,13 +13,6 @@
   font-size: 13px;
   text-decoration: none;
   transition: border-color 0.3s ease;
-
-  // Same 44px touch height as the toggle, without reaching sideways into it.
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -5px 0;
-  }
 
   &:hover {
     border-color: var(--fg);

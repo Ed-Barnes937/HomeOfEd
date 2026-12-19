@@ -42,7 +42,6 @@ export class HomePagePom extends BasePage {
     )
   }
 
-  /** Before mounting: the harness registers "Toy box" and "Console" as well as "Cards". */
   static async givenExtraHomes(page: Page): Promise<void> {
     await page.evaluate((key) => {
       ;(globalThis as unknown as Record<string, unknown>)[key] = true
@@ -80,7 +79,6 @@ export class HomePagePom extends BasePage {
     await expect(this.page.locator('[data-home]')).toHaveCount(1)
   }
 
-  /** The page keeps a marker set before the choice, so a navigation would wipe it. */
   async markThePageAsLoaded(): Promise<void> {
     await this.page.evaluate(() => {
       ;(window as unknown as Record<string, unknown>).__noReload = true
@@ -135,12 +133,9 @@ export class HomePagePom extends BasePage {
     expect(name === 'none').toBe(!animates)
   }
 
-  /** The two controls sit in the viewport, 44px high at least, and do not touch each other. */
-  async verifyCornerControlsAreClear(playerName: string): Promise<void> {
+  async verifyCornerControlsAreClear(): Promise<void> {
     const button = (await this.homesButton().boundingBox())!
-    const chip = (await this.page
-      .getByRole('link', { name: `Playing as ${playerName}. Switch player`, exact: true })
-      .boundingBox())!
+    const chip = (await this.cornerChip().boundingBox())!
     const viewport = this.page.viewportSize()!
     for (const box of [button, chip]) {
       expect(box.height).toBeGreaterThanOrEqual(44)
@@ -151,23 +146,38 @@ export class HomePagePom extends BasePage {
     expect(left.x + left.width).toBeLessThan(right.x)
   }
 
-  /** The controls cover neither the wordmark nor the theme toggle. */
   async verifyCornerControlsCoverNeitherWordmarkNorToggle(): Promise<void> {
-    const corner = (await this.homesButton().boundingBox())!
     const beneath = [
       this.page.getByRole('heading', { name: 'home of ed' }),
       this.page.getByRole('button', { name: 'Toggle light/dark theme' }),
     ]
+    await this.verifyCornerControlsCover(beneath)
+  }
+
+  async verifyCornerControlsCoverNoLink(): Promise<void> {
+    const links = await this.page.locator('[data-home] a[href]').all()
+    expect(links.length).toBeGreaterThan(0)
+    await this.verifyCornerControlsCover(links)
+  }
+
+  private async verifyCornerControlsCover(beneath: Locator[]): Promise<void> {
+    const corner = [await this.homesButton().boundingBox(), await this.cornerChip().boundingBox()]
     for (const locator of beneath) {
       const box = await locator.boundingBox()
       if (box === null) continue
-      const overlaps =
-        corner.x < box.x + box.width &&
-        box.x < corner.x + corner.width &&
-        corner.y < box.y + box.height &&
-        box.y < corner.y + corner.height
-      expect(overlaps).toBe(false)
+      for (const control of corner) {
+        const overlaps =
+          control!.x < box.x + box.width &&
+          box.x < control!.x + control!.width &&
+          control!.y < box.y + box.height &&
+          box.y < control!.y + control!.height
+        expect(overlaps).toBe(false)
+      }
     }
+  }
+
+  private cornerChip(): Locator {
+    return this.page.getByRole('link', { name: /^(Playing as .*\. Switch player|Sign in)$/ })
   }
 
   private homesButton(): Locator {
@@ -208,9 +218,7 @@ export class HomePagePom extends BasePage {
     await expect(circle).toHaveAttribute('href', '/account')
     await expect(this.page.getByText(/playing as/i)).toHaveCount(0)
     await expect(
-      this.page
-        .getByRole('navigation', { name: 'apps' })
-        .getByRole('link', { name: /^Playing as / }),
+      this.page.getByRole('navigation', { name: 'apps' }).getByRole('link', { name: /^Playing as / }),
     ).toHaveCount(0)
   }
 
@@ -221,9 +229,7 @@ export class HomePagePom extends BasePage {
   /** A 44px target in the top band, right of the theme toggle and clear of the wordmark. */
   async verifyPlayerCircleSitsTopRight(): Promise<void> {
     const circle = (await this.anyPlayerCircle().boundingBox())!
-    const toggle = (await this.page
-      .getByRole('button', { name: 'Toggle light/dark theme' })
-      .boundingBox())!
+    const toggle = (await this.page.getByRole('button', { name: 'Toggle light/dark theme' }).boundingBox())!
     const wordmark = (await this.page.getByRole('heading', { name: 'home of ed' }).boundingBox())!
     expect(circle.width).toBeGreaterThanOrEqual(44)
     expect(circle.height).toBeGreaterThanOrEqual(44)

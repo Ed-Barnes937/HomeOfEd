@@ -84,18 +84,22 @@ for (const [width, height] of [
   [390, 844],
 ] as const) {
   for (const colorScheme of ['light', 'dark'] as const) {
-    test(`the homes button and the player circle sit clear at ${width}x${height}, ${colorScheme}`, async ({
-      page,
-      mountApp,
-    }) => {
-      await page.setViewportSize({ width, height })
-      await page.emulateMedia({ colorScheme })
-      await playAs(page, 'Robin')
-      const { root } = await mountApp()
-      await root.verifyIsShown()
+    for (const player of ['Robin', null] as const) {
+      const who = player ?? 'signed out'
+      test(`the corner controls sit clear of the home at ${width}x${height}, ${colorScheme}, ${who}`, async ({
+        page,
+        mountApp,
+      }) => {
+        await page.setViewportSize({ width, height })
+        await page.emulateMedia({ colorScheme })
+        if (player !== null) await playAs(page, player)
+        const { root } = await mountApp()
+        await root.verifyIsShown()
 
-      await root.verifyCornerControlsAreClear('Robin')
-      await root.verifyCornerControlsCoverNeitherWordmarkNorToggle()
-    })
+        await root.verifyCornerControlsAreClear()
+        await root.verifyCornerControlsCoverNeitherWordmarkNorToggle()
+        await root.verifyCornerControlsCoverNoLink()
+      })
+    }
   }
 }
