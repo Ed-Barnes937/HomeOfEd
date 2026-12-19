@@ -122,7 +122,9 @@ describe('Boids toy', () => {
 
     const settled = birdsDrawn(instance)
     expect(after).toEqual(before)
-    expect(birdsWithin(settled, newHome, 220)).toBeGreaterThan(birdsWithin(settled, FLOCK_HOME, 220))
+    expect(birdsWithin(settled, newHome, 220)).toBeGreaterThan(
+      birdsWithin(settled, FLOCK_HOME, 220),
+    )
   })
 
   it('follows the pointer while it moves over the stage, and drifts home once it rests', () => {
