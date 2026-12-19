@@ -3,7 +3,8 @@ import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
 import type { Locator, Page } from '@playwright/test'
 
-import { HOME_CHOSEN_KEY } from './homeFixture.ts'
+import type { AppEntry } from '../pages/appRegistry.ts'
+import { EXTRA_APPS_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
 
 /** What one preview canvas is showing: how much is painted, and what. */
 type PreviewSignature = { painted: number; checksum: number }
@@ -39,6 +40,17 @@ export class HomePagePom extends BasePage {
         ;(globalThis as unknown as Record<string, unknown>)[key] = value
       },
       { key: HOME_CHOSEN_KEY, value: home },
+    )
+  }
+
+  /** Before mounting: an app added to the registry after today's. */
+  static async givenAnotherApp(page: Page, app: AppEntry): Promise<void> {
+    await page.evaluate(
+      ({ key, value }) => {
+        const globals = globalThis as unknown as Record<string, unknown[] | undefined>
+        globals[key] = [...(globals[key] ?? []), value]
+      },
+      { key: EXTRA_APPS_KEY, value: app },
     )
   }
 
@@ -317,6 +329,20 @@ export class HomePagePom extends BasePage {
         return { painted, checksum }
       }),
     )
+  }
+
+  async verifyCardCount(count: number): Promise<void> {
+    await expect(this.cards()).toHaveCount(count)
+  }
+
+  async verifyRailCount(text: string): Promise<void> {
+    await expect(
+      this.page.getByRole('navigation', { name: 'apps' }).getByText(text, { exact: true }),
+    ).toBeVisible()
+  }
+
+  async verifyAppLink(name: string, href: string): Promise<void> {
+    await expect(this.page.getByRole('link', { name })).toHaveAttribute('href', href)
   }
 
   async verifyRailColumns(columns: number): Promise<void> {

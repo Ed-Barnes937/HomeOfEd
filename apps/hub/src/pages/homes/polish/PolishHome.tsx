@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { appDates } from '../../appDates.ts'
-import { APPS } from '../../appRegistry.ts'
 import { pillFor } from '../../pillFor.ts'
 import { type Drive, type Preview, type PreviewKind, startPreview } from '../../previews.ts'
+import { useApps } from '../../useApps.ts'
 import type { HomeProps } from '../homes.ts'
 import styles from './PolishHome.module.scss'
 
@@ -13,9 +13,10 @@ export default function PolishHome({ theme, setTheme }: HomeProps) {
   useHopAnimation(wordmarkRef)
   usePreviews(galleryRef, theme)
 
+  const apps = useApps()
   const now = new Date()
-  const live = APPS.filter((app) => app.href !== null).length
-  const onTheWay = APPS.length - live
+  const live = apps.filter((app) => app.href !== null).length
+  const onTheWay = apps.length - live
 
   return (
     <main className={styles.home} data-theme={theme} data-home="polish">
@@ -59,7 +60,7 @@ export default function PolishHome({ theme, setTheme }: HomeProps) {
           </span>
         </div>
         <div className={styles.gallery} ref={galleryRef}>
-          {APPS.map((app) => {
+          {apps.map((app) => {
             const pill = pillFor(appDates(app.pkg), now)
             const inner = (
               <>

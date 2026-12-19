@@ -1,5 +1,6 @@
 import { appDates } from './pages/appDates.ts'
 import { playAs } from './testing/familySession.ts'
+import { HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
 
 // The pill dates come from what CI recorded, and CI rewrites that file on every
@@ -172,6 +173,29 @@ test('at 1440x800 the rail has three columns and every card fits with nothing sc
   const { root } = await mountApp()
   await root.verifyIsShown()
 
+  await root.verifyRailColumns(3)
+  await root.verifyEveryCardFitsWithNothingScrolling()
+})
+
+test('with a twelfth app added, every card still fits at 1440x800 with nothing scrolling', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await HomePagePom.givenAnotherApp(page, {
+    id: 'kite',
+    name: 'Kite',
+    status: 'LIVE',
+    kind: 'boids',
+    href: 'https://kite.homeofed.com',
+    blurb: 'A kite on a long string.',
+  })
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  await root.verifyCardCount(12)
+  await root.verifyAppLink('Kite', 'https://kite.homeofed.com')
+  await root.verifyRailCount('11 live, 1 on the way')
   await root.verifyRailColumns(3)
   await root.verifyEveryCardFitsWithNothingScrolling()
 })

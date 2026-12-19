@@ -32,14 +32,15 @@ import {
   type HomePreferences,
 } from '../features/homePreferences/homePreferences.ts'
 import { InMemoryPreferenceStorage } from '../features/homePreferences/preferenceStorage.ts'
-import { APPS } from '../pages/appRegistry.ts'
+import { APPS, type AppEntry } from '../pages/appRegistry.ts'
+import { AppsProvider } from '../pages/useApps.ts'
 import { rememberProfile } from '../features/account/silentRenewal.ts'
 import { migrations } from '../server/migrations.ts'
 import { appRouter } from '../server/router.ts'
 import { hubSchema } from '../server/schema.ts'
 import { DrizzleHealthStore } from '../server/store.ts'
 
-import { HOME_CHOSEN_KEY } from './homeFixture.ts'
+import { EXTRA_APPS_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
 import {
   FAMILY_DOWN_KEY,
   FAMILY_DELAYS_KEY,
@@ -182,8 +183,13 @@ function playAs(name: string, sub: string): void {
   document.cookie = `${FAMILY_SESSION_COOKIE}=${payload}.unsigned; path=/`
 }
 
+const harnessApps: readonly AppEntry[] = [
+  ...APPS,
+  ...((pageGlobals[EXTRA_APPS_KEY] as AppEntry[] | undefined) ?? []),
+]
+
 function harnessHomePreferences(): HomePreferences {
-  const preferences = createHomePreferences({ apps: APPS, storage: new InMemoryPreferenceStorage() })
+  const preferences = createHomePreferences({ apps: harnessApps, storage: new InMemoryPreferenceStorage() })
   const saved = pageGlobals[HOME_CHOSEN_KEY]
   if (typeof saved === 'string') preferences.setHome(saved)
   return preferences
@@ -195,5 +201,9 @@ export function IwftApp() {
     void seeded?.then(() => setReady(true))
   }, [])
   const [homePreferences] = useState(harnessHomePreferences)
-  return ready ? <App familyClient={familyClient} homePreferences={homePreferences} /> : null
+  return ready ? (
+    <AppsProvider value={harnessApps}>
+      <App familyClient={familyClient} homePreferences={homePreferences} />
+    </AppsProvider>
+  ) : null
 }
