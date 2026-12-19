@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type Field, type Flock, centreOf, createFlock, stepFlock } from './flock.ts'
+import { type Field, type Flock, centreOf, createFlock, scatter, stepFlock } from './flock.ts'
 
 const openField = (occupied: (x: number, y: number) => boolean = () => false): Field => ({
   width: 600,
@@ -62,5 +62,30 @@ describe('stepFlock', () => {
 
     expect(entered).toBe(false)
     expect(flock.x[0]).toBeGreaterThan(280)
+  })
+
+  it('scatters away from a poke, leaving distant boids alone', () => {
+    const flock = flockAt(
+      [
+        [300, 200],
+        [312, 204],
+        [292, 190],
+        [306, 214],
+        [560, 40],
+      ],
+      [0, -1.2],
+    )
+    const spread = () => {
+      let sum = 0
+      for (let i = 0; i < 4; i++) sum += Math.hypot(flock.x[i]! - 300, flock.y[i]! - 200)
+      return sum / 4
+    }
+    const before = spread()
+
+    scatter(flock, 300, 200)
+    expect([flock.vx[4], flock.vy[4]]).toEqual([0, expect.closeTo(-1.2)])
+    run(flock, openField(), { x: 300, y: 200, eager: false }, 12)
+
+    expect(spread()).toBeGreaterThan(before + 20)
   })
 })

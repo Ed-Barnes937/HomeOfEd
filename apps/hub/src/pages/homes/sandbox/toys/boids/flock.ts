@@ -35,6 +35,8 @@ const LIFT = 0.08
 const ESCAPE = 0.6
 const FLOOR_CLEARANCE = 6
 const FEELER_SPREAD = 0.7
+const SCATTER_REACH = 160
+const SCATTER_KICK = 6
 
 export const createFlock = (count: number): Flock => ({
   count,
@@ -146,5 +148,17 @@ export function stepFlock(flock: Flock, field: Field, goal: Goal): void {
     limitSpeed(flock, i, max)
     x[i]! += vx[i]!
     y[i]! += vy[i]!
+  }
+}
+
+export function scatter(flock: Flock, fromX: number, fromY: number): void {
+  const { count, x, y, vx, vy } = flock
+  for (let i = 0; i < count; i++) {
+    const dx = x[i]! - fromX
+    const dy = y[i]! - fromY
+    const d = Math.hypot(dx, dy) || 1
+    if (d >= SCATTER_REACH) continue
+    vx[i]! += (dx / d) * SCATTER_KICK
+    vy[i]! += (dy / d) * SCATTER_KICK
   }
 }
