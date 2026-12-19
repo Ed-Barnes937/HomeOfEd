@@ -165,6 +165,7 @@ export class SandboxPom extends BasePage {
   }
 
   async tapEmptySpace(at: Point): Promise<void> {
+    await this.waitForSettledStage()
     await expect
       .poll(() => this.page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, at))
       .toBe('CANVAS')
