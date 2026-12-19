@@ -54,6 +54,7 @@ const RESIZE_SETTLE_MS = 120
 const CORNER_MARGIN = 6
 const TAP_SLOP = 8
 const HINT_TOP = 20
+const PILL_INSET = 8
 
 const readPalette = (root: HTMLElement, dark: boolean): Palette => {
   const style = getComputedStyle(root)
@@ -278,7 +279,7 @@ export class SandboxStage {
         moving: toy.labelMoves ?? false,
         ...(box ? { previous: box } : {}),
       })),
-      labelArea(world.width, world.height, this.keepOut),
+      { ...labelArea(world.width, world.height, this.keepOut), floorY: world.floorY + PILL_INSET },
     )
     for (const placed of this.toys) {
       const box = boxes.get(placed.entry.app.id)!

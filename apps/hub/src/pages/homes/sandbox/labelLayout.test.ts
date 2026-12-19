@@ -83,6 +83,25 @@ describe('the sandbox label layout', () => {
     expect(intersects(withFlock.get('flock')!, withFlock.get('fleet')!)).toBe(false)
   })
 
+  it('keeps every label out of the floor band except one whose toy sits in it', () => {
+    const floorY = 730
+    const boxes = layoutLabels(
+      [
+        label('over the floor', 400, 720),
+        label('drifting down', 700, 700, {
+          moving: true,
+          previous: { x: 645, y: 740, width: 110, height: 28 },
+        }),
+        label('on the floor', 1000, 760, { anchor: { x: 1000, y: 760, side: 'right' } }),
+      ],
+      { ...AREA, floorY },
+    )
+
+    expect(boxes.get('over the floor')!.y + 28).toBeLessThanOrEqual(floorY)
+    expect(boxes.get('drifting down')!.y + 28).toBeLessThanOrEqual(floorY)
+    expect(boxes.get('on the floor')).toEqual({ x: 1000, y: 746, width: 110, height: 28 })
+  })
+
   it('glides a moving label past a still one, given where it was, with at most one hop', () => {
     let previous: Box | undefined
     let hops = 0

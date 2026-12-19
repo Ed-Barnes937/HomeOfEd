@@ -18,6 +18,7 @@ type Box = { x: number; y: number; width: number; height: number }
 type Point = { x: number; y: number }
 
 const TAP_SLOP = 8
+const PILL_INSET = 8
 const PROBES = [POURING_PROBE, READING_PROBE, CORNER_PROBE]
 
 const intersects = (a: Box, b: Box): boolean =>
@@ -156,6 +157,18 @@ export class SandboxPom extends BasePage {
         )
       }, offsets)
       expect(hits, `${await link.textContent()} target`).toEqual(offsets.map(() => true))
+    }
+  }
+
+  async verifyOnlyPillInFloorBand(name: string, bandHeight: number): Promise<void> {
+    await expect(this.labels().first()).toBeVisible()
+    const floorY = this.page.viewportSize()!.height - bandHeight
+    for (const label of await this.labels().all()) {
+      const box = (await label.boundingBox())!
+      const text = (await label.textContent())!
+      const pillBottom = box.y + box.height - PILL_INSET
+      if (text === name) expect(pillBottom, `${text} label`).toBeGreaterThan(floorY)
+      else expect(pillBottom, `${text} label`).toBeLessThanOrEqual(floorY)
     }
   }
 

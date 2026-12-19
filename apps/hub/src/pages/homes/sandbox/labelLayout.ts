@@ -25,6 +25,7 @@ export interface LabelRequest {
 export interface LabelArea {
   bounds: { left: number; top: number; right: number; bottom: number }
   keepOut: readonly Box[]
+  floorY?: number
 }
 
 const GAP = 4
@@ -61,7 +62,14 @@ const overlaps = (a: Box, b: Box, gap: number): boolean =>
   a.y < b.y + b.height + gap &&
   b.y < a.y + a.height + gap
 
+const inside = (box: Box, { bounds }: LabelArea): boolean =>
+  box.x >= bounds.left &&
+  box.y >= bounds.top &&
+  box.x + box.width <= bounds.right &&
+  box.y + box.height <= bounds.bottom
+
 const isFree = (box: Box, placed: readonly Box[], area: LabelArea): boolean =>
+  inside(box, area) &&
   placed.every((other) => !overlaps(box, other, GAP)) &&
   area.keepOut.every((zone) => !overlaps(box, zone, 0))
 
@@ -121,12 +129,17 @@ const placeMoving = (request: LabelRequest, placed: readonly Box[], area: LabelA
   return stepToward(previous, target, placed, area) ?? target
 }
 
+const areaFor = ({ anchor }: LabelRequest, area: LabelArea): LabelArea =>
+  area.floorY === undefined || anchor.y >= area.floorY
+    ? area
+    : { ...area, bounds: { ...area.bounds, bottom: Math.min(area.bounds.bottom, area.floorY) } }
+
 export function layoutLabels(requests: readonly LabelRequest[], area: LabelArea): Map<string, Box> {
   const ordered = [...requests.filter((r) => !r.moving), ...requests.filter((r) => r.moving)]
   const boxes = new Map<string, Box>()
   for (const request of ordered) {
     const place = request.moving ? placeMoving : placeOne
-    boxes.set(request.id, place(request, [...boxes.values()], area))
+    boxes.set(request.id, place(request, [...boxes.values()], areaFor(request, area)))
   }
   return new Map(requests.map((request) => [request.id, boxes.get(request.id)!]))
 }

@@ -16,11 +16,11 @@ const HEIG_PHONE_SLOT_AT_844 = { x: 316, y: 684 }
 const HEIG_PHONE_SLOT_AT_760 = { x: 316, y: 616 }
 
 const SIZES = [
-  { name: 'desktop', width: 1440, height: 800 },
-  { name: 'phone', width: 390, height: 844 },
+  { name: 'desktop', width: 1440, height: 800, floorBand: 64 },
+  { name: 'phone', width: 390, height: 844, floorBand: 56 },
 ]
 
-for (const { name, width, height } of SIZES) {
+for (const { name, width, height, floorBand } of SIZES) {
   test(`every released app has a visible 44px link by its name, clear of the others, and HEIG is no link, on a ${name}`, async ({
     page,
     mountApp,
@@ -36,6 +36,7 @@ for (const { name, width, height } of SIZES) {
     await sandbox.verifyLabelsKeepClear()
     await sandbox.verifyLinkTargetsAtLeast(44)
     await sandbox.verifyNoSidewaysScroll()
+    await sandbox.verifyOnlyPillInFloorBand('boop', floorBand)
   })
 
   for (const player of [null, LONG_NAME]) {
