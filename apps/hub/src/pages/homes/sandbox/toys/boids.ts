@@ -1,19 +1,37 @@
 import { fixedSteps } from '../fixedSteps.ts'
-import type { Slot, Toy, World } from '../toy.ts'
+import type { Slot, Toy, ToyInstance, ToySetup, World } from '../toy.ts'
 import {
   type Flock,
   type Goal,
   centreOf,
   createFlock,
-  fitAround,
+  flyTo,
   scatter,
   stepFlock,
 } from './boids/flock.ts'
+import { type Perch, placePerches } from './boids/perches.ts'
+
+export type FlockState = 'perched' | 'flying' | 'landing'
+
+export interface Bird {
+  x: number
+  y: number
+  perched: boolean
+}
+
+export interface BoidsInstance extends ToyInstance {
+  state(): FlockState
+  birds(): Bird[]
+}
+
+export interface BoidsToy extends Toy {
+  create(setup: ToySetup): BoidsInstance
+}
 
 const DESKTOP_COUNT = 38
 const PHONE_COUNT = 22
 const WARM_UP_FRAMES = 240
-const STILL_SCATTER_FRAMES = 30
+const SETTLE_AFTER_STEPS = 150
 const FOLLOW_FOR_MS = 4000
 const HIT_REACH = 16
 const EDGE = 40
@@ -22,7 +40,8 @@ const PHONE_SWING = 0.04
 const PHONE_PATCH = 18
 const BOB = 30
 const PHONE_BOB = 14
-const BIRD_REACH = 8
+const BIRD_LENGTH = 11
+const PERCHED_LIFT = 7
 
 const seed = (flock: Flock, home: Slot, world: World, random: () => number): void => {
   for (let i = 0; i < flock.count; i++) {
@@ -34,12 +53,17 @@ const seed = (flock: Flock, home: Slot, world: World, random: () => number): voi
   }
 }
 
-const drawBirds = (ctx: CanvasRenderingContext2D, flock: Flock, scale: number): void => {
+const drawBirds = (
+  ctx: CanvasRenderingContext2D,
+  flock: Flock,
+  perched: Uint8Array,
+  scale: number,
+): void => {
   ctx.beginPath()
   for (let i = 0; i < flock.count; i++) {
     const x = flock.x[i]!
-    const y = flock.y[i]!
-    const angle = Math.atan2(flock.vy[i]!, flock.vx[i]!)
+    const y = perched[i] ? flock.y[i]! - PERCHED_LIFT * scale : flock.y[i]!
+    const angle = perched[i] ? 0 : Math.atan2(flock.vy[i]!, flock.vx[i]!)
     const c = Math.cos(angle) * scale
     const s = Math.sin(angle) * scale
     ctx.moveTo(x + c * 7, y + s * 7)
@@ -51,12 +75,19 @@ const drawBirds = (ctx: CanvasRenderingContext2D, flock: Flock, scale: number): 
   ctx.fill()
 }
 
-export const createBoidsToy = (random: () => number = Math.random): Toy => ({
+export const createBoidsToy = (random: () => number = Math.random): BoidsToy => ({
   create({ slot, world, reducedMotion }) {
     const flock = createFlock(world.phone ? PHONE_COUNT : DESKTOP_COUNT)
     const scale = world.phone ? 0.9 : 1.1
+    const spacing = Math.ceil(BIRD_LENGTH * scale)
+    const perched = new Uint8Array(flock.count)
+    const perchOf = new Int16Array(flock.count)
     let home = slot
     let frame = 0
+    let state: FlockState = 'flying'
+    let perches: Perch[] = []
+    let idleSteps = 0
+    let seenMovedAt = world.pointer.movedAt
     const stepsFor = fixedSteps()
 
     const idleGoal = (): Goal => {
@@ -84,33 +115,106 @@ export const createBoidsToy = (random: () => number = Math.random): Toy => ({
       return idleGoal()
     }
 
-    const fly = (frames: number): void => {
-      for (let i = 0; i < frames; i++) stepFlock(flock, world, idleGoal())
+    const surfaceAt = ({ x, y }: Perch): number => {
+      let top = y
+      while (top >= world.cell && world.occupied(x, top - 1)) top -= world.cell
+      return top
     }
 
-    const gatherHome = (): void => {
-      for (let i = 0; i < WARM_UP_FRAMES; i++)
-        stepFlock(flock, world, { x: home.x, y: home.y, eager: true })
-      fitAround(flock, home, home.size / 2 - BIRD_REACH)
+    const assignPerches = (): void => {
+      const birds = [...Array(flock.count).keys()].sort((a, b) => flock.x[a]! - flock.x[b]!)
+      const spots = [...perches.keys()].sort((a, b) => perches[a]!.x - perches[b]!.x)
+      birds.forEach((bird, rank) => {
+        perchOf[bird] = spots[Math.floor((rank * spots.length) / flock.count)]!
+      })
+    }
+
+    const settle = (): void => {
+      assignPerches()
+      for (let i = 0; i < flock.count; i++) {
+        const perch = perches[perchOf[i]!]!
+        flock.x[i] = perch.x
+        flock.y[i] = surfaceAt(perch)
+        flock.vx[i] = 0
+        flock.vy[i] = 0
+        perched[i] = 1
+      }
+      state = 'perched'
+    }
+
+    const placeAndSettle = (): void => {
+      perches = placePerches(world, flock.count, spacing, random)
+      if (perches.length > 0) settle()
+    }
+
+    const takeOff = (): void => {
+      idleSteps = 0
+      if (state === 'flying') return
+      state = 'flying'
+      for (let i = 0; i < flock.count; i++) {
+        if (!perched[i]) continue
+        perched[i] = 0
+        flock.vx[i] = (random() - 0.5) * 2
+        flock.vy[i] = -1.5 - random() * 1.5
+      }
+    }
+
+    const fly = (now: number): void => {
+      stepFlock(flock, world, goalAt(now))
+      idleSteps++
+      if (perches.length === 0 || idleSteps < SETTLE_AFTER_STEPS) return
+      state = 'landing'
+      assignPerches()
+    }
+
+    const land = (): void => {
+      let waiting = 0
+      for (let i = 0; i < flock.count; i++) {
+        if (perched[i]) continue
+        const perch = perches[perchOf[i]!]!
+        if (flyTo(flock, i, perch.x, surfaceAt(perch))) perched[i] = 1
+        else waiting++
+      }
+      if (waiting === 0) state = 'perched'
+    }
+
+    const stayPerched = (): void => {
+      for (let i = 0; i < flock.count; i++) flock.y[i] = surfaceAt(perches[perchOf[i]!]!)
     }
 
     seed(flock, home, world, random)
-    if (reducedMotion) gatherHome()
-    else fly(WARM_UP_FRAMES)
+    placeAndSettle()
+    if (state === 'flying' && !reducedMotion)
+      for (let i = 0; i < WARM_UP_FRAMES; i++) stepFlock(flock, world, idleGoal())
 
     return {
       labelMoves: true,
 
+      state: () => state,
+
+      birds: () =>
+        Array.from({ length: flock.count }, (_, i) => ({
+          x: flock.x[i]!,
+          y: flock.y[i]!,
+          perched: perched[i] === 1,
+        })),
+
       step(now, frames) {
+        if (world.pointer.movedAt !== seenMovedAt) {
+          seenMovedAt = world.pointer.movedAt
+          takeOff()
+        }
         for (let i = stepsFor(frames); i > 0; i--) {
           frame++
-          stepFlock(flock, world, goalAt(now))
+          if (state === 'flying') fly(now)
+          else if (state === 'landing') land()
+          else stayPerched()
         }
       },
 
       draw(ctx, palette) {
         ctx.fillStyle = palette.fg
-        drawBirds(ctx, flock, scale)
+        drawBirds(ctx, flock, perched, scale)
       },
 
       hits(x, y) {
@@ -121,12 +225,17 @@ export const createBoidsToy = (random: () => number = Math.random): Toy => ({
       },
 
       poke(x, y) {
+        if (reducedMotion) return
+        takeOff()
         scatter(flock, x, y)
-        if (reducedMotion) fly(STILL_SCATTER_FRAMES)
       },
 
       resize(next) {
         home = next
+        perches = placePerches(world, flock.count, spacing, random)
+        if (perches.length === 0) takeOff()
+        else if (state === 'perched' || reducedMotion) settle()
+        else if (state === 'landing') assignPerches()
       },
 
       label() {

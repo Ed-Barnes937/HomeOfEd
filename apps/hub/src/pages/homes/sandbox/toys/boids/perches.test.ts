@@ -106,7 +106,9 @@ describe('placePerches', () => {
     const perches = placePerches(desktop, 38, 12, random('perches'))
 
     for (const letter of [H, O, M, E, D])
-      expect(perches.filter((perch) => perch.x >= letter[0] && perch.x < letter[2]).length).toBeGreaterThan(1)
+      expect(
+        perches.filter((perch) => perch.x >= letter[0] && perch.x < letter[2]).length,
+      ).toBeGreaterThan(1)
   })
 
   it('places the same perches for the same seed, and others for another seed', () => {
