@@ -169,7 +169,7 @@ a.entry:hover {
   background: var(--toggle-fill);
 
   [aria-checked='true'] > & {
-    background: var(--card-bg);
+    background: #fbf7f0;
     transform: translateX(18px);
   }
 
