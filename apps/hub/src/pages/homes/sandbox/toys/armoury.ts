@@ -29,8 +29,6 @@ const FROZEN_TICKS = 10
 const SPARK_SIZE = 3
 const SETTLED_GLOW = 0.3
 const PHONE_LABEL_RISE = 32
-const FRAME_MS = 1000 / 60
-const MOST_FRAMES_PER_STEP = 3
 
 const between = (low: number, high: number): number => low + Math.random() * (high - low)
 
@@ -136,14 +134,7 @@ export const toy: Toy = {
     let gemIndex = 0
     let frame = 0
     let sinceIdleBurst = IDLE_GAP
-    let lastNow: number | null = null
     let sparks: Spark[] = []
-
-    const framesSince = (now: number): number => {
-      const frames = lastNow === null ? 0 : (now - lastNow) / FRAME_MS
-      lastNow = now
-      return Math.min(Math.max(frames, 0), MOST_FRAMES_PER_STEP)
-    }
 
     const freezeBurst = () => {
       sparks = burstFrom(gemOf(sword), POKE_BURST)
@@ -153,8 +144,7 @@ export const toy: Toy = {
     return {
       behindWordmark: true,
 
-      step(now) {
-        const frames = framesSince(now)
+      step(_now, frames) {
         frame += frames
         sinceIdleBurst += frames
         if (sinceIdleBurst >= IDLE_GAP) {

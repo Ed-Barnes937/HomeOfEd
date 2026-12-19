@@ -124,7 +124,7 @@ describe('Boids toy', () => {
 
     instance.resize!(newHome)
     const after = birdsDrawn(instance)
-    for (let now = 0; now < 10000; now += 16) instance.step(now)
+    for (let now = 0; now < 10000; now += 16) instance.step(now, 1)
 
     const settled = birdsDrawn(instance)
     expect(after).toEqual(before)
@@ -138,10 +138,10 @@ describe('Boids toy', () => {
     const instance = make(world)
     const pointer = { x: 680, y: 380 }
     Object.assign(world.pointer, { ...pointer, inside: true, movedAt: 0 })
-    for (let now = 0; now < 3000; now += 16) instance.step(now)
+    for (let now = 0; now < 3000; now += 16) instance.step(now, 1)
 
     const near = birdsWithin(birdsDrawn(instance), pointer, 120)
-    for (let now = 3000; now < 14000; now += 16) instance.step(now)
+    for (let now = 3000; now < 14000; now += 16) instance.step(now, 1)
 
     expect(near).toBeGreaterThanOrEqual(29)
     expect(birdsWithin(birdsDrawn(instance), pointer, 120)).toBeLessThan(10)
@@ -159,7 +159,7 @@ describe('Boids toy', () => {
     expect(anchor.y).toBeLessThan(middleY - 20)
     instance.poke(birds[0]!.x, birds[0]!.y)
     for (let now = 0; now < 2000; now += 16) {
-      instance.step(now)
+      instance.step(now, 1)
       const next = instance.label()
       biggestStep = Math.max(biggestStep, Math.hypot(next.x - anchor.x, next.y - anchor.y))
       anchor = next

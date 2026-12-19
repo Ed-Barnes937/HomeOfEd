@@ -95,7 +95,7 @@ const make = (world: World, reducedMotion = false): ToyInstance =>
   createBoingToy(unitRandom()).create({ app: boing, slot: cannonSlot(world), world, reducedMotion })
 
 const run = (instance: ToyInstance, frames: number): void => {
-  for (let frame = 0; frame < frames; frame++) instance.step(frame * 16)
+  for (let frame = 0; frame < frames; frame++) instance.step(frame * 16, 1)
 }
 
 describe('boing toy', () => {

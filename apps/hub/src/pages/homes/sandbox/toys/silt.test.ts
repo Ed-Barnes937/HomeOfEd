@@ -68,7 +68,7 @@ const grainsNear = (world: World, x: number, y: number, reach: number): number =
 }
 
 const run = (instance: ToyInstance, frames: number): void => {
-  for (let frame = 0; frame < frames; frame++) instance.step(frame * 16)
+  for (let frame = 0; frame < frames; frame++) instance.step(frame * 16, 1)
 }
 
 const settled = (world: World): boolean =>
@@ -81,7 +81,7 @@ const drag = (
   frames: number,
 ): void => {
   Object.assign(world.pointer, { ...from, inside: true, down: true })
-  instance.step(0)
+  instance.step(0, 1)
   Object.assign(world.pointer, { x: from.x + 12 })
   run(instance, frames)
   world.pointer.down = false

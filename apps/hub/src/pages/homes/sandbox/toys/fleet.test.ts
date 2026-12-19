@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { APPS } from '../../../appRegistry.ts'
+import { frameClock } from '../frameClock.ts'
 import type { Palette, Slot, ToyInstance, World } from '../toy.ts'
 import { toy } from './fleet.ts'
 
@@ -55,7 +56,7 @@ const shipsIn = (instance: ToyInstance): Dot[] => {
 }
 
 const run = (instance: ToyInstance, steps: number): void => {
-  for (let i = 0; i < steps; i++) instance.step(i * 16)
+  for (let i = 0; i < steps; i++) instance.step(i * 16, 1)
 }
 
 const seededRandom = (): (() => number) => {
@@ -70,7 +71,8 @@ const shipsAfterPokeAndWallTime = (intervalMs: number, wallMs: number): Dot[] =>
   vi.spyOn(Math, 'random').mockImplementation(seededRandom())
   const instance = make()
   instance.poke(BIG_PLANET.x, BIG_PLANET.y)
-  for (let now = 0; now <= wallMs; now += intervalMs) instance.step(now)
+  const framesSince = frameClock()
+  for (let now = 0; now <= wallMs; now += intervalMs) instance.step(now, framesSince(now))
   vi.restoreAllMocks()
   return shipsIn(instance)
 }
@@ -109,7 +111,7 @@ describe('the Fleet toy', () => {
     const instance = make()
     let mostInFlight = 0
     for (let i = 0; i < 3000; i++) {
-      instance.step(i * 16)
+      instance.step(i * 16, 1)
       if (i % 25 === 0) mostInFlight = Math.max(mostInFlight, shipsIn(instance).length)
     }
     expect(mostInFlight).toBeGreaterThan(0)

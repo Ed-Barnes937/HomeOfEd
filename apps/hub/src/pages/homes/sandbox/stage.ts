@@ -1,4 +1,5 @@
 import type { AppEntry } from '../../appRegistry.ts'
+import { frameClock } from './frameClock.ts'
 import { type Box, type LabelArea, layoutLabels } from './labelLayout.ts'
 import { slotsFor } from './slots.ts'
 import type { Palette, Slot, Toy, ToyInstance, World } from './toy.ts'
@@ -76,6 +77,7 @@ export class SandboxStage {
   private resizeTimer: ReturnType<typeof setTimeout> | undefined
   private readonly resizeObserver: ResizeObserver
   private readonly cornerObserver: ResizeObserver
+  private readonly framesSince = frameClock()
   private destroyed = false
 
   constructor(options: StageOptions) {
@@ -207,7 +209,8 @@ export class SandboxStage {
 
   private readonly loop = (now: number): void => {
     this.frame = requestAnimationFrame(this.loop)
-    for (const { toy } of this.toys) toy.step(now)
+    const frames = this.framesSince(now)
+    for (const { toy } of this.toys) toy.step(now, frames)
     this.draw()
   }
 

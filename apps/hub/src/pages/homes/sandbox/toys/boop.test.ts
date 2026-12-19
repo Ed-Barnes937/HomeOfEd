@@ -190,19 +190,19 @@ describe('the boop toy', () => {
     const settled = cellsOf(instance)
     const litIndex = settled.findIndex((cell, i) => i > 0 && cell.lit)
 
-    instance.step(0)
+    instance.step(0, 1)
     expect(drawn(instance).dots.map((dot) => dot.x)).toEqual([settled[0]!.x])
 
-    instance.step(litIndex * 210)
+    instance.step(litIndex * 210, 1)
     const passing = drawn(instance)
     expect(passing.dots.map((dot) => dot.x)).toEqual([settled[litIndex]!.x])
     expect(passing.dots[0]!.y).toBeGreaterThan(settled[litIndex]!.y + settled[litIndex]!.size / 2)
     expect(passing.cells[litIndex]!.size).toBeGreaterThan(settled[litIndex]!.size)
     expect(passing.cells[litIndex]!.alpha).toBeGreaterThan(settled[litIndex]!.alpha)
 
-    for (let i = 1; i < 60; i++) instance.step(litIndex * 210 + i * 2)
+    for (let i = 1; i < 60; i++) instance.step(litIndex * 210 + i * 2, 1)
     expect(cellsOf(instance)[litIndex]!.size).toBeCloseTo(settled[litIndex]!.size, 0)
-    for (let i = 0; i < 200; i++) instance.step(i * 50)
+    for (let i = 0; i < 200; i++) instance.step(i * 50, 1)
     expect(FakeAudioContext.opened).toHaveLength(0)
   })
 
