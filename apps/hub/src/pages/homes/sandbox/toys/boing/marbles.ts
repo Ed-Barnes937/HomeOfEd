@@ -56,12 +56,15 @@ export const createMarbles = (capacity: number): Marbles => ({
   colour: new Uint8Array(capacity),
 })
 
+export const dropOldest = (marbles: Marbles): void => {
+  const { x, y, vx, vy, r, colour } = marbles
+  for (const lane of [x, y, vx, vy, r, colour]) lane.copyWithin(0, 1)
+  marbles.count--
+}
+
 export const addMarble = (marbles: Marbles, marble: Marble): void => {
   const { x, y, vx, vy, r, colour } = marbles
-  if (marbles.count === marbles.capacity) {
-    for (const lane of [x, y, vx, vy, r, colour]) lane.copyWithin(0, 1)
-    marbles.count--
-  }
+  if (marbles.count === marbles.capacity) dropOldest(marbles)
   const i = marbles.count++
   x[i] = marble.x
   y[i] = marble.y

@@ -1,5 +1,5 @@
 import type { Toy } from '../toy.ts'
-import { addMarble, createMarbles, type Marbles, stepMarbles } from './boing/marbles.ts'
+import { addMarble, createMarbles, dropOldest, type Marbles, stepMarbles } from './boing/marbles.ts'
 
 const MARBLE_COLOURS = ['#f28c28', '#1fa99c', '#ffc83a'] as const
 const BARREL = '#f28c28'
@@ -20,6 +20,8 @@ const HIT_REACH = 34
 const FLOOR_GAP = 10
 const SETTLE_FRAMES = 600
 const RESTING_MARBLES = 4
+const ROW_START = 60
+const ROW_GAP = 70
 
 const drawMarbles = (ctx: CanvasRenderingContext2D, marbles: Marbles): void => {
   for (let i = 0; i < marbles.count; i++) {
@@ -61,7 +63,29 @@ export const createBoingToy = (random: () => number = Math.random): Toy => ({
       for (let frame = 0; frame < SETTLE_FRAMES; frame++) stepMarbles(marbles, world)
     }
 
+    const marbleNear = (x: number): boolean => {
+      for (let i = 0; i < marbles.count; i++)
+        if (Math.abs(marbles.x[i]! - x) < radius * 2) return true
+      return false
+    }
+
+    const freeRowSpot = (): number | null => {
+      for (let x = cannon.x + ROW_START; x <= world.width - radius; x += ROW_GAP)
+        if (!marbleNear(x) && !world.occupied(x, world.floorY - radius)) return x
+      return null
+    }
+
+    const restInRow = (): void => {
+      let spot = freeRowSpot()
+      while (spot === null && marbles.count > 0) {
+        dropOldest(marbles)
+        spot = freeRowSpot()
+      }
+      add(spot ?? world.width - radius, world.floorY - radius, 0, 0)
+    }
+
     const fire = (boost: number): void => {
+      if (reducedMotion) return restInRow()
       const angle = AIM - 0.12 + random() * 0.2
       const speed = shotSpeed + boost + (random() * 2 - 1)
       add(
@@ -70,12 +94,12 @@ export const createBoingToy = (random: () => number = Math.random): Toy => ({
         Math.cos(angle) * speed,
         Math.sin(angle) * speed,
       )
-      if (reducedMotion) settle()
-      else kick = 1
+      kick = 1
     }
 
     if (reducedMotion) {
-      for (let i = 0; i < RESTING_MARBLES; i++) add(cannon.x + 60 + i * 70, world.floorY - 30, 0, 0)
+      for (let i = 0; i < RESTING_MARBLES; i++)
+        add(cannon.x + ROW_START + i * ROW_GAP, world.floorY - 30, 0, 0)
       settle()
     }
 

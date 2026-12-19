@@ -165,6 +165,56 @@ describe('boing toy', () => {
       expect(Math.abs(marble.y - (world.floorY - marble.r))).toBeLessThan(1.5)
   })
 
+  it('under reduced motion a cannon poke leaves one new marble at rest just past the row, and the row stays put', () => {
+    const world = fakeWorld()
+    const instance = make(world, true)
+    const cannon = cannonSlot(world)
+    const row = marblesDrawn(instance)
+
+    instance.poke(cannon.x, cannon.y - 10)
+
+    const after = marblesDrawn(instance)
+    const fired = after.at(-1)!
+    const rowEnd = Math.max(...row.map((marble) => marble.x))
+    expect(after).toHaveLength(row.length + 1)
+    expect(after.slice(0, -1)).toEqual(row)
+    expect(fired.x).toBeGreaterThan(rowEnd + fired.r * 2)
+    expect(fired.x).toBeLessThan(rowEnd + 80)
+    expect(Math.abs(fired.y - (world.floorY - fired.r))).toBeLessThan(1.5)
+  })
+
+  it('under reduced motion a cannon poke rests its marble on clear floor, not inside a sand pile', () => {
+    const world = fakeWorld()
+    const instance = make(world, true)
+    const cannon = cannonSlot(world)
+    const rowEnd = Math.max(...marblesDrawn(instance).map((marble) => marble.x))
+    for (let x = rowEnd + 30; x < rowEnd + 110; x += CELL)
+      for (let y = world.floorY - 24; y < world.floorY; y += CELL)
+        world.sand[world.cellAt(x, y)] = 1
+
+    instance.poke(cannon.x, cannon.y - 10)
+
+    const fired = marblesDrawn(instance).at(-1)!
+    expect(world.occupied(fired.x, fired.y)).toBe(false)
+    expect(world.occupied(fired.x, fired.y + fired.r - 2)).toBe(false)
+  })
+
+  it('under reduced motion keeps every marble clear of the cannon however often it is poked, even with no room left', () => {
+    const world = fakeWorld({ width: 400, height: 800, phone: true })
+    const instance = make(world, true)
+    const cannon = cannonSlot(world)
+
+    for (let i = 0; i < 20; i++) instance.poke(cannon.x, cannon.y - 10)
+
+    const marbles = marblesDrawn(instance)
+    expect(marbles.length).toBeGreaterThan(4)
+    for (const marble of marbles) {
+      expect(marble.x - marble.r).toBeGreaterThan(cannon.x + 14)
+      expect(marble.x + marble.r).toBeLessThanOrEqual(world.width)
+      expect(Math.abs(marble.y - (world.floorY - marble.r))).toBeLessThan(1.5)
+    }
+  })
+
   it('draws the same settled frame every time under reduced motion', () => {
     const world = fakeWorld()
 
