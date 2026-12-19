@@ -130,3 +130,41 @@ export function layoutLabels(requests: readonly LabelRequest[], area: LabelArea)
   }
   return new Map(requests.map((request) => [request.id, boxes.get(request.id)!]))
 }
+
+export function placeHint(
+  size: { width: number; height: number },
+  { bounds, keepOut }: LabelArea,
+  top: number,
+): Box {
+  const box = { x: (bounds.left + bounds.right - size.width) / 2, y: top, ...size }
+  for (let blocked = keepOut.filter((zone) => overlaps(box, zone, GAP)); blocked.length > 0; ) {
+    box.y = Math.max(...blocked.map((zone) => zone.y + zone.height)) + GAP
+    blocked = keepOut.filter((zone) => overlaps(box, zone, GAP))
+  }
+  return box
+}
+
+export function placeBlurb(
+  label: Box,
+  size: { width: number; height: number },
+  area: LabelArea,
+): Box {
+  const { bounds, keepOut } = area
+  const rows = [label.y + label.height + GAP, label.y - GAP - size.height]
+  const columns = [
+    label.x,
+    ...keepOut.flatMap((zone) => [zone.x - GAP - size.width, zone.x + zone.width + GAP]),
+  ]
+  const candidates = rows.flatMap((y) =>
+    columns.map((x) => ({
+      x: Math.max(bounds.left, Math.min(x, bounds.right - size.width)),
+      y,
+      ...size,
+    })),
+  )
+  const fits = (box: Box): boolean =>
+    box.y >= bounds.top &&
+    box.y + box.height <= bounds.bottom &&
+    keepOut.every((zone) => !overlaps(box, zone, 0))
+  return candidates.find(fits) ?? clampInto(candidates[0]!, area)
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { type Box, type LabelRequest, layoutLabels } from './labelLayout.ts'
+import { type Box, type LabelRequest, layoutLabels, placeBlurb, placeHint } from './labelLayout.ts'
 
 const AREA = {
   bounds: { left: 8, top: 64, right: 1432, bottom: 794 },
@@ -101,5 +101,56 @@ describe('the sandbox label layout', () => {
     }
 
     expect(hops).toBeLessThanOrEqual(1)
+  })
+})
+
+describe('the sandbox hint placement', () => {
+  const chrome = { x: 10, y: 5, width: 170, height: 50 }
+  const corner = (left: number) => ({ x: left, y: 5, width: 1440 - left, height: 66 })
+  const stage = (keepOut: Box[]) => ({
+    bounds: { left: 8, top: 8, right: 1432, bottom: 794 },
+    keepOut,
+  })
+
+  it('sits centred in the top row when the row has room between the corners', () => {
+    expect(placeHint({ width: 330, height: 16 }, stage([chrome, corner(1230)]), 20)).toEqual({
+      x: 555,
+      y: 20,
+      width: 330,
+      height: 16,
+    })
+  })
+
+  it('drops below the corners when they leave no room in the top row', () => {
+    expect(placeHint({ width: 330, height: 16 }, stage([chrome, corner(700)]), 20)).toEqual({
+      x: 555,
+      y: 75,
+      width: 330,
+      height: 16,
+    })
+  })
+})
+
+describe('the sandbox blurb placement', () => {
+  const size = { width: 240, height: 50 }
+  const tag = (x: number, y: number): Box => ({ x, y, width: 90, height: 28 })
+
+  it('opens under its label, lined up with its left edge', () => {
+    expect(placeBlurb(tag(400, 300), size, AREA)).toEqual({ x: 400, y: 332, ...size })
+  })
+
+  it('stays inside the stage at the right edge', () => {
+    expect(placeBlurb(tag(1300, 300), size, AREA)).toEqual({ x: 1192, y: 332, ...size })
+  })
+
+  it('opens above its label when there is no room below', () => {
+    expect(placeBlurb(tag(400, 740), size, AREA)).toEqual({ x: 400, y: 686, ...size })
+  })
+
+  it('slides clear of the corner controls rather than cover them', () => {
+    const blurb = placeBlurb(tag(1100, 64), size, AREA)
+
+    expect(intersects(blurb, AREA.keepOut[0]!)).toBe(false)
+    expect(blurb).toEqual({ x: 936, y: 96, ...size })
   })
 })
