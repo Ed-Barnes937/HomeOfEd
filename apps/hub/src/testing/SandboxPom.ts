@@ -141,6 +141,32 @@ export class SandboxPom extends BasePage {
     for (const box of hint) for (const corner of chrome) expect(intersects(box, corner)).toBe(false)
   }
 
+  async verifyLinkTargetsAtLeast(size: number): Promise<void> {
+    const links = this.page.locator('a[data-toy]')
+    await expect(links.first()).toBeVisible()
+    const reach = size / 2 - 1
+    const offsets = [-reach, 0, reach].flatMap((dx) => [-reach, 0, reach].map((dy) => [dx, dy]))
+    for (const link of await links.all()) {
+      const hits = await link.evaluate((element, spots) => {
+        const box = element.getBoundingClientRect()
+        const x = box.x + box.width / 2
+        const y = box.y + box.height / 2
+        return spots.map(
+          ([dx, dy]) => document.elementFromPoint(x + dx!, y + dy!)?.closest('a') === element,
+        )
+      }, offsets)
+      expect(hits, `${await link.textContent()} target`).toEqual(offsets.map(() => true))
+    }
+  }
+
+  async verifyNoSidewaysScroll(): Promise<void> {
+    const { scrollWidth, innerWidth } = await this.page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }))
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth)
+  }
+
   async verifyHint(text: string): Promise<void> {
     await expect(this.hint()).toBeVisible()
     await expect(this.hint()).toHaveText(text)
