@@ -92,8 +92,10 @@ export class SandboxPom extends BasePage {
       const scope = globalThis as unknown as { __canvasText: DrawnText[] }
       scope.__canvasText = []
       const proto = CanvasRenderingContext2D.prototype
-      const clear = proto.clearRect
-      const fill = proto.fillText
+      const original = (name: 'clearRect' | 'fillText'): ((...args: unknown[]) => void) =>
+        Object.getOwnPropertyDescriptor(proto, name)!.value as (...args: unknown[]) => void
+      const clear = original('clearRect')
+      const fill = original('fillText')
       proto.clearRect = function (...args) {
         scope.__canvasText = []
         return clear.apply(this, args)
