@@ -18,7 +18,10 @@ const FOLLOW_FOR_MS = 4000
 const HIT_REACH = 16
 const EDGE = 40
 const SWING = 0.28
+const PHONE_SWING = 0.04
+const PHONE_PATCH = 18
 const BOB = 30
+const PHONE_BOB = 14
 const BIRD_REACH = 8
 
 const seed = (flock: Flock, home: Slot, world: World, random: () => number): void => {
@@ -58,11 +61,19 @@ export const createBoidsToy = (random: () => number = Math.random): Toy => ({
 
     const idleGoal = (): Goal => {
       const room = Math.max(0, Math.min(home.x, world.width - home.x) - EDGE)
-      const swing = Math.min(world.width * SWING, room)
+      const swing = Math.min(world.width * (world.phone ? PHONE_SWING : SWING), room)
       return {
         x: home.x + Math.sin(frame * 0.004) * swing,
-        y: home.y + Math.sin(frame * 0.007) * BOB,
+        y: home.y + Math.sin(frame * 0.007) * (world.phone ? PHONE_BOB : BOB),
         eager: false,
+        ...(world.phone && {
+          fence: {
+            left: home.x - PHONE_PATCH,
+            right: home.x + PHONE_PATCH,
+            top: home.y - PHONE_PATCH,
+            bottom: home.y + PHONE_PATCH,
+          },
+        }),
       }
     }
 

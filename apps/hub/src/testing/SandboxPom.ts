@@ -133,10 +133,134 @@ export class SandboxPom extends BasePage {
       ...(await this.boxes(this.allToysButton())),
     ]
     expect(chrome).toHaveLength(4)
+    const hint = (await this.hint().isVisible()) ? await this.boxes(this.hint()) : []
     for (const [i, label] of labels.entries()) {
       for (const other of labels.slice(i + 1)) expect(intersects(label, other)).toBe(false)
-      for (const corner of chrome) expect(intersects(label, corner)).toBe(false)
+      for (const corner of [...chrome, ...hint]) expect(intersects(label, corner)).toBe(false)
     }
+    for (const box of hint) for (const corner of chrome) expect(intersects(box, corner)).toBe(false)
+  }
+
+  async verifyLinkTargetsAtLeast(size: number): Promise<void> {
+    const links = this.page.locator('a[data-toy]')
+    await expect(links.first()).toBeVisible()
+    const reach = size / 2 - 0.5
+    const offsets = [-reach, 0, reach].flatMap((dx) => [-reach, 0, reach].map((dy) => [dx, dy]))
+    for (const link of await links.all()) {
+      const hits = await link.evaluate((element, spots) => {
+        const box = element.getBoundingClientRect()
+        const x = box.x + box.width / 2
+        const y = box.y + box.height / 2
+        return spots.map(
+          ([dx, dy]) => document.elementFromPoint(x + dx!, y + dy!)?.closest('a') === element,
+        )
+      }, offsets)
+      expect(hits, `${await link.textContent()} target`).toEqual(offsets.map(() => true))
+    }
+  }
+
+  async verifyOnlyPillInFloorBand(name: string, bandHeight: number): Promise<void> {
+    await expect(this.labels().first()).toBeVisible()
+    const floorY = this.page.viewportSize()!.height - bandHeight
+    for (const label of await this.labels().all()) {
+      const text = (await label.textContent())!
+      const pillBottom = await label.evaluate(
+        (element) =>
+          element.getBoundingClientRect().bottom -
+          parseFloat(getComputedStyle(element, '::after').bottom),
+      )
+      if (text === name) expect(pillBottom, `${text} label`).toBeGreaterThan(floorY)
+      else expect(pillBottom, `${text} label`).toBeLessThanOrEqual(floorY)
+    }
+  }
+
+  async verifyNoSidewaysScroll(): Promise<void> {
+    const { scrollWidth, innerWidth } = await this.page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }))
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth)
+  }
+
+  async verifyHint(text: string): Promise<void> {
+    await expect(this.hint()).toBeVisible()
+    await expect(this.hint()).toHaveText(text)
+    await expect(this.hint()).toBeInViewport({ ratio: 1 })
+  }
+
+  async verifyHintAboveTheSand(): Promise<void> {
+    await this.waitForSettledStage()
+    await this.page.waitForTimeout(1500)
+    const hint = (await this.hint().boundingBox())!
+    const sand = await this.page.evaluate((box) => {
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
+      const scale = canvas.width / canvas.getBoundingClientRect().width
+      const { data } = canvas
+        .getContext('2d')!
+        .getImageData(box.x * scale, box.y * scale, box.width * scale, box.height * scale)
+      let count = 0
+      for (let i = 0; i < data.length; i += 4) {
+        const [r, g, b, a] = [data[i]!, data[i + 1]!, data[i + 2]!, data[i + 3]!]
+        if (a === 255 && r > g && g > b && r - b > 90) count++
+      }
+      return count
+    }, hint)
+    expect(sand).toBe(0)
+  }
+
+  async verifyHintGone(): Promise<void> {
+    await expect(this.hint()).toBeHidden()
+  }
+
+  async hoverLabel(name: string): Promise<void> {
+    await this.waitForSettledStage()
+    await this.apps().getByText(name, { exact: true }).hover()
+  }
+
+  async hoverToyIn(room: Box): Promise<void> {
+    const at = await this.inkCentre(room)
+    await this.page.mouse.move(at.x, at.y)
+  }
+
+  async tapToyIn(room: Box): Promise<void> {
+    const at = await this.inkCentre(room)
+    await this.page.touchscreen.tap(at.x, at.y)
+  }
+
+  async tabToLabel(name: string): Promise<void> {
+    await this.waitForSettledStage()
+    const link = this.apps().getByRole('link', { name, exact: true })
+    for (let i = 0; i < 20; i++) {
+      await this.page.keyboard.press('Tab')
+      if (await link.evaluate((element) => element === document.activeElement)) return
+    }
+    throw new Error(`Tab never reached ${name}`)
+  }
+
+  async verifyBlurb(text: string): Promise<void> {
+    await expect(this.blurb()).toBeVisible()
+    await expect(this.blurb()).toHaveText(text)
+    await expect(this.blurb()).toBeInViewport({ ratio: 1 })
+  }
+
+  async verifyNoBlurb(): Promise<void> {
+    await expect(this.blurb()).toBeHidden()
+  }
+
+  async verifyBlurbKeepsClear(): Promise<void> {
+    const blurb = (await this.blurb().boundingBox())!
+    const chrome = [
+      ...(await this.boxes(this.page.getByRole('link', { name: /^Sign in$|^Playing as / }))),
+      ...(await this.boxes(this.page.getByRole('button', { name: 'homes', exact: true }))),
+    ]
+    expect(chrome).toHaveLength(2)
+    for (const corner of chrome) expect(intersects(blurb, corner)).toBe(false)
+  }
+
+  async verifyLabelDescribedBy(name: string, blurb: string): Promise<void> {
+    await expect(this.apps().getByRole('link', { name, exact: true })).toHaveAccessibleDescription(
+      blurb,
+    )
   }
 
   async verifyFallbackToyWithWorkingLink(name: string, href: string): Promise<void> {
@@ -659,6 +783,14 @@ export class SandboxPom extends BasePage {
 
   private apps(): Locator {
     return this.page.getByRole('navigation', { name: 'apps' })
+  }
+
+  private hint(): Locator {
+    return this.page.locator('[data-home="sandbox"] [data-hint]')
+  }
+
+  private blurb(): Locator {
+    return this.page.locator('[data-home="sandbox"] [data-blurb]')
   }
 
   private labels(): Locator {

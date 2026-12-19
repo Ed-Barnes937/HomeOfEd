@@ -16,6 +16,7 @@ export interface Goal {
   x: number
   y: number
   eager: boolean
+  fence?: { left: number; right: number; top: number; bottom: number }
 }
 
 const NEIGHBOUR_REACH_SQ = 2800
@@ -29,6 +30,7 @@ const EAGER_SPEED = 4.2
 const IDLE_SPEED = 2.6
 const MIN_SPEED = 1.2
 const MARGIN = 30
+const TOP_MARGIN = 90
 const LOOK_AHEAD = 26
 const SWERVE = 0.22
 const LIFT = 0.08
@@ -119,12 +121,13 @@ const swerveRoundSolids = (flock: Flock, i: number, field: Field): void => {
   if (blocked(field, bx, by)) vy[i]! -= ESCAPE
 }
 
-const keepInside = (flock: Flock, i: number, field: Field): void => {
+const keepInside = (flock: Flock, i: number, field: Field, goal: Goal): void => {
   const { x, y, vx, vy } = flock
-  if (x[i]! < MARGIN) vx[i]! += 0.2
-  if (x[i]! > field.width - MARGIN) vx[i]! -= 0.2
-  if (y[i]! < MARGIN) vy[i]! += 0.2
-  if (y[i]! > field.floorY - 40) vy[i]! -= 0.25
+  if (x[i]! < Math.max(MARGIN, goal.fence?.left ?? 0)) vx[i]! += 0.2
+  if (x[i]! > Math.min(field.width - MARGIN, goal.fence?.right ?? Infinity)) vx[i]! -= 0.2
+  const top = goal.eager ? MARGIN : TOP_MARGIN
+  if (y[i]! < Math.max(top, goal.fence?.top ?? 0)) vy[i] = Math.max(vy[i]!, -1) + 0.3
+  if (y[i]! > Math.min(field.floorY - 40, goal.fence?.bottom ?? Infinity)) vy[i]! -= 0.25
 }
 
 const limitSpeed = (flock: Flock, i: number, max: number): void => {
@@ -144,7 +147,7 @@ export function stepFlock(flock: Flock, field: Field, goal: Goal): void {
     vx[i]! += (goal.x - x[i]!) * pull
     vy[i]! += (goal.y - y[i]!) * pull
     swerveRoundSolids(flock, i, field)
-    keepInside(flock, i, field)
+    keepInside(flock, i, field, goal)
     limitSpeed(flock, i, max)
     x[i]! += vx[i]!
     y[i]! += vy[i]!

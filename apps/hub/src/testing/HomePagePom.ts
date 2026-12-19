@@ -9,7 +9,7 @@ import { EXTRA_APPS_KEY, EXTRA_HOMES_KEY, HOME_CHOSEN_KEY } from './homeFixture.
 /** What one preview canvas is showing: how much is painted, and what. */
 type PreviewSignature = { painted: number; checksum: number }
 
-const HOME_CHUNK = /PolishHome.*\.js/
+const HOME_CHUNK = /SandboxHome.*\.js/
 
 interface HeldBackChunk {
   release(): void

@@ -88,7 +88,10 @@ const probeApp = (id: string, name: string): AppEntry => ({
 export const POURING_PROBE = probeApp('probe-pours', 'Pouring probe')
 export const READING_PROBE = probeApp('probe-reads', 'Reading probe')
 
-export const CORNER_PROBE = probeApp('probe-corner', 'Corner probe')
+export const CORNER_PROBE = {
+  ...probeApp('probe-corner', 'Corner probe'),
+  blurb: 'A probe whose label wants the corner.',
+}
 export const TOP_LEFT_PROBE = probeApp('probe-top-left', 'Top left probe')
 export const SAND_PROBE = probeApp('probe-sand', 'Sand probe')
 

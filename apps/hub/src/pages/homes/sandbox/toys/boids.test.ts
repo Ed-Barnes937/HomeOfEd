@@ -102,6 +102,11 @@ const unitRandom = (): (() => number) => {
 const make = (world: World, reducedMotion = false): ToyInstance =>
   createBoidsToy(unitRandom()).create({ app: boids, slot: FLOCK_HOME, world, reducedMotion })
 
+const birdsCentre = (birds: Bird[]): { x: number; y: number } => ({
+  x: birds.reduce((sum, bird) => sum + bird.x, 0) / birds.length,
+  y: birds.reduce((sum, bird) => sum + bird.y, 0) / birds.length,
+})
+
 const birdsWithin = (birds: Bird[], at: { x: number; y: number }, reach: number): number =>
   birds.filter((bird) => Math.hypot(bird.x - at.x, bird.y - at.y) < reach).length
 
@@ -200,6 +205,70 @@ describe('Boids toy', () => {
 
     expect(near).toBeGreaterThanOrEqual(29)
     expect(birdsWithin(birdsDrawn(instance), pointer, 120)).toBeLessThan(10)
+  })
+
+  it('idles below the top band of the stage, even when solids in its path lift it', () => {
+    const world = fakeWorld({ width: 1440, height: 800 })
+    const fill = (left: number, top: number, right: number, bottom: number): void => {
+      for (let y = top; y < bottom; y += CELL)
+        for (let x = left; x < right; x += CELL) world.solid[world.cellAt(x, y)] = 1
+    }
+    fill(536, 90, 552, world.floorY)
+    fill(860, 100, 1000, 160)
+    const instance = createBoidsToy(unitRandom()).create({
+      app: boids,
+      slot: { x: 720, y: 112, size: 160 },
+      world,
+      reducedMotion: false,
+    })
+    let highest = Infinity
+    for (let now = 0; now < 60000; now += 16) {
+      instance.step(now, 1)
+      for (const bird of birdsDrawn(instance)) highest = Math.min(highest, bird.y)
+    }
+
+    expect(highest).toBeGreaterThan(56)
+  })
+
+  it('follows the pointer up into the top band of the stage', () => {
+    const world = fakeWorld({ width: 1440, height: 800 })
+    const instance = createBoidsToy(unitRandom()).create({
+      app: boids,
+      slot: { x: 720, y: 112, size: 160 },
+      world,
+      reducedMotion: false,
+    })
+    const pointer = { x: 720, y: 40 }
+    Object.assign(world.pointer, { ...pointer, inside: true, movedAt: 0 })
+    let highest = Infinity
+    for (let now = 0; now < 3000; now += 16) {
+      instance.step(now, 1)
+      highest = Math.min(highest, birdsCentre(birdsDrawn(instance)).y)
+    }
+
+    expect(highest).toBeLessThan(pointer.y + 20)
+  })
+
+  it('keeps to a narrow patch round its home on a phone, clear of its neighbours', () => {
+    const world = fakeWorld({ width: 390, height: 844, phone: true })
+    const home = { x: 156, y: 178, size: 120 }
+    const instance = createBoidsToy(unitRandom()).create({
+      app: boids,
+      slot: home,
+      world,
+      reducedMotion: false,
+    })
+    let widest = 0
+    let tallest = 0
+    for (let now = 0; now < 60000; now += 16) {
+      instance.step(now, 1)
+      const centre = birdsCentre(birdsDrawn(instance))
+      widest = Math.max(widest, Math.abs(centre.x - home.x))
+      tallest = Math.max(tallest, Math.abs(centre.y - home.y))
+    }
+
+    expect(widest).toBeLessThan(50)
+    expect(tallest).toBeLessThan(40)
   })
 
   it('labels above its flock and glides with it, never jumping, even through a scatter', () => {

@@ -1,6 +1,6 @@
 import type { AppEntry } from '../../appRegistry.ts'
 import { frameClock } from './frameClock.ts'
-import { type Box, type LabelArea, layoutLabels } from './labelLayout.ts'
+import { type Box, type LabelArea, layoutLabels, placeBlurb, placeHint } from './labelLayout.ts'
 import { slotsFor } from './slots.ts'
 import type { Palette, Slot, Toy, ToyInstance, World } from './toy.ts'
 import { toyFor } from './toyFor.ts'
@@ -20,10 +20,14 @@ export interface StageOptions {
   reducedMotion: boolean
   isDark: () => boolean
   keepClear: readonly (Element | null)[]
+  hint: HTMLElement
+  blurb: HTMLElement
+  onHover: (appId: string | undefined) => void
+  onTap: (appId: string) => void
 }
 
 interface Gesture {
-  pressed: ToyInstance | undefined
+  pressed: PlacedToy | undefined
   owner: ToyInstance | undefined
   x0: number
   y0: number
@@ -39,10 +43,20 @@ interface PlacedToy {
   box: Box | null
 }
 
+interface OpenBlurb {
+  appId: string
+  width: number
+  height: number
+}
+
 const FONT_WAIT_MS = 1800
 const RESIZE_SETTLE_MS = 120
 const CORNER_MARGIN = 6
 const TAP_SLOP = 8
+const HINT_TOP = 20
+
+const pillInsetOf = (label: HTMLElement | undefined): number =>
+  label ? parseFloat(getComputedStyle(label, '::after').bottom) : 0
 
 const readPalette = (root: HTMLElement, dark: boolean): Palette => {
   const style = getComputedStyle(root)
@@ -74,8 +88,11 @@ export class SandboxStage {
   private palette: Palette
   private frame = 0
   private laidOutWidth = 0
+  private pillInset = 0
   private gesture: Gesture | null = null
   private keepOut: Box[] = []
+  private openBlurb: OpenBlurb | null = null
+  private hovered: string | undefined
   private entries: readonly StageEntry[]
   private resizeTimer: ReturnType<typeof setTimeout> | undefined
   private readonly resizeObserver: ResizeObserver
@@ -107,6 +124,7 @@ export class SandboxStage {
       this.layout()
       this.resizeObserver.observe(options.root)
       for (const element of options.keepClear) if (element) this.cornerObserver.observe(element)
+      this.cornerObserver.observe(options.hint)
       if (!options.reducedMotion) this.frame = requestAnimationFrame(this.loop)
     })
   }
@@ -122,6 +140,7 @@ export class SandboxStage {
     const placed = new Map(this.toys.map((toy) => [toy.entry.app.id, toy]))
     const staying = new Set(entries.map((entry) => entry.app.id))
     for (const [id, { toy }] of placed) if (!staying.has(id)) toy.dispose?.()
+    this.pillInset = pillInsetOf(entries[0]?.label)
     this.toys = entries.map((entry) => {
       const slot = slots.get(entry.app.id)!
       const kept = placed.get(entry.app.id)
@@ -139,6 +158,12 @@ export class SandboxStage {
       }
     })
     this.draw()
+  }
+
+  showBlurb(appId: string | null): void {
+    const { blurb } = this.options
+    this.openBlurb = appId ? { appId, width: blurb.offsetWidth, height: blurb.offsetHeight } : null
+    this.placeBlurb()
   }
 
   repaint(): void {
@@ -191,6 +216,7 @@ export class SandboxStage {
     )
     const keepToys = width === this.laidOutWidth && this.toys.length === entries.length
     this.laidOutWidth = width
+    this.pillInset = pillInsetOf(entries[0]?.label)
     this.toys = entries.map((entry, i) => {
       const slot = slots.get(entry.app.id)!
       return {
@@ -258,7 +284,10 @@ export class SandboxStage {
         moving: toy.labelMoves ?? false,
         ...(box ? { previous: box } : {}),
       })),
-      labelArea(world.width, world.height, this.keepOut),
+      {
+        ...labelArea(world.width, world.height, this.keepOut),
+        floorY: world.floorY + this.pillInset,
+      },
     )
     for (const placed of this.toys) {
       const box = boxes.get(placed.entry.app.id)!
@@ -272,14 +301,28 @@ export class SandboxStage {
       placed.entry.label.style.transform = `translate(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px)`
       placed.entry.label.style.visibility = 'visible'
     }
+    this.placeBlurb()
   }
 
-  private toyAt(x: number, y: number): ToyInstance | undefined {
+  private placeBlurb(): void {
+    const { blurb } = this.options
+    const { openBlurb, world } = this
+    const label = openBlurb && this.toys.find((toy) => toy.entry.app.id === openBlurb.appId)?.box
+    if (!openBlurb || !label || !world) {
+      delete blurb.dataset.open
+      return
+    }
+    const box = placeBlurb(label, openBlurb, labelArea(world.width, world.height, this.keepOut))
+    blurb.style.transform = `translate(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px)`
+    blurb.dataset.open = ''
+  }
+
+  private placedAt(x: number, y: number): PlacedToy | undefined {
     const frontFirst = [
       ...this.toys.filter(({ toy }) => !toy.behindWordmark),
       ...this.toys.filter(({ toy }) => toy.behindWordmark),
     ].reverse()
-    return frontFirst.find(({ toy }) => toy.hits(x, y))?.toy
+    return frontFirst.find(({ toy }) => toy.hits(x, y))
   }
 
   private pointAt(event: PointerEvent): [number, number] {
@@ -288,9 +331,9 @@ export class SandboxStage {
   }
 
   private measureCorner(): void {
-    const { keepClear, root } = this.options
+    const { keepClear, root, hint } = this.options
     const origin = root.getBoundingClientRect()
-    this.keepOut = keepClear.flatMap((element) => {
+    const corners = keepClear.flatMap((element) => {
       if (!element) return []
       const rect = element.getBoundingClientRect()
       return {
@@ -300,6 +343,28 @@ export class SandboxStage {
         height: rect.height + CORNER_MARGIN * 2,
       }
     })
+    const spot = placeHint(
+      { width: hint.offsetWidth, height: hint.offsetHeight },
+      labelArea(root.clientWidth, root.clientHeight, corners),
+      HINT_TOP,
+    )
+    hint.style.transform = `translate(${spot.x.toFixed(1)}px, ${spot.y.toFixed(1)}px)`
+    hint.dataset.placed = ''
+    this.keepOut = [
+      ...corners,
+      {
+        x: spot.x - CORNER_MARGIN,
+        y: spot.y - CORNER_MARGIN,
+        width: spot.width + CORNER_MARGIN * 2,
+        height: spot.height + CORNER_MARGIN * 2,
+      },
+    ]
+  }
+
+  private hover(appId: string | undefined): void {
+    if (appId === this.hovered) return
+    this.hovered = appId
+    this.options.onHover(appId)
   }
 
   private trackPointer(event: PointerEvent): [number, number] {
@@ -316,8 +381,8 @@ export class SandboxStage {
     if (!this.world) return
     this.options.canvas.setPointerCapture(event.pointerId)
     const [x, y] = this.trackPointer(event)
-    const pressed = this.toyAt(x, y)
-    const owner = pressed?.pointerDown ? pressed : undefined
+    const pressed = this.placedAt(x, y)
+    const owner = pressed?.toy.pointerDown ? pressed.toy : undefined
     Object.assign(this.world.pointer, { down: true, grabbed: owner !== undefined })
     this.gesture = { pressed, owner, x0: x, y0: y, moved: false }
     owner?.pointerDown!(x, y)
@@ -334,15 +399,19 @@ export class SandboxStage {
       this.afterGesture()
       return
     }
-    this.options.canvas.style.cursor = this.toyAt(x, y) ? 'pointer' : ''
+    const placed = this.placedAt(x, y)
+    this.options.canvas.style.cursor = placed ? 'pointer' : ''
+    if (event.pointerType !== 'touch') this.hover(placed?.entry.app.id)
   }
 
   private readonly onPointerUp = (event: PointerEvent): void => {
     const gesture = this.endGesture(event)
     if (!gesture || gesture.moved) return
     const [x, y] = this.pointAt(event)
-    if (gesture.pressed) gesture.pressed.poke(x, y)
-    else for (const { toy } of this.toys) toy.pokeEmpty?.(x, y)
+    if (gesture.pressed) {
+      gesture.pressed.toy.poke(x, y)
+      this.options.onTap(gesture.pressed.entry.app.id)
+    } else for (const { toy } of this.toys) toy.pokeEmpty?.(x, y)
     this.afterGesture()
   }
 
@@ -363,6 +432,7 @@ export class SandboxStage {
 
   private readonly onPointerLeave = (): void => {
     if (this.world) this.world.pointer.inside = false
+    this.hover(undefined)
   }
 
   private readonly onFontsLoaded = (): void => {

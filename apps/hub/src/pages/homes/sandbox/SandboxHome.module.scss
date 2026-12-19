@@ -102,11 +102,8 @@
   gap: 6px;
   box-sizing: border-box;
   max-width: min(300px, calc(100vw - 16px));
-  padding: 5px 11px 5px 9px;
-  border: 1px solid var(--card-border);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--card-bg) 86%, transparent);
-  box-shadow: 0 4px 10px -6px rgba(0, 0, 0, 0.35);
+  min-height: 44px;
+  padding: 0 12px 0 10px;
   color: var(--fg);
   font:
     600 12.5px/1.25 'Space Grotesk',
@@ -116,7 +113,8 @@
   white-space: nowrap;
   visibility: hidden;
   pointer-events: auto;
-  backdrop-filter: blur(3px);
+  isolation: isolate;
+  outline: none;
   will-change: transform;
 
   &::before {
@@ -128,17 +126,31 @@
     background: var(--live);
   }
 
-  &:focus-visible {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 8px 0;
+    z-index: -1;
+    border: 1px solid var(--card-border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card-bg) 86%, transparent);
+    box-shadow: 0 4px 10px -6px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(3px);
+  }
+
+  &:focus-visible::after {
     outline: 3px solid var(--fg);
     outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    transition:
-      background 0.2s,
-      box-shadow 0.2s;
+    &::after {
+      transition:
+        background 0.2s,
+        box-shadow 0.2s;
+    }
 
-    &:hover {
+    &:hover::after {
       box-shadow: var(--card-shadow-hover);
     }
   }
@@ -152,5 +164,57 @@
     height: 6px;
     border: 1.5px dashed var(--soon);
     background: transparent;
+  }
+}
+
+.hint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  margin: 0;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+
+  &:not([data-placed]) {
+    visibility: hidden;
+  }
+}
+
+.hintGone {
+  opacity: 0;
+  visibility: hidden;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 1s,
+      visibility 0s 1s;
+  }
+}
+
+.blurb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  max-width: min(260px, calc(100vw - 16px));
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow-hover);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.35;
+  pointer-events: none;
+
+  &:not([data-open]),
+  &:empty {
+    visibility: hidden;
   }
 }

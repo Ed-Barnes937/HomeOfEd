@@ -12,16 +12,16 @@ const MAGNET_COLOURS = ['#d98a5b', '#7fa99b', '#c96a58']
 const WORD_WIDE = 70
 const FALLBACK_BLOCKS = ['#ff6b5c', '#b78bff']
 const ABOVE_THE_FLOOR = { x: 0, y: 0, width: 1440, height: 736 }
-const HEIG_PHONE_SLOT_AT_844 = { x: 285, y: 684 }
-const HEIG_PHONE_SLOT_AT_760 = { x: 285, y: 616 }
+const HEIG_PHONE_SLOT_AT_844 = { x: 316, y: 684 }
+const HEIG_PHONE_SLOT_AT_760 = { x: 316, y: 616 }
 
 const SIZES = [
-  { name: 'desktop', width: 1440, height: 800 },
-  { name: 'phone', width: 390, height: 844 },
+  { name: 'desktop', width: 1440, height: 800, floorBand: 64 },
+  { name: 'phone', width: 390, height: 844, floorBand: 56 },
 ]
 
-for (const { name, width, height } of SIZES) {
-  test(`every released app has a visible link by its name and HEIG is no link, on a ${name}`, async ({
+for (const { name, width, height, floorBand } of SIZES) {
+  test(`every released app has a visible 44px link by its name, clear of the others, and HEIG is no link, on a ${name}`, async ({
     page,
     mountApp,
   }) => {
@@ -34,6 +34,9 @@ for (const { name, width, height } of SIZES) {
     for (const app of releasedApps()) await sandbox.verifyAppLink(app.name, app.href!)
     for (const app of unreleasedApps()) await sandbox.verifyComingSoonIsNotALink(app.name)
     await sandbox.verifyLabelsKeepClear()
+    await sandbox.verifyLinkTargetsAtLeast(44)
+    await sandbox.verifyNoSidewaysScroll()
+    await sandbox.verifyOnlyPillInFloorBand('boop', floorBand)
   })
 
   for (const player of [null, LONG_NAME]) {

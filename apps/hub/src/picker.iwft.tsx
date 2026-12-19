@@ -7,6 +7,7 @@ test('choosing a home swaps it in place, and the choice survives a remount', asy
   mountApp,
 }) => {
   await HomePagePom.givenExtraHomes(page)
+  await HomePagePom.givenSavedHome(page, 'polish')
   const { root } = await mountApp()
   await root.verifyHomeIsShown('polish')
   await root.markThePageAsLoaded()
@@ -27,6 +28,7 @@ test('the picker lists every registered home and marks the current one for a scr
   mountApp,
 }) => {
   await HomePagePom.givenExtraHomes(page)
+  await HomePagePom.givenSavedHome(page, 'polish')
   const { root } = await mountApp()
   await root.verifyIsShown()
 
@@ -41,6 +43,7 @@ test('the picker works by keyboard alone, and Escape returns focus to the button
   mountApp,
 }) => {
   await HomePagePom.givenExtraHomes(page)
+  await HomePagePom.givenSavedHome(page, 'polish')
   const { root } = await mountApp()
   await root.verifyIsShown()
 
@@ -94,6 +97,7 @@ for (const [width, height] of [
         await page.setViewportSize({ width, height })
         await page.emulateMedia({ colorScheme })
         if (player !== null) await playAs(page, player)
+        await HomePagePom.givenSavedHome(page, 'polish')
         const { root } = await mountApp()
         await root.verifyIsShown()
 
