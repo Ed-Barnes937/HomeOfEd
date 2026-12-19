@@ -234,6 +234,16 @@ Tests to copy from boop:
 - `playerChange.iwft.tsx`: a switched player reloads the page, but not
   `/shared`, where the visitor's edit survives.
 
+### 1c. Put the app on the homepage (every app)
+
+Add one entry to `APPS` in `apps/hub/src/pages/appRegistry.ts`: `id`, `name`,
+`kind` (the preview drawer in `pages/previews.ts`), `href`, `pkg` (the workspace
+package name, so the New and Updated pills work), `status` and a one-line
+play-first `blurb`. Use `href: null` and `status: 'SOON'` for an app that is not
+released yet. The app then appears in all four homepage homes with a generic
+fallback toy; a bespoke toy for the Sandbox and Toy box homes is an optional
+follow-up. See [ADR 0147](../adr/0147-hub-homepage-homes.md).
+
 ---
 
 ## 2. Add a database (database-backed apps only)

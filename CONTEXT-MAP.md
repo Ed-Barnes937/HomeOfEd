@@ -13,7 +13,7 @@ file just means that context's domain model hasn't been written down yet.
 - `apps/family/CONTEXT.md` — not yet written
 - [`apps/fleet/CONTEXT.md`](apps/fleet/CONTEXT.md) - planet, neutral, ships, fleet, send, fraction (the glossary for the Fleet conquest game)
 - `apps/fridge/CONTEXT.md` — not yet written
-- `apps/hub/CONTEXT.md` — not yet written
+- [`apps/hub/CONTEXT.md`](apps/hub/CONTEXT.md) - home, shell, registry, toy, fallback toy, preferences
 - `apps/karesansui/CONTEXT.md` — not yet written
 - `apps/sprout/CONTEXT.md` — not yet written
 - `apps/sprout-pipeline/CONTEXT.md` — not yet written

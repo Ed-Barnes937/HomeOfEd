@@ -1,8 +1,9 @@
 # apps/hub — scoped rules
 
-The launcher/landing app at the apex `homeofed.com`. Routes: `/`, the
-wordmark, the app rail (nav, links) and a "who's playing" chip linking to
-`/account`; and `/account`, **the whole estate's account UI** (spec §6,
+The launcher/landing app at the apex `homeofed.com`. Routes: `/`, a
+shell that lazy-loads the visitor's chosen **home** (the homepage layout, see
+[ADR 0147](../../docs/adr/0147-hub-homepage-homes.md)) beside a "who's playing"
+chip linking to `/account`; and `/account`, **the whole estate's account UI** (spec §6,
 [ADR 0081](../../docs/adr/0081-hub-account-ui.md)): signed in, a "who is
 playing" picker, with everything else at its child route `/account/settings`
 ([ADR 0103](../../docs/adr/0103-account-picker-and-settings.md)).
@@ -33,6 +34,12 @@ src/
     pages/_paperTokens.scss  the warm-paper palette, one definition for every screen
     pages/HomeShell.tsx  the eager `/` shell: who's-playing chip, saved home read before
                     first render, the home lazy-loaded from pages/homes/homes.ts
+    pages/homes/    homes.ts is the registry of homes (id, label, lazy load, thumbnail);
+                    each home is its own folder and chunk (polish/PolishHome.tsx)
+    pages/appRegistry.ts  the one typed list of apps every home reads
+    pages/previews.ts     the canvas preview drawers keyed by kind, and drivePreview
+    features/homePreferences/  chosen home, sandbox toggles and last-opened stamps
+                    in localStorage behind a storage interface and an in-memory fake
     pages/account/    the /account screens: AccountPage, the WhoIsPlaying picker,
                     and SettingsPanel with its cards
     features/account/ the family-service seam: familyClient (context + prod
@@ -98,7 +105,13 @@ playwright-ct.config.ts  defineIwftConfig({ ctPort: 3100 })
     (`scripts/docker-stack-sign-in.mjs` drives it). Do not add a dev-only
     backdoor that stamps a parent.
 - Card previews honour `prefers-reduced-motion`: a new card's drawer returns
-  `drivePreview(frame, drive, settle)` (`pages/homes/polish/PolishHome.tsx`) so that under
+  `drivePreview(frame, drive, settle)` (`pages/previews.ts`) so that under
   reduce it draws `settle` frames once, never schedules rAF, and repaints on a
   theme change. Any other per-frame clock (the WOTD typewriter's interval) must
   be skipped under reduce too.
+- **Every home reads the one registry** (`pages/appRegistry.ts`); a home never
+  keeps its own app list. A released app has a real `<a href>` in every home. The
+  preferences store refuses a sandbox-toggle change that would leave fewer than 2
+  released apps on.
+- **Preferences go through `features/homePreferences`**, never `localStorage`
+  directly, so tests use the in-memory fake.
