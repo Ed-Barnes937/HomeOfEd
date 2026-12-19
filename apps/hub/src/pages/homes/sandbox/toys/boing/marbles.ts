@@ -38,8 +38,12 @@ const REST_SPEED = 0.6
 const SUPPORT_REACH = 1.5
 const KNOCK = 0.9
 
-const PROBE_X = Float32Array.from({ length: PROBES }, (_, k) => Math.cos((k * Math.PI * 2) / PROBES))
-const PROBE_Y = Float32Array.from({ length: PROBES }, (_, k) => Math.sin((k * Math.PI * 2) / PROBES))
+const PROBE_X = Float32Array.from({ length: PROBES }, (_, k) =>
+  Math.cos((k * Math.PI * 2) / PROBES),
+)
+const PROBE_Y = Float32Array.from({ length: PROBES }, (_, k) =>
+  Math.sin((k * Math.PI * 2) / PROBES),
+)
 
 export const createMarbles = (capacity: number): Marbles => ({
   count: 0,

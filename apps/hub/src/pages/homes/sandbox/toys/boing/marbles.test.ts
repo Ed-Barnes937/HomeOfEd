@@ -68,7 +68,8 @@ describe('stepMarbles', () => {
 describe('addMarble', () => {
   it('drops the oldest marble once the cap is reached', () => {
     const marbles = createMarbles(3)
-    for (const x of [10, 20, 30, 40]) addMarble(marbles, { x, y: 0, vx: 0, vy: 0, r: RADIUS, colour: 0 })
+    for (const x of [10, 20, 30, 40])
+      addMarble(marbles, { x, y: 0, vx: 0, vy: 0, r: RADIUS, colour: 0 })
 
     expect(marbles.count).toBe(3)
     expect([...marbles.x]).toEqual([20, 30, 40])

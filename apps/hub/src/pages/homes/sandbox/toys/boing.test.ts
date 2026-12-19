@@ -97,7 +97,8 @@ describe('boing toy', () => {
     const marbles = marblesDrawn(make(world, true))
 
     expect(marbles.length).toBeGreaterThanOrEqual(3)
-    for (const marble of marbles) expect(Math.abs(marble.y - (world.floorY - marble.r))).toBeLessThan(1.5)
+    for (const marble of marbles)
+      expect(Math.abs(marble.y - (world.floorY - marble.r))).toBeLessThan(1.5)
   })
 
   it('is hit at the cannon, and a poke fires a marble up and away from it', () => {
@@ -153,7 +154,8 @@ describe('boing toy', () => {
 
     const after = marblesDrawn(instance)
     expect(after).toHaveLength(before + 1)
-    for (const marble of after) expect(Math.abs(marble.y - (world.floorY - marble.r))).toBeLessThan(1.5)
+    for (const marble of after)
+      expect(Math.abs(marble.y - (world.floorY - marble.r))).toBeLessThan(1.5)
   })
 
   it('labels above the cannon on a desktop and to its right on a phone', () => {

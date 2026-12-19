@@ -9,6 +9,15 @@ const SPOUT_TAP_DEPTH = 10
 const BOIDS_LABEL_LIFT = 34
 const FLOCK_SEARCH = 160
 const CROWD_REACH = 40
+const FLOOR_BAND = 64
+const CANNON = { x: 44, lift: 28 }
+const MARBLE_COLOURS = [
+  [242, 140, 40],
+  [31, 169, 156],
+  [255, 200, 58],
+]
+const CANNON_CLEARANCE = 90
+const MARBLE_AREA = { least: 120, most: 400 }
 
 type Poke = { at: Point; crowdBefore: number }
 
@@ -60,6 +69,45 @@ export class SandboxToysPom extends SandboxPom {
 
   async verifyMoreSandThan(before: number, atLeast: number): Promise<void> {
     await expect.poll(() => this.sandPixels()).toBeGreaterThan(before + atLeast)
+  }
+
+  async pokeBoingCannon(): Promise<void> {
+    await this.waitForSettledStage()
+    const { height } = this.page.viewportSize()!
+    await this.page.mouse.click(CANNON.x, height - FLOOR_BAND - CANNON.lift)
+  }
+
+  async marblePixels(): Promise<number> {
+    await this.waitForSettledStage()
+    return this.page.evaluate(
+      ({ colours, clearance }) => {
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
+        const scale = canvas.width / canvas.getBoundingClientRect().width
+        const left = Math.round(clearance * scale)
+        const { data } = canvas
+          .getContext('2d')!
+          .getImageData(left, 0, canvas.width - left, canvas.height)
+        let marble = 0
+        for (let i = 0; i < data.length; i += 4)
+          if (
+            data[i + 3] === 255 &&
+            colours.some(
+              ([r, g, b]) =>
+                Math.abs(data[i]! - r!) < 6 &&
+                Math.abs(data[i + 1]! - g!) < 6 &&
+                Math.abs(data[i + 2]! - b!) < 6,
+            )
+          )
+            marble++
+        return marble / (scale * scale)
+      },
+      { colours: MARBLE_COLOURS, clearance: CANNON_CLEARANCE },
+    )
+  }
+
+  async verifyOneMoreMarbleThan(before: number): Promise<void> {
+    await expect.poll(() => this.marblePixels()).toBeGreaterThan(before + MARBLE_AREA.least)
+    expect(await this.marblePixels()).toBeLessThan(before + MARBLE_AREA.most)
   }
 
   private inkPoints(around: Point, reach: number): Promise<Point[]> {
