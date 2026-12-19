@@ -256,3 +256,55 @@ test('fridge magnets and espy switched off in the store leave their rooms empty'
   await sandbox.verifyRoomIsBlank({ x: 842, y: 76, width: 160, height: 120 })
   await sandbox.verifyRoomIsBlank({ x: 58, y: 398, width: 100, height: 100 })
 })
+
+test('poking karesansui rakes a new pattern, under reduced motion so nothing else moves', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  const room = await sandbox.roomAboveLabel('karesansui')
+  const before = await sandbox.roomLook(room)
+
+  await sandbox.pokeToyIn(room)
+
+  await expect.poll(async () => (await sandbox.roomLook(room)).checksum).not.toBe(before.checksum)
+})
+
+test('poking the word of the day shows the next word, under reduced motion so nothing else moves', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  const room = await sandbox.roomAboveLabel('WOTD', { width: 300, height: 44 })
+  const before = await sandbox.roomLook(room)
+
+  await sandbox.pokeToyIn(room)
+
+  await expect.poll(async () => (await sandbox.roomLook(room)).checksum).not.toBe(before.checksum)
+})
+
+test('karesansui and the word of the day switched off in the store leave their rooms empty', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenSwitchedOff(page, ['karesansui', 'wotd'])
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  await sandbox.verifyIsShown()
+
+  await sandbox.verifyAbsent('karesansui')
+  await sandbox.verifyAbsent('WOTD')
+  await sandbox.verifyRoomIsBlank({ x: 1193, y: 566, width: 120, height: 120 })
+  await sandbox.verifyRoomIsBlank({ x: 570, y: 518, width: 300, height: 42 })
+})

@@ -164,10 +164,10 @@ export class SandboxPom extends BasePage {
     await this.page.mouse.click(at.x, at.y)
   }
 
-  async roomAboveLabel(name: string): Promise<Box> {
+  async roomAboveLabel(name: string, { width = 140, height = 108 } = {}): Promise<Box> {
     await this.waitForSettledStage()
     const label = (await this.apps().getByRole('link', { name, exact: true }).boundingBox())!
-    return { x: label.x + label.width / 2 - 70, y: label.y - 110, width: 140, height: 108 }
+    return { x: label.x + label.width / 2 - width / 2, y: label.y - height - 2, width, height }
   }
 
   async pokeToyIn(room: Box): Promise<void> {
