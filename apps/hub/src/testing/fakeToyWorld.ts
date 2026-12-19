@@ -50,8 +50,10 @@ export function drawnFrame(instance: ToyInstance, palette: Palette = PALETTE): D
     {
       get:
         (_, name: string) =>
-        (...args: unknown[]) =>
-          calls.push({ name, args }),
+        (...args: unknown[]) => {
+          calls.push({ name, args })
+          return name === 'measureText' ? { width: String(args[0]).length * 10 } : undefined
+        },
       set: (_, name: string, value: unknown) => {
         calls.push({ name: `set ${name}`, args: [value] })
         return true
