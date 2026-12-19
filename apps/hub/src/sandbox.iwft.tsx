@@ -8,6 +8,8 @@ import { POURING_PROBE, READING_PROBE } from './testing/probeToys.ts'
 import { SandboxPom } from './testing/SandboxPom.ts'
 
 const LONG_NAME = 'Bartholomew Montgomery-Fitzwilliam'
+const MAGNET_COLOURS = ['#d98a5b', '#7fa99b', '#c96a58']
+const WORD_WIDE = 120
 
 const SIZES = [
   { name: 'desktop', width: 1440, height: 800 },
@@ -213,11 +215,32 @@ test('poking the fridge magnets tips one, under reduced motion so nothing else m
   await mountApp()
   const sandbox = new SandboxPom(page)
   const room = await sandbox.roomAboveLabel('fridge magnets')
+  for (const colour of MAGNET_COLOURS)
+    expect(await sandbox.countColour(room, [colour])).toBeGreaterThan(0)
   const before = await sandbox.roomLook(room)
 
   await sandbox.pokeToyIn(room)
 
   await expect.poll(async () => (await sandbox.roomLook(room)).checksum).not.toBe(before.checksum)
+})
+
+test('a fridge magnet dragged by the mouse lands where it is dropped', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  const room = await sandbox.roomAboveLabel('fridge magnets')
+  const drop = { x: room.x - 100, y: room.y + 120 }
+  const landing = { x: drop.x - 30, y: drop.y - 30, width: 60, height: 60 }
+  expect(await sandbox.countColour(landing, MAGNET_COLOURS)).toBe(0)
+
+  await sandbox.dragToyIn(room, drop)
+
+  await expect.poll(() => sandbox.countColour(landing, MAGNET_COLOURS)).toBeGreaterThan(400)
 })
 
 test('poking espy leaves an ink splat beside it, under reduced motion so nothing else moves', async ({
@@ -267,11 +290,13 @@ test('poking karesansui rakes a new pattern, under reduced motion so nothing els
   await mountApp()
   const sandbox = new SandboxPom(page)
   const room = await sandbox.roomAboveLabel('karesansui')
-  const before = await sandbox.roomLook(room)
+  const before = await sandbox.accentLook(room)
+  expect(before.count).toBeGreaterThan(50)
 
   await sandbox.pokeToyIn(room)
 
-  await expect.poll(async () => (await sandbox.roomLook(room)).checksum).not.toBe(before.checksum)
+  await expect.poll(async () => (await sandbox.accentLook(room)).checksum).not.toBe(before.checksum)
+  expect((await sandbox.accentLook(room)).count).toBeGreaterThan(50)
 })
 
 test('poking the word of the day shows the next word, under reduced motion so nothing else moves', async ({
@@ -284,11 +309,13 @@ test('poking the word of the day shows the next word, under reduced motion so no
   await mountApp()
   const sandbox = new SandboxPom(page)
   const room = await sandbox.roomAboveLabel('WOTD', { width: 300, height: 44 })
+  expect(await sandbox.inkSpan(room)).toBeGreaterThan(WORD_WIDE)
   const before = await sandbox.roomLook(room)
 
   await sandbox.pokeToyIn(room)
 
   await expect.poll(async () => (await sandbox.roomLook(room)).checksum).not.toBe(before.checksum)
+  expect(await sandbox.inkSpan(room)).toBeGreaterThan(WORD_WIDE)
 })
 
 test('karesansui and the word of the day switched off in the store leave their rooms empty', async ({

@@ -177,6 +177,83 @@ export class SandboxPom extends BasePage {
   }
 
   async pokeToyIn(room: Box): Promise<void> {
+    const at = await this.inkCentre(room)
+    await this.page.mouse.click(at.x, at.y)
+  }
+
+  async dragToyIn(room: Box, to: Point): Promise<void> {
+    const from = await this.inkCentre(room)
+    await this.page.mouse.move(from.x, from.y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(to.x, to.y, { steps: 8 })
+    await this.page.mouse.up()
+  }
+
+  countColour(area: Box, colours: readonly string[]): Promise<number> {
+    return this.page.evaluate(
+      ({ box, hexes }) => {
+        const wanted = new Set(hexes.map((hex) => hex.toLowerCase()))
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
+        const scale = canvas.width / canvas.getBoundingClientRect().width
+        const { data } = canvas
+          .getContext('2d')!
+          .getImageData(box.x * scale, box.y * scale, box.width * scale, box.height * scale)
+        let count = 0
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] !== 255) continue
+          const rgb = [data[i]!, data[i + 1]!, data[i + 2]!]
+          if (wanted.has(`#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`)) count++
+        }
+        return count
+      },
+      { box: area, hexes: [...colours] },
+    )
+  }
+
+  accentLook(area: Box): Promise<{ count: number; checksum: number }> {
+    return this.page.evaluate((box) => {
+      const root = document.querySelector<HTMLElement>('[data-home="sandbox"]')!
+      const probe = document.createElement('canvas').getContext('2d')!
+      probe.fillStyle = getComputedStyle(root).getPropertyValue('--accent').trim()
+      probe.fillRect(0, 0, 1, 1)
+      const [r, g, b] = probe.getImageData(0, 0, 1, 1).data
+      const canvas = root.querySelector('canvas')!
+      const scale = canvas.width / canvas.getBoundingClientRect().width
+      const { data } = canvas
+        .getContext('2d')!
+        .getImageData(box.x * scale, box.y * scale, box.width * scale, box.height * scale)
+      let count = 0
+      let checksum = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] !== r || data[i + 1] !== g || data[i + 2] !== b || data[i + 3] !== 255) continue
+        count++
+        checksum = (checksum * 31 + i + 1) % 2147483647
+      }
+      return { count, checksum }
+    }, area)
+  }
+
+  inkSpan(area: Box): Promise<number> {
+    return this.page.evaluate((box) => {
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
+      const scale = canvas.width / canvas.getBoundingClientRect().width
+      const width = Math.round(box.width * scale)
+      const { data } = canvas
+        .getContext('2d')!
+        .getImageData(box.x * scale, box.y * scale, width, box.height * scale)
+      let left = Infinity
+      let right = -Infinity
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] === 0) continue
+        const column = ((i - 3) / 4) % width
+        left = Math.min(left, column)
+        right = Math.max(right, column)
+      }
+      return right < left ? 0 : (right - left + 1) / scale
+    }, area)
+  }
+
+  private async inkCentre(room: Box): Promise<Point> {
     const at = await this.page.evaluate((box) => {
       const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
       const scale = canvas.width / canvas.getBoundingClientRect().width
@@ -196,7 +273,7 @@ export class SandboxPom extends BasePage {
       }
       return { x: box.x + sumX / count / scale, y: box.y + sumY / count / scale }
     }, room)
-    await this.page.mouse.click(Math.round(at.x), Math.round(at.y))
+    return { x: Math.round(at.x), y: Math.round(at.y) }
   }
 
   roomLook(room: Box): Promise<{ painted: number; checksum: number }> {
