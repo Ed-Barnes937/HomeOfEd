@@ -17,8 +17,8 @@ describe('fixedSteps', () => {
     const stepsFor = fixedSteps()
 
     expect([0.5, 0.5, 0.5, 0.5].map(stepsFor)).toEqual([1, 0, 1, 0])
-    expect(total(fixedSteps(), Array(120).fill(0.5))).toBe(60)
-    expect(total(fixedSteps(), Array(60).fill(0.4))).toBe(24)
+    expect(total(fixedSteps(), Array<number>(120).fill(0.5))).toBe(60)
+    expect(total(fixedSteps(), Array<number>(60).fill(0.4))).toBe(24)
   })
 
   it('keeps one step a frame when 60Hz frame times jitter either side of a frame', () => {
