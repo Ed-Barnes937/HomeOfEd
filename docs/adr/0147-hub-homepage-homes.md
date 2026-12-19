@@ -34,6 +34,17 @@ stick on that device. The spec is `.scratch/homepage-homes/spec.md`.
   registry must give a working, linked entry in all four homes with no other
   change; bespoke toys are optional follow-ups. The New and Updated pills keep
   coming from `appDates` and `pillFor`, so no home invents its own.
+  - The sandbox toy contract (`pages/homes/sandbox/toy.ts`): one file per app
+    id under `sandbox/toys/` exports `toy` with `create(setup)`. The instance
+    must have `step(now, frames)`, `draw`, `hits`, `poke`, `label` and
+    `resize`; `dispose`, `pokeEmpty`, the pointer channels, `behindWordmark`
+    and `labelMoves` are optional. `resize` is required so a kept toy always
+    follows its slot; `dispose` lets a toy clean up shared state when it is
+    switched off.
+  - `frames` is the time since the last step in 60Hz frames (0 on the first
+    step, capped at 3). A toy advances by it rather than once per step, so it
+    runs at the same speed on a 60Hz and a 120Hz screen. Under reduced motion
+    `step` is never called.
 - **Choices saved on the device.** The chosen home, the sandbox toggles and the
   last-opened stamps live in `localStorage` (keys `hoe.home.chosen`,
   `hoe.home.sandboxOff`, `hoe.home.lastOpened`), behind a small storage
