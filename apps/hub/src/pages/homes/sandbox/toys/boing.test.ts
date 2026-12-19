@@ -53,6 +53,7 @@ interface Disc {
   x: number
   y: number
   r: number
+  fill: string
 }
 
 const marblesDrawn = (instance: ToyInstance): Disc[] => {
@@ -73,7 +74,7 @@ const marblesDrawn = (instance: ToyInstance): Disc[] => {
     lineTo: ignore,
     fill: ignore,
     arc(x: number, y: number, r: number) {
-      if (MARBLE_COLOURS.has(fill) && r > 5) discs.push({ x, y, r })
+      if (MARBLE_COLOURS.has(fill) && r > 5) discs.push({ x, y, r, fill })
     },
   }
   instance.draw(ctx as unknown as CanvasRenderingContext2D, PALETTE)
@@ -142,7 +143,7 @@ describe('boing toy', () => {
     instance.pokeEmpty!(400, world.floorY + 20)
     expect(marblesDrawn(instance)).toHaveLength(0)
     instance.pokeEmpty!(400, 200)
-    expect(marblesDrawn(instance)).toEqual([{ x: 400, y: 200, r: 9.5 }])
+    expect(marblesDrawn(instance)).toMatchObject([{ x: 400, y: 200, r: 9.5 }])
   })
 
   it('settles a tapped marble straight away under reduced motion', () => {
@@ -156,6 +157,25 @@ describe('boing toy', () => {
     expect(after).toHaveLength(before + 1)
     for (const marble of after)
       expect(Math.abs(marble.y - (world.floorY - marble.r))).toBeLessThan(1.5)
+  })
+
+  it('draws the same settled frame every time under reduced motion', () => {
+    const world = fakeWorld()
+
+    expect(marblesDrawn(make(world, true))).toEqual(marblesDrawn(make(world, true)))
+  })
+
+  it('keeps its marbles through a resize and moves the cannon to the new slot', () => {
+    const world = fakeWorld()
+    const instance = make(world, true)
+    const before = marblesDrawn(instance)
+    const moved = { x: 60, y: world.floorY - 18, size: 70 }
+
+    instance.resize!(moved)
+
+    expect(marblesDrawn(instance)).toEqual(before)
+    expect(instance.hits(moved.x, moved.y - 10)).toBe(true)
+    expect(instance.hits(44 - 20, moved.y - 10)).toBe(false)
   })
 
   it('labels above the cannon on a desktop and to its right on a phone', () => {

@@ -45,6 +45,7 @@ export const toy: Toy = {
     const shotSpeed = world.phone ? 10 : 13.5
     let untilShot = FIRST_SHOT_FRAMES
     let kick = 0
+    let shots = 0
 
     const add = (x: number, y: number, vx: number, vy: number): void =>
       addMarble(marbles, {
@@ -53,7 +54,7 @@ export const toy: Toy = {
         vx,
         vy,
         r: radius,
-        colour: Math.floor(Math.random() * MARBLE_COLOURS.length),
+        colour: shots++ % MARBLE_COLOURS.length,
       })
 
     const settle = (): void => {
@@ -124,6 +125,12 @@ export const toy: Toy = {
       pokeEmpty(x, y) {
         if (y >= world.floorY - FLOOR_GAP) return
         add(x, y, Math.random() * 2 - 1, 0)
+        if (reducedMotion) settle()
+      },
+
+      resize(moved) {
+        cannon.x = moved.x
+        cannon.y = moved.y
         if (reducedMotion) settle()
       },
 
