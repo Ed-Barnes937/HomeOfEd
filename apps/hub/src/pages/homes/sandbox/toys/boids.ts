@@ -42,7 +42,7 @@ export const toy: Toy = {
   create({ slot, world, reducedMotion }) {
     const flock = createFlock(world.phone ? PHONE_COUNT : DESKTOP_COUNT)
     const scale = world.phone ? 0.9 : 1.1
-    const home = slot
+    let home = slot
     let frame = 0
 
     const idleGoal = (): Goal => {
@@ -92,6 +92,10 @@ export const toy: Toy = {
       poke(x, y) {
         scatter(flock, x, y)
         if (reducedMotion) fly(STILL_SCATTER_FRAMES)
+      },
+
+      resize(next) {
+        home = next
       },
 
       label() {

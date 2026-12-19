@@ -110,6 +110,21 @@ describe('Boids toy', () => {
     expect(birdsWithin(birdsDrawn(instance), bird, 40)).toBeLessThan(crowdBefore / 2)
   })
 
+  it('keeps its flock through a resize and then flies round its new home', () => {
+    const world = fakeWorld()
+    const instance = make(world)
+    const before = birdsDrawn(instance)
+    const newHome = { x: 640, y: 300, size: 160 }
+
+    instance.resize!(newHome)
+    const after = birdsDrawn(instance)
+    for (let now = 0; now < 10000; now += 16) instance.step(now)
+
+    const settled = birdsDrawn(instance)
+    expect(after).toEqual(before)
+    expect(birdsWithin(settled, newHome, 220)).toBeGreaterThan(birdsWithin(settled, FLOCK_HOME, 220))
+  })
+
   it('follows the pointer while it moves over the stage, and drifts home once it rests', () => {
     const world = fakeWorld()
     const instance = make(world)
