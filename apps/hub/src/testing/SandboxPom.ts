@@ -292,6 +292,52 @@ export class SandboxPom extends BasePage {
     await expect(row.getByRole('switch')).toHaveCount(0)
   }
 
+  async switchToy(name: string, on: boolean): Promise<void> {
+    const toggle = this.allToysSwitch(name)
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-checked', String(on))
+  }
+
+  async followListedLink(name: string, href: string): Promise<void> {
+    await this.page.route(`${href}/**`, (route) =>
+      route.fulfill({ contentType: 'text/html', body: `<h1>${name}</h1>` }),
+    )
+    await this.allToysRow(name).getByRole('link').click()
+    await expect(this.page).toHaveURL(`${href}/`)
+  }
+
+  async verifyProbeIsDrawn(app: string, drawn: boolean): Promise<void> {
+    await expect(this.labels().first()).toBeVisible()
+    const at = await this.probeAt(app)
+    const square = { x: at.x - 10, y: at.y - 10, width: 20, height: 20 }
+    if (drawn) await expect.poll(() => this.accentShare(square)).toBeGreaterThan(0.95)
+    else await expect.poll(() => this.accentShare(square)).toBeLessThan(0.5)
+  }
+
+  private accentShare(area: Box): Promise<number> {
+    return this.page.evaluate((box) => {
+      const root = document.querySelector<HTMLElement>('[data-home="sandbox"]')!
+      const probe = document.createElement('canvas').getContext('2d')!
+      probe.fillStyle = getComputedStyle(root).getPropertyValue('--accent').trim()
+      probe.fillRect(0, 0, 1, 1)
+      const [r, g, b] = probe.getImageData(0, 0, 1, 1).data
+      const canvas = root.querySelector('canvas')!
+      const scale = canvas.width / canvas.getBoundingClientRect().width
+      const { data } = canvas
+        .getContext('2d')!
+        .getImageData(box.x * scale, box.y * scale, box.width * scale, box.height * scale)
+      let accent = 0
+      for (let i = 0; i < data.length; i += 4)
+        if (data[i] === r && data[i + 1] === g && data[i + 2] === b && data[i + 3] === 255)
+          accent++
+      return accent / (data.length / 4)
+    }, area)
+  }
+
+  private allToysSwitch(name: string): Locator {
+    return this.allToysList().getByRole('switch', { name: `${name} in the sandbox` })
+  }
+
   private allToysButton(): Locator {
     return this.page.getByRole('button', { name: /^all toys/ })
   }
