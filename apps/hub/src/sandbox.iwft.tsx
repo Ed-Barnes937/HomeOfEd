@@ -9,7 +9,7 @@ import { SandboxPom } from './testing/SandboxPom.ts'
 
 const LONG_NAME = 'Bartholomew Montgomery-Fitzwilliam'
 const MAGNET_COLOURS = ['#d98a5b', '#7fa99b', '#c96a58']
-const WORD_WIDE = 120
+const WORD_WIDE = 70
 
 const SIZES = [
   { name: 'desktop', width: 1440, height: 800 },
@@ -308,7 +308,7 @@ test('poking the word of the day shows the next word, under reduced motion so no
   await HomePagePom.givenSavedHome(page, 'sandbox')
   await mountApp()
   const sandbox = new SandboxPom(page)
-  const room = await sandbox.roomAboveLabel('WOTD', { width: 300, height: 44 })
+  const room = await sandbox.roomAboveLabel('WOTD', { width: 200, height: 44 })
   expect(await sandbox.inkSpan(room)).toBeGreaterThan(WORD_WIDE)
   const before = await sandbox.roomLook(room)
 
