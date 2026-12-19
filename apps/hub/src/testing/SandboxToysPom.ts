@@ -241,7 +241,11 @@ export class SandboxToysPom extends SandboxPom {
   }
 
   private async nearestInk(around: Point, reach: number): Promise<Point> {
-    const ink = await this.inkPoints(around, reach)
+    const ink = await this.page.evaluate(
+      (points) =>
+        points.filter(({ x, y }) => document.elementFromPoint(x, y)?.tagName === 'CANVAS'),
+      await this.inkPoints(around, reach),
+    )
     expect(ink.length).toBeGreaterThan(0)
     const distance = (p: Point) => Math.hypot(p.x - around.x, p.y - around.y)
     const nearest = ink.reduce((best, p) => (distance(p) < distance(best) ? p : best))
