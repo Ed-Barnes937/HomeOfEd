@@ -10,6 +10,7 @@ import {
   PROBE_LOG_KEY,
   type ProbeEntry,
   READING_PROBE,
+  TOP_LEFT_PROBE,
 } from './probeToys.ts'
 
 type Box = { x: number; y: number; width: number; height: number }
@@ -48,6 +49,10 @@ export class SandboxPom extends BasePage {
 
   static async givenToyWhoseLabelWantsTheCorner(page: Page): Promise<void> {
     await SandboxPom.givenToys(page, [CORNER_PROBE])
+  }
+
+  static async givenToyWhoseLabelWantsTheTopLeft(page: Page): Promise<void> {
+    await SandboxPom.givenToys(page, [TOP_LEFT_PROBE])
   }
 
   private static async givenToys(page: Page, apps: AppEntry[]): Promise<void> {
@@ -120,8 +125,9 @@ export class SandboxPom extends BasePage {
       ...(await this.boxes(this.page.getByRole('link', { name: /^Sign in$|^Playing as / }))),
       ...(await this.boxes(this.page.getByRole('button', { name: 'homes', exact: true }))),
       ...(await this.boxes(this.page.getByRole('button', { name: 'Toggle light/dark theme' }))),
+      ...(await this.boxes(this.allToysButton())),
     ]
-    expect(chrome).toHaveLength(3)
+    expect(chrome).toHaveLength(4)
     for (const [i, label] of labels.entries()) {
       for (const other of labels.slice(i + 1)) expect(intersects(label, other)).toBe(false)
       for (const corner of chrome) expect(intersects(label, corner)).toBe(false)
@@ -292,6 +298,47 @@ export class SandboxPom extends BasePage {
     await expect(row.getByRole('switch')).toHaveCount(0)
   }
 
+  async openAllToysByKeyboard(): Promise<void> {
+    await this.waitForSettledStage()
+    await this.allToysButton().focus()
+    await this.page.keyboard.press('Enter')
+    await expect(this.allToysList()).toBeVisible()
+    await expect(this.allToysButton()).toHaveAttribute('aria-expanded', 'true')
+  }
+
+  async tabTo(name: RegExp): Promise<void> {
+    await this.page.keyboard.press('Tab')
+    await expect(this.page.locator(':focus')).toHaveAccessibleName(name)
+  }
+
+  async pressSpaceAndVerifySwitch(name: string, on: boolean): Promise<void> {
+    await this.page.keyboard.press('Space')
+    await expect(this.allToysSwitch(name)).toHaveAttribute('aria-checked', String(on))
+  }
+
+  async closeAllToysWithEscape(): Promise<void> {
+    await this.page.keyboard.press('Escape')
+    await expect(this.allToysList()).toHaveCount(0)
+    await expect(this.allToysButton()).toBeFocused()
+    await expect(this.allToysButton()).toHaveAttribute('aria-expanded', 'false')
+  }
+
+  async verifyAllToysListScrollsInsideItself(): Promise<void> {
+    const list = this.allToysList()
+    const viewport = this.page.viewportSize()!
+    const box = (await list.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height)
+    expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+    const last = list.getByRole('listitem').last()
+    await expect(last).not.toBeInViewport({ ratio: 1 })
+    await this.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await this.page.mouse.wheel(0, 4000)
+    await expect(last).toBeInViewport({ ratio: 1 })
+    expect(await this.page.evaluate(() => window.scrollY)).toBe(0)
+  }
+
   async switchToy(name: string, on: boolean): Promise<void> {
     const toggle = this.allToysSwitch(name)
     await toggle.click()
@@ -340,8 +387,7 @@ export class SandboxPom extends BasePage {
         .getImageData(box.x * scale, box.y * scale, box.width * scale, box.height * scale)
       let accent = 0
       for (let i = 0; i < data.length; i += 4)
-        if (data[i] === r && data[i + 1] === g && data[i + 2] === b && data[i + 3] === 255)
-          accent++
+        if (data[i] === r && data[i + 1] === g && data[i + 2] === b && data[i + 3] === 255) accent++
       return accent / (data.length / 4)
     }, area)
   }

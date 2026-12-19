@@ -149,3 +149,64 @@ test('after switching apps off in the sandbox, the Cards home still shows every 
   await root.verifyCardCount(APPS.length)
   for (const app of releasedApps()) await root.verifyAppLink(app.name, app.href!)
 })
+
+test('the all toys button and list work by keyboard alone, and Escape returns focus to the button', async ({
+  page,
+  mountApp,
+}) => {
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+
+  await sandbox.openAllToysByKeyboard()
+  await sandbox.tabTo(/^Boids\b/)
+  await sandbox.tabTo(/^Boids in the sandbox$/)
+  await sandbox.pressSpaceAndVerifySwitch('Boids', false)
+  await sandbox.verifyAbsent('Boids')
+  await sandbox.verifyAllToysCount(releasedApps().length - 1)
+  await sandbox.pressSpaceAndVerifySwitch('Boids', true)
+  await sandbox.verifyAppLink('Boids', 'https://boids.homeofed.com')
+
+  await sandbox.closeAllToysWithEscape()
+})
+
+test('on a phone the open list fits the screen and scrolls inside itself', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  for (const id of ['kite', 'yoyo', 'spinning-top'])
+    await HomePagePom.givenAnotherApp(page, {
+      id,
+      name: id,
+      status: 'LIVE',
+      kind: 'idle',
+      href: `https://${id}.homeofed.com`,
+      blurb: 'A toy that is not built yet, to make the list long.',
+    })
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  await sandbox.openAllToys()
+
+  await sandbox.verifyAllToysListScrollsInsideItself()
+})
+
+for (const { name, width, height } of [
+  { name: 'desktop', width: 1440, height: 800 },
+  { name: 'phone', width: 390, height: 844 },
+]) {
+  test(`a label that wants the top-left keeps clear of the theme toggle and the all toys button, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await HomePagePom.givenSavedHome(page, 'sandbox')
+    await SandboxPom.givenToyWhoseLabelWantsTheTopLeft(page)
+    await mountApp()
+    const sandbox = new SandboxPom(page)
+    await sandbox.verifyIsShown()
+
+    await sandbox.verifyLabelsKeepClear()
+  })
+}

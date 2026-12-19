@@ -20,7 +20,7 @@ const record = (entry: ProbeEntry): void => {
   ;(scope[PROBE_LOG_KEY] ??= []).push(entry)
 }
 
-const probeToy = (role: 'pours' | 'reads' | 'wantsTheCorner'): Toy => ({
+const probeToy = (role: 'pours' | 'reads' | 'wantsTheCorner' | 'wantsTheTopLeft'): Toy => ({
   create({ app, slot, world }) {
     let at = slot
     let pokes = 0
@@ -58,10 +58,11 @@ const probeToy = (role: 'pours' | 'reads' | 'wantsTheCorner'): Toy => ({
         at = next
         log('resize', next.x, next.y)
       },
-      label: () =>
-        role === 'wantsTheCorner'
-          ? { x: world.width - 48, y: 36, side: 'below' }
-          : { x: at.x, y: at.y + HALF + 8, side: 'below' },
+      label: () => {
+        if (role === 'wantsTheCorner') return { x: world.width - 48, y: 36, side: 'below' }
+        if (role === 'wantsTheTopLeft') return { x: 110, y: 30, side: 'below' }
+        return { x: at.x, y: at.y + HALF + 8, side: 'below' }
+      },
     }
   },
 })
@@ -79,9 +80,11 @@ export const POURING_PROBE = probeApp('probe-pours', 'Pouring probe')
 export const READING_PROBE = probeApp('probe-reads', 'Reading probe')
 
 export const CORNER_PROBE = probeApp('probe-corner', 'Corner probe')
+export const TOP_LEFT_PROBE = probeApp('probe-top-left', 'Top left probe')
 
 export const PROBE_TOYS: ReadonlyMap<string, Toy> = new Map([
   [POURING_PROBE.id, probeToy('pours')],
   [READING_PROBE.id, probeToy('reads')],
   [CORNER_PROBE.id, probeToy('wantsTheCorner')],
+  [TOP_LEFT_PROBE.id, probeToy('wantsTheTopLeft')],
 ])

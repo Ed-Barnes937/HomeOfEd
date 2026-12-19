@@ -23,8 +23,7 @@ export function AllToys({ apps, isOn, onSwitch }: AllToysProps) {
     if (!open) return
     const closeOnOutsidePress = (event: PointerEvent) => {
       const target = event.target as Node
-      if (!listRef.current?.contains(target) && !buttonRef.current?.contains(target))
-        setOpen(false)
+      if (!listRef.current?.contains(target) && !buttonRef.current?.contains(target)) setOpen(false)
     }
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
