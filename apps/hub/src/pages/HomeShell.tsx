@@ -41,7 +41,7 @@ export function HomeShell() {
       <Suspense fallback={null}>
         <Home theme={theme} setTheme={setTheme} />
       </Suspense>
-      <div className={styles.corner}>
+      <div className={styles.corner} data-shell-corner="">
         <HomePicker homes={homes} currentId={homeId} onChoose={chooseHome} />
         <WhoIsPlayingChip />
       </div>

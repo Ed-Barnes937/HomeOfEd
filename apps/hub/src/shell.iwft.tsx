@@ -1,7 +1,9 @@
 import { expect } from '@playwright/experimental-ct-react'
 
+import { recordPaintedHomes, watchHomeChunks } from './testing/homeChunks.ts'
 import { HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
+import { SandboxPom } from './testing/SandboxPom.ts'
 
 test('the home is its own chunk, requested once the shell has rendered', async ({
   page,
@@ -17,7 +19,7 @@ test('the home is its own chunk, requested once the shell has rendered', async (
   await root.verifyIsShown()
 })
 
-test('with a saved choice of the only registered home, that home is painted', async ({ page, mountApp }) => {
+test('with polish saved, polish is painted', async ({ page, mountApp }) => {
   await HomePagePom.givenSavedHome(page, 'polish')
   const { root } = await mountApp()
 
@@ -36,4 +38,40 @@ test('a saved id that is not registered falls back to the default home without t
   await root.verifyIsShown()
   await root.verifyPolishHomeIsShown()
   expect(errors).toEqual([])
+})
+
+test('with sandbox saved, only the sandbox chunk is requested and the default home is never painted', async ({
+  page,
+  mountApp,
+}) => {
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  const chunks = await watchHomeChunks(page, 'SandboxHome')
+  const paintedHomes = await recordPaintedHomes(page)
+  const { root } = await mountApp()
+
+  await chunks.verifyRequested('SandboxHome', 1)
+  await root.verifyOnlyTheShellIsShown()
+
+  chunks.release()
+  await new SandboxPom(page).verifyIsShown()
+  expect(await paintedHomes()).toEqual(['sandbox'])
+  expect(chunks.requests('PolishHome')).toBe(0)
+})
+
+test('with polish saved, the sandbox chunk is never requested and sandbox is never painted', async ({
+  page,
+  mountApp,
+}) => {
+  await HomePagePom.givenSavedHome(page, 'polish')
+  const chunks = await watchHomeChunks(page, 'PolishHome')
+  const paintedHomes = await recordPaintedHomes(page)
+  const { root } = await mountApp()
+
+  await chunks.verifyRequested('PolishHome', 1)
+  await root.verifyOnlyTheShellIsShown()
+
+  chunks.release()
+  await root.verifyPolishHomeIsShown()
+  expect(await paintedHomes()).toEqual(['polish'])
+  expect(chunks.requests('SandboxHome')).toBe(0)
 })

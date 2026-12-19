@@ -1,0 +1,329 @@
+import type { AppEntry } from '../../appRegistry.ts'
+import { type Box, type LabelArea, layoutLabels } from './labelLayout.ts'
+import { slotsFor } from './slots.ts'
+import type { Palette, Slot, Toy, ToyInstance, World } from './toy.ts'
+import { toyFor } from './toyFor.ts'
+import { wordmarkFont } from './wordmark.ts'
+import { createWorld, refreshWorld } from './world.ts'
+
+export interface StageEntry {
+  app: AppEntry
+  label: HTMLElement
+}
+
+export interface StageOptions {
+  root: HTMLElement
+  canvas: HTMLCanvasElement
+  entries: readonly StageEntry[]
+  toys: ReadonlyMap<string, Toy>
+  reducedMotion: boolean
+  isDark: () => boolean
+  corner: Element | null
+}
+
+interface Gesture {
+  pressed: ToyInstance | undefined
+  owner: ToyInstance | undefined
+  x0: number
+  y0: number
+  moved: boolean
+}
+
+interface PlacedToy {
+  entry: StageEntry
+  toy: ToyInstance
+  width: number
+  height: number
+  box: Box | null
+}
+
+const FONT_WAIT_MS = 1800
+const RESIZE_SETTLE_MS = 120
+const THEME_TOGGLE_ZONE = 72
+const CORNER_MARGIN = 6
+const TAP_SLOP = 8
+
+const readPalette = (root: HTMLElement, dark: boolean): Palette => {
+  const style = getComputedStyle(root)
+  const token = (name: string): string => style.getPropertyValue(name).trim()
+  return {
+    dark,
+    fg: token('--fg'),
+    muted: token('--muted'),
+    faint: token('--faint'),
+    accent: token('--accent'),
+    line: token('--line'),
+    card: token('--card-bg'),
+    bg: token('--bg'),
+  }
+}
+
+const labelArea = (width: number, height: number, corner: Box | null): LabelArea => ({
+  bounds: { left: 8, top: 8, right: width - 8, bottom: height - 6 },
+  keepOut: [
+    { x: 0, y: 0, width: THEME_TOGGLE_ZONE, height: THEME_TOGGLE_ZONE },
+    ...(corner ? [corner] : []),
+  ],
+})
+
+export class SandboxStage {
+  private readonly options: StageOptions
+  private readonly ctx: CanvasRenderingContext2D
+  private world: World | null = null
+  private toys: PlacedToy[] = []
+  private palette: Palette
+  private frame = 0
+  private laidOutWidth = 0
+  private gesture: Gesture | null = null
+  private cornerBox: Box | null = null
+  private resizeTimer: ReturnType<typeof setTimeout> | undefined
+  private readonly resizeObserver: ResizeObserver
+  private readonly cornerObserver: ResizeObserver
+  private destroyed = false
+
+  constructor(options: StageOptions) {
+    this.options = options
+    this.ctx = options.canvas.getContext('2d')!
+    this.palette = readPalette(options.root, options.isDark())
+    this.resizeObserver = new ResizeObserver(() => {
+      clearTimeout(this.resizeTimer)
+      this.resizeTimer = setTimeout(() => this.layout(), RESIZE_SETTLE_MS)
+    })
+    this.cornerObserver = new ResizeObserver(() => {
+      this.measureCorner()
+      if (this.world) this.placeLabels(this.world)
+    })
+    options.canvas.addEventListener('pointerdown', this.onPointerDown)
+    options.canvas.addEventListener('pointermove', this.onPointerMove)
+    options.canvas.addEventListener('pointerup', this.onPointerUp)
+    options.canvas.addEventListener('pointercancel', this.onPointerCancel)
+    options.canvas.addEventListener('pointerleave', this.onPointerLeave)
+    document.fonts?.addEventListener('loadingdone', this.onFontsLoaded)
+    void this.whenFontsReady().then(() => {
+      if (this.destroyed) return
+      this.layout()
+      this.resizeObserver.observe(options.root)
+      if (options.corner) this.cornerObserver.observe(options.corner)
+      if (!options.reducedMotion) this.frame = requestAnimationFrame(this.loop)
+    })
+  }
+
+  repaint(): void {
+    this.palette = readPalette(this.options.root, this.options.isDark())
+    if (this.world) this.draw()
+  }
+
+  destroy(): void {
+    this.destroyed = true
+    cancelAnimationFrame(this.frame)
+    clearTimeout(this.resizeTimer)
+    this.resizeObserver.disconnect()
+    this.cornerObserver.disconnect()
+    const { canvas } = this.options
+    canvas.removeEventListener('pointerdown', this.onPointerDown)
+    canvas.removeEventListener('pointermove', this.onPointerMove)
+    canvas.removeEventListener('pointerup', this.onPointerUp)
+    canvas.removeEventListener('pointercancel', this.onPointerCancel)
+    canvas.removeEventListener('pointerleave', this.onPointerLeave)
+    document.fonts?.removeEventListener('loadingdone', this.onFontsLoaded)
+  }
+
+  private async whenFontsReady(): Promise<void> {
+    if (!document.fonts) return
+    await Promise.race([
+      Promise.all([
+        document.fonts.load(wordmarkFont('bold', 100)),
+        document.fonts.load(wordmarkFont('serif', 100)),
+      ]).catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS)),
+    ])
+  }
+
+  private layout(): void {
+    const { root, canvas, entries } = this.options
+    const width = root.clientWidth
+    const height = root.clientHeight
+    if (width === 0 || height === 0) return
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    canvas.width = Math.round(width * dpr)
+    canvas.height = Math.round(height * dpr)
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+    if (this.world) refreshWorld(this.world, width, height)
+    else this.world = createWorld(width, height)
+    const slots = slotsFor(
+      entries.map((entry) => entry.app.id),
+      this.world,
+    )
+    const keepToys = width === this.laidOutWidth && this.toys.length === entries.length
+    this.laidOutWidth = width
+    this.toys = entries.map((entry, i) => ({
+      entry,
+      toy: this.toyIn(entry, slots.get(entry.app.id)!, keepToys ? this.toys[i]!.toy : undefined),
+      width: entry.label.offsetWidth,
+      height: entry.label.offsetHeight,
+      box: null,
+    }))
+    this.measureCorner()
+    this.palette = readPalette(root, this.options.isDark())
+    this.draw()
+  }
+
+  private toyIn(entry: StageEntry, slot: Slot, kept: ToyInstance | undefined): ToyInstance {
+    if (kept?.resize) {
+      kept.resize(slot)
+      return kept
+    }
+    const { toys, reducedMotion } = this.options
+    return toyFor(entry.app, toys).toy.create({
+      app: entry.app,
+      slot,
+      world: this.world!,
+      reducedMotion,
+    })
+  }
+
+  private readonly loop = (now: number): void => {
+    this.frame = requestAnimationFrame(this.loop)
+    for (const { toy } of this.toys) toy.step(now)
+    this.draw()
+  }
+
+  private draw(): void {
+    const world = this.world!
+    const { ctx, palette } = this
+    ctx.clearRect(0, 0, world.width, world.height)
+    ctx.fillStyle = palette.dark ? 'rgba(236,229,218,.04)' : 'rgba(44,50,46,.04)'
+    ctx.fillRect(0, world.floorY, world.width, world.height - world.floorY)
+    ctx.fillStyle = palette.line
+    ctx.fillRect(0, world.floorY, world.width, 1)
+    for (const { toy } of this.toys) if (toy.behindWordmark) toy.draw(ctx, palette)
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'alphabetic'
+    for (const segment of world.wordmark.segments) {
+      ctx.font = wordmarkFont(segment.style, world.wordmark.fontSize)
+      ctx.fillStyle = segment.style === 'serif' ? palette.accent : palette.fg
+      ctx.fillText(segment.text, segment.x, segment.baseline)
+    }
+    for (const { toy } of this.toys) if (!toy.behindWordmark) toy.draw(ctx, palette)
+    this.placeLabels(world)
+  }
+
+  private placeLabels(world: World): void {
+    const boxes = layoutLabels(
+      this.toys.map(({ entry, toy, width, height }) => ({
+        id: entry.app.id,
+        anchor: toy.label(),
+        width,
+        height,
+        moving: toy.labelMoves ?? false,
+      })),
+      labelArea(world.width, world.height, this.cornerBox),
+    )
+    for (const placed of this.toys) {
+      const box = boxes.get(placed.entry.app.id)!
+      if (
+        placed.box &&
+        Math.abs(placed.box.x - box.x) < 0.4 &&
+        Math.abs(placed.box.y - box.y) < 0.4
+      )
+        continue
+      placed.box = box
+      placed.entry.label.style.transform = `translate(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px)`
+      placed.entry.label.style.visibility = 'visible'
+    }
+  }
+
+  private toyAt(x: number, y: number): ToyInstance | undefined {
+    const frontFirst = [
+      ...this.toys.filter(({ toy }) => !toy.behindWordmark),
+      ...this.toys.filter(({ toy }) => toy.behindWordmark),
+    ].reverse()
+    return frontFirst.find(({ toy }) => toy.hits(x, y))?.toy
+  }
+
+  private pointAt(event: PointerEvent): [number, number] {
+    const rect = this.options.canvas.getBoundingClientRect()
+    return [event.clientX - rect.left, event.clientY - rect.top]
+  }
+
+  private measureCorner(): void {
+    const { corner, root } = this.options
+    if (!corner) return
+    const rect = corner.getBoundingClientRect()
+    const origin = root.getBoundingClientRect()
+    this.cornerBox = {
+      x: rect.left - origin.left - CORNER_MARGIN,
+      y: rect.top - origin.top - CORNER_MARGIN,
+      width: rect.width + CORNER_MARGIN * 2,
+      height: rect.height + CORNER_MARGIN * 2,
+    }
+  }
+
+  private trackPointer(event: PointerEvent): [number, number] {
+    const [x, y] = this.pointAt(event)
+    Object.assign(this.world!.pointer, { x, y, inside: true, movedAt: performance.now() })
+    return [x, y]
+  }
+
+  private afterGesture(): void {
+    if (this.options.reducedMotion) this.draw()
+  }
+
+  private readonly onPointerDown = (event: PointerEvent): void => {
+    if (!this.world) return
+    this.options.canvas.setPointerCapture(event.pointerId)
+    const [x, y] = this.trackPointer(event)
+    const pressed = this.toyAt(x, y)
+    const owner = pressed?.pointerDown ? pressed : undefined
+    Object.assign(this.world.pointer, { down: true, grabbed: owner !== undefined })
+    this.gesture = { pressed, owner, x0: x, y0: y, moved: false }
+    owner?.pointerDown!(x, y)
+    this.afterGesture()
+  }
+
+  private readonly onPointerMove = (event: PointerEvent): void => {
+    if (!this.world) return
+    const [x, y] = this.trackPointer(event)
+    const { gesture } = this
+    if (gesture) {
+      if (Math.hypot(x - gesture.x0, y - gesture.y0) > TAP_SLOP) gesture.moved = true
+      gesture.owner?.pointerMove?.(x, y)
+      this.afterGesture()
+      return
+    }
+    this.options.canvas.style.cursor = this.toyAt(x, y) ? 'pointer' : ''
+  }
+
+  private readonly onPointerUp = (event: PointerEvent): void => {
+    const gesture = this.endGesture(event)
+    if (!gesture || gesture.moved) return
+    const [x, y] = this.pointAt(event)
+    if (gesture.pressed) gesture.pressed.poke(x, y)
+    else for (const { toy } of this.toys) toy.pokeEmpty?.(x, y)
+    this.afterGesture()
+  }
+
+  private readonly onPointerCancel = (event: PointerEvent): void => {
+    this.endGesture(event)
+  }
+
+  private endGesture(event: PointerEvent): Gesture | null {
+    const { gesture, world } = this
+    if (!gesture || !world) return null
+    this.gesture = null
+    const [x, y] = this.trackPointer(event)
+    Object.assign(world.pointer, { down: false, grabbed: false })
+    gesture.owner?.pointerUp?.(x, y)
+    this.afterGesture()
+    return gesture
+  }
+
+  private readonly onPointerLeave = (): void => {
+    if (this.world) this.world.pointer.inside = false
+  }
+
+  private readonly onFontsLoaded = (): void => {
+    if (this.world) this.layout()
+  }
+}

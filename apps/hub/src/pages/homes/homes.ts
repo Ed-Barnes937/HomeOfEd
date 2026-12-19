@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 
 import { CardsThumbnail } from './polish/CardsThumbnail.tsx'
 import type { Theme } from '../useColourTheme.ts'
+import { SandboxThumbnail } from './sandbox/SandboxThumbnail.tsx'
 
 export interface HomeProps {
   theme: Theme
@@ -21,6 +22,12 @@ export const HOMES: readonly HomeEntry[] = [
     label: 'Cards',
     load: () => import('./polish/PolishHome.tsx'),
     thumbnail: CardsThumbnail,
+  },
+  {
+    id: 'sandbox',
+    label: 'Sandbox',
+    load: () => import('./sandbox/SandboxHome.tsx'),
+    thumbnail: SandboxThumbnail,
   },
 ]
 

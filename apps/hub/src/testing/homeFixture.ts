@@ -6,3 +6,7 @@ export const EXTRA_APPS_KEY = '__hubExtraApps'
 
 /** Set on the page before mounting: registers two stand-in homes beside the real ones. */
 export const EXTRA_HOMES_KEY = '__hubExtraHomes'
+
+export const SANDBOX_OFF_KEY = '__hubSandboxOff'
+
+export const PROBE_TOYS_KEY = '__hubProbeToys'

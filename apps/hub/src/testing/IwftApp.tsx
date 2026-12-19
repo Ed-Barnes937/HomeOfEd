@@ -41,9 +41,17 @@ import { hubSchema } from '../server/schema.ts'
 import { DrizzleHealthStore } from '../server/store.ts'
 
 import { HOMES, type HomeEntry } from '../pages/homes/homes.ts'
+import { SandboxToysProvider } from '../pages/homes/sandbox/SandboxToysProvider.ts'
 
 import { FAKE_HOMES } from './fakeHomes.tsx'
-import { EXTRA_APPS_KEY, EXTRA_HOMES_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
+import {
+  EXTRA_APPS_KEY,
+  EXTRA_HOMES_KEY,
+  HOME_CHOSEN_KEY,
+  PROBE_TOYS_KEY,
+  SANDBOX_OFF_KEY,
+} from './homeFixture.ts'
+import { PROBE_TOYS } from './probeToys.ts'
 import {
   FAMILY_DOWN_KEY,
   FAMILY_DELAYS_KEY,
@@ -198,8 +206,12 @@ function harnessHomePreferences(): HomePreferences {
   })
   const saved = pageGlobals[HOME_CHOSEN_KEY]
   if (typeof saved === 'string') preferences.setHome(saved)
+  for (const id of (pageGlobals[SANDBOX_OFF_KEY] as string[] | undefined) ?? [])
+    preferences.setOn(id, false)
   return preferences
 }
+
+const harnessToys = pageGlobals[PROBE_TOYS_KEY] === true ? PROBE_TOYS : new Map()
 
 function harnessHomes(): readonly HomeEntry[] {
   return pageGlobals[EXTRA_HOMES_KEY] === true ? [...HOMES, ...FAKE_HOMES] : HOMES
@@ -214,7 +226,9 @@ export function IwftApp() {
   const [homes] = useState(harnessHomes)
   return ready ? (
     <AppsProvider value={harnessApps}>
-      <App familyClient={familyClient} homePreferences={homePreferences} homes={homes} />
+      <SandboxToysProvider value={harnessToys}>
+        <App familyClient={familyClient} homePreferences={homePreferences} homes={homes} />
+      </SandboxToysProvider>
     </AppsProvider>
   ) : null
 }

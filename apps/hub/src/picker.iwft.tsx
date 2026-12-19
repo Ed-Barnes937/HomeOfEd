@@ -31,7 +31,7 @@ test('the picker lists every registered home and marks the current one for a scr
   await root.verifyIsShown()
 
   await root.openHomePicker()
-  await root.verifyHomeOptionsAre(['Cards', 'Toy box', 'Console'])
+  await root.verifyHomeOptionsAre(['Cards', 'Sandbox', 'Toy box', 'Console'])
   await root.verifyHomeIsMarked('Cards')
   await root.verifyHomeOptionsAreTouchSized()
 })
@@ -48,7 +48,8 @@ test('the picker works by keyboard alone, and Escape returns focus to the button
   await page.keyboard.press('Enter')
   await root.verifyHomeOptionHasFocus('Cards')
   await page.keyboard.press('ArrowRight')
-  await root.verifyHomeOptionHasFocus('Toy box')
+  await root.verifyHomeOptionHasFocus('Sandbox')
+  await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await root.verifyHomeOptionHasFocus('Cards')
