@@ -58,7 +58,7 @@ describe('karesansui', () => {
     expect(bed.hits(SLOT.x + 70, SLOT.y)).toBe(true)
     expect(bed.hits(SLOT.x + 90, SLOT.y)).toBe(false)
 
-    bed.resize!({ x: 300, y: 200, size: 80 })
+    bed.resize({ x: 300, y: 200, size: 80 })
 
     expect(bed.hits(300, 235)).toBe(true)
     expect(bed.hits(SLOT.x, SLOT.y)).toBe(false)

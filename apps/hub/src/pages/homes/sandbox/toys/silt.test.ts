@@ -171,7 +171,7 @@ describe('the Silt toy', () => {
     expect(instance.hits(SPOUT.x + 60, SPOUT.y + 10)).toBe(false)
     expect(instance.label()).toEqual({ x: SPOUT.x + 26, y: SPOUT.y + 2, side: 'right' })
 
-    instance.resize!({ ...SPOUT, x: 102, y: 60 })
+    instance.resize({ ...SPOUT, x: 102, y: 60 })
 
     expect(instance.hits(102, 70)).toBe(true)
     expect(instance.label()).toEqual({ x: 102 + 26, y: 62, side: 'right' })

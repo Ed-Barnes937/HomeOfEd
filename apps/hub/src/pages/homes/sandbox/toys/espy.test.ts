@@ -56,7 +56,7 @@ describe('espy', () => {
     expect(blot.hits(SLOT.x + 80, SLOT.y)).toBe(false)
     blot.poke(SLOT.x, SLOT.y)
 
-    blot.resize!({ ...SLOT, y: SLOT.y - 30 })
+    blot.resize({ ...SLOT, y: SLOT.y - 30 })
 
     expect(blot.hits(SLOT.x, SLOT.y - 60)).toBe(true)
     expect(splats(drawnFrame(blot))).toBe(1)

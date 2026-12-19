@@ -4,7 +4,7 @@ import { releasedApps, unreleasedApps } from './pages/appRegistry.ts'
 import { playAs } from './testing/familySession.ts'
 import { HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
-import { FIXED_PROBE, POURING_PROBE, READING_PROBE } from './testing/probeToys.ts'
+import { POURING_PROBE, READING_PROBE } from './testing/probeToys.ts'
 import { SandboxPom } from './testing/SandboxPom.ts'
 
 const LONG_NAME = 'Bartholomew Montgomery-Fitzwilliam'
@@ -257,27 +257,20 @@ test('the "?" ring and its label follow their slot when only the stage height ch
   await sandbox.verifyComingSoonAt('HEIG', HEIG_PHONE_SLOT_AT_760)
 })
 
-test('a toy with no resize keeps its state when only the stage height changes and is rebuilt when the width changes', async ({
-  page,
-  mountApp,
-}) => {
+test('a toy is rebuilt when the stage width changes', async ({ page, mountApp }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await HomePagePom.givenSavedHome(page, 'sandbox')
-  await SandboxPom.givenToyWithoutResize(page)
+  await SandboxPom.givenProbeToys(page)
   await mountApp()
   const sandbox = new SandboxPom(page)
-  await sandbox.pokeProbe(FIXED_PROBE.id)
-  await sandbox.verifyProbePoked(FIXED_PROBE.id, 1)
-
-  await sandbox.resizeHeight(760)
-  await sandbox.verifyProbeBuilt(FIXED_PROBE.id, 1)
-  await sandbox.pokeProbe(FIXED_PROBE.id)
-  await sandbox.verifyProbePoked(FIXED_PROBE.id, 2)
+  await sandbox.pokeProbe(READING_PROBE.id)
+  await sandbox.verifyProbePoked(READING_PROBE.id, 1)
 
   await sandbox.resizeWidth(430)
-  await sandbox.verifyProbeBuilt(FIXED_PROBE.id, 2)
-  await sandbox.pokeProbe(FIXED_PROBE.id)
-  await sandbox.verifyProbePoked(FIXED_PROBE.id, 1)
+  await sandbox.verifyProbeBuilt(READING_PROBE.id, 2)
+  await sandbox.pokeProbe(READING_PROBE.id)
+
+  await sandbox.verifyProbePoked(READING_PROBE.id, 1)
 })
 
 test('poking the fridge magnets tips one, under reduced motion so nothing else moves', async ({

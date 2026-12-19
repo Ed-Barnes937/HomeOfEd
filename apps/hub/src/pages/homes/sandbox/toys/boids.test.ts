@@ -152,7 +152,7 @@ describe('Boids toy', () => {
     const before = birdsDrawn(instance)
     const newHome = { x: 640, y: 300, size: 160 }
 
-    instance.resize!(newHome)
+    instance.resize(newHome)
     const after = birdsDrawn(instance)
     for (let now = 0; now < 10000; now += 16) instance.step(now, 1)
 

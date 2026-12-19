@@ -275,7 +275,7 @@ describe('the boop toy', () => {
     instance.poke(before[dark]!.x, before[dark]!.y)
 
     world.width = 1200
-    instance.resize!({ x: 600, y: 768, size: 48 })
+    instance.resize({ x: 600, y: 768, size: 48 })
 
     const after = cellsOf(instance)
     expect(after.map((cell) => cell.lit)).toEqual(

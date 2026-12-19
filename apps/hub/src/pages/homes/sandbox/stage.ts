@@ -209,7 +209,7 @@ export class SandboxStage {
 
   private toyIn(entry: StageEntry, slot: Slot, kept: ToyInstance | undefined): ToyInstance {
     if (kept) {
-      kept.resize?.(slot)
+      kept.resize(slot)
       return kept
     }
     const { toys, reducedMotion } = this.options

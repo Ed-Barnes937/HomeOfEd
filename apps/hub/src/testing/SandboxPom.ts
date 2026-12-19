@@ -6,7 +6,6 @@ import type { AppEntry } from '../pages/appRegistry.ts'
 import { EXTRA_APPS_KEY, PROBE_TOYS_KEY, SANDBOX_OFF_KEY } from './homeFixture.ts'
 import {
   CORNER_PROBE,
-  FIXED_PROBE,
   POURING_PROBE,
   PROBE_LOG_KEY,
   type ProbeEntry,
@@ -55,10 +54,6 @@ export class SandboxPom extends BasePage {
 
   static async givenToyWhoseLabelWantsTheTopLeft(page: Page): Promise<void> {
     await SandboxPom.givenToys(page, [TOP_LEFT_PROBE])
-  }
-
-  static async givenToyWithoutResize(page: Page): Promise<void> {
-    await SandboxPom.givenToys(page, [FIXED_PROBE])
   }
 
   static async givenToyCountingSand(page: Page): Promise<void> {

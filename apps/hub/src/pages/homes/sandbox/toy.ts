@@ -63,7 +63,7 @@ export interface ToyInstance {
   pointerDown?(x: number, y: number): void
   pointerMove?(x: number, y: number): void
   pointerUp?(x: number, y: number): void
-  resize?(slot: Slot): void
+  resize(slot: Slot): void
   dispose?(): void
   label(): LabelAnchor
 }
