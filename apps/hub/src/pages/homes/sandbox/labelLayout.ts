@@ -137,7 +137,7 @@ export function placeHint(
   top: number,
 ): Box {
   const box = { x: (bounds.left + bounds.right - size.width) / 2, y: top, ...size }
-  for (let blocked = keepOut.filter((zone) => overlaps(box, zone, GAP)); blocked.length > 0; ) {
+  for (let blocked = keepOut.filter((zone) => overlaps(box, zone, GAP)); blocked.length > 0;) {
     box.y = Math.max(...blocked.map((zone) => zone.y + zone.height)) + GAP
     blocked = keepOut.filter((zone) => overlaps(box, zone, GAP))
   }

@@ -156,9 +156,7 @@ export class SandboxStage {
 
   showBlurb(appId: string | null): void {
     const { blurb } = this.options
-    this.openBlurb = appId
-      ? { appId, width: blurb.offsetWidth, height: blurb.offsetHeight }
-      : null
+    this.openBlurb = appId ? { appId, width: blurb.offsetWidth, height: blurb.offsetHeight } : null
     this.placeBlurb()
   }
 
