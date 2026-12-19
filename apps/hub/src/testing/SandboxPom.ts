@@ -351,6 +351,19 @@ export class SandboxPom extends BasePage {
     }, room)
   }
 
+  async verifyComingSoonAt(name: string, ring: Point): Promise<void> {
+    await this.waitForSettledStage()
+    const room = { x: ring.x - 30, y: ring.y - 30, width: 60, height: 60 }
+    await expect.poll(() => this.paintedPixels(room)).toBeGreaterThan(0)
+    const inkAt = await this.inkCentre(room)
+    expect(Math.abs(inkAt.x - ring.x)).toBeLessThanOrEqual(3)
+    expect(Math.abs(inkAt.y - ring.y)).toBeLessThanOrEqual(3)
+    const label = (await this.apps().getByText(`${name} - soon`).boundingBox())!
+    expect(Math.abs(label.x + label.width / 2 - ring.x)).toBeLessThanOrEqual(3)
+    expect(label.y).toBeGreaterThan(ring.y)
+    expect(label.y).toBeLessThan(ring.y + 40)
+  }
+
   async verifyRoomIsBlank(room: Box): Promise<void> {
     await this.waitForSettledStage()
     expect(await this.paintedPixels(room)).toBe(0)

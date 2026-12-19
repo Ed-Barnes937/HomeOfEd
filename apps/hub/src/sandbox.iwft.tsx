@@ -12,6 +12,8 @@ const MAGNET_COLOURS = ['#d98a5b', '#7fa99b', '#c96a58']
 const WORD_WIDE = 70
 const FALLBACK_BLOCKS = ['#ff6b5c', '#b78bff']
 const ABOVE_THE_FLOOR = { x: 0, y: 0, width: 1440, height: 736 }
+const HEIG_PHONE_SLOT_AT_844 = { x: 285, y: 684 }
+const HEIG_PHONE_SLOT_AT_760 = { x: 285, y: 616 }
 
 const SIZES = [
   { name: 'desktop', width: 1440, height: 800 },
@@ -236,6 +238,23 @@ test('a toy keeps its state when only the stage height changes, as a phone addre
   await sandbox.pokeProbe(READING_PROBE.id)
 
   await sandbox.verifyProbePoked(READING_PROBE.id, 2)
+})
+
+test('the "?" ring and its label follow their slot when only the stage height changes', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenSwitchedOff(page, ['silt'])
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  await sandbox.verifyComingSoonAt('HEIG', HEIG_PHONE_SLOT_AT_844)
+
+  await sandbox.resizeHeight(760)
+
+  await sandbox.verifyComingSoonAt('HEIG', HEIG_PHONE_SLOT_AT_760)
 })
 
 test('a toy with no resize keeps its state when only the stage height changes and is rebuilt when the width changes', async ({

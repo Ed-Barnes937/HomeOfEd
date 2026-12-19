@@ -3,7 +3,8 @@ import type { Toy } from './toy.ts'
 const WOBBLE_FADE = 0.92
 
 export const soonToy: Toy = {
-  create({ slot, world, reducedMotion }) {
+  create({ slot: initial, world, reducedMotion }) {
+    let slot = initial
     const radius = world.phone ? 18 : 24
     let breath = 0
     let wobble = 0
@@ -39,6 +40,10 @@ export const soonToy: Toy = {
 
       poke() {
         wobble = 1
+      },
+
+      resize(next) {
+        slot = next
       },
 
       label() {
