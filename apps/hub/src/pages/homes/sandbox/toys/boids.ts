@@ -1,3 +1,4 @@
+import { fixedSteps } from '../fixedSteps.ts'
 import type { Slot, Toy, World } from '../toy.ts'
 import {
   type Flock,
@@ -53,6 +54,7 @@ export const createBoidsToy = (random: () => number = Math.random): Toy => ({
     const scale = world.phone ? 0.9 : 1.1
     let home = slot
     let frame = 0
+    const stepsFor = fixedSteps()
 
     const idleGoal = (): Goal => {
       const room = Math.max(0, Math.min(home.x, world.width - home.x) - EDGE)
@@ -88,9 +90,11 @@ export const createBoidsToy = (random: () => number = Math.random): Toy => ({
     return {
       labelMoves: true,
 
-      step(now) {
-        frame++
-        stepFlock(flock, world, goalAt(now))
+      step(now, frames) {
+        for (let i = stepsFor(frames); i > 0; i--) {
+          frame++
+          stepFlock(flock, world, goalAt(now))
+        }
       },
 
       draw(ctx, palette) {
