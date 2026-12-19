@@ -64,6 +64,7 @@ export const toy: Toy = {
 
       draw(ctx, palette) {
         const { x, y } = room
+        ctx.save()
         ctx.fillStyle = palette.dark ? 'rgba(236,229,218,.05)' : 'rgba(255,250,240,.45)'
         ctx.beginPath()
         ctx.arc(x, y, radius, 0, TAU)
@@ -95,6 +96,7 @@ export const toy: Toy = {
           ctx.arc(px, py, world.phone ? 3.5 : 4.5, 0, TAU)
           ctx.fill()
         }
+        ctx.restore()
       },
 
       hits(x, y) {

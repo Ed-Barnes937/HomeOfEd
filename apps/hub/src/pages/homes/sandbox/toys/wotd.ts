@@ -46,12 +46,14 @@ export const toy: Toy = {
       },
 
       draw(ctx, palette) {
+        ctx.save()
         ctx.font = `italic 400 ${fontSize()}px "Instrument Serif", serif`
         ctx.textAlign = 'left'
         ctx.fillStyle = palette.fg
         const start = room.x - ctx.measureText(word()).width / 2
         const cursor = !reducedMotion && cursorOn ? '_' : ''
         ctx.fillText(word().slice(0, letters) + cursor, start, room.y)
+        ctx.restore()
       },
 
       hits(x, y) {

@@ -64,6 +64,15 @@ describe('karesansui', () => {
     expect(bed.hits(SLOT.x, SLOT.y)).toBe(false)
     expect(bed.label()).toEqual({ x: 300, y: 250, side: 'below' })
   })
+
+  it('hands the canvas back as it found it, so toys drawn after it are not restyled', () => {
+    const bed = createToy(toy, 'karesansui', SLOT)
+    bed.step(0)
+    const frame = drawnFrame(bed)
+
+    expect(frame[0]!.name).toBe('save')
+    expect(frame.at(-1)!.name).toBe('restore')
+  })
 })
 
 function path(frame: DrawCall[]): number[][] {

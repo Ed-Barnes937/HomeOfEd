@@ -64,6 +64,14 @@ describe('wotd', () => {
     expect(word.hits(SLOT.x + 200, SLOT.y - 8)).toBe(false)
     expect(word.label()).toEqual({ x: SLOT.x, y: SLOT.y + 12, side: 'below' })
   })
+
+  it('hands the canvas back as it found it, so toys drawn after it are not restyled', () => {
+    const word = createToy(toy, 'wotd', SLOT, { reducedMotion: true })
+    const frame = drawnFrame(word)
+
+    expect(frame[0]!.name).toBe('save')
+    expect(frame.at(-1)!.name).toBe('restore')
+  })
 })
 
 function shown(frame: DrawCall[]): string {
