@@ -266,15 +266,21 @@ function useHopAnimation(ref: React.RefObject<HTMLHeadingElement | null>): void 
   }, [ref])
 }
 
+type MountedPreview = { width: number; height: number; preview: Preview }
+
+function previewZoom(width: number, height: number): number {
+  return Math.max(0.8, Math.min(height / 100, width / 180))
+}
+
 function usePreviews(ref: React.RefObject<HTMLDivElement | null>, theme: string): void {
   const darkRef = useRef(theme === 'dark')
-  const previewsRef = useRef<Preview[]>([])
+  const mountedRef = useRef(new Map<HTMLCanvasElement, MountedPreview>())
   useEffect(() => {
     darkRef.current = theme === 'dark'
     // Under 'motion' the loop picks the new colour up on its next frame, so
     // this is a no-op; a 'still' preview would otherwise keep the old theme's
     // colours forever.
-    for (const preview of previewsRef.current) preview.redraw()
+    for (const { preview } of mountedRef.current.values()) preview.redraw()
   }, [theme])
 
   useEffect(() => {
@@ -283,32 +289,49 @@ function usePreviews(ref: React.RefObject<HTMLDivElement | null>, theme: string)
     const canvases = Array.from(root.querySelectorAll<HTMLCanvasElement>('canvas[data-kind]'))
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     const drive: Drive = reduce ? 'still' : 'motion'
-    const previews = previewsRef.current
-    // Delay so each canvas has its laid-out CSS size before we scale for DPR.
-    const start = setTimeout(() => {
+    const mounted = mountedRef.current
+
+    const mount = (): void => {
       for (const cv of canvases) {
-        previews.push(startPreview(cv, cv.dataset.kind as PreviewKind, darkRef, drive))
+        const width = cv.clientWidth
+        const height = cv.clientHeight
+        const previous = mounted.get(cv)
+        if (previous && previous.width === width && previous.height === height) continue
+        previous?.preview.stop()
+        const zoom = previewZoom(width, height)
+        const preview = startPreview(cv, cv.dataset.kind as PreviewKind, darkRef, drive, zoom)
+        mounted.set(cv, { width, height, preview })
       }
-    }, 90)
+    }
+
+    // Delay so each canvas has its laid-out CSS size before we scale for DPR.
+    const start = setTimeout(mount, 90)
+    let resized: ReturnType<typeof setTimeout>
+    const onResize = (): void => {
+      clearTimeout(resized)
+      resized = setTimeout(mount, 200)
+    }
+    window.addEventListener('resize', onResize)
 
     // Three cards paint text in Space Grotesk, which arrives over the network.
     // A motion loop picks the real face up on its next frame; a still card
     // painted once would keep the fallback face for good, so repaint when the
-    // font lands. (Same reason the reduce branch of the boids sim keeps a
-    // redraw hook for its ResizeObserver.)
+    // font lands.
     let gone = false
     if (document.fonts) {
       void document.fonts.ready.then(() => {
         if (gone) return
-        for (const preview of previews) preview.redraw()
+        for (const { preview } of mounted.values()) preview.redraw()
       })
     }
 
     return () => {
       gone = true
       clearTimeout(start)
-      for (const preview of previews) preview.stop()
-      previews.length = 0
+      clearTimeout(resized)
+      window.removeEventListener('resize', onResize)
+      for (const { preview } of mounted.values()) preview.stop()
+      mounted.clear()
     }
   }, [ref])
 }

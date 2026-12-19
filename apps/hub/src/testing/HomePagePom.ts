@@ -345,6 +345,35 @@ export class HomePagePom extends BasePage {
     await expect(this.page.getByRole('link', { name })).toHaveAttribute('href', href)
   }
 
+  /**
+   * The drawers hard-code sizes for a canvas about 250x96, so a bigger card runs them at a
+   * zoom that keeps their logical canvas near 160-300 by 90-140, and the bitmap stays sharp.
+   */
+  async verifyPreviewsDrawAtTheirDesignedScale(): Promise<void> {
+    await this.waitForPaintedPreviews()
+    await expect(async () => {
+      const canvases = await this.page.locator('canvas[data-kind]').evaluateAll((all) =>
+        all.map((cv) => {
+          const canvas = cv as HTMLCanvasElement
+          const zoom = Number(canvas.dataset.zoom) || 1
+          const dpr = Math.min(window.devicePixelRatio || 1, 2)
+          return {
+            logicalWidth: canvas.clientWidth / zoom,
+            logicalHeight: canvas.clientHeight / zoom,
+            sharp: Math.abs(canvas.width - canvas.clientWidth * dpr) <= 1,
+          }
+        }),
+      )
+      for (const canvas of canvases) {
+        expect(canvas.logicalWidth).toBeGreaterThanOrEqual(160)
+        expect(canvas.logicalWidth).toBeLessThanOrEqual(300)
+        expect(canvas.logicalHeight).toBeGreaterThanOrEqual(90)
+        expect(canvas.logicalHeight).toBeLessThanOrEqual(140)
+        expect(canvas.sharp).toBe(true)
+      }
+    }).toPass({ timeout: 3000 })
+  }
+
   async verifyRailColumns(columns: number): Promise<void> {
     const lefts = await this.cards().evaluateAll((cards) =>
       cards.map((card) => Math.round(card.getBoundingClientRect().left)),

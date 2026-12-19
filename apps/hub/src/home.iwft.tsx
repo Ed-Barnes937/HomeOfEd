@@ -200,6 +200,36 @@ test('with a twelfth app added, every card still fits at 1440x800 with nothing s
   await root.verifyEveryCardFitsWithNothingScrolling()
 })
 
+for (const [width, height] of [
+  [1920, 1080],
+  [1440, 800],
+  [390, 844],
+] as const) {
+  test(`at ${width}x${height} every preview fills its card at the drawers' own scale`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    const { root } = await mountApp()
+    await root.verifyIsShown()
+
+    await root.verifyPreviewsDrawAtTheirDesignedScale()
+  })
+}
+
+test('after the window grows, the previews redraw at the drawers\' own scale', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  const { root } = await mountApp()
+  await root.verifyPreviewsDrawAtTheirDesignedScale()
+
+  await page.setViewportSize({ width: 1920, height: 1080 })
+
+  await root.verifyPreviewsDrawAtTheirDesignedScale()
+})
+
 test('at 390x844 the rail has two columns and nothing overflows sideways', async ({
   page,
   mountApp,
