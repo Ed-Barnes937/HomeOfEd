@@ -23,10 +23,11 @@ export interface StageOptions {
   hint: HTMLElement
   blurb: HTMLElement
   onHover: (appId: string | undefined) => void
+  onTap: (appId: string) => void
 }
 
 interface Gesture {
-  pressed: ToyInstance | undefined
+  pressed: PlacedToy | undefined
   owner: ToyInstance | undefined
   x0: number
   y0: number
@@ -307,10 +308,6 @@ export class SandboxStage {
     blurb.dataset.open = ''
   }
 
-  private toyAt(x: number, y: number): ToyInstance | undefined {
-    return this.placedAt(x, y)?.toy
-  }
-
   private placedAt(x: number, y: number): PlacedToy | undefined {
     const frontFirst = [
       ...this.toys.filter(({ toy }) => !toy.behindWordmark),
@@ -375,8 +372,8 @@ export class SandboxStage {
     if (!this.world) return
     this.options.canvas.setPointerCapture(event.pointerId)
     const [x, y] = this.trackPointer(event)
-    const pressed = this.toyAt(x, y)
-    const owner = pressed?.pointerDown ? pressed : undefined
+    const pressed = this.placedAt(x, y)
+    const owner = pressed?.toy.pointerDown ? pressed.toy : undefined
     Object.assign(this.world.pointer, { down: true, grabbed: owner !== undefined })
     this.gesture = { pressed, owner, x0: x, y0: y, moved: false }
     owner?.pointerDown!(x, y)
@@ -402,8 +399,10 @@ export class SandboxStage {
     const gesture = this.endGesture(event)
     if (!gesture || gesture.moved) return
     const [x, y] = this.pointAt(event)
-    if (gesture.pressed) gesture.pressed.poke(x, y)
-    else for (const { toy } of this.toys) toy.pokeEmpty?.(x, y)
+    if (gesture.pressed) {
+      gesture.pressed.toy.poke(x, y)
+      this.options.onTap(gesture.pressed.entry.app.id)
+    } else for (const { toy } of this.toys) toy.pokeEmpty?.(x, y)
     this.afterGesture()
   }
 

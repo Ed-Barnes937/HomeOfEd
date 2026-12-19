@@ -181,6 +181,11 @@ export class SandboxPom extends BasePage {
     await this.page.mouse.move(at.x, at.y)
   }
 
+  async tapToyIn(room: Box): Promise<void> {
+    const at = await this.inkCentre(room)
+    await this.page.touchscreen.tap(at.x, at.y)
+  }
+
   async tabToLabel(name: string): Promise<void> {
     await this.waitForSettledStage()
     const link = this.apps().getByRole('link', { name, exact: true })

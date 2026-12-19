@@ -114,3 +114,23 @@ test('a label reached by keyboard shows its blurb and is described by it', async
   await sandbox.verifyBlurb(blurbOf('boids'))
   await sandbox.verifyLabelDescribedBy('Boids', blurbOf('boids'))
 })
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true })
+
+  test('tapping a toy opens its app’s blurb for a few seconds, then it closes', async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await HomePagePom.givenSavedHome(page, 'sandbox')
+    await mountApp()
+    const sandbox = new SandboxPom(page)
+
+    await sandbox.tapToyIn(await sandbox.roomAboveLabel('espy', { width: 80, height: 80 }))
+
+    await sandbox.verifyBlurb(blurbOf('espy'))
+    await sandbox.verifyNoBlurb()
+  })
+})

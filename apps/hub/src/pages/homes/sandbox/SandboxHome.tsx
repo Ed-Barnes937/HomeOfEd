@@ -1,4 +1,13 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 
 import { useHomePreferences } from '../../../features/homePreferences/HomePreferencesProvider.tsx'
 import type { AppEntry } from '../../appRegistry.ts'
@@ -13,6 +22,7 @@ import { BESPOKE_TOYS, toyFor } from './toyFor.ts'
 import { isPhoneStage } from './wordmark.ts'
 
 const HINT_LINGERS_MS = 9000
+const TAPPED_BLURB_MS = 3500
 
 const isPhoneWindow = (): boolean => isPhoneStage(window.innerWidth, window.innerHeight)
 
@@ -24,6 +34,21 @@ function useIsPhone(): boolean {
     return () => window.removeEventListener('resize', measure)
   }, [])
   return phone
+}
+
+function useFleeting(ms: number): [string | undefined, (value: string) => void] {
+  const [value, setValue] = useState<string>()
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const show = useCallback(
+    (next: string) => {
+      clearTimeout(timer.current)
+      setValue(next)
+      timer.current = setTimeout(() => setValue(undefined), ms)
+    },
+    [ms],
+  )
+  return [value, show]
 }
 
 export default function SandboxHome({ theme, setTheme }: HomeProps) {
@@ -52,7 +77,8 @@ export default function SandboxHome({ theme, setTheme }: HomeProps) {
   const [hoveredToy, setHoveredToy] = useState<string>()
   const [hoveredLabel, setHoveredLabel] = useState<string>()
   const [focusedLabel, setFocusedLabel] = useState<string>()
-  const blurbFor = hoveredLabel ?? hoveredToy ?? focusedLabel
+  const [tappedToy, showTappedToy] = useFleeting(TAPPED_BLURB_MS)
+  const blurbFor = hoveredLabel ?? hoveredToy ?? tappedToy ?? focusedLabel
   const blurb = apps.find((app) => app.id === blurbFor)?.blurb ?? ''
   const describedBy = useId()
   const shown = new Set(apps.map((app) => app.id))
@@ -79,13 +105,14 @@ export default function SandboxHome({ theme, setTheme }: HomeProps) {
       hint: hintRef.current!,
       blurb: blurbRef.current!,
       onHover: setHoveredToy,
+      onTap: showTappedToy,
     })
     stageRef.current = stage
     return () => {
       stage.destroy()
       stageRef.current = null
     }
-  }, [toys, reducedMotion])
+  }, [toys, reducedMotion, showTappedToy])
 
   useEffect(() => {
     const timer = setTimeout(() => setHintGone(true), HINT_LINGERS_MS)
