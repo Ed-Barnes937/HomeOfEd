@@ -79,6 +79,25 @@ describe('wotd', () => {
     expect([...seen].every((s) => SAMPLE_WORDS.some((w) => w.startsWith(s)))).toBe(true)
   })
 
+  it('shows a cursor while it types and holds the finished question with none, so the closing quote keeps still', () => {
+    const word = createToy(toy, 'wotd', SLOT)
+    const frames: string[] = []
+    for (let now = 0; now <= 1000; now += 40) {
+      word.step(now, 1)
+      frames.push(shown(drawnFrame(word)))
+    }
+    expect(
+      frames.filter((frame) => frame.includes('"pe')).every((frame) => frame.includes('_')),
+    ).toBe(true)
+
+    for (let now = 1040; now <= 4000; now += 40) {
+      word.step(now, 1)
+      frames.push(shown(drawnFrame(word)))
+    }
+    expect(frames.at(-1)).toBe('do you know the meaning of "petrichor"?')
+    expect(new Set(frames.slice(-40)).size).toBe(1)
+  })
+
   it('a poke starts typing the next sample word from its first letter', () => {
     const word = createToy(toy, 'wotd', SLOT)
     for (let now = 0; now <= 600; now += 120) word.step(now, 1)

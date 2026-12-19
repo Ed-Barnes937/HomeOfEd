@@ -3,7 +3,6 @@ import type { Slot, Toy } from '../toy.ts'
 const SAMPLE_WORDS = ['petrichor', 'gossamer', 'susurrus', 'limerence']
 const TICK_MS = 120
 const HOLD_TICKS = 60
-const BLINK_MS = 450
 const LABEL_GAP = 12
 const CAPTION = 'do you know the meaning of'
 const CAPTION_SCALE = 0.62
@@ -19,7 +18,6 @@ export const toy: Toy = {
     let phase: Phase = reducedMotion ? 'hold' : 'type'
     let hold = 0
     let lastTick: number | null = null
-    let cursorOn = false
 
     const word = (): string => SAMPLE_WORDS[wordIndex]!
     const fontSize = (): number => Math.max(world.phone ? 22 : 24, world.wordmark.fontSize * 0.15)
@@ -43,7 +41,6 @@ export const toy: Toy = {
 
     return {
       step(now) {
-        cursorOn = Math.floor(now / BLINK_MS) % 2 === 0
         if (lastTick === null) lastTick = now
         if (now - lastTick >= TICK_MS) {
           lastTick = now
@@ -73,7 +70,7 @@ export const toy: Toy = {
         ctx.fillText(CAPTION, captionX, captionY)
         ctx.font = fontAt(wordSize)
         ctx.fillStyle = palette.fg
-        const cursor = !reducedMotion && cursorOn ? '_' : ''
+        const cursor = phase === 'hold' ? '' : '_'
         ctx.fillText(quoted(word().slice(0, letters) + cursor), lineX, room.y)
         ctx.restore()
       },
