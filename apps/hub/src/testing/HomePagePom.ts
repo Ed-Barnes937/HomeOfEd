@@ -43,7 +43,6 @@ export class HomePagePom extends BasePage {
     )
   }
 
-  /** Before mounting: an app added to the registry after today's. */
   static async givenAnotherApp(page: Page, app: AppEntry): Promise<void> {
     await page.evaluate(
       ({ key, value }) => {
@@ -345,10 +344,6 @@ export class HomePagePom extends BasePage {
     await expect(this.page.getByRole('link', { name })).toHaveAttribute('href', href)
   }
 
-  /**
-   * The drawers hard-code sizes for a canvas about 250x96, so a bigger card runs them at a
-   * zoom that keeps their logical canvas near 160-300 by 90-140, and the bitmap stays sharp.
-   */
   async verifyPreviewsDrawAtTheirDesignedScale(): Promise<void> {
     await this.waitForPaintedPreviews()
     await expect(async () => {
@@ -381,7 +376,13 @@ export class HomePagePom extends BasePage {
     expect(new Set(lefts).size).toBe(columns)
   }
 
-  /** Every card is fully on screen, and neither the page nor anything in it has more to scroll to. */
+  async verifyRailRows(rows: number): Promise<void> {
+    const tops = await this.cards().evaluateAll((cards) =>
+      cards.map((card) => Math.round(card.getBoundingClientRect().top)),
+    )
+    expect(new Set(tops).size).toBe(rows)
+  }
+
   async verifyEveryCardFitsWithNothingScrolling(): Promise<void> {
     const viewport = this.page.viewportSize()!
     const boxes = await this.cards().evaluateAll((cards) =>
@@ -411,7 +412,6 @@ export class HomePagePom extends BasePage {
     expect(scrollers).toEqual([])
   }
 
-  /** The page may grow downwards on a phone, but nothing pokes out sideways. */
   async verifyNoHorizontalOverflow(): Promise<void> {
     const width = this.page.viewportSize()!.width
     const scrollWidth = await this.page.evaluate(() => document.scrollingElement!.scrollWidth)

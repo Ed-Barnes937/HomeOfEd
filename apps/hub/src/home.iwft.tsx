@@ -177,7 +177,7 @@ test('at 1440x800 the rail has three columns and every card fits with nothing sc
   await root.verifyEveryCardFitsWithNothingScrolling()
 })
 
-test('with a twelfth app added, every card still fits at 1440x800 with nothing scrolling', async ({
+test('with a twelfth app added, the capacity at 1440x800, the cards fill four rows of three and all fit with nothing scrolling', async ({
   page,
   mountApp,
 }) => {
@@ -197,6 +197,7 @@ test('with a twelfth app added, every card still fits at 1440x800 with nothing s
   await root.verifyAppLink('Kite', 'https://kite.homeofed.com')
   await root.verifyRailCount('11 live, 1 on the way')
   await root.verifyRailColumns(3)
+  await root.verifyRailRows(4)
   await root.verifyEveryCardFitsWithNothingScrolling()
 })
 
@@ -239,6 +240,14 @@ test('at 390x844 the rail has two columns and nothing overflows sideways', async
   await root.verifyIsShown()
 
   await root.verifyRailColumns(2)
+  await root.verifyNoHorizontalOverflow()
+})
+
+test('at 320x640 nothing overflows sideways', async ({ page, mountApp }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
   await root.verifyNoHorizontalOverflow()
 })
 

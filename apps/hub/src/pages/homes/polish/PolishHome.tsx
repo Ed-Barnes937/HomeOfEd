@@ -316,7 +316,8 @@ function usePreviews(ref: React.RefObject<HTMLDivElement | null>, theme: string)
     // Three cards paint text in Space Grotesk, which arrives over the network.
     // A motion loop picks the real face up on its next frame; a still card
     // painted once would keep the fallback face for good, so repaint when the
-    // font lands.
+    // font lands. (Same reason the reduce branch of the boids sim keeps a
+    // redraw hook for its ResizeObserver.)
     let gone = false
     if (document.fonts) {
       void document.fonts.ready.then(() => {
