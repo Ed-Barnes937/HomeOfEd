@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createActivity, isSettled, type SandGrid, stepSand } from './sandSim.ts'
+import { createActivity, isSettled, leakFloor, pour, type SandGrid, stepSand } from './sandSim.ts'
 
 const gridOf = (picture: string[]): SandGrid => {
   const columns = picture[0]!.length
@@ -56,7 +56,15 @@ describe('the sand step', () => {
   })
 
   it('heaps grains on a letter and spills the rest to the floor, every grain held up', () => {
-    const grid = gridOf(['...1...', '...1...', '...1...', '...1...', '.......', '..###..', '.......'])
+    const grid = gridOf([
+      '...1...',
+      '...1...',
+      '...1...',
+      '...1...',
+      '.......',
+      '..###..',
+      '.......',
+    ])
 
     runToRest(grid, () => 0.6)
 
@@ -97,5 +105,30 @@ describe('the sand step', () => {
     stepSand(grid, activity, () => 0.25)
 
     expect(pictureOf(grid)).toEqual(['1....', '....1', '.....'])
+  })
+
+  it('pours a grain only into an empty cell inside the grid, and wakes it', () => {
+    const grid = gridOf(['.#.', '...', '...'])
+    const activity = stepSand(grid, createActivity(grid), () => 0.25)
+
+    const poured = [
+      pour(grid, activity, 1, 0, 2),
+      pour(grid, activity, 2, 0, 3),
+      pour(grid, activity, 5, 0, 1),
+    ]
+    stepSand(grid, activity, () => 0.25)
+
+    expect(poured).toEqual([false, true, false])
+    expect(pictureOf(grid)).toEqual(['.#.', '..3', '...'])
+  })
+
+  it('lets grains on the floor row drain away so the floor never fills', () => {
+    const grid = gridOf(['.1.', '.1.', '111'])
+    let activity = createActivity(grid)
+
+    activity = leakFloor(grid, activity, () => 0)
+    activity = stepSand(grid, activity, () => 0.25)
+
+    expect(pictureOf(grid)).toEqual(['...', '.1.', '.1.'])
   })
 })

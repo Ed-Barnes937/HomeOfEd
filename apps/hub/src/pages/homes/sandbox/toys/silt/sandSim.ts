@@ -10,6 +10,8 @@ export interface Activity {
   to: Int16Array
 }
 
+const FLOOR_LEAK = 0.035
+
 const idleActivity = (rows: number): Activity => ({
   from: new Int16Array(rows).fill(0x7fff),
   to: new Int16Array(rows).fill(-1),
@@ -63,4 +65,34 @@ export function stepSand(grid: SandGrid, activity: Activity, random: () => numbe
     }
   }
   return next
+}
+
+export function pour(
+  grid: SandGrid,
+  activity: Activity,
+  x: number,
+  y: number,
+  grain: number,
+): boolean {
+  if (x < 0 || x >= grid.columns || y < 0 || y >= grid.rows) return false
+  const i = y * grid.columns + x
+  if (grid.sand[i] !== 0 || grid.solid[i] !== 0) return false
+  grid.sand[i] = grain
+  wake(activity, grid, x, x, y)
+  return true
+}
+
+export function leakFloor(
+  grid: SandGrid,
+  activity: Activity,
+  random: () => number,
+  chance = FLOOR_LEAK,
+): Activity {
+  const floor = (grid.rows - 1) * grid.columns
+  for (let x = 0; x < grid.columns; x++) {
+    if (grid.sand[floor + x] === 0 || random() >= chance) continue
+    grid.sand[floor + x] = 0
+    wake(activity, grid, x, x, grid.rows - 1)
+  }
+  return activity
 }
