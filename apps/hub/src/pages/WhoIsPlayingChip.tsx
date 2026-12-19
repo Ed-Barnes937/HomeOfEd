@@ -41,4 +41,3 @@ function readPlayerName(): string | null {
   const name = readFamilySession()?.name.trim() ?? ''
   return name.replace(/[\s\p{Cf}]/gu, '') === '' ? null : name
 }
-

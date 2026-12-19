@@ -17,7 +17,7 @@ test('the home is its own chunk, requested once the shell has rendered', async (
   await root.verifyIsShown()
 })
 
-test('with a saved choice, the first painted home is the saved one', async ({ page, mountApp }) => {
+test('with a saved choice of the only registered home, that home is painted', async ({ page, mountApp }) => {
   await HomePagePom.givenSavedHome(page, 'polish')
   const { root } = await mountApp()
 

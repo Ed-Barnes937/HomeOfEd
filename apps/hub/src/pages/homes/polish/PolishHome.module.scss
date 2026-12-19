@@ -7,49 +7,9 @@
   display: flex;
   min-height: 100dvh;
   overflow: hidden;
-  background: var(--bg);
   color: var(--fg);
   font-family: 'Space Grotesk', system-ui, sans-serif;
-  transition:
-    background 0.5s ease,
-    color 0.5s ease;
-}
-
-// Real handmade-paper photo used as a tonal mask (not colour): desaturated and
-// pulled toward mid-grey, then soft-light borrows the paper's fibre + pulp
-// mottle over the tinted base. Works for both themes from one image.
-.home::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-image: url('/paper.webp');
-  background-size: cover;
-  background-position: center;
-  filter: grayscale(1) brightness(0.58) contrast(1.18);
-  mix-blend-mode: soft-light;
-  opacity: var(--paper-grain);
-  pointer-events: none;
-}
-
-// Real coloured inclusions: a second, colour-kept pass of the same photo,
-// aligned with the structure layer so flecks land where the pulp actually dips.
-.home::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-image: url('/paper.webp');
-  background-size: cover;
-  background-position: center;
-  filter: saturate(1.35);
-  mix-blend-mode: multiply;
-  opacity: var(--paper-fleck);
-  pointer-events: none;
-}
-
-.home[data-theme='dark']::after {
-  mix-blend-mode: screen;
+  transition: color 0.5s ease;
 }
 
 .toggle {
