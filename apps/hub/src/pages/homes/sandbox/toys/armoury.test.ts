@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { APPS } from '../../../appRegistry.ts'
 import type { Palette, Slot, ToyInstance, World } from '../toy.ts'
@@ -79,7 +79,37 @@ const run = (instance: ToyInstance, steps: number): void => {
   for (let i = 0; i < steps; i++) instance.step(i * 16)
 }
 
+const seededRandom = (): (() => number) => {
+  let seed = 7
+  return () => {
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  }
+}
+
+const drawnAfterPokeAndWallTime = (intervalMs: number, wallMs: number): Mark[] => {
+  vi.spyOn(Math, 'random').mockImplementation(seededRandom())
+  const instance = make()
+  instance.poke(GEM.x, GEM.y)
+  for (let now = 0; now <= wallMs; now += intervalMs) instance.step(now)
+  vi.restoreAllMocks()
+  return drawn(instance)
+}
+
 describe('the Armoury toy', () => {
+  it('throws sparks and pulses its glow at the same speed whatever the display refresh rate', () => {
+    const at120Hz = drawnAfterPokeAndWallTime(8, 640)
+    const at60Hz = drawnAfterPokeAndWallTime(16, 640)
+
+    expect(at60Hz.filter((mark) => mark.w === 3).length).toBeGreaterThanOrEqual(30)
+    expect(at120Hz).toHaveLength(at60Hz.length)
+    at120Hz.forEach((mark, i) => {
+      expect(Math.abs(mark.x - at60Hz[i]!.x)).toBeLessThan(0.1)
+      expect(Math.abs(mark.y - at60Hz[i]!.y)).toBeLessThan(0.1)
+      expect(mark.alpha).toBeCloseTo(at60Hz[i]!.alpha, 2)
+    })
+  })
+
   it('stands its sword on the letter under its slot, the gem on top', () => {
     const instance = make()
     expect(gemCore(instance)).toMatchObject({ x: GEM.x, y: GEM.y })

@@ -29,6 +29,8 @@ const FROZEN_TICKS = 10
 const SPARK_SIZE = 3
 const SETTLED_GLOW = 0.3
 const PHONE_LABEL_RISE = 32
+const FRAME_MS = 1000 / 60
+const MOST_FRAMES_PER_STEP = 3
 
 const between = (low: number, high: number): number => low + Math.random() * (high - low)
 
@@ -46,12 +48,16 @@ const burstFrom = (gem: { x: number; y: number }, count: number): Spark[] =>
     }
   })
 
-const fly = (spark: Spark): void => {
-  spark.x += spark.vx
-  spark.y += spark.vy
-  spark.vy += 0.04
-  spark.vx *= 0.98
-  spark.life--
+const GRAVITY = 0.04
+const DRAG = 0.98
+
+const fly = (spark: Spark, frames = 1): void => {
+  const drag = DRAG ** frames
+  spark.x += (spark.vx * (1 - drag)) / (1 - DRAG)
+  spark.y += spark.vy * frames + (GRAVITY * frames * (frames - 1)) / 2
+  spark.vy += GRAVITY * frames
+  spark.vx *= drag
+  spark.life -= frames
 }
 
 const standOnLetter = (slot: Slot, world: World): Sword => {
@@ -129,19 +135,33 @@ export const toy: Toy = {
     let sword = standOnLetter(slot, world)
     let gemIndex = 0
     let frame = 0
+    let sinceIdleBurst = IDLE_GAP
+    let lastNow: number | null = null
     let sparks: Spark[] = []
+
+    const framesSince = (now: number): number => {
+      const frames = lastNow === null ? 0 : (now - lastNow) / FRAME_MS
+      lastNow = now
+      return Math.min(Math.max(frames, 0), MOST_FRAMES_PER_STEP)
+    }
 
     const freezeBurst = () => {
       sparks = burstFrom(gemOf(sword), POKE_BURST)
-      for (let tick = 0; tick < FROZEN_TICKS; tick++) sparks.forEach(fly)
+      for (let tick = 0; tick < FROZEN_TICKS; tick++) sparks.forEach((spark) => fly(spark))
     }
 
     return {
       behindWordmark: true,
 
-      step() {
-        if (frame++ % IDLE_GAP === 0) sparks.push(...burstFrom(gemOf(sword), IDLE_BURST))
-        sparks.forEach(fly)
+      step(now) {
+        const frames = framesSince(now)
+        frame += frames
+        sinceIdleBurst += frames
+        if (sinceIdleBurst >= IDLE_GAP) {
+          sparks.push(...burstFrom(gemOf(sword), IDLE_BURST))
+          sinceIdleBurst -= IDLE_GAP
+        }
+        sparks.forEach((spark) => fly(spark, frames))
         sparks = sparks.filter((spark) => spark.life > 0)
       },
 
