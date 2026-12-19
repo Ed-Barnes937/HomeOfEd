@@ -240,9 +240,8 @@ function drawWord(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Previe
   }
 }
 
-// espy: an ink blot that breathes gently, with a couple of stray splats and a
-// pair of eyes — the app in miniature. Ink + eye colours track the hub theme so
-// the blot reads on the card in both light and dark.
+// espy: an ink blot that breathes, with stray splats and eyes.
+// Ink and eye colours track the hub theme.
 function drawInk(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Preview {
   const { ctx, w, h } = cvctx(cv)
   const cx = w / 2
@@ -302,9 +301,7 @@ function drawInk(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Preview
   return drivePreview(step, drive)
 }
 
-// karesansui: a single marble grooves a gold rosette into a round sand bed, holds,
-// then fades away (the clearing rake) and redraws — the "many pens, one garden"
-// app in miniature. Groove colour tracks the hub theme.
+// karesansui: a marble grooves a rosette into sand, then the rake clears it.
 function drawGarden(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Preview {
   const { ctx, w, h } = cvctx(cv)
   const cx = w / 2
@@ -381,10 +378,7 @@ function drawGarden(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Prev
   return drivePreview(step, drive, 55)
 }
 
-// boop: a tiny four-step groove — coloured note cells brighten and swell in
-// turn as an implied playhead advances, echoing the step-sequencer at boop's
-// heart. The pulse is a smooth scale/alpha curve rather than an on/off flash,
-// so the preview never strobes.
+// boop: four note cells pulse in turn; a smooth curve rather than a flash, so it never strobes.
 function drawBoop(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Preview {
   const { ctx, w, h } = cvctx(cv)
   const NOTES = ['#FF6B5C', '#FFB03A', '#6FE0A8', '#B78BFF']
@@ -419,10 +413,7 @@ function drawBoop(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Previe
   return drivePreview(step, drive)
 }
 
-// silt: grains of sand fall from the top, pile up, and settle into small
-// slopes — the falling-sand playground in miniature. Runs a tiny falling-sand
-// cellular automaton on a coarse grid; once the pile nears the top the grid
-// clears and the loop starts over. Grain colour tracks the hub theme.
+// silt: a tiny falling-sand automaton on a coarse grid; resets when the pile nears the top.
 function drawSilt(cv: HTMLCanvasElement, darkRef: DarkRef, drive: Drive): Preview {
   const { ctx, w, h } = cvctx(cv)
   const cols = 22

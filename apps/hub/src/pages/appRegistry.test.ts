@@ -26,10 +26,10 @@ describe('app registry', () => {
     expect(appById('nope')).toBeUndefined()
   })
 
-  it('gives every app a non-empty blurb with no em dash', () => {
+  it('gives every app a non-empty blurb with no long dash', () => {
     for (const app of APPS) {
       expect(app.blurb.trim()).not.toBe('')
-      expect(app.blurb).not.toContain('—')
+      expect(app.blurb).not.toMatch(/\u2014/)
     }
   })
 })

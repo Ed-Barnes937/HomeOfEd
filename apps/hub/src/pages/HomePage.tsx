@@ -171,7 +171,7 @@ function useHopAnimation(ref: React.RefObject<HTMLHeadingElement | null>): void 
     document.head.appendChild(styleTag)
     // Skip redundant rebuilds (the fonts.ready + setTimeout fallback both fire,
     // and same-size resizes). Rebuilding re-toggles data-measuring, which
-    // restarts the hop — so only rebuild when the geometry actually changes.
+    // restarts the hop, so only rebuild when the geometry actually changes.
     let lastSig = ''
 
     const fmt = (n: number): string => `${Number(n.toFixed(4))}em`
