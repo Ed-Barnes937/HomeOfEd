@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'vitest'
+
+import { APPS } from '../../../appRegistry.ts'
+import type { Palette, Slot, ToyInstance, World } from '../toy.ts'
+import { seededRandom } from '../seededRandom.ts'
+import { createBoidsToy } from './boids.ts'
+
+const CELL = 4
+const FLOCK_HOME: Slot = { x: 400, y: 110, size: 160 }
+const PALETTE: Palette = {
+  dark: false,
+  fg: '#2c322e',
+  muted: '#777',
+  faint: '#aaa',
+  accent: '#c87a35',
+  line: '#ccc',
+  card: '#fff',
+  bg: '#eee',
+}
+
+const fakeWorld = ({ width = 800, height = 600, phone = false } = {}): World => {
+  const floorY = height - 64
+  const columns = width / CELL
+  const rows = floorY / CELL
+  const world: World = {
+    width,
+    height,
+    phone,
+    floorY,
+    wordmark: { phone, fontSize: 100, segments: [], lastBaseline: 300 },
+    cell: CELL,
+    columns,
+    rows,
+    solid: new Uint8Array(columns * rows),
+    sand: new Uint8Array(columns * rows),
+    cellAt(x, y) {
+      if (x < 0 || x >= world.width || y < 0 || y >= world.floorY) return -1
+      return Math.floor(y / CELL) * world.columns + Math.floor(x / CELL)
+    },
+    isSolid(x, y) {
+      const i = world.cellAt(x, y)
+      return i >= 0 && world.solid[i] === 1
+    },
+    occupied(x, y) {
+      const i = world.cellAt(x, y)
+      return i >= 0 && (world.solid[i] === 1 || world.sand[i]! > 0)
+    },
+    pointer: { x: -999, y: -999, inside: false, down: false, grabbed: false, movedAt: -Infinity },
+  }
+  return world
+}
+
+interface Bird {
+  x: number
+  y: number
+  fill: string
+}
+
+const birdsDrawn = (instance: ToyInstance): Bird[] => {
+  const birds: Bird[] = []
+  let fill = ''
+  const ctx = {
+    set fillStyle(value: string) {
+      fill = value
+    },
+    beginPath() {},
+    closePath() {},
+    lineTo() {},
+    fill() {},
+    moveTo(x: number, y: number) {
+      birds.push({ x, y, fill })
+    },
+  }
+  instance.draw(ctx as unknown as CanvasRenderingContext2D, PALETTE)
+  return birds
+}
+
+const boids = APPS.find((app) => app.id === 'boids')!
+
+const unitRandom = (): (() => number) => {
+  const random = seededRandom('boids')
+  return () => random(0, 1)
+}
+
+const make = (world: World, reducedMotion = false): ToyInstance =>
+  createBoidsToy(unitRandom()).create({ app: boids, slot: FLOCK_HOME, world, reducedMotion })
+
+const birdsWithin = (birds: Bird[], at: { x: number; y: number }, reach: number): number =>
+  birds.filter((bird) => Math.hypot(bird.x - at.x, bird.y - at.y) < reach).length
+
+describe('Boids toy', () => {
+  it('draws a flock of 38 birds in the foreground colour, 22 on a phone', () => {
+    const desktop = birdsDrawn(make(fakeWorld()))
+    const phone = birdsDrawn(make(fakeWorld({ width: 400, height: 800, phone: true })))
+
+    expect(desktop).toHaveLength(38)
+    expect(phone).toHaveLength(22)
+    expect(new Set(desktop.map((bird) => bird.fill))).toEqual(new Set([PALETTE.fg]))
+  })
+
+  it('comes back as a flock gathered near its home under reduced motion', () => {
+    const birds = birdsDrawn(make(fakeWorld(), true))
+
+    expect(birdsWithin(birds, FLOCK_HOME, 160)).toBeGreaterThanOrEqual(29)
+  })
+
+  it('is hit at a bird, and a poke there scatters the flock into a new still frame under reduced motion', () => {
+    const instance = make(fakeWorld(), true)
+    const bird = birdsDrawn(instance)[0]!
+    const crowdBefore = birdsWithin(birdsDrawn(instance), bird, 40)
+
+    expect(instance.hits(bird.x, bird.y)).toBe(true)
+    expect(instance.hits(bird.x + 300, 560)).toBe(false)
+    instance.poke(bird.x, bird.y)
+
+    expect(birdsWithin(birdsDrawn(instance), bird, 40)).toBeLessThan(crowdBefore / 2)
+  })
+
+  it('keeps its flock through a resize and then flies round its new home', () => {
+    const world = fakeWorld()
+    const instance = make(world)
+    const before = birdsDrawn(instance)
+    const newHome = { x: 640, y: 300, size: 160 }
+
+    instance.resize!(newHome)
+    const after = birdsDrawn(instance)
+    for (let now = 0; now < 10000; now += 16) instance.step(now)
+
+    const settled = birdsDrawn(instance)
+    expect(after).toEqual(before)
+    expect(birdsWithin(settled, newHome, 220)).toBeGreaterThan(
+      birdsWithin(settled, FLOCK_HOME, 220),
+    )
+  })
+
+  it('follows the pointer while it moves over the stage, and drifts home once it rests', () => {
+    const world = fakeWorld()
+    const instance = make(world)
+    const pointer = { x: 680, y: 380 }
+    Object.assign(world.pointer, { ...pointer, inside: true, movedAt: 0 })
+    for (let now = 0; now < 3000; now += 16) instance.step(now)
+
+    const near = birdsWithin(birdsDrawn(instance), pointer, 120)
+    for (let now = 3000; now < 14000; now += 16) instance.step(now)
+
+    expect(near).toBeGreaterThanOrEqual(29)
+    expect(birdsWithin(birdsDrawn(instance), pointer, 120)).toBeLessThan(10)
+  })
+
+  it('labels above its flock and glides with it, never jumping, even through a scatter', () => {
+    const world = fakeWorld()
+    const instance = make(world)
+    const birds = birdsDrawn(instance)
+    const middleY = birds.reduce((sum, bird) => sum + bird.y, 0) / birds.length
+    let anchor = instance.label()
+    let biggestStep = 0
+
+    expect(anchor.side).toBe('above')
+    expect(anchor.y).toBeLessThan(middleY - 20)
+    instance.poke(birds[0]!.x, birds[0]!.y)
+    for (let now = 0; now < 2000; now += 16) {
+      instance.step(now)
+      const next = instance.label()
+      biggestStep = Math.max(biggestStep, Math.hypot(next.x - anchor.x, next.y - anchor.y))
+      anchor = next
+    }
+
+    expect(biggestStep).toBeLessThan(3)
+  })
+})

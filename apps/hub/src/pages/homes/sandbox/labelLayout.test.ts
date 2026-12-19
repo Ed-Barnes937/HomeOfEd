@@ -82,4 +82,24 @@ describe('the sandbox label layout', () => {
     expect(withFlock.get('espy')).toEqual(alone.get('espy'))
     expect(intersects(withFlock.get('flock')!, withFlock.get('fleet')!)).toBe(false)
   })
+
+  it('glides a moving label past a still one, given where it was, with at most one hop', () => {
+    let previous: Box | undefined
+    let hops = 0
+    for (let y = 240; y <= 360; y += 1) {
+      const boxes = layoutLabels(
+        [
+          label('still', 400, 300),
+          label('moving', 400, y, { moving: true, ...(previous ? { previous } : {}) }),
+        ],
+        AREA,
+      )
+      const moved = boxes.get('moving')!
+      expect(intersects(moved, boxes.get('still')!)).toBe(false)
+      if (previous && Math.hypot(moved.x - previous.x, moved.y - previous.y) > 8) hops++
+      previous = moved
+    }
+
+    expect(hops).toBeLessThanOrEqual(1)
+  })
 })

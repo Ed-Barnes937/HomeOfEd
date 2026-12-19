@@ -233,12 +233,13 @@ export class SandboxStage {
 
   private placeLabels(world: World): void {
     const boxes = layoutLabels(
-      this.toys.map(({ entry, toy, width, height }) => ({
+      this.toys.map(({ entry, toy, width, height, box }) => ({
         id: entry.app.id,
         anchor: toy.label(),
         width,
         height,
         moving: toy.labelMoves ?? false,
+        ...(box ? { previous: box } : {}),
       })),
       labelArea(world.width, world.height, this.keepOut),
     )

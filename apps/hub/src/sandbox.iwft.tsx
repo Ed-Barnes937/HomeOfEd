@@ -178,6 +178,7 @@ test('sand one toy pours into the shared world is felt by another toy', async ({
   await page.setViewportSize({ width: 1440, height: 800 })
   await HomePagePom.givenSavedHome(page, 'sandbox')
   await SandboxPom.givenProbeToys(page)
+  await SandboxPom.givenSwitchedOff(page, ['silt'])
   await mountApp()
   const sandbox = new SandboxPom(page)
 
