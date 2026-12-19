@@ -28,6 +28,7 @@ const IDLE_GAP = 50
 const FROZEN_TICKS = 10
 const SPARK_SIZE = 3
 const SETTLED_GLOW = 0.3
+const PHONE_LABEL_RISE = 32
 
 const between = (low: number, high: number): number => low + Math.random() * (high - low)
 
@@ -172,6 +173,7 @@ export const toy: Toy = {
 
       label() {
         const gem = gemOf(sword)
+        if (world.phone) return { x: gem.x + 14, y: gem.y - PHONE_LABEL_RISE, side: 'right' }
         return { x: gem.x, y: gem.y - 22, side: 'above' }
       },
     }

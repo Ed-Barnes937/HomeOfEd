@@ -19,11 +19,11 @@ const STEM = { left: 184, right: 216, top: 300 }
 const DESKTOP_SLOT: Slot = { x: 200, y: 255, size: 90 }
 const GEM = { x: 200, y: STEM.top - 88 }
 
-const worldWithLetterStem = (): World =>
+const worldWithLetterStem = (phone = false): World =>
   ({
-    width: 1440,
+    width: phone ? 390 : 1440,
     height: 800,
-    phone: false,
+    phone,
     floorY: 736,
     cell: CELL,
     wordmark: { fontSize: 200 },
@@ -73,7 +73,7 @@ const sparksIn = (instance: ToyInstance): Mark[] =>
   drawn(instance).filter((mark) => mark.w === 3 && mark.h === 3)
 
 const gemCore = (instance: ToyInstance): Mark =>
-  drawn(instance).find((mark) => mark.w === 11 && mark.alpha === 1)!
+  drawn(instance).find((mark) => mark.w === mark.h && mark.w > 3 && mark.alpha === 1)!
 
 const run = (instance: ToyInstance, steps: number): void => {
   for (let i = 0; i < steps; i++) instance.step(i * 16)
@@ -133,5 +133,20 @@ describe('the Armoury toy', () => {
     const anchor = make().label()
     expect(anchor).toMatchObject({ x: GEM.x, side: 'above' })
     expect(anchor.y).toBeLessThan(GEM.y - 13)
+  })
+
+  it('on a phone puts its label up and to the right of the gem, off the screen edge', () => {
+    const phoneSlot = { ...DESKTOP_SLOT, size: 70 }
+    const instance = toy.create({
+      app: armoury,
+      slot: phoneSlot,
+      world: worldWithLetterStem(true),
+      reducedMotion: false,
+    })
+    const gem = gemCore(instance)
+    const anchor = instance.label()
+    expect(anchor.side).toBe('right')
+    expect(anchor.x).toBeGreaterThan(gem.x)
+    expect(anchor.y).toBeLessThan(gem.y - 20)
   })
 })
