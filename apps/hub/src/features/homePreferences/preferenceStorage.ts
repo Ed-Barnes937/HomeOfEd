@@ -18,7 +18,7 @@ export class InMemoryPreferenceStorage implements PreferenceStorage {
 export class LocalStoragePreferenceStorage implements PreferenceStorage {
   private readonly webStorage: PreferenceStorage
 
-  constructor(webStorage: PreferenceStorage = globalThis.localStorage) {
+  constructor(webStorage: PreferenceStorage = resolveBrowserStorage()) {
     this.webStorage = webStorage
   }
 
@@ -31,33 +31,40 @@ export class LocalStoragePreferenceStorage implements PreferenceStorage {
   }
 }
 
+const resolveBrowserStorage = (): PreferenceStorage => {
+  try {
+    return globalThis.localStorage ?? new InMemoryPreferenceStorage()
+  } catch {
+    return new InMemoryPreferenceStorage()
+  }
+}
+
 export class SessionFallbackStorage implements PreferenceStorage {
   private readonly primary: PreferenceStorage
   private readonly session = new InMemoryPreferenceStorage()
-  private degraded = false
+  private writesFailed = false
 
   constructor(primary: PreferenceStorage) {
     this.primary = primary
   }
 
   getItem(key: string): string | null {
-    if (!this.degraded) {
-      try {
-        return this.primary.getItem(key)
-      } catch {
-        this.degraded = true
-      }
+    const sessionValue = this.session.getItem(key)
+    if (sessionValue !== null) return sessionValue
+    try {
+      return this.primary.getItem(key)
+    } catch {
+      return null
     }
-    return this.session.getItem(key)
   }
 
   setItem(key: string, value: string): void {
     this.session.setItem(key, value)
-    if (this.degraded) return
+    if (this.writesFailed) return
     try {
       this.primary.setItem(key, value)
     } catch {
-      this.degraded = true
+      this.writesFailed = true
     }
   }
 }

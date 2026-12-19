@@ -109,6 +109,19 @@ describe('sandbox toggles', () => {
     expect(prefs.setOn('boop', false)).toBe(false)
   })
 
+  it('does not count a stored off id that is gone from the registry', () => {
+    const storage = new InMemoryPreferenceStorage()
+    storage.setItem('hoe.home.sandboxOff', JSON.stringify(['gone']))
+    expect(build(storage).setOn('silt', false)).toBe(true)
+  })
+
+  it('reports success when setting an app to the state it already has', () => {
+    const prefs = build()
+    expect(prefs.setOn('silt', true)).toBe(true)
+    prefs.setOn('silt', false)
+    expect(prefs.setOn('silt', false)).toBe(true)
+  })
+
   it('reads a stored set that breaks the rule as repaired, not a crash', () => {
     const storage = new InMemoryPreferenceStorage()
     storage.setItem('hoe.home.sandboxOff', JSON.stringify(['silt', 'boop', 'fleet']))
@@ -173,6 +186,32 @@ describe('last opened', () => {
 })
 
 describe('storage that throws', () => {
+  it('keeps earlier saved values when only writes start failing', () => {
+    const backing = new InMemoryPreferenceStorage()
+    let full = false
+    const storage: PreferenceStorage = {
+      getItem: (key) => backing.getItem(key),
+      setItem: (key, value) => {
+        if (full) throw new Error('quota')
+        backing.setItem(key, value)
+      },
+    }
+    build(storage).setHome('console')
+    full = true
+    const prefs = build(storage)
+    prefs.setOn('silt', false)
+    expect(prefs.getHome(homes, 'sandbox')).toBe('console')
+    expect(prefs.isOn('silt')).toBe(false)
+  })
+
+  it('keeps writing through to storage while it works', () => {
+    const backing = new InMemoryPreferenceStorage()
+    const prefs = build(backing)
+    prefs.setHome('console')
+    prefs.setHome('cards')
+    expect(build(backing).getHome(homes, 'sandbox')).toBe('cards')
+  })
+
   it('does not throw to the caller and keeps working for the session', () => {
     const prefs = build(new ThrowingStorage())
     expect(prefs.getHome(homes, 'sandbox')).toBe('sandbox')

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { LocalStoragePreferenceStorage } from './preferenceStorage.ts'
 
 class FakeWebStorage {
@@ -19,5 +19,23 @@ describe('LocalStoragePreferenceStorage', () => {
     expect(web.getItem('k')).toBe('v')
     expect(storage.getItem('k')).toBe('v')
     expect(storage.getItem('missing')).toBeNull()
+  })
+})
+
+describe('LocalStoragePreferenceStorage without browser storage', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'localStorage')
+  })
+
+  it('falls back to memory when reading globalThis.localStorage throws', () => {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new Error('SecurityError')
+      },
+    })
+    const storage = new LocalStoragePreferenceStorage()
+    storage.setItem('k', 'v')
+    expect(storage.getItem('k')).toBe('v')
   })
 })
