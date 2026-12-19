@@ -57,12 +57,21 @@ class CellRecorder {
 
 class FakeAudioContext {
   static opened: FakeAudioContext[] = []
+  static startsAs: AudioContextState = 'running'
+  state = FakeAudioContext.startsAs
+  resumes = 0
   readonly currentTime = 0
   readonly destination = {}
   readonly notes: { frequency: number; startAt: number; stopAt: number; peak: number }[] = []
 
   constructor() {
     FakeAudioContext.opened.push(this)
+  }
+
+  resume(): Promise<void> {
+    this.resumes++
+    this.state = 'running'
+    return Promise.resolve()
   }
 
   createGain() {
@@ -98,6 +107,7 @@ const boop = APPS.find((app) => app.id === 'boop')!
 
 const make = (phone = false, reducedMotion = false): ToyInstance => {
   FakeAudioContext.opened = []
+  FakeAudioContext.startsAs = 'running'
   const world = worldOf(phone)
   const band = world.height - world.floorY
   return boopToy(() => new FakeAudioContext() as unknown as AudioContext).create({
@@ -159,6 +169,20 @@ describe('the boop toy', () => {
     expect(cellsOf(instance)[darkIndex]!.lit).toBe(true)
     expect(FakeAudioContext.opened).toHaveLength(1)
     expect(FakeAudioContext.opened[0]!.notes).toHaveLength(2)
+  })
+
+  it('wakes a sound context that the browser started suspended, once, and still blips', () => {
+    const instance = make()
+    FakeAudioContext.startsAs = 'suspended'
+    const [first, second] = cellsOf(instance)
+
+    instance.poke(first!.x, first!.y)
+    instance.poke(second!.x, second!.y)
+
+    const [audio] = FakeAudioContext.opened
+    expect(audio!.resumes).toBe(1)
+    expect(audio!.state).toBe('running')
+    expect(audio!.notes).toHaveLength(2)
   })
 
   it('walks a playhead along the row that pulses the lit cells it passes and never makes a sound', () => {

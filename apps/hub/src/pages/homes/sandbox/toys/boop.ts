@@ -104,6 +104,7 @@ export const boopToy = (openAudio: () => AudioContext): Toy => {
           if (reducedMotion) return
           pulse[i] = 1
           audio ??= openAudio()
+          if (audio.state === 'suspended') void audio.resume()
           blip(audio, SCALE[Math.floor((i * 16) / lit.length) % 16]!)
         },
 
