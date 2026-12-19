@@ -75,6 +75,23 @@ const birdsDrawn = (instance: ToyInstance): Bird[] => {
   return birds
 }
 
+const inkDrawn = (instance: ToyInstance): { x: number; y: number }[] => {
+  const points: { x: number; y: number }[] = []
+  const record = (x: number, y: number): void => {
+    points.push({ x, y })
+  }
+  const ctx = {
+    fillStyle: '',
+    beginPath() {},
+    closePath() {},
+    fill() {},
+    moveTo: record,
+    lineTo: record,
+  }
+  instance.draw(ctx as unknown as CanvasRenderingContext2D, PALETTE)
+  return points
+}
+
 const boids = APPS.find((app) => app.id === 'boids')!
 
 const unitRandom = (): (() => number) => {
@@ -98,10 +115,23 @@ describe('Boids toy', () => {
     expect(new Set(desktop.map((bird) => bird.fill))).toEqual(new Set([PALETTE.fg]))
   })
 
-  it('comes back as a flock gathered near its home under reduced motion', () => {
-    const birds = birdsDrawn(make(fakeWorld(), true))
+  it('comes back as a flock gathered wholly inside its own slot under reduced motion, on every load', () => {
+    const half = FLOCK_HOME.size / 2
+    const strays: { x: number; y: number }[] = []
+    for (let load = 0; load < 100; load++) {
+      const random = seededRandom(`boids-${load}`)
+      const instance = createBoidsToy(() => random(0, 1)).create({
+        app: boids,
+        slot: FLOCK_HOME,
+        world: fakeWorld(),
+        reducedMotion: true,
+      })
+      for (const point of inkDrawn(instance))
+        if (Math.abs(point.x - FLOCK_HOME.x) > half || Math.abs(point.y - FLOCK_HOME.y) > half)
+          strays.push(point)
+    }
 
-    expect(birdsWithin(birds, FLOCK_HOME, 160)).toBeGreaterThanOrEqual(29)
+    expect(strays).toEqual([])
   })
 
   it('is hit at a bird, and a poke there scatters the flock into a new still frame under reduced motion', () => {

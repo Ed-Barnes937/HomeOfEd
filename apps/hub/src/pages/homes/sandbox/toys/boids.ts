@@ -1,5 +1,13 @@
 import type { Slot, Toy, World } from '../toy.ts'
-import { type Flock, type Goal, centreOf, createFlock, scatter, stepFlock } from './boids/flock.ts'
+import {
+  type Flock,
+  type Goal,
+  centreOf,
+  createFlock,
+  fitAround,
+  scatter,
+  stepFlock,
+} from './boids/flock.ts'
 
 const DESKTOP_COUNT = 38
 const PHONE_COUNT = 22
@@ -10,6 +18,7 @@ const HIT_REACH = 16
 const EDGE = 40
 const SWING = 0.28
 const BOB = 30
+const BIRD_REACH = 8
 
 const seed = (flock: Flock, home: Slot, world: World, random: () => number): void => {
   for (let i = 0; i < flock.count; i++) {
@@ -66,8 +75,15 @@ export const createBoidsToy = (random: () => number = Math.random): Toy => ({
       for (let i = 0; i < frames; i++) stepFlock(flock, world, idleGoal())
     }
 
+    const gatherHome = (): void => {
+      for (let i = 0; i < WARM_UP_FRAMES; i++)
+        stepFlock(flock, world, { x: home.x, y: home.y, eager: true })
+      fitAround(flock, home, home.size / 2 - BIRD_REACH)
+    }
+
     seed(flock, home, world, random)
-    fly(WARM_UP_FRAMES)
+    if (reducedMotion) gatherHome()
+    else fly(WARM_UP_FRAMES)
 
     return {
       labelMoves: true,
