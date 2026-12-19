@@ -217,7 +217,7 @@ for (const [width, height] of [
   })
 }
 
-test('after the window grows, the previews redraw at the drawers\' own scale', async ({
+test("after the window grows, the previews redraw at the drawers' own scale", async ({
   page,
   mountApp,
 }) => {

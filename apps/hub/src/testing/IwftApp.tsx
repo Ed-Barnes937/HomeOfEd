@@ -189,7 +189,10 @@ const harnessApps: readonly AppEntry[] = [
 ]
 
 function harnessHomePreferences(): HomePreferences {
-  const preferences = createHomePreferences({ apps: harnessApps, storage: new InMemoryPreferenceStorage() })
+  const preferences = createHomePreferences({
+    apps: harnessApps,
+    storage: new InMemoryPreferenceStorage(),
+  })
   const saved = pageGlobals[HOME_CHOSEN_KEY]
   if (typeof saved === 'string') preferences.setHome(saved)
   return preferences
