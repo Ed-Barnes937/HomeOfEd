@@ -132,7 +132,10 @@ a.entry:hover {
   border-radius: 999px;
   background: transparent;
   cursor: pointer;
-  transition: background 0.2s;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background 0.2s;
+  }
 
   &::before {
     content: '';
@@ -164,14 +167,13 @@ a.entry:hover {
   height: 20px;
   border-radius: 50%;
   background: var(--toggle-fill);
-  transition: transform 0.2s;
 
   [aria-checked='true'] > & {
     background: var(--card-bg);
     transform: translateX(18px);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.2s;
   }
 }
