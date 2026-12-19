@@ -32,7 +32,8 @@ src/
     store.test.ts   Vitest — DrizzleHealthStore over PGlite + the generated migrations
   pages/ features/  UI — SCSS modules, TanStack Router routes, query options
     pages/_paperTokens.scss  the warm-paper palette, one definition for every screen
-    pages/HomeShell.tsx  the eager `/` shell: who's-playing chip, saved home read before
+    pages/HomeShell.tsx  the eager `/` shell: who's-playing chip and the "homes" picker
+                    (HomePicker.tsx) in a fixed top-right corner, saved home read before
                     first render, the home lazy-loaded from pages/homes/homes.ts
     pages/homes/    homes.ts is the registry of homes (id, label, lazy load, thumbnail);
                     each home is its own folder and chunk (polish/PolishHome.tsx)

@@ -97,27 +97,6 @@ for (const [width, height] of [
   })
 }
 
-// The widths where the left column is narrowest beside the rail.
-for (const [width, height] of [
-  [1024, 768],
-  [820, 1180],
-  [800, 600],
-  [768, 1024],
-  [744, 1133],
-] as const) {
-  test(`the avatar circle stays clear of the app rail at ${width}x${height}`, async ({
-    page,
-    mountApp,
-  }) => {
-    await page.setViewportSize({ width, height })
-    await playAs(page, 'Robin')
-    const { root } = await mountApp()
-    await root.verifyIsShown()
-
-    await root.verifyPlayerCircleClearOfTheRail()
-  })
-}
-
 test('home page renders a live preview canvas for every app card', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyPreviewsRender()

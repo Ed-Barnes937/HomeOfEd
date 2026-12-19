@@ -136,6 +136,10 @@
   padding: 0 56px;
   border-left: 1px solid var(--divider);
   transition: border-color 0.45s ease;
+
+  @media (min-width: 721px) {
+    padding-top: 84px;
+  }
 }
 
 .gallery {
