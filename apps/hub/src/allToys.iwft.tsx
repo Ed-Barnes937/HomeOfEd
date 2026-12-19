@@ -103,3 +103,49 @@ test('HEIG has no link and no switch, and every released app but 2 can be switch
     await sandbox.verifyComingSoonIsNotALink(app.name)
   }
 })
+
+test('the toggles persist: apps switched off stay off when the sandbox mounts again', async ({
+  page,
+  mountApp,
+}) => {
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  const { root } = await mountApp()
+  const sandbox = new SandboxPom(page)
+  await sandbox.openAllToys()
+  await sandbox.switchToy('Fleet', false)
+  await sandbox.switchToy('boop', false)
+
+  await root.openHomePicker()
+  await root.chooseHome('Cards')
+  await root.verifyHomeIsShown('polish')
+  await root.openHomePicker()
+  await root.chooseHome('Sandbox')
+  await root.verifyHomeIsShown('sandbox')
+
+  await sandbox.verifyAbsent('Fleet')
+  await sandbox.verifyAbsent('boop')
+  await sandbox.verifyAllToysCount(releasedApps().length - 2)
+  await sandbox.openAllToys()
+  await sandbox.verifyListedWithLinkAndSwitch('Fleet', 'https://fleet.homeofed.com', false)
+  await sandbox.verifyListedWithLinkAndSwitch('boop', 'https://boop.homeofed.com', false)
+  await sandbox.verifyListedWithLinkAndSwitch('Boids', 'https://boids.homeofed.com', true)
+})
+
+test('after switching apps off in the sandbox, the Cards home still shows every app', async ({
+  page,
+  mountApp,
+}) => {
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  const { root } = await mountApp()
+  const sandbox = new SandboxPom(page)
+  await sandbox.openAllToys()
+  await sandbox.switchToy('Fleet', false)
+  await sandbox.switchToy('Silt', false)
+
+  await root.openHomePicker()
+  await root.chooseHome('Cards')
+  await root.verifyHomeIsShown('polish')
+
+  await root.verifyCardCount(APPS.length)
+  for (const app of releasedApps()) await root.verifyAppLink(app.name, app.href!)
+})
