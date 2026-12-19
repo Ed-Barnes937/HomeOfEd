@@ -1,10 +1,5 @@
-// Beside the theme toggle rather than over the right rail, so it never sits on a card.
-// Ends at x=404; the rail shrinks before the wordmark does, so its divider never comes left of ~434.
 .whosPlaying {
-  position: absolute;
-  top: 32px;
-  left: 84px;
-  z-index: 3;
+  position: relative;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -13,6 +8,7 @@
   padding: 0 14px;
   border: 1px solid var(--toggle-border);
   border-radius: 999px;
+  background: var(--card-bg);
   color: inherit;
   font-size: 13px;
   text-decoration: none;
@@ -37,12 +33,8 @@
   white-space: nowrap;
 }
 
-// The player's initial in the hub's ochre, top right of the left column so it never sits on the rail.
+// The player's initial in the hub's ochre.
 .playerCircle {
-  position: absolute;
-  top: 27px;
-  right: 576px;
-  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -74,10 +66,6 @@
 
 @media (max-width: 720px) {
   .whosPlaying {
-    max-width: calc(100% - 120px);
-  }
-
-  .playerCircle {
-    right: 32px;
+    max-width: 38vw;
   }
 }

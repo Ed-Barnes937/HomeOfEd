@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 
+import { CardsThumbnail } from './polish/CardsThumbnail.tsx'
 import type { Theme } from '../useColourTheme.ts'
 
 export interface HomeProps {
@@ -19,7 +20,7 @@ export const HOMES: readonly HomeEntry[] = [
     id: 'polish',
     label: 'Cards',
     load: () => import('./polish/PolishHome.tsx'),
-    thumbnail: null,
+    thumbnail: CardsThumbnail,
   },
 ]
 

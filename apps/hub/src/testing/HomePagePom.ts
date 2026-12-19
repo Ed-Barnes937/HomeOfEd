@@ -3,7 +3,7 @@ import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
 import type { Locator, Page } from '@playwright/test'
 
-import { HOME_CHOSEN_KEY } from './homeFixture.ts'
+import { EXTRA_HOMES_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
 
 /** What one preview canvas is showing: how much is painted, and what. */
 type PreviewSignature = { painted: number; checksum: number }
@@ -42,6 +42,13 @@ export class HomePagePom extends BasePage {
     )
   }
 
+  /** Before mounting: the harness registers "Toy box" and "Console" as well as "Cards". */
+  static async givenExtraHomes(page: Page): Promise<void> {
+    await page.evaluate((key) => {
+      ;(globalThis as unknown as Record<string, unknown>)[key] = true
+    }, EXTRA_HOMES_KEY)
+  }
+
   static collectPageErrors(page: Page): Error[] {
     const errors: Error[] = []
     page.on('pageerror', (error) => errors.push(error))
@@ -57,6 +64,122 @@ export class HomePagePom extends BasePage {
 
   async verifyPolishHomeIsShown(): Promise<void> {
     await expect(this.page.locator('[data-home="polish"]')).toBeVisible()
+  }
+
+  async openHomePicker(): Promise<void> {
+    await this.homesButton().click()
+    await expect(this.homeSheet()).toBeVisible()
+  }
+
+  async chooseHome(name: string): Promise<void> {
+    await this.homeOption(name).click()
+  }
+
+  async verifyHomeIsShown(id: string): Promise<void> {
+    await expect(this.page.locator(`[data-home="${id}"]`)).toBeVisible()
+    await expect(this.page.locator('[data-home]')).toHaveCount(1)
+  }
+
+  /** The page keeps a marker set before the choice, so a navigation would wipe it. */
+  async markThePageAsLoaded(): Promise<void> {
+    await this.page.evaluate(() => {
+      ;(window as unknown as Record<string, unknown>).__noReload = true
+    })
+  }
+
+  async verifyPageWasNotReloaded(): Promise<void> {
+    expect(
+      await this.page.evaluate(() => (window as unknown as Record<string, unknown>).__noReload),
+    ).toBe(true)
+  }
+
+  async goBackInHistory(): Promise<void> {
+    await this.page.goBack()
+  }
+
+  async verifyHomeIsMarked(name: string): Promise<void> {
+    await expect(this.homeOption(name)).toHaveAttribute('aria-checked', 'true')
+    await expect(this.homeSheet().getByRole('radio', { checked: true })).toHaveCount(1)
+  }
+
+  async verifyHomeOptionsAre(names: string[]): Promise<void> {
+    await expect(this.homeSheet().getByRole('radio')).toHaveText(names)
+  }
+
+  async focusHomesButton(): Promise<void> {
+    await this.homesButton().focus()
+  }
+
+  async verifyHomesButtonHasFocus(): Promise<void> {
+    await expect(this.homesButton()).toBeFocused()
+  }
+
+  async verifyHomeOptionHasFocus(name: string): Promise<void> {
+    await expect(this.homeOption(name)).toBeFocused()
+  }
+
+  async verifyHomeSheetIsClosed(): Promise<void> {
+    await expect(this.homeSheet()).toHaveCount(0)
+  }
+
+  async verifyHomeOptionsAreTouchSized(): Promise<void> {
+    for (const option of await this.homeSheet().getByRole('radio').all()) {
+      const box = (await option.boundingBox())!
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+    }
+  }
+
+  async verifyHomeSheetAnimates(animates: boolean): Promise<void> {
+    const name = await this.homeSheet().evaluate((el) => getComputedStyle(el).animationName)
+    expect(name === 'none').toBe(!animates)
+  }
+
+  /** The two controls sit in the viewport, 44px high at least, and do not touch each other. */
+  async verifyCornerControlsAreClear(playerName: string): Promise<void> {
+    const button = (await this.homesButton().boundingBox())!
+    const chip = (await this.page
+      .getByRole('link', { name: `Playing as ${playerName}. Switch player`, exact: true })
+      .boundingBox())!
+    const viewport = this.page.viewportSize()!
+    for (const box of [button, chip]) {
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
+    }
+    const [left, right] = button.x < chip.x ? [button, chip] : [chip, button]
+    expect(left.x + left.width).toBeLessThan(right.x)
+  }
+
+  /** The controls cover neither the wordmark nor the theme toggle. */
+  async verifyCornerControlsCoverNeitherWordmarkNorToggle(): Promise<void> {
+    const corner = (await this.homesButton().boundingBox())!
+    const beneath = [
+      this.page.getByRole('heading', { name: 'home of ed' }),
+      this.page.getByRole('button', { name: 'Toggle light/dark theme' }),
+    ]
+    for (const locator of beneath) {
+      const box = await locator.boundingBox()
+      if (box === null) continue
+      const overlaps =
+        corner.x < box.x + box.width &&
+        box.x < corner.x + corner.width &&
+        corner.y < box.y + box.height &&
+        box.y < corner.y + corner.height
+      expect(overlaps).toBe(false)
+    }
+  }
+
+  private homesButton(): Locator {
+    return this.page.getByRole('button', { name: 'homes', exact: true })
+  }
+
+  private homeSheet(): Locator {
+    return this.page.getByRole('dialog', { name: 'Choose a home' })
+  }
+
+  private homeOption(name: string): Locator {
+    return this.homeSheet().getByRole('radio', { name, exact: true })
   }
 
   async verifyIsShown(): Promise<void> {
@@ -85,7 +208,9 @@ export class HomePagePom extends BasePage {
     await expect(circle).toHaveAttribute('href', '/account')
     await expect(this.page.getByText(/playing as/i)).toHaveCount(0)
     await expect(
-      this.page.getByRole('navigation', { name: 'apps' }).getByRole('link', { name: /^Playing as / }),
+      this.page
+        .getByRole('navigation', { name: 'apps' })
+        .getByRole('link', { name: /^Playing as / }),
     ).toHaveCount(0)
   }
 
@@ -93,17 +218,12 @@ export class HomePagePom extends BasePage {
     await this.playerCircle(name).click()
   }
 
-  // Ends left of the rail's divider, so it can neither cover a card nor take its clicks.
-  async verifyPlayerCircleClearOfTheRail(): Promise<void> {
-    const circle = await this.anyPlayerCircle().boundingBox()
-    const rail = await this.page.getByRole('navigation', { name: 'apps' }).boundingBox()
-    expect(circle!.x + circle!.width).toBeLessThan(rail!.x)
-  }
-
   /** A 44px target in the top band, right of the theme toggle and clear of the wordmark. */
   async verifyPlayerCircleSitsTopRight(): Promise<void> {
     const circle = (await this.anyPlayerCircle().boundingBox())!
-    const toggle = (await this.page.getByRole('button', { name: 'Toggle light/dark theme' }).boundingBox())!
+    const toggle = (await this.page
+      .getByRole('button', { name: 'Toggle light/dark theme' })
+      .boundingBox())!
     const wordmark = (await this.page.getByRole('heading', { name: 'home of ed' }).boundingBox())!
     expect(circle.width).toBeGreaterThanOrEqual(44)
     expect(circle.height).toBeGreaterThanOrEqual(44)
