@@ -319,6 +319,58 @@ export class HomePagePom extends BasePage {
     )
   }
 
+  async verifyRailColumns(columns: number): Promise<void> {
+    const lefts = await this.cards().evaluateAll((cards) =>
+      cards.map((card) => Math.round(card.getBoundingClientRect().left)),
+    )
+    expect(new Set(lefts).size).toBe(columns)
+  }
+
+  /** Every card is fully on screen, and neither the page nor anything in it has more to scroll to. */
+  async verifyEveryCardFitsWithNothingScrolling(): Promise<void> {
+    const viewport = this.page.viewportSize()!
+    const boxes = await this.cards().evaluateAll((cards) =>
+      cards.map((card) => card.getBoundingClientRect().toJSON() as DOMRect),
+    )
+    for (const box of boxes) {
+      expect(box.top).toBeGreaterThanOrEqual(0)
+      expect(box.left).toBeGreaterThanOrEqual(0)
+      expect(box.bottom).toBeLessThanOrEqual(viewport.height)
+      expect(box.right).toBeLessThanOrEqual(viewport.width)
+    }
+    const scrollers = await this.page.evaluate(() => {
+      const root = document.scrollingElement!
+      const found: string[] = []
+      if (root.scrollHeight > root.clientHeight || root.scrollWidth > root.clientWidth) {
+        found.push('the page')
+      }
+      const scrolls = (overflow: string): boolean => overflow === 'auto' || overflow === 'scroll'
+      for (const el of Array.from(document.body.querySelectorAll<HTMLElement>('*'))) {
+        const style = getComputedStyle(el)
+        const overflowsY = scrolls(style.overflowY) && el.scrollHeight > el.clientHeight
+        const overflowsX = scrolls(style.overflowX) && el.scrollWidth > el.clientWidth
+        if (overflowsY || overflowsX) found.push(el.outerHTML.slice(0, 80))
+      }
+      return found
+    })
+    expect(scrollers).toEqual([])
+  }
+
+  /** The page may grow downwards on a phone, but nothing pokes out sideways. */
+  async verifyNoHorizontalOverflow(): Promise<void> {
+    const width = this.page.viewportSize()!.width
+    const scrollWidth = await this.page.evaluate(() => document.scrollingElement!.scrollWidth)
+    expect(scrollWidth).toBeLessThanOrEqual(width)
+    const rights = await this.cards().evaluateAll((cards) =>
+      cards.map((card) => card.getBoundingClientRect().right),
+    )
+    for (const right of rights) expect(right).toBeLessThanOrEqual(width)
+  }
+
+  private cards(): Locator {
+    return this.page.getByRole('navigation', { name: 'apps' }).locator('[data-app]')
+  }
+
   // On a short, narrow phone the bottom-anchored stack can exceed the viewport;
   // the page must scroll so the wordmark stays reachable (not clipped away by
   // the desktop `overflow: hidden`).

@@ -164,6 +164,30 @@ test('a theme toggle repaints the static frames under prefers-reduced-motion', a
   await root.verifyStaticPreviewsRepaintOnThemeChange()
 })
 
+test('at 1440x800 the rail has three columns and every card fits with nothing scrolling', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  await root.verifyRailColumns(3)
+  await root.verifyEveryCardFitsWithNothingScrolling()
+})
+
+test('at 390x844 the rail has two columns and nothing overflows sideways', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  await root.verifyRailColumns(2)
+  await root.verifyNoHorizontalOverflow()
+})
+
 test('home page keeps the wordmark reachable on a narrow phone viewport', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyWordmarkReachableOnNarrowViewport()

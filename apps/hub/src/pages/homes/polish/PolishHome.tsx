@@ -14,6 +14,8 @@ export default function PolishHome({ theme, setTheme }: HomeProps) {
   usePreviews(galleryRef, theme)
 
   const now = new Date()
+  const live = APPS.filter((app) => app.href !== null).length
+  const onTheWay = APPS.length - live
 
   return (
     <main className={styles.home} data-theme={theme} data-home="polish">
@@ -23,7 +25,7 @@ export default function PolishHome({ theme, setTheme }: HomeProps) {
         aria-label="Toggle light/dark theme"
         onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
       >
-        <span className={theme === 'dark' ? styles.sun : styles.moon} aria-hidden="true" />
+        <span className={styles.toggleIcon} aria-hidden="true" />
       </button>
 
       <section className={styles.intro}>
@@ -49,9 +51,13 @@ export default function PolishHome({ theme, setTheme }: HomeProps) {
         <p className={styles.lede}>A quiet corner, full of little ideas</p>
       </section>
 
-      <footer className={styles.status}>Made with {`<3`}</footer>
-
-      <nav className={styles.apps} aria-label="apps">
+      <nav className={styles.rail} aria-label="apps">
+        <div className={styles.railHead}>
+          <span>The apps</span>
+          <span className={styles.count}>
+            {onTheWay > 0 ? `${live} live, ${onTheWay} on the way` : `${live} live`}
+          </span>
+        </div>
         <div className={styles.gallery} ref={galleryRef}>
           {APPS.map((app) => {
             const pill = pillFor(appDates(app.pkg), now)
@@ -59,13 +65,20 @@ export default function PolishHome({ theme, setTheme }: HomeProps) {
               <>
                 {pill === 'new' && <span className={styles.newPill}>New</span>}
                 {pill === 'updated' && <span className={styles.updatedPill}>Updated</span>}
-                <canvas className={styles.preview} data-kind={app.kind} aria-hidden="true" />
+                <div className={styles.preview}>
+                  <canvas data-kind={app.kind} aria-hidden="true" />
+                </div>
                 <div className={styles.cardFoot}>
                   <span className={styles.name}>{app.name}</span>
-                  {app.status === 'LIVE' ? (
-                    <span className={styles.live}>
-                      <span className={styles.dot} aria-hidden="true" />
-                      LIVE
+                  {app.href ? (
+                    <span className={styles.state}>
+                      <span className={styles.live}>
+                        <span className={styles.dot} aria-hidden="true" />
+                        <span className={styles.liveText}>LIVE</span>
+                      </span>
+                      <span className={styles.play} aria-hidden="true">
+                        Play &rarr;
+                      </span>
                     </span>
                   ) : (
                     <span className={styles.soonLabel}>{app.soonLabel ?? 'SOON'}</span>
@@ -74,17 +87,27 @@ export default function PolishHome({ theme, setTheme }: HomeProps) {
               </>
             )
             return app.href ? (
-              <a key={app.id} className={styles.card} href={app.href}>
+              <a
+                key={app.id}
+                className={styles.card}
+                href={app.href}
+                title={app.blurb}
+                data-app={app.id}
+              >
                 {inner}
               </a>
             ) : (
-              <span key={app.id} className={`${styles.card} ${styles.soon}`}>
+              <span key={app.id} className={`${styles.card} ${styles.soon}`} data-app={app.id}>
                 {inner}
               </span>
             )
           })}
         </div>
       </nav>
+
+      <footer className={styles.status}>
+        Made with <b>{`<3`}</b>
+      </footer>
     </main>
   )
 }
