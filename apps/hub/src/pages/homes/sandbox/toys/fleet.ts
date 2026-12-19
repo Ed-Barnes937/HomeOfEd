@@ -63,7 +63,6 @@ export const toy: Toy = {
     let ships: Ship[] = []
     let tide = FIRST_TIDE
     let frozenRoute = 0
-    let anchorAt = slot
     let lastNow: number | null = null
 
     const framesSince = (now: number): number => {
@@ -158,12 +157,12 @@ export const toy: Toy = {
 
       resize(next) {
         planets = planetsAround(next)
-        anchorAt = next
+        slot = next
       },
 
       label() {
-        const scale = anchorAt.size / FULL_SIZE
-        return { x: anchorAt.x, y: anchorAt.y + LOWEST_EDGE * scale + LABEL_GAP, side: 'below' }
+        const scale = slot.size / FULL_SIZE
+        return { x: slot.x, y: slot.y + LOWEST_EDGE * scale + LABEL_GAP, side: 'below' }
       },
     }
   },
