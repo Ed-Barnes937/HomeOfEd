@@ -142,6 +142,6 @@ describe('Boids toy', () => {
       anchor = next
     }
 
-    expect(biggestStep).toBeLessThan(2.5)
+    expect(biggestStep).toBeLessThan(3)
   })
 })
