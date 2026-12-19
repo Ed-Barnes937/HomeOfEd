@@ -18,7 +18,7 @@ export interface StageOptions {
   toys: ReadonlyMap<string, Toy>
   reducedMotion: boolean
   isDark: () => boolean
-  corner: Element | null
+  keepClear: readonly (Element | null)[]
 }
 
 interface Gesture {
@@ -39,7 +39,6 @@ interface PlacedToy {
 
 const FONT_WAIT_MS = 1800
 const RESIZE_SETTLE_MS = 120
-const THEME_TOGGLE_ZONE = 72
 const CORNER_MARGIN = 6
 const TAP_SLOP = 8
 
@@ -58,12 +57,9 @@ const readPalette = (root: HTMLElement, dark: boolean): Palette => {
   }
 }
 
-const labelArea = (width: number, height: number, corner: Box | null): LabelArea => ({
+const labelArea = (width: number, height: number, keepOut: Box[]): LabelArea => ({
   bounds: { left: 8, top: 8, right: width - 8, bottom: height - 6 },
-  keepOut: [
-    { x: 0, y: 0, width: THEME_TOGGLE_ZONE, height: THEME_TOGGLE_ZONE },
-    ...(corner ? [corner] : []),
-  ],
+  keepOut,
 })
 
 export class SandboxStage {
@@ -75,7 +71,8 @@ export class SandboxStage {
   private frame = 0
   private laidOutWidth = 0
   private gesture: Gesture | null = null
-  private cornerBox: Box | null = null
+  private keepOut: Box[] = []
+  private entries: readonly StageEntry[]
   private resizeTimer: ReturnType<typeof setTimeout> | undefined
   private readonly resizeObserver: ResizeObserver
   private readonly cornerObserver: ResizeObserver
@@ -83,6 +80,7 @@ export class SandboxStage {
 
   constructor(options: StageOptions) {
     this.options = options
+    this.entries = options.entries
     this.ctx = options.canvas.getContext('2d')!
     this.palette = readPalette(options.root, options.isDark())
     this.resizeObserver = new ResizeObserver(() => {
@@ -103,9 +101,32 @@ export class SandboxStage {
       if (this.destroyed) return
       this.layout()
       this.resizeObserver.observe(options.root)
-      if (options.corner) this.cornerObserver.observe(options.corner)
+      for (const element of options.keepClear) if (element) this.cornerObserver.observe(element)
       if (!options.reducedMotion) this.frame = requestAnimationFrame(this.loop)
     })
+  }
+
+  setEntries(entries: readonly StageEntry[]): void {
+    this.entries = entries
+    const { world } = this
+    if (!world) return
+    const slots = slotsFor(
+      entries.map((entry) => entry.app.id),
+      world,
+    )
+    const placed = new Map(this.toys.map((toy) => [toy.entry.app.id, toy]))
+    this.toys = entries.map((entry) => {
+      const kept = placed.get(entry.app.id)
+      if (kept) return { ...kept, entry }
+      return {
+        entry,
+        toy: this.toyIn(entry, slots.get(entry.app.id)!, undefined),
+        width: entry.label.offsetWidth,
+        height: entry.label.offsetHeight,
+        box: null,
+      }
+    })
+    this.draw()
   }
 
   repaint(): void {
@@ -140,7 +161,8 @@ export class SandboxStage {
   }
 
   private layout(): void {
-    const { root, canvas, entries } = this.options
+    const { root, canvas } = this.options
+    const { entries } = this
     const width = root.clientWidth
     const height = root.clientHeight
     if (width === 0 || height === 0) return
@@ -219,7 +241,7 @@ export class SandboxStage {
         moving: toy.labelMoves ?? false,
         ...(box ? { previous: box } : {}),
       })),
-      labelArea(world.width, world.height, this.cornerBox),
+      labelArea(world.width, world.height, this.keepOut),
     )
     for (const placed of this.toys) {
       const box = boxes.get(placed.entry.app.id)!
@@ -249,16 +271,18 @@ export class SandboxStage {
   }
 
   private measureCorner(): void {
-    const { corner, root } = this.options
-    if (!corner) return
-    const rect = corner.getBoundingClientRect()
+    const { keepClear, root } = this.options
     const origin = root.getBoundingClientRect()
-    this.cornerBox = {
-      x: rect.left - origin.left - CORNER_MARGIN,
-      y: rect.top - origin.top - CORNER_MARGIN,
-      width: rect.width + CORNER_MARGIN * 2,
-      height: rect.height + CORNER_MARGIN * 2,
-    }
+    this.keepOut = keepClear.flatMap((element) => {
+      if (!element) return []
+      const rect = element.getBoundingClientRect()
+      return {
+        x: rect.left - origin.left - CORNER_MARGIN,
+        y: rect.top - origin.top - CORNER_MARGIN,
+        width: rect.width + CORNER_MARGIN * 2,
+        height: rect.height + CORNER_MARGIN * 2,
+      }
+    })
   }
 
   private trackPointer(event: PointerEvent): [number, number] {
