@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { APPS } from '../../../appRegistry.ts'
 import type { Palette, Slot, ToyInstance, World } from '../toy.ts'
@@ -58,7 +58,36 @@ const run = (instance: ToyInstance, steps: number): void => {
   for (let i = 0; i < steps; i++) instance.step(i * 16)
 }
 
+const seededRandom = (): (() => number) => {
+  let seed = 7
+  return () => {
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  }
+}
+
+const shipsAfterPokeAndWallTime = (intervalMs: number, wallMs: number): Dot[] => {
+  vi.spyOn(Math, 'random').mockImplementation(seededRandom())
+  const instance = make()
+  instance.poke(BIG_PLANET.x, BIG_PLANET.y)
+  for (let now = 0; now <= wallMs; now += intervalMs) instance.step(now)
+  vi.restoreAllMocks()
+  return shipsIn(instance)
+}
+
 describe('the Fleet toy', () => {
+  it('flies at the same speed whatever the display refresh rate', () => {
+    const at120Hz = shipsAfterPokeAndWallTime(8, 1600)
+    const at60Hz = shipsAfterPokeAndWallTime(16, 1600)
+
+    expect(at60Hz.length).toBeGreaterThanOrEqual(14)
+    expect(at120Hz).toHaveLength(at60Hz.length)
+    at120Hz.forEach((ship, i) => {
+      expect(ship.x).toBeCloseTo(at60Hz[i]!.x, 0)
+      expect(ship.y).toBeCloseTo(at60Hz[i]!.y, 0)
+    })
+  })
+
   it('is hit on a planet and not in the empty space between them', () => {
     const instance = make()
     expect(instance.hits(BIG_PLANET.x, BIG_PLANET.y)).toBe(true)
