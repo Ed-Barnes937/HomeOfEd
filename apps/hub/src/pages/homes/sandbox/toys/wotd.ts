@@ -19,8 +19,7 @@ export const toy: Toy = {
     let cursorOn = false
 
     const word = (): string => SAMPLE_WORDS[wordIndex]!
-    const fontSize = (): number =>
-      Math.max(world.phone ? 22 : 24, world.wordmark.fontSize * 0.15)
+    const fontSize = (): number => Math.max(world.phone ? 22 : 24, world.wordmark.fontSize * 0.15)
 
     const tick = (): void => {
       if (phase === 'type') {
@@ -57,7 +56,9 @@ export const toy: Toy = {
 
       hits(x, y) {
         const size = fontSize()
-        return Math.abs(x - room.x) < room.size / 2 && Math.abs(y - room.y + size * 0.3) < size * 0.7
+        return (
+          Math.abs(x - room.x) < room.size / 2 && Math.abs(y - room.y + size * 0.3) < size * 0.7
+        )
       },
 
       poke() {
