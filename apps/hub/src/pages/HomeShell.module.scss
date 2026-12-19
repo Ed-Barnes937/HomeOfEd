@@ -1,0 +1,15 @@
+@use './paperTokens' as paper;
+
+:global(body) {
+  margin: 0;
+}
+
+.shell {
+  @include paper.paperTokens;
+
+  position: relative;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}

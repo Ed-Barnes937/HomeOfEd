@@ -31,6 +31,8 @@ src/
     store.test.ts   Vitest — DrizzleHealthStore over PGlite + the generated migrations
   pages/ features/  UI — SCSS modules, TanStack Router routes, query options
     pages/_paperTokens.scss  the warm-paper palette, one definition for every screen
+    pages/HomeShell.tsx  the eager `/` shell: who's-playing chip, saved home read before
+                    first render, the home lazy-loaded from pages/homes/homes.ts
     pages/account/    the /account screens: AccountPage, the WhoIsPlaying picker,
                     and SettingsPanel with its cards
     features/account/ the family-service seam: familyClient (context + prod
@@ -96,7 +98,7 @@ playwright-ct.config.ts  defineIwftConfig({ ctPort: 3100 })
     (`scripts/docker-stack-sign-in.mjs` drives it). Do not add a dev-only
     backdoor that stamps a parent.
 - Card previews honour `prefers-reduced-motion`: a new card's drawer returns
-  `drivePreview(frame, drive, settle)` (`pages/HomePage.tsx`) so that under
+  `drivePreview(frame, drive, settle)` (`pages/homes/polish/PolishHome.tsx`) so that under
   reduce it draws `settle` frames once, never schedules rAF, and repaints on a
   theme change. Any other per-frame clock (the WOTD typewriter's interval) must
   be skipped under reduce too.

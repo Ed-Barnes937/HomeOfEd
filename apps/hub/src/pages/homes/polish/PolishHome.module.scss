@@ -1,8 +1,4 @@
-@use './paperTokens' as paper;
-
-:global(body) {
-  margin: 0;
-}
+@use '../../paperTokens' as paper;
 
 .home {
   @include paper.paperTokens;
@@ -98,80 +94,6 @@
   height: 14px;
   border-radius: 50%;
   background: var(--toggle-fill);
-}
-
-// Beside the theme toggle rather than over the right rail, so it never sits on a card.
-// Ends at x=404; the rail shrinks before the wordmark does, so its divider never comes left of ~434.
-.whosPlaying {
-  position: absolute;
-  top: 32px;
-  left: 84px;
-  z-index: 3;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  max-width: 320px;
-  height: 34px;
-  padding: 0 14px;
-  border: 1px solid var(--toggle-border);
-  border-radius: 999px;
-  color: inherit;
-  font-size: 13px;
-  text-decoration: none;
-  transition: border-color 0.3s ease;
-
-  // Same 44px touch height as the toggle, without reaching sideways into it.
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -5px 0;
-  }
-
-  &:hover {
-    border-color: var(--fg);
-  }
-}
-
-.chipLabel {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-// The player's initial in the hub's ochre, top right of the left column so it never sits on the rail.
-.playerCircle {
-  position: absolute;
-  top: 27px;
-  right: 576px;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  box-shadow: var(--card-shadow);
-  color: #fff8ef;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1;
-  text-decoration: none;
-
-  background: #c07a35;
-
-  &:focus-visible {
-    outline: 3px solid var(--fg);
-    outline-offset: 3px;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition: transform 0.2s ease;
-
-    &:hover {
-      transform: translateY(-2px);
-    }
-  }
 }
 
 // Main area: wordmark + lede anchored toward the bottom-left.
@@ -410,14 +332,6 @@
 
   .wordmark {
     font-size: 56px;
-  }
-
-  .whosPlaying {
-    max-width: calc(100% - 120px);
-  }
-
-  .playerCircle {
-    right: 32px;
   }
 
   .status {
