@@ -230,6 +230,25 @@ describe('Boids toy', () => {
     expect(highest).toBeGreaterThan(56)
   })
 
+  it('follows the pointer up into the top band of the stage', () => {
+    const world = fakeWorld({ width: 1440, height: 800 })
+    const instance = createBoidsToy(unitRandom()).create({
+      app: boids,
+      slot: { x: 720, y: 112, size: 160 },
+      world,
+      reducedMotion: false,
+    })
+    const pointer = { x: 720, y: 40 }
+    Object.assign(world.pointer, { ...pointer, inside: true, movedAt: 0 })
+    let highest = Infinity
+    for (let now = 0; now < 3000; now += 16) {
+      instance.step(now, 1)
+      highest = Math.min(highest, birdsCentre(birdsDrawn(instance)).y)
+    }
+
+    expect(highest).toBeLessThan(pointer.y + 20)
+  })
+
   it('keeps to a narrow patch round its home on a phone, clear of its neighbours', () => {
     const world = fakeWorld({ width: 390, height: 844, phone: true })
     const home = { x: 156, y: 178, size: 120 }

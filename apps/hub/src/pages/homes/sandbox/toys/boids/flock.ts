@@ -125,7 +125,8 @@ const keepInside = (flock: Flock, i: number, field: Field, goal: Goal): void => 
   const { x, y, vx, vy } = flock
   if (x[i]! < Math.max(MARGIN, goal.fence?.left ?? 0)) vx[i]! += 0.2
   if (x[i]! > Math.min(field.width - MARGIN, goal.fence?.right ?? Infinity)) vx[i]! -= 0.2
-  if (y[i]! < Math.max(TOP_MARGIN, goal.fence?.top ?? 0)) vy[i] = Math.max(vy[i]!, -1) + 0.3
+  const top = goal.eager ? MARGIN : TOP_MARGIN
+  if (y[i]! < Math.max(top, goal.fence?.top ?? 0)) vy[i] = Math.max(vy[i]!, -1) + 0.3
   if (y[i]! > Math.min(field.floorY - 40, goal.fence?.bottom ?? Infinity)) vy[i]! -= 0.25
 }
 
