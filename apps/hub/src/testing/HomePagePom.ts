@@ -3,7 +3,8 @@ import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
 import type { Locator, Page } from '@playwright/test'
 
-import { EXTRA_HOMES_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
+import type { AppEntry } from '../pages/appRegistry.ts'
+import { EXTRA_APPS_KEY, EXTRA_HOMES_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
 
 /** What one preview canvas is showing: how much is painted, and what. */
 type PreviewSignature = { painted: number; checksum: number }
@@ -39,6 +40,16 @@ export class HomePagePom extends BasePage {
         ;(globalThis as unknown as Record<string, unknown>)[key] = value
       },
       { key: HOME_CHOSEN_KEY, value: home },
+    )
+  }
+
+  static async givenAnotherApp(page: Page, app: AppEntry): Promise<void> {
+    await page.evaluate(
+      ({ key, value }) => {
+        const globals = globalThis as unknown as Record<string, unknown[] | undefined>
+        globals[key] = [...(globals[key] ?? []), value]
+      },
+      { key: EXTRA_APPS_KEY, value: app },
     )
   }
 
@@ -443,6 +454,102 @@ export class HomePagePom extends BasePage {
         return { painted, checksum }
       }),
     )
+  }
+
+  async verifyCardCount(count: number): Promise<void> {
+    await expect(this.cards()).toHaveCount(count)
+  }
+
+  async verifyRailCount(text: string): Promise<void> {
+    await expect(
+      this.page.getByRole('navigation', { name: 'apps' }).getByText(text, { exact: true }),
+    ).toBeVisible()
+  }
+
+  async verifyAppLink(name: string, href: string): Promise<void> {
+    await expect(this.page.getByRole('link', { name })).toHaveAttribute('href', href)
+  }
+
+  async verifyPreviewsDrawAtTheirDesignedScale(): Promise<void> {
+    await this.waitForPaintedPreviews()
+    await expect(async () => {
+      const canvases = await this.page.locator('canvas[data-kind]').evaluateAll((all) =>
+        all.map((cv) => {
+          const canvas = cv as HTMLCanvasElement
+          const zoom = Number(canvas.dataset.zoom) || 1
+          const dpr = Math.min(window.devicePixelRatio || 1, 2)
+          return {
+            logicalWidth: canvas.clientWidth / zoom,
+            logicalHeight: canvas.clientHeight / zoom,
+            sharp: Math.abs(canvas.width - canvas.clientWidth * dpr) <= 1,
+          }
+        }),
+      )
+      for (const canvas of canvases) {
+        expect(canvas.logicalWidth).toBeGreaterThanOrEqual(160)
+        expect(canvas.logicalWidth).toBeLessThanOrEqual(300)
+        expect(canvas.logicalHeight).toBeGreaterThanOrEqual(90)
+        expect(canvas.logicalHeight).toBeLessThanOrEqual(140)
+        expect(canvas.sharp).toBe(true)
+      }
+    }).toPass({ timeout: 3000 })
+  }
+
+  async verifyRailColumns(columns: number): Promise<void> {
+    const lefts = await this.cards().evaluateAll((cards) =>
+      cards.map((card) => Math.round(card.getBoundingClientRect().left)),
+    )
+    expect(new Set(lefts).size).toBe(columns)
+  }
+
+  async verifyRailRows(rows: number): Promise<void> {
+    const tops = await this.cards().evaluateAll((cards) =>
+      cards.map((card) => Math.round(card.getBoundingClientRect().top)),
+    )
+    expect(new Set(tops).size).toBe(rows)
+  }
+
+  async verifyEveryCardFitsWithNothingScrolling(): Promise<void> {
+    const viewport = this.page.viewportSize()!
+    const boxes = await this.cards().evaluateAll((cards) =>
+      cards.map((card) => card.getBoundingClientRect().toJSON() as DOMRect),
+    )
+    for (const box of boxes) {
+      expect(box.top).toBeGreaterThanOrEqual(0)
+      expect(box.left).toBeGreaterThanOrEqual(0)
+      expect(box.bottom).toBeLessThanOrEqual(viewport.height)
+      expect(box.right).toBeLessThanOrEqual(viewport.width)
+    }
+    const scrollers = await this.page.evaluate(() => {
+      const root = document.scrollingElement!
+      const found: string[] = []
+      if (root.scrollHeight > root.clientHeight || root.scrollWidth > root.clientWidth) {
+        found.push('the page')
+      }
+      const scrolls = (overflow: string): boolean => overflow === 'auto' || overflow === 'scroll'
+      for (const el of Array.from(document.body.querySelectorAll<HTMLElement>('*'))) {
+        const style = getComputedStyle(el)
+        const overflowsY = scrolls(style.overflowY) && el.scrollHeight > el.clientHeight
+        const overflowsX = scrolls(style.overflowX) && el.scrollWidth > el.clientWidth
+        if (overflowsY || overflowsX) found.push(el.outerHTML.slice(0, 80))
+      }
+      return found
+    })
+    expect(scrollers).toEqual([])
+  }
+
+  async verifyNoHorizontalOverflow(): Promise<void> {
+    const width = this.page.viewportSize()!.width
+    const scrollWidth = await this.page.evaluate(() => document.scrollingElement!.scrollWidth)
+    expect(scrollWidth).toBeLessThanOrEqual(width)
+    const rights = await this.cards().evaluateAll((cards) =>
+      cards.map((card) => card.getBoundingClientRect().right),
+    )
+    for (const right of rights) expect(right).toBeLessThanOrEqual(width)
+  }
+
+  private cards(): Locator {
+    return this.page.getByRole('navigation', { name: 'apps' }).locator('[data-app]')
   }
 
   // On a short, narrow phone the bottom-anchored stack can exceed the viewport;

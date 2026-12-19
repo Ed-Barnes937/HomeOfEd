@@ -32,7 +32,8 @@ import {
   type HomePreferences,
 } from '../features/homePreferences/homePreferences.ts'
 import { InMemoryPreferenceStorage } from '../features/homePreferences/preferenceStorage.ts'
-import { APPS } from '../pages/appRegistry.ts'
+import { APPS, type AppEntry } from '../pages/appRegistry.ts'
+import { AppsProvider } from '../pages/useApps.ts'
 import { rememberProfile } from '../features/account/silentRenewal.ts'
 import { migrations } from '../server/migrations.ts'
 import { appRouter } from '../server/router.ts'
@@ -42,7 +43,7 @@ import { DrizzleHealthStore } from '../server/store.ts'
 import { HOMES, type HomeEntry } from '../pages/homes/homes.ts'
 
 import { FAKE_HOMES } from './fakeHomes.tsx'
-import { EXTRA_HOMES_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
+import { EXTRA_APPS_KEY, EXTRA_HOMES_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
 import {
   FAMILY_DOWN_KEY,
   FAMILY_DELAYS_KEY,
@@ -185,8 +186,16 @@ function playAs(name: string, sub: string): void {
   document.cookie = `${FAMILY_SESSION_COOKIE}=${payload}.unsigned; path=/`
 }
 
+const harnessApps: readonly AppEntry[] = [
+  ...APPS,
+  ...((pageGlobals[EXTRA_APPS_KEY] as AppEntry[] | undefined) ?? []),
+]
+
 function harnessHomePreferences(): HomePreferences {
-  const preferences = createHomePreferences({ apps: APPS, storage: new InMemoryPreferenceStorage() })
+  const preferences = createHomePreferences({
+    apps: harnessApps,
+    storage: new InMemoryPreferenceStorage(),
+  })
   const saved = pageGlobals[HOME_CHOSEN_KEY]
   if (typeof saved === 'string') preferences.setHome(saved)
   return preferences
@@ -204,6 +213,8 @@ export function IwftApp() {
   const [homePreferences] = useState(harnessHomePreferences)
   const [homes] = useState(harnessHomes)
   return ready ? (
-    <App familyClient={familyClient} homePreferences={homePreferences} homes={homes} />
+    <AppsProvider value={harnessApps}>
+      <App familyClient={familyClient} homePreferences={homePreferences} homes={homes} />
+    </AppsProvider>
   ) : null
 }

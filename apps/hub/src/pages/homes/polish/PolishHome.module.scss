@@ -3,10 +3,16 @@
 .home {
   @include paper.paperTokens;
 
+  --rail-w: clamp(600px, 56vw, 900px);
+  --pad: 56px;
+  --corner: 84px;
+  --rail-bottom: 28px;
+  --pv: clamp(96px, calc((100dvh - 380px) / 4), 160px);
+
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, var(--rail-w));
   min-height: 100dvh;
-  overflow: hidden;
   color: var(--fg);
   font-family: 'Space Grotesk', system-ui, sans-serif;
   transition: color 0.5s ease;
@@ -17,18 +23,19 @@
   top: 32px;
   left: 36px;
   z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 34px;
   height: 34px;
+  padding: 0;
   border: 1px solid var(--toggle-border);
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
-  transition: transform 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    border-color 0.3s ease;
 
-  // Invisible ≥44px hit area for touch, without growing the visual disc.
   &::before {
     content: '';
     position: absolute;
@@ -37,44 +44,45 @@
 
   &:hover {
     transform: rotate(-18deg);
+    border-color: var(--fg);
   }
 }
 
-// Light mode shows a crescent moon (drawn with an inset shadow); dark mode a
-// filled sun disc. Which one renders is chosen in React from the theme.
-.moon {
+.toggleIcon {
   width: 16px;
   height: 16px;
   border-radius: 50%;
   box-shadow: inset -6px -3px 0 0 var(--toggle-fill);
+  transition: all 0.35s ease;
+
+  .home[data-theme='dark'] & {
+    width: 14px;
+    height: 14px;
+    box-shadow: inset 0 0 0 7px var(--toggle-fill);
+  }
 }
 
-.sun {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--toggle-fill);
-}
-
-// Main area: wordmark + lede anchored toward the bottom-left.
 .intro {
   position: relative;
   z-index: 1;
-  flex: 1;
+  align-self: start;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 16px;
-  padding: 0 56px 108px;
+  gap: 18px;
+  height: 100dvh;
+  padding: 0 var(--pad) 112px;
 }
 
 .wordmark {
   position: relative;
   display: inline-flex;
   align-items: baseline;
+  align-self: flex-start;
   margin: 0;
   font-weight: 700;
-  font-size: 76px;
+  font-size: clamp(64px, 6vw, 90px);
   letter-spacing: -0.02em;
   line-height: 0.9;
   color: var(--fg);
@@ -95,8 +103,6 @@
   width: 0.62em;
 }
 
-// The "of" accent: Instrument Serif italic, driven by the hop animation
-// (opacity + transform come from the runtime-generated keyframes).
 .of {
   position: absolute;
   left: 0;
@@ -109,6 +115,7 @@
 }
 
 .lede {
+  max-width: 26ch;
   margin: 0;
   font-size: 19px;
   line-height: 1.5;
@@ -118,33 +125,54 @@
 .status {
   position: absolute;
   z-index: 1;
-  bottom: 30px;
-  left: 56px;
+  bottom: 34px;
+  left: var(--pad);
   font-size: 13px;
   color: var(--faint);
+
+  b {
+    font-weight: 600;
+    color: var(--accent);
+  }
 }
 
-// Right rail: the gallery of app cards.
-.apps {
+.rail {
   position: relative;
   z-index: 1;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  width: 540px;
-  padding: 0 56px;
+  gap: 16px;
+  min-width: 0;
+  min-height: 100dvh;
+  padding: var(--corner) 48px var(--rail-bottom);
   border-left: 1px solid var(--divider);
   transition: border-color 0.45s ease;
+}
 
-  @media (min-width: 721px) {
-    padding-top: 84px;
-  }
+.railHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.count {
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: none;
 }
 
 .gallery {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -154,79 +182,110 @@
   overflow: hidden;
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: 11px;
+  border-radius: 12px;
   box-shadow: var(--card-shadow);
+  color: inherit;
   text-decoration: none;
   transition:
     background 0.45s ease,
-    border-color 0.45s ease,
-    transform 0.18s ease,
-    box-shadow 0.18s ease;
-
-  &:hover,
-  &:active {
-    transform: translateY(-4px);
-    box-shadow: var(--card-shadow-hover);
-  }
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 
   &.soon {
-    opacity: 0.55;
+    opacity: 0.7;
+    border-style: dashed;
+    background: transparent;
+    box-shadow: none;
   }
+}
+
+a.card:hover,
+a.card:focus-visible,
+a.card:active {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow:
+    var(--card-shadow-hover),
+    0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+  outline: none;
 }
 
 .preview {
-  display: block;
-  width: 100%;
-  height: 96px;
+  position: relative;
+  height: var(--pv);
+  border-bottom: 1px solid var(--line);
   background: var(--canvas-bg);
+  transition: background 0.2s ease;
+
+  a.card:hover & {
+    background: color-mix(in srgb, var(--accent) 5%, var(--canvas-bg));
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
 }
 
-// "New" badge, top-right over the preview — apps live under two weeks (isNew.ts).
-.newPill {
-  position: absolute;
-  top: 9px;
-  right: 9px;
-  z-index: 1;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--bg);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.3);
-}
-
-// Same pill as .newPill, but outlined on the card rather than filled with the
-// accent — quieter than "New", obviously the same family.
+.newPill,
 .updatedPill {
   position: absolute;
   top: 9px;
   right: 9px;
   z-index: 1;
   padding: 3px 8px;
-  border: 1px solid var(--accent);
   border-radius: 999px;
-  background: var(--card-bg);
-  color: var(--accent);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
+.newPill {
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.3);
+}
+
+.updatedPill {
+  border: 1px solid var(--accent);
+  background: var(--card-bg);
+  color: var(--accent);
+}
+
 .cardFoot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 11px 14px;
+  gap: 8px;
+  padding: 12px 14px;
 }
 
 .name {
+  overflow: hidden;
   font-weight: 700;
   font-size: 15px;
-  color: var(--fg);
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.state {
+  position: relative;
+  display: grid;
+  flex: none;
+  justify-items: end;
+
+  > * {
+    grid-area: 1 / 1;
+    transition:
+      opacity 0.18s ease,
+      transform 0.18s ease;
+  }
 }
 
 .live {
@@ -245,6 +304,28 @@
   border-radius: 50%;
   background: var(--live);
   animation: livePulse 1.6s ease infinite;
+}
+
+.play {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--accent);
+  opacity: 0;
+  transform: translateX(-6px);
+}
+
+a.card:hover .live,
+a.card:focus-visible .live {
+  opacity: 0;
+  transform: translateX(6px);
+}
+
+a.card:hover .play,
+a.card:focus-visible .play {
+  opacity: 1;
+  transform: none;
 }
 
 .soonLabel {
@@ -266,6 +347,21 @@
   }
 }
 
+@media (max-width: 1180px) {
+  .home {
+    --rail-w: clamp(520px, 52vw, 600px);
+    --pad: 48px;
+  }
+
+  .rail {
+    padding-inline: 32px;
+  }
+
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .of {
     opacity: 1;
@@ -274,45 +370,95 @@
   .dot {
     animation: none;
   }
+
+  .card,
+  .state > * {
+    transition: none;
+  }
 }
 
-// Stack the two columns on narrow viewports.
 @media (max-width: 720px) {
   .home {
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 32px;
-    padding: 88px 0 72px;
-    // Bottom-anchored stacked content can exceed a short phone's height; the
-    // desktop `overflow: hidden` would clip the wordmark with no way to reach
-    // it. Allow vertical scroll here (horizontal stays clipped).
-    overflow-y: auto;
+    --pad: 22px;
+    --pv: 92px;
+
+    display: block;
+  }
+
+  .toggle {
+    top: 20px;
+    left: 20px;
   }
 
   .intro {
-    flex: none;
-    padding: 0 32px;
+    height: auto;
+    gap: 14px;
+    padding: 118px var(--pad) 34px;
   }
 
   .wordmark {
-    font-size: 56px;
+    font-size: 62px;
+  }
+
+  .lede {
+    font-size: 17px;
+  }
+
+  .rail {
+    min-height: 0;
+    gap: 12px;
+    padding: 0 16px 20px;
+    border-left: 0;
+  }
+
+  .railHead {
+    padding: 0 4px;
+  }
+
+  .gallery {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .card {
+    border-radius: 11px;
+  }
+
+  a.card:hover,
+  a.card:active {
+    transform: translateY(-2px);
+  }
+
+  a.card:hover .live {
+    opacity: 1;
+    transform: none;
+  }
+
+  .cardFoot {
+    padding: 9px 11px 10px;
+  }
+
+  .name {
+    font-size: 14px;
+  }
+
+  .liveText,
+  .play {
+    display: none;
+  }
+
+  .newPill,
+  .updatedPill {
+    top: 7px;
+    right: 7px;
+    padding: 2px 7px;
+    font-size: 8px;
   }
 
   .status {
-    left: 32px;
-    bottom: 12px;
-  }
-
-  .apps {
-    width: auto;
-    padding: 0 32px;
-    border-left: none;
-  }
-}
-
-// One card per row on the narrowest phones.
-@media (max-width: 420px) {
-  .gallery {
-    grid-template-columns: 1fr;
+    position: relative;
+    left: auto;
+    bottom: auto;
+    padding: 8px var(--pad) 28px;
   }
 }

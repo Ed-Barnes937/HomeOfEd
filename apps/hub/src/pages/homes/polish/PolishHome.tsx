@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { appDates } from '../../appDates.ts'
-import { APPS } from '../../appRegistry.ts'
 import { pillFor } from '../../pillFor.ts'
 import { type Drive, type Preview, type PreviewKind, startPreview } from '../../previews.ts'
+import { useApps } from '../../useApps.ts'
 import type { HomeProps } from '../homes.ts'
 import styles from './PolishHome.module.scss'
 
@@ -13,7 +13,10 @@ export default function PolishHome({ theme, setTheme }: HomeProps) {
   useHopAnimation(wordmarkRef)
   usePreviews(galleryRef, theme)
 
+  const apps = useApps()
   const now = new Date()
+  const live = apps.filter((app) => app.href !== null).length
+  const onTheWay = apps.length - live
 
   return (
     <main className={styles.home} data-theme={theme} data-home="polish">
@@ -23,7 +26,7 @@ export default function PolishHome({ theme, setTheme }: HomeProps) {
         aria-label="Toggle light/dark theme"
         onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
       >
-        <span className={theme === 'dark' ? styles.sun : styles.moon} aria-hidden="true" />
+        <span className={styles.toggleIcon} aria-hidden="true" />
       </button>
 
       <section className={styles.intro}>
@@ -49,23 +52,34 @@ export default function PolishHome({ theme, setTheme }: HomeProps) {
         <p className={styles.lede}>A quiet corner, full of little ideas</p>
       </section>
 
-      <footer className={styles.status}>Made with {`<3`}</footer>
-
-      <nav className={styles.apps} aria-label="apps">
+      <nav className={styles.rail} aria-label="apps">
+        <div className={styles.railHead}>
+          <span>The apps</span>
+          <span className={styles.count}>
+            {onTheWay > 0 ? `${live} live, ${onTheWay} on the way` : `${live} live`}
+          </span>
+        </div>
         <div className={styles.gallery} ref={galleryRef}>
-          {APPS.map((app) => {
+          {apps.map((app) => {
             const pill = pillFor(appDates(app.pkg), now)
             const inner = (
               <>
                 {pill === 'new' && <span className={styles.newPill}>New</span>}
                 {pill === 'updated' && <span className={styles.updatedPill}>Updated</span>}
-                <canvas className={styles.preview} data-kind={app.kind} aria-hidden="true" />
+                <div className={styles.preview}>
+                  <canvas data-kind={app.kind} aria-hidden="true" />
+                </div>
                 <div className={styles.cardFoot}>
                   <span className={styles.name}>{app.name}</span>
-                  {app.status === 'LIVE' ? (
-                    <span className={styles.live}>
-                      <span className={styles.dot} aria-hidden="true" />
-                      LIVE
+                  {app.href ? (
+                    <span className={styles.state}>
+                      <span className={styles.live}>
+                        <span className={styles.dot} aria-hidden="true" />
+                        <span className={styles.liveText}>LIVE</span>
+                      </span>
+                      <span className={styles.play} aria-hidden="true">
+                        Play &rarr;
+                      </span>
                     </span>
                   ) : (
                     <span className={styles.soonLabel}>{app.soonLabel ?? 'SOON'}</span>
@@ -74,17 +88,27 @@ export default function PolishHome({ theme, setTheme }: HomeProps) {
               </>
             )
             return app.href ? (
-              <a key={app.id} className={styles.card} href={app.href}>
+              <a
+                key={app.id}
+                className={styles.card}
+                href={app.href}
+                title={app.blurb}
+                data-app={app.id}
+              >
                 {inner}
               </a>
             ) : (
-              <span key={app.id} className={`${styles.card} ${styles.soon}`}>
+              <span key={app.id} className={`${styles.card} ${styles.soon}`} data-app={app.id}>
                 {inner}
               </span>
             )
           })}
         </div>
       </nav>
+
+      <footer className={styles.status}>
+        Made with <b>{`<3`}</b>
+      </footer>
     </main>
   )
 }
@@ -242,15 +266,21 @@ function useHopAnimation(ref: React.RefObject<HTMLHeadingElement | null>): void 
   }, [ref])
 }
 
+type MountedPreview = { width: number; height: number; preview: Preview }
+
+function previewZoom(width: number, height: number): number {
+  return Math.max(0.8, Math.min(height / 100, width / 180))
+}
+
 function usePreviews(ref: React.RefObject<HTMLDivElement | null>, theme: string): void {
   const darkRef = useRef(theme === 'dark')
-  const previewsRef = useRef<Preview[]>([])
+  const mountedRef = useRef(new Map<HTMLCanvasElement, MountedPreview>())
   useEffect(() => {
     darkRef.current = theme === 'dark'
     // Under 'motion' the loop picks the new colour up on its next frame, so
     // this is a no-op; a 'still' preview would otherwise keep the old theme's
     // colours forever.
-    for (const preview of previewsRef.current) preview.redraw()
+    for (const { preview } of mountedRef.current.values()) preview.redraw()
   }, [theme])
 
   useEffect(() => {
@@ -259,13 +289,29 @@ function usePreviews(ref: React.RefObject<HTMLDivElement | null>, theme: string)
     const canvases = Array.from(root.querySelectorAll<HTMLCanvasElement>('canvas[data-kind]'))
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     const drive: Drive = reduce ? 'still' : 'motion'
-    const previews = previewsRef.current
-    // Delay so each canvas has its laid-out CSS size before we scale for DPR.
-    const start = setTimeout(() => {
+    const mounted = mountedRef.current
+
+    const mount = (): void => {
       for (const cv of canvases) {
-        previews.push(startPreview(cv, cv.dataset.kind as PreviewKind, darkRef, drive))
+        const width = cv.clientWidth
+        const height = cv.clientHeight
+        const previous = mounted.get(cv)
+        if (previous && previous.width === width && previous.height === height) continue
+        previous?.preview.stop()
+        const zoom = previewZoom(width, height)
+        const preview = startPreview(cv, cv.dataset.kind as PreviewKind, darkRef, drive, zoom)
+        mounted.set(cv, { width, height, preview })
       }
-    }, 90)
+    }
+
+    // Delay so each canvas has its laid-out CSS size before we scale for DPR.
+    const start = setTimeout(mount, 90)
+    let resized: ReturnType<typeof setTimeout>
+    const onResize = (): void => {
+      clearTimeout(resized)
+      resized = setTimeout(mount, 200)
+    }
+    window.addEventListener('resize', onResize)
 
     // Three cards paint text in Space Grotesk, which arrives over the network.
     // A motion loop picks the real face up on its next frame; a still card
@@ -276,15 +322,17 @@ function usePreviews(ref: React.RefObject<HTMLDivElement | null>, theme: string)
     if (document.fonts) {
       void document.fonts.ready.then(() => {
         if (gone) return
-        for (const preview of previews) preview.redraw()
+        for (const { preview } of mounted.values()) preview.redraw()
       })
     }
 
     return () => {
       gone = true
       clearTimeout(start)
-      for (const preview of previews) preview.stop()
-      previews.length = 0
+      clearTimeout(resized)
+      window.removeEventListener('resize', onResize)
+      for (const { preview } of mounted.values()) preview.stop()
+      mounted.clear()
     }
   }, [ref])
 }
