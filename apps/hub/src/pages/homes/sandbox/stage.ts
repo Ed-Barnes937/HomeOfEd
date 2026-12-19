@@ -54,7 +54,9 @@ const RESIZE_SETTLE_MS = 120
 const CORNER_MARGIN = 6
 const TAP_SLOP = 8
 const HINT_TOP = 20
-const PILL_INSET = 8
+
+const pillInsetOf = (label: HTMLElement | undefined): number =>
+  label ? parseFloat(getComputedStyle(label, '::after').bottom) : 0
 
 const readPalette = (root: HTMLElement, dark: boolean): Palette => {
   const style = getComputedStyle(root)
@@ -86,6 +88,7 @@ export class SandboxStage {
   private palette: Palette
   private frame = 0
   private laidOutWidth = 0
+  private pillInset = 0
   private gesture: Gesture | null = null
   private keepOut: Box[] = []
   private openBlurb: OpenBlurb | null = null
@@ -137,6 +140,7 @@ export class SandboxStage {
     const placed = new Map(this.toys.map((toy) => [toy.entry.app.id, toy]))
     const staying = new Set(entries.map((entry) => entry.app.id))
     for (const [id, { toy }] of placed) if (!staying.has(id)) toy.dispose?.()
+    this.pillInset = pillInsetOf(entries[0]?.label)
     this.toys = entries.map((entry) => {
       const slot = slots.get(entry.app.id)!
       const kept = placed.get(entry.app.id)
@@ -212,6 +216,7 @@ export class SandboxStage {
     )
     const keepToys = width === this.laidOutWidth && this.toys.length === entries.length
     this.laidOutWidth = width
+    this.pillInset = pillInsetOf(entries[0]?.label)
     this.toys = entries.map((entry, i) => {
       const slot = slots.get(entry.app.id)!
       return {
@@ -279,7 +284,10 @@ export class SandboxStage {
         moving: toy.labelMoves ?? false,
         ...(box ? { previous: box } : {}),
       })),
-      { ...labelArea(world.width, world.height, this.keepOut), floorY: world.floorY + PILL_INSET },
+      {
+        ...labelArea(world.width, world.height, this.keepOut),
+        floorY: world.floorY + this.pillInset,
+      },
     )
     for (const placed of this.toys) {
       const box = boxes.get(placed.entry.app.id)!

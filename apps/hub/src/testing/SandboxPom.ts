@@ -18,7 +18,6 @@ type Box = { x: number; y: number; width: number; height: number }
 type Point = { x: number; y: number }
 
 const TAP_SLOP = 8
-const PILL_INSET = 8
 const PROBES = [POURING_PROBE, READING_PROBE, CORNER_PROBE]
 
 const intersects = (a: Box, b: Box): boolean =>
@@ -145,7 +144,7 @@ export class SandboxPom extends BasePage {
   async verifyLinkTargetsAtLeast(size: number): Promise<void> {
     const links = this.page.locator('a[data-toy]')
     await expect(links.first()).toBeVisible()
-    const reach = size / 2 - 1
+    const reach = size / 2 - 0.5
     const offsets = [-reach, 0, reach].flatMap((dx) => [-reach, 0, reach].map((dy) => [dx, dy]))
     for (const link of await links.all()) {
       const hits = await link.evaluate((element, spots) => {
@@ -164,9 +163,12 @@ export class SandboxPom extends BasePage {
     await expect(this.labels().first()).toBeVisible()
     const floorY = this.page.viewportSize()!.height - bandHeight
     for (const label of await this.labels().all()) {
-      const box = (await label.boundingBox())!
       const text = (await label.textContent())!
-      const pillBottom = box.y + box.height - PILL_INSET
+      const pillBottom = await label.evaluate(
+        (element) =>
+          element.getBoundingClientRect().bottom -
+          parseFloat(getComputedStyle(element, '::after').bottom),
+      )
       if (text === name) expect(pillBottom, `${text} label`).toBeGreaterThan(floorY)
       else expect(pillBottom, `${text} label`).toBeLessThanOrEqual(floorY)
     }
