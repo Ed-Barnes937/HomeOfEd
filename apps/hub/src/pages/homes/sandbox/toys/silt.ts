@@ -1,3 +1,4 @@
+import { fixedSteps } from '../fixedSteps.ts'
 import type { Palette, Slot, Toy } from '../toy.ts'
 import { createSandPicture } from './silt/sandPicture.ts'
 import {
@@ -57,6 +58,7 @@ export const createSiltToy = (random: () => number = Math.random): Toy => ({
     let grid: Uint8Array | null = null
     let activity: Activity = createActivity(world)
     const picture = createSandPicture()
+    const stepsFor = fixedSteps()
 
     const place = (target: Slot) => {
       spout = { x: Math.floor(target.x / world.cell) * world.cell + world.cell / 2, y: target.y }
@@ -123,8 +125,8 @@ export const createSiltToy = (random: () => number = Math.random): Toy => ({
     if (reducedMotion) settle()
 
     return {
-      step() {
-        tick()
+      step(_now, frames) {
+        for (let i = stepsFor(frames); i > 0; i--) tick()
       },
 
       draw(ctx, palette) {

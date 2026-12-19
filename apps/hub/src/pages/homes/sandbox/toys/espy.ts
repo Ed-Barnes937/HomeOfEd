@@ -23,11 +23,12 @@ export const toy: Toy = {
     let nextBlink = 120
 
     return {
-      step(now) {
+      step(now, frames) {
         breath = 1 + Math.sin(now * 0.0018) * 0.03
-        squish *= 0.9
-        if (blink > 0) blink--
-        if (--nextBlink < 0) {
+        squish *= 0.9 ** frames
+        if (blink > 0) blink -= frames
+        nextBlink -= frames
+        if (nextBlink < 0) {
           blink = BLINK_FRAMES
           nextBlink = random(140, 340)
         }

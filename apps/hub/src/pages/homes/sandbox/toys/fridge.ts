@@ -53,10 +53,11 @@ export const toy: Toy = {
     }
 
     return {
-      step() {
+      step(_now, frames) {
+        const ease = 1 - 0.88 ** frames
         for (const m of magnets) {
-          m.rot += (m.tilt - m.rot) * 0.12
-          m.wobble *= 0.93
+          m.rot += (m.tilt - m.rot) * ease
+          m.wobble *= 0.93 ** frames
         }
       },
 

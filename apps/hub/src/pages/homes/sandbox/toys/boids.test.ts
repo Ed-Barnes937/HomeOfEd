@@ -146,6 +146,31 @@ describe('Boids toy', () => {
     expect(birdsWithin(birdsDrawn(instance), bird, 40)).toBeLessThan(crowdBefore / 2)
   })
 
+  it('flies the same flock over one second at 60 and at 120 frames per second', () => {
+    const sixty = make(fakeWorld())
+    const oneTwenty = make(fakeWorld())
+    const before = birdsDrawn(sixty)
+
+    for (let frame = 0; frame < 60; frame++) sixty.step(frame * (1000 / 60), 1)
+    for (let frame = 0; frame < 120; frame++) oneTwenty.step(frame * (1000 / 120), 0.5)
+
+    expect(birdsDrawn(sixty)).not.toEqual(before)
+    expect(birdsDrawn(oneTwenty)).toEqual(birdsDrawn(sixty))
+  })
+
+  it('flies no more than three steps after a 5 second gap between frames', () => {
+    const gapped = make(fakeWorld())
+    const threeSteps = make(fakeWorld())
+    const fourSteps = make(fakeWorld())
+
+    gapped.step(5000, 300)
+    for (let frame = 0; frame < 3; frame++) threeSteps.step(frame * 16, 1)
+    for (let frame = 0; frame < 4; frame++) fourSteps.step(frame * 16, 1)
+
+    expect(birdsDrawn(gapped)).toEqual(birdsDrawn(threeSteps))
+    expect(birdsDrawn(gapped)).not.toEqual(birdsDrawn(fourSteps))
+  })
+
   it('keeps its flock through a resize and then flies round its new home', () => {
     const world = fakeWorld()
     const instance = make(world)
