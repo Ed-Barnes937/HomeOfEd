@@ -164,6 +164,59 @@ export class SandboxPom extends BasePage {
     await this.page.mouse.click(at.x, at.y)
   }
 
+  async roomAboveLabel(name: string): Promise<Box> {
+    await this.waitForSettledStage()
+    const label = (await this.apps().getByRole('link', { name, exact: true }).boundingBox())!
+    return { x: label.x + label.width / 2 - 70, y: label.y - 110, width: 140, height: 108 }
+  }
+
+  async pokeToyIn(room: Box): Promise<void> {
+    const at = await this.page.evaluate((box) => {
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
+      const scale = canvas.width / canvas.getBoundingClientRect().width
+      const width = Math.round(box.width * scale)
+      const { data } = canvas
+        .getContext('2d')!
+        .getImageData(box.x * scale, box.y * scale, width, box.height * scale)
+      let count = 0
+      let sumX = 0
+      let sumY = 0
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] === 0) continue
+        const pixel = (i - 3) / 4
+        sumX += pixel % width
+        sumY += Math.floor(pixel / width)
+        count++
+      }
+      return { x: box.x + sumX / count / scale, y: box.y + sumY / count / scale }
+    }, room)
+    await this.page.mouse.click(Math.round(at.x), Math.round(at.y))
+  }
+
+  roomLook(room: Box): Promise<{ painted: number; checksum: number }> {
+    return this.page.evaluate((box) => {
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
+      const scale = canvas.width / canvas.getBoundingClientRect().width
+      const { data } = canvas
+        .getContext('2d')!
+        .getImageData(box.x * scale, box.y * scale, box.width * scale, box.height * scale)
+      let painted = 0
+      let checksum = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] === 0) continue
+        painted++
+        const px = data[i]! + data[i + 1]! * 3 + data[i + 2]! * 7 + data[i + 3]! * 11
+        checksum = (checksum * 31 + px * (i + 1)) % 2147483647
+      }
+      return { painted, checksum }
+    }, room)
+  }
+
+  async verifyRoomIsBlank(room: Box): Promise<void> {
+    await this.waitForSettledStage()
+    expect(await this.paintedPixels(room)).toBe(0)
+  }
+
   async tapEmptySpace(at: Point): Promise<void> {
     await this.waitForSettledStage()
     await expect

@@ -202,3 +202,57 @@ test('a toy keeps its state when only the stage height changes, as a phone addre
 
   await sandbox.verifyProbePoked(READING_PROBE.id, 2)
 })
+
+test('poking the fridge magnets tips one, under reduced motion so nothing else moves', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  const room = await sandbox.roomAboveLabel('fridge magnets')
+  const before = await sandbox.roomLook(room)
+
+  await sandbox.pokeToyIn(room)
+
+  await expect.poll(async () => (await sandbox.roomLook(room)).checksum).not.toBe(before.checksum)
+})
+
+test('poking espy leaves an ink splat beside it, under reduced motion so nothing else moves', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  const room = await sandbox.roomAboveLabel('espy')
+  const before = await sandbox.roomLook(room)
+
+  await sandbox.pokeToyIn(room)
+
+  await expect
+    .poll(async () => (await sandbox.roomLook(room)).painted)
+    .toBeGreaterThan(before.painted)
+})
+
+test('fridge magnets and espy switched off in the store leave their rooms empty', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenSwitchedOff(page, ['fridge', 'espy'])
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  await sandbox.verifyIsShown()
+
+  await sandbox.verifyAbsent('fridge magnets')
+  await sandbox.verifyAbsent('espy')
+  await sandbox.verifyRoomIsBlank({ x: 842, y: 76, width: 160, height: 120 })
+  await sandbox.verifyRoomIsBlank({ x: 58, y: 398, width: 100, height: 100 })
+})

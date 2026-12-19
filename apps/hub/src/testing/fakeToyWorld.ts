@@ -48,7 +48,10 @@ export function drawnFrame(instance: ToyInstance, palette: Palette = PALETTE): D
   const ctx = new Proxy(
     {},
     {
-      get: (_, name: string) => (...args: unknown[]) => calls.push({ name, args }),
+      get:
+        (_, name: string) =>
+        (...args: unknown[]) =>
+          calls.push({ name, args }),
       set: (_, name: string, value: unknown) => {
         calls.push({ name: `set ${name}`, args: [value] })
         return true
