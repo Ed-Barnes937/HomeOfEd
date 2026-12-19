@@ -1,5 +1,6 @@
 import { HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
+import { SandboxPom } from './testing/SandboxPom.ts'
 import { SandboxToysPom } from './testing/SandboxToysPom.ts'
 
 const GRAINS_IN_A_POKE = 2000
@@ -62,9 +63,65 @@ test('poking the boing cannon fires one more marble onto the stage', async ({ pa
   await HomePagePom.givenSavedHome(page, 'sandbox')
   await mountApp()
   const sandbox = new SandboxToysPom(page)
-  const before = await sandbox.marblePixels()
+  const before = await sandbox.marbleCount()
 
   await sandbox.pokeBoingCannon()
 
   await sandbox.verifyOneMoreMarbleThan(before)
+})
+
+test('Silt is not drawn when it is switched off', async ({ page, mountApp }) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenSwitchedOff(page, ['silt'])
+  await mountApp()
+  const sandbox = new SandboxToysPom(page)
+
+  await sandbox.verifyStaticAndPainted()
+  const before = await sandbox.inkSnapshot()
+  await sandbox.verifyAbsent('Silt')
+  await sandbox.verifySiltNotDrawn(before)
+})
+
+test('Boids is not drawn when it is switched off', async ({ page, mountApp }) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenSwitchedOff(page, ['boids'])
+  await mountApp()
+  const sandbox = new SandboxToysPom(page)
+
+  await sandbox.verifyStaticAndPainted()
+  const before = await sandbox.inkSnapshot()
+  await sandbox.verifyAbsent('Boids')
+  await sandbox.verifyBoidsNotDrawn(before)
+})
+
+test('boing is not drawn when it is switched off', async ({ page, mountApp }) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenSwitchedOff(page, ['boing'])
+  await mountApp()
+  const sandbox = new SandboxToysPom(page)
+
+  await sandbox.verifyStaticAndPainted()
+  await sandbox.verifyAbsent('boing')
+  await sandbox.verifyBoingNotDrawn()
+})
+
+test('with Silt switched off, Boids still flies and boing still fires', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenSwitchedOff(page, ['silt'])
+  await mountApp()
+  const sandbox = new SandboxToysPom(page)
+
+  await sandbox.verifyAbsent('Silt')
+  await sandbox.verifyBirdsFly()
+  await sandbox.verifyMarblesAppear()
 })

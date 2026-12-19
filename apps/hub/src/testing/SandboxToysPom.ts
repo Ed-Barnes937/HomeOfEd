@@ -11,15 +11,16 @@ const FLOCK_SEARCH = 160
 const CROWD_REACH = 40
 const FLOOR_BAND = 64
 const CANNON = { x: 44, lift: 28 }
-const MARBLE_COLOURS = [
-  [242, 140, 40],
-  [31, 169, 156],
-  [255, 200, 58],
-]
-const CANNON_CLEARANCE = 90
-const MARBLE_AREA = { least: 120, most: 400 }
+const BOING_COLOURS = ['#f28c28', '#1fa99c', '#ffc83a']
+const MARBLE_SHINE = 'rgba(255,255,255,.55)'
+const SHINE_SPECK = 3
+const SAND_GRAINS = ['#d4934f', '#a9682b', '#e2ad6c']
+const BIRD_AREA = { least: 8, most: 80 }
+const SPOUT_REACH = 24
+const FLOCK_AT_LEAST = 20
 
 type Poke = { at: Point; crowdBefore: number }
+type Blob = { x: number; y: number; area: number }
 
 export class SandboxToysPom extends SandboxPom {
   async verifyToyLink(name: string, href: string, kind: string): Promise<void> {
@@ -77,37 +78,144 @@ export class SandboxToysPom extends SandboxPom {
     await this.page.mouse.click(CANNON.x, height - FLOOR_BAND - CANNON.lift)
   }
 
-  async marblePixels(): Promise<number> {
+  async marbleCount(): Promise<number> {
     await this.waitForSettledStage()
     return this.page.evaluate(
-      ({ colours, clearance }) => {
+      ({ colours, shine, speck }) => {
+        const mix = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+        const shines = colours.map((colour) => {
+          mix.clearRect(0, 0, 1, 1)
+          mix.fillStyle = colour
+          mix.fillRect(0, 0, 1, 1)
+          mix.fillStyle = shine
+          mix.fillRect(0, 0, 1, 1)
+          return [...mix.getImageData(0, 0, 1, 1).data.slice(0, 3)]
+        })
         const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
-        const scale = canvas.width / canvas.getBoundingClientRect().width
-        const left = Math.round(clearance * scale)
-        const { data } = canvas
+        const { data, width, height } = canvas
           .getContext('2d')!
-          .getImageData(left, 0, canvas.width - left, canvas.height)
-        let marble = 0
-        for (let i = 0; i < data.length; i += 4)
-          if (
-            data[i + 3] === 255 &&
-            colours.some(
-              ([r, g, b]) =>
-                Math.abs(data[i]! - r!) < 6 &&
-                Math.abs(data[i + 1]! - g!) < 6 &&
-                Math.abs(data[i + 2]! - b!) < 6,
-            )
+          .getImageData(0, 0, canvas.width, canvas.height)
+        const isShine = (p: number) =>
+          data[p * 4 + 3] === 255 &&
+          shines.some(([r, g, b]) =>
+            [r, g, b].every((c, k) => Math.abs(data[p * 4 + k]! - c!) <= 2),
           )
-            marble++
-        return marble / (scale * scale)
+        const seen = new Uint8Array(width * height)
+        let marbles = 0
+        for (let start = 0; start < width * height; start++) {
+          if (seen[start] || !isShine(start)) continue
+          seen[start] = 1
+          const queue = [start]
+          for (let q = 0; q < queue.length; q++) {
+            const p = queue[q]!
+            const x = p % width
+            for (const n of [p - width, p + width, x > 0 ? p - 1 : -1, x < width - 1 ? p + 1 : -1])
+              if (n >= 0 && n < width * height && !seen[n] && isShine(n)) {
+                seen[n] = 1
+                queue.push(n)
+              }
+          }
+          if (queue.length >= speck) marbles++
+        }
+        return marbles
       },
-      { colours: MARBLE_COLOURS, clearance: CANNON_CLEARANCE },
+      { colours: BOING_COLOURS, shine: MARBLE_SHINE, speck: SHINE_SPECK },
     )
   }
 
   async verifyOneMoreMarbleThan(before: number): Promise<void> {
-    await expect.poll(() => this.marblePixels()).toBeGreaterThan(before + MARBLE_AREA.least)
-    expect(await this.marblePixels()).toBeLessThan(before + MARBLE_AREA.most)
+    await expect.poll(() => this.marbleCount()).toBe(before + 1)
+  }
+
+  async verifyMarblesAppear(): Promise<void> {
+    await expect.poll(() => this.marbleCount(), { timeout: 10_000 }).toBeGreaterThan(0)
+  }
+
+  async verifyBoingNotDrawn(): Promise<void> {
+    expect(await this.colourAnywhere(BOING_COLOURS)).toBe(0)
+  }
+
+  async inkSnapshot(): Promise<Blob[]> {
+    await this.waitForSettledStage()
+    return this.inkBlobs()
+  }
+
+  async verifySiltNotDrawn(before: Blob[]): Promise<void> {
+    expect(await this.colourAnywhere(SAND_GRAINS)).toBe(0)
+    await this.openAllToys()
+    await this.switchToy('Silt', true)
+    const spout = await this.siltSpout()
+    const near = (blobs: Blob[]) =>
+      blobs.filter(
+        ({ x, y }) => Math.abs(x - spout.x) < SPOUT_REACH && Math.abs(y - spout.y) < SPOUT_REACH,
+      ).length
+    await expect.poll(async () => near(await this.inkBlobs())).toBeGreaterThan(0)
+    expect(near(before)).toBe(0)
+  }
+
+  async verifyBoidsNotDrawn(before: Blob[]): Promise<void> {
+    await this.openAllToys()
+    await this.switchToy('Boids', true)
+    const birds = (blobs: Blob[]) =>
+      blobs.filter(({ area }) => area >= BIRD_AREA.least && area <= BIRD_AREA.most).length
+    const birdsBefore = birds(before)
+    await expect
+      .poll(async () => birds(await this.inkBlobs()) - birdsBefore)
+      .toBeGreaterThan(FLOCK_AT_LEAST)
+  }
+
+  async verifyBirdsFly(): Promise<void> {
+    await this.waitForSettledStage()
+    const label = this.page.getByRole('link', { name: 'Boids', exact: true })
+    const before = await label.boundingBox()
+    await expect.poll(() => label.boundingBox()).not.toEqual(before)
+  }
+
+  private async colourAnywhere(colours: readonly string[]): Promise<number> {
+    await this.waitForSettledStage()
+    const { width, height } = this.page.viewportSize()!
+    return this.countColour({ x: 0, y: 0, width, height }, colours)
+  }
+
+  private inkBlobs(): Promise<Blob[]> {
+    return this.page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
+      const scale = canvas.width / canvas.getBoundingClientRect().width
+      const { data, width, height } = canvas
+        .getContext('2d')!
+        .getImageData(0, 0, canvas.width, canvas.height)
+      const isInk = (p: number) =>
+        data[p * 4 + 3] === 255 &&
+        data[p * 4]! < 90 &&
+        data[p * 4 + 1]! < 90 &&
+        data[p * 4 + 2]! < 90
+      const seen = new Uint8Array(width * height)
+      const blobs: Blob[] = []
+      for (let start = 0; start < width * height; start++) {
+        if (seen[start] || !isInk(start)) continue
+        seen[start] = 1
+        const queue = [start]
+        let sumX = 0
+        let sumY = 0
+        for (let q = 0; q < queue.length; q++) {
+          const p = queue[q]!
+          const x = p % width
+          sumX += x
+          sumY += Math.floor(p / width)
+          for (const n of [p - width, p + width, x > 0 ? p - 1 : -1, x < width - 1 ? p + 1 : -1])
+            if (n >= 0 && n < width * height && !seen[n] && isInk(n)) {
+              seen[n] = 1
+              queue.push(n)
+            }
+        }
+        blobs.push({
+          x: sumX / queue.length / scale,
+          y: sumY / queue.length / scale,
+          area: queue.length / (scale * scale),
+        })
+      }
+      return blobs
+    })
   }
 
   private inkPoints(around: Point, reach: number): Promise<Point[]> {
