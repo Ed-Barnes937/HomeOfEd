@@ -1,4 +1,4 @@
-const FRAME_MS = 1000 / 60
+export const FRAME_MS = 1000 / 60
 const MOST_FRAMES_PER_STEP = 3
 
 export const frameClock = (): ((now: number) => number) => {

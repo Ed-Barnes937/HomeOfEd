@@ -1,3 +1,4 @@
+import { FRAME_MS } from '../frameClock.ts'
 import type { Toy, World } from '../toy.ts'
 
 interface Cell {
@@ -58,13 +59,13 @@ export const boopToy = (openAudio: () => AudioContext): Toy => {
       }
 
       return {
-        step(now) {
+        step(now, frames) {
+          pulse.forEach((level, i) => (pulse[i] = level * PULSE_FADE ** frames))
           const beat = Math.floor(now / BEAT_MS) % lit.length
           if (beat !== playhead) {
             playhead = beat
-            if (lit[beat]) pulse[beat] = 1
+            if (lit[beat]) pulse[beat] = PULSE_FADE ** ((now % BEAT_MS) / FRAME_MS)
           }
-          pulse.forEach((level, i) => (pulse[i] = level * PULSE_FADE))
         },
 
         draw(ctx, palette) {
