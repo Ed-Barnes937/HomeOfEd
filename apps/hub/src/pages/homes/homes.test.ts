@@ -16,4 +16,10 @@ describe('the homes registry', () => {
   it('names the polish home "Cards"', () => {
     expect(HOMES.find((home) => home.id === 'polish')?.label).toBe('Cards')
   })
+
+  it('registers the sandbox home as "Sandbox" with its own thumbnail', () => {
+    const sandbox = HOMES.find((home) => home.id === 'sandbox')
+    expect(sandbox?.label).toBe('Sandbox')
+    expect(sandbox?.thumbnail).not.toBeNull()
+  })
 })

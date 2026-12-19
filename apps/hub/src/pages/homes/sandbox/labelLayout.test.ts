@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+
+import { type Box, type LabelRequest, layoutLabels } from './labelLayout.ts'
+
+const AREA = {
+  bounds: { left: 8, top: 64, right: 1432, bottom: 794 },
+  keepOut: [{ x: 1180, y: 0, width: 260, height: 120 }],
+}
+
+const intersects = (a: Box, b: Box): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+
+const label = (id: string, x: number, y: number, extra: Partial<LabelRequest> = {}): LabelRequest => ({
+  id,
+  anchor: { x, y, side: 'below' },
+  width: 110,
+  height: 28,
+  ...extra,
+})
+
+describe('the sandbox label layout', () => {
+  it('puts a label with room around it on the side its anchor asks for', () => {
+    const boxes = layoutLabels(
+      [
+        label('below', 400, 300),
+        label('above', 700, 300, { anchor: { x: 700, y: 300, side: 'above' } }),
+        label('right', 400, 500, { anchor: { x: 400, y: 500, side: 'right' } }),
+        label('left', 900, 500, { anchor: { x: 900, y: 500, side: 'left' } }),
+      ],
+      AREA,
+    )
+
+    expect(boxes.get('below')).toEqual({ x: 345, y: 300, width: 110, height: 28 })
+    expect(boxes.get('above')).toEqual({ x: 645, y: 272, width: 110, height: 28 })
+    expect(boxes.get('right')).toEqual({ x: 400, y: 486, width: 110, height: 28 })
+    expect(boxes.get('left')).toEqual({ x: 790, y: 486, width: 110, height: 28 })
+  })
+
+  it('keeps a crowd of labels, one following a moving toy, clear of each other and of the corner', () => {
+    const crowd = [
+      ...Array.from({ length: 10 }, (_, i) => label(`static-${i}`, 1200 + (i % 3) * 20, 90 + i * 6)),
+      label('wide', 1210, 100, { width: 240 }),
+    ]
+    for (const movingX of [1100, 1200, 1300, 1400]) {
+      const boxes = layoutLabels(
+        [...crowd, label('flock', movingX, 110, { moving: true, anchor: { x: movingX, y: 110, side: 'above' } })],
+        AREA,
+      )
+      const placed = [...boxes.values()]
+
+      expect(placed).toHaveLength(12)
+      for (const [i, a] of placed.entries()) {
+        for (const b of placed.slice(i + 1)) expect(intersects(a, b)).toBe(false)
+        for (const corner of AREA.keepOut) expect(intersects(a, corner)).toBe(false)
+        expect(a.x).toBeGreaterThanOrEqual(AREA.bounds.left)
+        expect(a.y).toBeGreaterThanOrEqual(AREA.bounds.top)
+        expect(a.x + a.width).toBeLessThanOrEqual(AREA.bounds.right)
+        expect(a.y + a.height).toBeLessThanOrEqual(AREA.bounds.bottom)
+      }
+    }
+  })
+
+  it('moves the label of a moving toy out of the way rather than the still ones', () => {
+    const still = [label('fleet', 300, 300), label('espy', 600, 300)]
+    const alone = layoutLabels(still, AREA)
+    const withFlock = layoutLabels(
+      [label('flock', 300, 310, { moving: true }), ...still],
+      AREA,
+    )
+
+    expect(withFlock.get('fleet')).toEqual(alone.get('fleet'))
+    expect(withFlock.get('espy')).toEqual(alone.get('espy'))
+    expect(intersects(withFlock.get('flock')!, withFlock.get('fleet')!)).toBe(false)
+  })
+})
