@@ -26,6 +26,17 @@ export function isSettled({ from, to }: Activity): boolean {
   return true
 }
 
+export function activeRows({ from, to }: Activity): { first: number; last: number } | null {
+  let first = -1
+  let last = -1
+  for (let y = 0; y < from.length; y++) {
+    if (from[y]! > to[y]!) continue
+    if (first < 0) first = y
+    last = y
+  }
+  return first < 0 ? null : { first, last }
+}
+
 export function wake(activity: Activity, grid: SandGrid, x0: number, x1: number, y: number): void {
   for (let row = Math.max(0, y - 1); row <= Math.min(grid.rows - 1, y + 1); row++) {
     activity.from[row] = Math.max(0, Math.min(activity.from[row]!, x0 - 1))

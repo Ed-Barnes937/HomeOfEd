@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { createActivity, isSettled, leakFloor, pour, type SandGrid, stepSand } from './sandSim.ts'
+import {
+  activeRows,
+  createActivity,
+  isSettled,
+  leakFloor,
+  pour,
+  type SandGrid,
+  stepSand,
+} from './sandSim.ts'
 
 const gridOf = (picture: string[]): SandGrid => {
   const columns = picture[0]!.length
@@ -124,11 +132,24 @@ describe('the sand step', () => {
 
   it('lets grains on the floor row drain away so the floor never fills', () => {
     const grid = gridOf(['.1.', '.1.', '111'])
-    let activity = createActivity(grid)
 
-    activity = leakFloor(grid, activity, () => 0)
-    activity = stepSand(grid, activity, () => 0.25)
+    stepSand(
+      grid,
+      leakFloor(grid, createActivity(grid), () => 0),
+      () => 0.25,
+    )
 
     expect(pictureOf(grid)).toEqual(['...', '.1.', '.1.'])
+  })
+
+  it('names the first and last rows a step touched, so only those get repainted', () => {
+    const grid = gridOf(['.....', '..1..', '.....', '.....', '.....'])
+
+    const activity = stepSand(grid, createActivity(grid), () => 0.25)
+
+    expect(activeRows(activity)).toEqual({ first: 0, last: 3 })
+    expect(
+      activeRows(stepSand(gridOf(['...']), createActivity(gridOf(['...'])), () => 0)),
+    ).toBeNull()
   })
 })
