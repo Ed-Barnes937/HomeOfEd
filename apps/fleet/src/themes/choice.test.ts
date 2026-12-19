@@ -9,7 +9,8 @@ const entries: readonly BuiltTheme[] = [
   { id: 'chalkboard', unlock: { kind: 'level', level: 3 }, theme: deepSpace },
   { id: 'crayon', unlock: { kind: 'challenge' }, theme: deepSpace },
 ]
-const fresh = { finished: new Set<number>(), challengeMet: false }
+const noTough = { levels: new Set<number>(), finished: new Set<number>() }
+const fresh = { finished: new Set<number>(), challengeMet: false, tough: noTough }
 
 describe('theme choices', () => {
   it('lists every built theme in order, open or locked with the rule that opens it', () => {
@@ -21,13 +22,13 @@ describe('theme choices', () => {
   })
 
   it('opens a theme when its rule is met', () => {
-    const progress = { finished: new Set([3]), challengeMet: true }
+    const progress = { finished: new Set([3]), challengeMet: true, tough: noTough }
     expect(themeChoices(entries, progress).map((c) => c.unlocked)).toEqual([true, true, true])
   })
 })
 
 describe('the theme to use', () => {
-  const progress = { finished: new Set([3]), challengeMet: false }
+  const progress = { finished: new Set([3]), challengeMet: false, tough: noTough }
 
   it('is the chosen one when it is open', () => {
     expect(themeToUse(entries, 'chalkboard', progress).id).toBe('chalkboard')

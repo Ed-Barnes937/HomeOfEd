@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest'
 import type { Owner } from '../game/game.ts'
 import { recordDrawing, type Paint, type Point } from '../testing/recordingCanvas.ts'
 import { builtThemes } from './registry.ts'
-import { SOUND_GAIN_BUDGET, type ReadoutLook, type SelectedPlanetLook } from './theme.ts'
+import {
+  SOUND_GAIN_BUDGET,
+  type FullLook,
+  type JourneyStopLook,
+  type PlanetLook,
+  type ReadoutLook,
+  type SelectedPlanetLook,
+  type ToughStopLook,
+} from './theme.ts'
 
 const SOUNDS = ['launch', 'arrival', 'capture'] as const
 const CUTS = [2, 3, 4, 8] as const
@@ -93,7 +101,14 @@ describe.each(builtThemes)('$id keeps the theme rules', ({ theme }) => {
       theme.drawReadout(ctx, readout(null), UNIT)
       theme.drawShipIcon(ctx, 50, 60, 10, theme.colours.you)
       theme.drawJourney(ctx, [
-        { x: 100, y: 100, radius: 17, state: 'done', sandbox: false },
+        {
+          x: 100,
+          y: 100,
+          radius: 17,
+          state: 'done',
+          sandbox: false,
+          tough: { x: 100, y: 64, radius: 9, state: 'open' },
+        },
         { x: 200, y: 140, radius: 17, state: 'next', sandbox: false },
         { x: 300, y: 100, radius: 17, state: 'locked', sandbox: false },
         { x: 400, y: 140, radius: 17, state: 'locked', sandbox: true },
@@ -164,5 +179,69 @@ describe.each(builtThemes)('$id keeps the theme rules', ({ theme }) => {
     expect(
       shaking.some((frame) => !shapes(frame).every((shape) => shapes(atRest).includes(shape))),
     ).toBe(true)
+  })
+
+  it('marks a full planet of yours on top of its usual look, pulsing in motion and steady with reduced motion', () => {
+    const look: PlanetLook = { id: 3, x: 400, y: 300, radius: 40, owner: 'you', ships: 60 }
+    const draw = (full?: FullLook) =>
+      recordDrawing((ctx) => theme.drawPlanet(ctx, full ? { ...look, full } : look, UNIT))
+    const notFull = draw()
+    const pulses = [0, 0.5, 1]
+    const moving = pulses.map((pulse) => draw({ pulse, reducedMotion: false }))
+    const still = pulses.map((pulse) => draw({ pulse, reducedMotion: true }))
+
+    for (const frame of [...moving, ...still]) {
+      expect(added(notFull, frame)).toEqual([])
+      const mark = added(frame, notFull)
+      expect(mark.length).toBeGreaterThan(0)
+      for (const paint of mark) expect(paint.style.split('dash=')[1]).toBe('')
+    }
+    expect(new Set(moving.map((frame) => JSON.stringify(frame))).size).toBe(pulses.length)
+    for (const frame of still) expect(frame).toEqual(still[0])
+  })
+
+  it.each(CUTS)('marks a full selected planet outside its slices, with a cut of %i', (cut) => {
+    const p = planet(cut, [1])
+    const plain = recordDrawing((ctx) => theme.drawSelectedPlanet(ctx, p, UNIT))
+    for (const full of [
+      { pulse: 0.5, reducedMotion: false },
+      { pulse: 0.5, reducedMotion: true },
+    ]) {
+      const marked = recordDrawing((ctx) => theme.drawSelectedPlanet(ctx, { ...p, full }, UNIT))
+      expect(added(plain, marked)).toEqual([])
+      const mark = added(marked, plain)
+      expect(mark.length).toBeGreaterThan(0)
+      for (const paint of mark)
+        for (const point of paint.points)
+          expect(Math.hypot(point.x - p.x, point.y - p.y)).toBeGreaterThan(p.radius)
+    }
+  })
+
+  it('draws a tough stop beside a finished level, small, wordless, unlike a level stop, and lit once won', () => {
+    const level: JourneyStopLook = { x: 300, y: 200, radius: 17, state: 'done', sandbox: false }
+    const at = { x: 300, y: 236, radius: 9 }
+    const journey = (stops: JourneyStopLook[]) =>
+      recordDrawing((ctx) => theme.drawJourney(ctx, stops))
+    const plain = journey([level])
+    const tough = (state: ToughStopLook['state']) => {
+      const drawn = journey([{ ...level, tough: { ...at, state } }])
+      expect(added(plain, drawn)).toEqual([])
+      return added(drawn, plain)
+    }
+    const levelStopThere = (state: JourneyStopLook['state']) =>
+      journey([{ ...at, state, sandbox: false }])
+    const open = tough('open')
+    const done = tough('done')
+
+    for (const paints of [open, done]) {
+      expect(paints.length).toBeGreaterThan(0)
+      for (const paint of paints) {
+        expect(paint.kind).not.toBe('text')
+        expect(within(paint.points, at, at.radius * 2)).toBe(true)
+      }
+    }
+    expect(done.map(keyOf)).not.toEqual(open.map(keyOf))
+    expect(open.map(keyOf)).not.toEqual(levelStopThere('next').map(keyOf))
+    expect(done.map(keyOf)).not.toEqual(levelStopThere('done').map(keyOf))
   })
 })

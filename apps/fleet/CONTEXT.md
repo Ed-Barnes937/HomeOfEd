@@ -35,6 +35,31 @@ _Avoid_: Wave, attack
 The computer opponent.
 _Avoid_: Enemy, AI (in anything a player reads)
 
+### The foe's play
+
+**Cycle**:
+The time between two of the foe's thinks; the journey's main difficulty dial.
+_Avoid_: Turn, tick
+
+**Move**:
+What the journey's foe does each cycle: one send from one planet, a reinforcement included. Tough levels and the sandbox send from every planet instead.
+
+**Habit**:
+The fixed way a level's foe spends its move, set by its settings and never shown: homebody, greedy or hoarder.
+_Avoid_: Personality, character
+
+**Homebody**:
+A foe with a **reach**: it never sends further than that from the sending planet.
+
+**Greedy**:
+A foe that sends at the biggest planet it can take, so it arrives spent.
+
+**Hoarder**:
+A foe that waits until a planet is nearly full for its capacity, then sends big.
+
+**Tough foe**:
+A level's foe as it played before the one-move foe: every planet sends each think. Kept for the tough levels.
+
 ### Sending
 
 **Cut**:
@@ -69,6 +94,10 @@ _Avoid_: Tap-to-add
 **Level**:
 One authored layout of planets with a set cut, readout and foe.
 _Avoid_: Stage, mission
+
+**Tough level**:
+A second version of a finished level: the same map, cut and readout against its **tough foe**, with no hints. Its stop sits beside the level's stop on the **journey**; finishing every tough level earns a theme.
+_Avoid_: Hard mode, bonus level
 
 **Journey**:
 The screen that lays out the levels as a path to travel along; each theme draws and names it (a galaxy, an archipelago, a sky).

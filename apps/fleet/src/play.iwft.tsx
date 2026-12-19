@@ -139,6 +139,38 @@ test('the pause button freezes growth and fleets, and resume carries on', async 
   await root.verifyOwner(SMALL, 'you')
 })
 
+test('restart on the pause screen starts the level again from the top, running', async ({
+  mountApp,
+  page,
+}) => {
+  await stopTheClock(page)
+  const { root } = await mountApp()
+  await root.startLevel(1)
+  await root.tapPlanet(HOME)
+  await root.tapSlice(HOME, 0)
+  await root.tapPlanet(SMALL)
+  await page.clock.runFor(3000)
+  await root.verifyOwner(SMALL, 'you')
+
+  await root.pause()
+  await root.restart()
+  await root.verifyPauseScreenHidden()
+  await root.verifyOutcome('playing')
+  await root.verifyFleets([])
+  await root.verifyPlanets([
+    { owner: 'you', ships: 20 },
+    { owner: 'neutral', ships: 5 },
+    { owner: 'neutral', ships: 10 },
+    { owner: 'neutral', ships: 18 },
+  ])
+
+  await root.tapPlanet(HOME)
+  await root.tapSlice(HOME, 0)
+  await root.tapPlanet(SMALL)
+  await page.clock.runFor(3000)
+  await root.verifyOwner(SMALL, 'you')
+})
+
 test('hiding the page pauses the game and returning shows the pause screen', async ({
   mountApp,
   page,
@@ -171,6 +203,9 @@ const duelFoe = {
   reinforce: false,
   justEnough: false,
   keepsASlice: false,
+  moves: 'every-planet',
+  reach: null,
+  fullness: 0,
 } as const
 
 async function playLevel(page: Page, level: Level): Promise<void> {

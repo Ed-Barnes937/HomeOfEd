@@ -39,7 +39,7 @@ async function session({ readout, ships, reducedMotion }, run) {
   if (theme) await page.addInitScript((id) => (globalThis.__fleetTestTheme = id), theme)
   await page.addInitScript(
     (level) => {
-      globalThis.__fleetTestLevels = [level]
+      globalThis.__fleetTestLevels = { levels: [level] }
     },
     levelWith(readout, ships),
   )

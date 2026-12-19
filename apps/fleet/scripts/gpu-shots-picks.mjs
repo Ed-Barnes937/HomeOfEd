@@ -73,7 +73,7 @@ async function openBoard(view, testLevel, quiet = false) {
   const page = await ctx.newPage()
   await page.addInitScript(
     ([l, id, hintsDone]) => {
-      globalThis.__fleetTestLevels = [l]
+      globalThis.__fleetTestLevels = { levels: [l] }
       if (id) {
         localStorage.setItem('fleet:theme', JSON.stringify(id))
         globalThis.__fleetTestTheme = id

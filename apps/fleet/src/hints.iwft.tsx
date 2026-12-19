@@ -26,6 +26,9 @@ const quickWin: Level = {
     reinforce: false,
     justEnough: false,
     keepsASlice: false,
+    moves: 'every-planet',
+    reach: null,
+    fullness: 0,
     thinkInterval: 1000,
   },
 }
@@ -191,6 +194,30 @@ test.describe('on a phone', () => {
     await root.tapPlanet(HOME)
     await root.verifyHint('send')
     await root.tapPlanet(SMALL)
+    await root.verifyHint(null)
+  })
+
+  test('a tough level shows no hints where its level still teaches count up', async ({
+    mountApp,
+    page,
+  }) => {
+    await stopTheClock(page)
+    await setTestLevels(page, [quickWin], [quickWin.foe!])
+    await page.setViewportSize(TABLET)
+    const tablet = await mountApp()
+    await winLevelOneOnATablet(tablet.root, page)
+
+    await page.setViewportSize(PHONE)
+    await page.reload()
+    await setTestLevels(page, [quickWin], [quickWin.foe!])
+    const { root } = await mountApp()
+    root.useTouchTaps()
+    await root.startLevel(1)
+    await root.verifyHint('select')
+    await root.pause()
+    await root.tapBackToJourney()
+    await root.startToughLevel(1)
+    await root.verifyOutcome('playing')
     await root.verifyHint(null)
   })
 })

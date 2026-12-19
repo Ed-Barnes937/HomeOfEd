@@ -3,10 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { builtThemes, defaultTheme, themeRegistry } from './registry.ts'
 import { isUnlocked } from './unlock.ts'
 
-const fresh = { finished: new Set<number>(), challengeMet: false }
+const fresh = {
+  finished: new Set<number>(),
+  challengeMet: false,
+  tough: { levels: new Set([2, 3]), finished: new Set<number>() },
+}
 
 describe('the theme registry', () => {
-  it('defines every theme of the foundation and themes epics with its unlock rule', () => {
+  it('defines every theme of the foundation, themes and difficulty epics with its unlock rule', () => {
     const rules = Object.fromEntries(themeRegistry.map((entry) => [entry.id, entry.unlock]))
     expect(rules).toEqual({
       'deep-space': { kind: 'start' },
@@ -16,6 +20,7 @@ describe('the theme registry', () => {
       neon: { kind: 'level', level: 6 },
       islands: { kind: 'level', level: 9 },
       crayon: { kind: 'challenge' },
+      aurora: { kind: 'tough' },
     })
   })
 

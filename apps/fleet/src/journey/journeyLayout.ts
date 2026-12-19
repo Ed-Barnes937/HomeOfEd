@@ -12,6 +12,8 @@ interface Point {
 const MAX_SPACING = 220
 const REACH_SCALE = 1.25
 const REACH_PX = 16
+const TOUGH_SIZE = 0.55
+const TOUGH_SPACING = 2.1
 
 // The path runs left to right, or top to bottom when the screen is taller than wide.
 export function journeyLayout(width: number, height: number, count: number): StopDisc[] {
@@ -27,6 +29,23 @@ export function journeyLayout(width: number, height: number, count: number): Sto
     const along = start + i * spacing
     const across = cross / 2 + wave * Math.sin(i * 1.25 + 0.4)
     return turned ? { x: across, y: along, radius } : { x: along, y: across, radius }
+  })
+}
+
+// Each stop's tough stop sits across the path, on the outside of its bend.
+export function toughLayout(width: number, height: number, count: number): StopDisc[] {
+  const turned = height > width
+  const discs = journeyLayout(width, height, count)
+  const across = (disc: StopDisc) => (turned ? disc.x : disc.y)
+  return discs.map((disc, i) => {
+    const neighbours = [discs[i - 1], discs[i + 1]].filter((d): d is StopDisc => d !== undefined)
+    const mean = neighbours.reduce((sum, d) => sum + across(d), 0) / Math.max(1, neighbours.length)
+    const side = across(disc) < mean ? -1 : 1
+    const offset = side * disc.radius * TOUGH_SPACING
+    const radius = disc.radius * TOUGH_SIZE
+    return turned
+      ? { x: disc.x + offset, y: disc.y, radius }
+      : { x: disc.x, y: disc.y + offset, radius }
   })
 }
 

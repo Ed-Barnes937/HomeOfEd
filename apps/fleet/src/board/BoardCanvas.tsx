@@ -37,6 +37,7 @@ interface BoardCanvasProps {
   onLost: () => void
   onNext: () => void
   onRetry?: () => void
+  onRestart?: () => void
   onJourney: () => void
   onQuit: () => void
 }
@@ -51,6 +52,7 @@ export function BoardCanvas({
   onLost,
   onNext,
   onRetry,
+  onRestart,
   onJourney,
   onQuit,
 }: BoardCanvasProps) {
@@ -65,6 +67,12 @@ export function BoardCanvas({
     pausedRef.current = on
     setPaused(on)
   }, [])
+
+  const playAgain = useCallback(() => {
+    setPause(false)
+    setOutcome('playing')
+    setAttempt((n) => n + 1)
+  }, [setPause])
 
   useEffect(() => {
     if (outcome === 'won') onWon()
@@ -160,7 +168,10 @@ export function BoardCanvas({
       last = now
       const ratio = canvas.width / Math.max(1, canvas.clientWidth)
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-      drawBoard(ctx, theme, view(), size(), game, picker, refusal(now))
+      drawBoard(ctx, theme, view(), size(), game, picker, refusal(now), {
+        seconds: now / 1000,
+        reducedMotion: window.matchMedia(REDUCED_MOTION).matches,
+      })
       const hint = hintAt(now / 1000)
       if (hint) theme.drawHint(ctx, hint.hand)
       setOutcome(game.outcome)
@@ -221,6 +232,17 @@ export function BoardCanvas({
           >
             <JourneyIcon />
           </button>
+          <button
+            type="button"
+            className={styles.restartButton}
+            aria-label="restart"
+            onClick={onRestart ?? playAgain}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M17.3 8.5 A6.5 6.5 0 1 0 18.4 13.6" />
+              <path d="M18 4.5 L18 9 L13.5 9" />
+            </svg>
+          </button>
         </div>
       )}
       {outcome !== 'playing' && (
@@ -228,13 +250,7 @@ export function BoardCanvas({
           outcome={outcome}
           hasNext={hasNext}
           onNext={onNext}
-          onRetry={
-            onRetry ??
-            (() => {
-              setOutcome('playing')
-              setAttempt((n) => n + 1)
-            })
-          }
+          onRetry={onRetry ?? playAgain}
           onJourney={onJourney}
         />
       )}

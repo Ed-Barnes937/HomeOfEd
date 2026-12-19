@@ -1,6 +1,13 @@
 import type { Owner } from '../../game/game.ts'
 import { drawGlove } from '../../hints/drawGlove.ts'
-import type { JourneyStopLook, PlanetColours, PlanetLook, ReadoutLook, Theme } from '../theme.ts'
+import type {
+  JourneyStopLook,
+  PlanetColours,
+  PlanetLook,
+  ReadoutLook,
+  Theme,
+  ToughStopLook,
+} from '../theme.ts'
 import { hatch, scribble, seededRandom, seedOf, wobblyCircle, wobblyLine } from '../wobble.ts'
 import { CHALK_FONT, loadChalkFont } from './chalkFont.ts'
 import { drawSlate, SLATE } from './slate.ts'
@@ -11,6 +18,7 @@ const CHALK = '#ffffff'
 const PANEL = 'rgba(30, 50, 38, 0.94)'
 const REFUSED = '#e0796c'
 const FAINT = 'rgba(255, 255, 255, 0.45)'
+const YELLOW_CHALK = '#f4dc7a'
 
 const colours: Record<Owner, string> = { you: CHALK, foe: '#e8e2d0', neutral: '#b4bfb7' }
 
@@ -125,6 +133,16 @@ function outline(ctx: CanvasRenderingContext2D, p: PlanetLook, s: number) {
   ctx.beginPath()
   wobblyCircle(ctx, p.x, p.y, p.radius + RING_GAP * s, planetSeed(p) + 2, 1.2 * s)
   chalkStroke(ctx, colours[p.owner], 3 * s)
+  ctx.restore()
+}
+
+function circledInChalk(ctx: CanvasRenderingContext2D, p: PlanetLook, s: number) {
+  if (!p.full) return
+  ctx.save()
+  ctx.globalAlpha = p.full.reducedMotion ? 0.9 : 0.3 + 0.7 * p.full.pulse
+  ctx.beginPath()
+  wobblyCircle(ctx, p.x, p.y, p.radius + (RING_GAP + 7) * s, planetSeed(p) + 3, 2.2 * s)
+  chalkStroke(ctx, YELLOW_CHALK, 2.6 * s)
   ctx.restore()
 }
 
@@ -271,6 +289,30 @@ function journeyStop(ctx: CanvasRenderingContext2D, stop: JourneyStopLook) {
   if (stop.state === 'locked') padlock(ctx, stop.x, stop.y - 2 * k, 15 * k, k)
 }
 
+function chalkStar(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number) {
+  const corner = (i: number) => {
+    const a = TOP + (i / 10) * TAU
+    const rr = i % 2 ? r * 0.45 : r
+    return [x + Math.cos(a) * rr, y + Math.sin(a) * rr] as const
+  }
+  ctx.beginPath()
+  for (let i = 0; i < 10; i++)
+    wobblyLine(ctx, ...corner(i), ...corner(i + 1), seed + i, r * 0.08, i === 0)
+  ctx.closePath()
+}
+
+function toughStop(ctx: CanvasRenderingContext2D, tough: ToughStopLook) {
+  const k = tough.radius / JOURNEY_STOP
+  const seed = seedOf(tough.x, tough.y)
+  chalkStar(ctx, tough.x, tough.y, tough.radius * 1.4, seed)
+  if (tough.state === 'done') chalkFill(ctx, YELLOW_CHALK)
+  else {
+    ctx.fillStyle = SLATE
+    ctx.fill()
+  }
+  chalkStroke(ctx, tough.state === 'done' ? YELLOW_CHALK : CHALK, 2.6 * k)
+}
+
 export const chalkboard: Theme = {
   name: 'Chalkboard',
   journeyName: 'chalkboard',
@@ -316,6 +358,7 @@ export const chalkboard: Theme = {
   drawJourney(ctx, stops) {
     journeyPath(ctx, stops)
     for (const stop of stops) journeyStop(ctx, stop)
+    for (const { tough } of stops) if (tough) toughStop(ctx, tough)
   },
 
   drawHint(ctx, hand) {
@@ -327,6 +370,7 @@ export const chalkboard: Theme = {
     body(ctx, p, s)
     edge(ctx, p, s)
     outline(ctx, p, s)
+    circledInChalk(ctx, p, s)
     if (p.ships !== null) chalkText(ctx, String(p.ships), p.x, p.y, Math.max(15, p.radius * 0.58))
   },
 
@@ -351,6 +395,7 @@ export const chalkboard: Theme = {
     sliceLines(ctx, p, p.cut, s)
     edge(ctx, p, s)
     outline(ctx, p, s)
+    circledInChalk(ctx, p, s)
     chalkText(ctx, String(p.ships), p.x, p.y + p.radius + 22 * s, 18 * s)
   },
 

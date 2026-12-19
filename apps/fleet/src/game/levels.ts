@@ -1,5 +1,29 @@
+import type { FoeSettings } from './foe.ts'
 import type { Level } from './game.ts'
 import { foePresets } from './foePresets.ts'
+
+export const toughFoes: readonly (FoeSettings | undefined)[] = [
+  undefined,
+  { ...foePresets.gentle },
+  { ...foePresets.steady },
+  { ...foePresets.steady },
+  { ...foePresets.steady },
+  { ...foePresets.steady },
+  { ...foePresets.sharp },
+  {
+    ...foePresets.sharp,
+    thinkInterval: 4,
+    jitter: 0.1,
+    targeting: 'weakest',
+    reinforce: true,
+    justEnough: true,
+  },
+  { ...foePresets.toughest },
+]
+
+const homebody = { moves: 'one', reach: 350 } as const
+const greedy = { moves: 'one', targeting: 'biggest', share: 0.75 } as const
+const hoarder = { moves: 'one', share: 0.75, fullness: 0.9 } as const
 
 export const level1: Level = {
   cut: 2,
@@ -23,7 +47,7 @@ export const level2: Level = {
     { x: 0.24, y: 0.26, radius: 32, owner: 'neutral', ships: 14 },
     { x: 0.76, y: 0.74, radius: 32, owner: 'neutral', ships: 14 },
   ],
-  foe: { ...foePresets.gentle },
+  foe: { ...foePresets.gentle, ...homebody, thinkInterval: 9 },
 }
 
 export const level3: Level = {
@@ -39,7 +63,7 @@ export const level3: Level = {
     { x: 0.21, y: 0.35, radius: 30, owner: 'neutral', ships: 33 },
     { x: 0.79, y: 0.65, radius: 30, owner: 'neutral', ships: 33 },
   ],
-  foe: { ...foePresets.steady },
+  foe: { ...foePresets.steady, ...homebody, thinkInterval: 7 },
 }
 
 export const level4: Level = {
@@ -55,7 +79,7 @@ export const level4: Level = {
     { x: 0.35, y: 0.15, radius: 28, owner: 'neutral', ships: 33 },
     { x: 0.65, y: 0.85, radius: 28, owner: 'neutral', ships: 33 },
   ],
-  foe: { ...foePresets.steady },
+  foe: { ...foePresets.steady, ...greedy, thinkInterval: 7 },
 }
 
 export const level5: Level = {
@@ -71,7 +95,7 @@ export const level5: Level = {
     { x: 0.24, y: 0.82, radius: 25, owner: 'neutral', ships: 30 },
     { x: 0.76, y: 0.18, radius: 25, owner: 'neutral', ships: 30 },
   ],
-  foe: { ...foePresets.steady },
+  foe: { ...foePresets.steady, ...greedy, thinkInterval: 6 },
 }
 
 export const level6: Level = {
@@ -87,7 +111,7 @@ export const level6: Level = {
     { x: 0.26, y: 0.12, radius: 30, owner: 'neutral', ships: 34 },
     { x: 0.74, y: 0.88, radius: 30, owner: 'neutral', ships: 34 },
   ],
-  foe: { ...foePresets.steady },
+  foe: { ...foePresets.steady, ...hoarder, thinkInterval: 6 },
 }
 
 export const level7: Level = {
@@ -102,7 +126,7 @@ export const level7: Level = {
     { x: 0.89, y: 0.24, radius: 33, owner: 'neutral', ships: 38 },
     { x: 0.5, y: 0.5, radius: 23, owner: 'neutral', ships: 20 },
   ],
-  foe: { ...foePresets.sharp },
+  foe: { ...foePresets.sharp, ...hoarder, thinkInterval: 5 },
 }
 
 export const level8: Level = {
@@ -120,9 +144,9 @@ export const level8: Level = {
   ],
   foe: {
     ...foePresets.sharp,
-    thinkInterval: 4,
+    ...greedy,
+    thinkInterval: 5,
     jitter: 0.1,
-    targeting: 'weakest',
     reinforce: true,
     justEnough: true,
   },
@@ -145,7 +169,7 @@ export const level9: Level = {
     { x: 0.36, y: 0.27, radius: 28, owner: 'neutral', ships: 10 },
     { x: 0.64, y: 0.73, radius: 28, owner: 'neutral', ships: 10 },
   ],
-  foe: { ...foePresets.toughest },
+  foe: { ...foePresets.toughest, moves: 'one', thinkInterval: 4 },
 }
 
 export const levels: readonly Level[] = [

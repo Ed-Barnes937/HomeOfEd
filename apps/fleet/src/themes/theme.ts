@@ -4,6 +4,11 @@ import type { StopState } from '../journey/journey.ts'
 
 export type OutlineStyle = 'solid' | 'dashed' | 'none'
 
+export interface FullLook {
+  pulse: number
+  reducedMotion: boolean
+}
+
 export interface PlanetLook {
   id?: number
   x: number
@@ -11,6 +16,7 @@ export interface PlanetLook {
   radius: number
   owner: Owner
   ships: number | null
+  full?: FullLook
 }
 
 export interface SelectedPlanetLook extends PlanetLook {
@@ -37,12 +43,20 @@ export interface ReadoutLook {
   refusal: { progress: number; reducedMotion: boolean } | null
 }
 
+export interface ToughStopLook {
+  x: number
+  y: number
+  radius: number
+  state: 'open' | 'done'
+}
+
 export interface JourneyStopLook {
   x: number
   y: number
   radius: number
   state: StopState
   sandbox: boolean
+  tough?: ToughStopLook
 }
 
 export interface PlanetColours {

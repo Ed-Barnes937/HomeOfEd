@@ -1,7 +1,8 @@
 import { FLEET_SPEED, GROWTH_PER_RADIUS } from './game.ts'
 import type { Cut, Fleet, Planet, PlanetId } from './game.ts'
 
-export type FoeTargeting = 'nearest' | 'weakest' | 'takeable'
+export type FoeTargeting = 'nearest' | 'weakest' | 'takeable' | 'biggest'
+export type FoeMoves = 'every-planet' | 'one'
 
 export interface FoeSettings {
   thinkInterval: number
@@ -12,6 +13,9 @@ export interface FoeSettings {
   reinforce: boolean
   justEnough: boolean
   keepsASlice: boolean
+  moves: FoeMoves
+  reach: number | null
+  fullness: number
 }
 
 export interface FoeSend {
@@ -60,6 +64,10 @@ function slicesToBeat(
   return pickShips(from, slices, cut) > target.ships ? slices : undefined
 }
 
+function canSend(p: Planet, settings: FoeSettings): boolean {
+  return p.ships >= settings.fewestShips && p.ships >= settings.fullness * p.capacity
+}
+
 export function foeSends(
   planets: readonly Planet[],
   fleets: readonly Fleet[],
@@ -76,7 +84,7 @@ export function foeSends(
         (p) =>
           p.owner === 'foe' &&
           p.id !== endangered.id &&
-          p.ships >= settings.fewestShips &&
+          canSend(p, settings) &&
           !busy.has(p.id) &&
           !threatened.some((t) => t.planet.id === p.id),
       )
@@ -90,13 +98,15 @@ export function foeSends(
     busy.add(donor.id)
   }
 
-  for (const from of planets) {
-    if (from.owner !== 'foe' || from.ships < settings.fewestShips || busy.has(from.id)) continue
+  const senders =
+    settings.moves === 'one' ? [...planets].sort((a, b) => b.ships - a.ships) : planets
+  for (const from of senders) {
+    if (from.owner !== 'foe' || !canSend(from, settings) || busy.has(from.id)) continue
     if (threatened.some((t) => t.planet.id === from.id)) continue
     const send = attack(from, planets, cut, settings)
     if (send) sends.push(send)
   }
-  return sends
+  return settings.moves === 'one' ? sends.slice(0, 1) : sends
 }
 
 function threatenedPlanets(
@@ -124,9 +134,13 @@ function attack(
   cut: Cut,
   settings: FoeSettings,
 ): FoeSend | undefined {
-  const candidates = planets.filter((p) => p.owner !== 'foe')
+  const candidates = planets.filter(
+    (p) =>
+      p.owner !== 'foe' &&
+      (settings.reach === null || Math.hypot(p.x - from.x, p.y - from.y) <= settings.reach),
+  )
   const reachable =
-    settings.targeting === 'takeable'
+    settings.targeting === 'takeable' || settings.targeting === 'biggest'
       ? candidates.filter((c) => slicesToBeat(from, c, cut, settings) !== undefined)
       : candidates
   const target = choose(from, reachable, settings.targeting)
@@ -146,7 +160,12 @@ function choose(
   let bestKey = [Infinity, Infinity]
   for (const c of candidates) {
     const distance = Math.hypot(c.x - from.x, c.y - from.y)
-    const key = targeting === 'weakest' ? [c.ships, distance] : [distance, 0]
+    const key =
+      targeting === 'weakest'
+        ? [c.ships, distance]
+        : targeting === 'biggest'
+          ? [-c.ships, distance]
+          : [distance, 0]
     if (key[0]! < bestKey[0]! || (key[0] === bestKey[0] && key[1]! < bestKey[1]!)) {
       best = c
       bestKey = key
