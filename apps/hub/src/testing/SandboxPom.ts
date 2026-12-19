@@ -168,27 +168,7 @@ export class SandboxPom extends BasePage {
     await expect
       .poll(() => this.page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, at))
       .toBe('CANVAS')
-    this.page.on('framenavigated', (frame) => console.log('DIAG navigated', frame.url()))
-    this.page.on('console', (message) => console.log('DIAG console', message.text()))
-    const snapshot = (): Promise<unknown> =>
-      this.page.evaluate((point) => {
-        const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')
-        return {
-          url: location.href,
-          dpr: window.devicePixelRatio,
-          canvas: canvas && [canvas.width, canvas.height, canvas.getBoundingClientRect().toJSON()],
-          at: document.elementFromPoint(point.x, point.y)?.outerHTML.slice(0, 200),
-          labels: [...document.querySelectorAll<HTMLElement>('[data-toy]')].map((el) => {
-            const r = el.getBoundingClientRect()
-            return [el.textContent, el.style.visibility, r.x, r.y, r.width, r.height]
-          }),
-          log: (globalThis as unknown as Record<string, unknown>)['__sandboxProbeLog'],
-        }
-      }, at)
-    console.log('DIAG before', JSON.stringify(await snapshot()))
     await this.page.mouse.click(at.x, at.y)
-    await this.page.waitForTimeout(500)
-    console.log('DIAG after', JSON.stringify(await snapshot().catch((error: Error) => error.message)))
   }
 
   async resizeHeight(height: number): Promise<void> {
