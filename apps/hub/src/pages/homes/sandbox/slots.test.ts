@@ -4,7 +4,8 @@ import { APPS } from '../../appRegistry.ts'
 import { slotsFor } from './slots.ts'
 import { layoutWordmark, type MeasureText } from './wordmark.ts'
 
-const measure: MeasureText = (text, style, fontSize) => text.length * fontSize * (style === 'serif' ? 0.42 : 0.62)
+const measure: MeasureText = (text, style, fontSize) =>
+  text.length * fontSize * (style === 'serif' ? 0.42 : 0.62)
 
 const SIZES = [
   { name: 'desktop', width: 1440, height: 800 },

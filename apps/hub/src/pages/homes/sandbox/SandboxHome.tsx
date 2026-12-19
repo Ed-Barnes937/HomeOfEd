@@ -57,11 +57,22 @@ export default function SandboxHome({ theme, setTheme }: HomeProps) {
         {apps.map((app) => {
           const { kind } = toyFor(app)
           return app.href ? (
-            <a key={app.id} ref={labelRef(app.id)} className={styles.label} href={app.href} data-toy={kind}>
+            <a
+              key={app.id}
+              ref={labelRef(app.id)}
+              className={styles.label}
+              href={app.href}
+              data-toy={kind}
+            >
               {app.name}
             </a>
           ) : (
-            <span key={app.id} ref={labelRef(app.id)} className={`${styles.label} ${styles.soon}`} data-toy={kind}>
+            <span
+              key={app.id}
+              ref={labelRef(app.id)}
+              className={`${styles.label} ${styles.soon}`}
+              data-toy={kind}
+            >
               {app.name} - soon
             </span>
           )

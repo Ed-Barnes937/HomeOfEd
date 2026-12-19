@@ -135,7 +135,12 @@ export class SandboxStage {
     )
     this.toys = entries.map((entry) => ({
       entry,
-      toy: toyFor(entry.app).toy.create({ app: entry.app, slot: slots.get(entry.app.id)!, world, reducedMotion }),
+      toy: toyFor(entry.app).toy.create({
+        app: entry.app,
+        slot: slots.get(entry.app.id)!,
+        world,
+        reducedMotion,
+      }),
       width: entry.label.offsetWidth,
       height: entry.label.offsetHeight,
       box: null,
@@ -179,7 +184,12 @@ export class SandboxStage {
     )
     for (const placed of this.toys) {
       const box = boxes.get(placed.entry.app.id)!
-      if (placed.box && Math.abs(placed.box.x - box.x) < 0.4 && Math.abs(placed.box.y - box.y) < 0.4) continue
+      if (
+        placed.box &&
+        Math.abs(placed.box.x - box.x) < 0.4 &&
+        Math.abs(placed.box.y - box.y) < 0.4
+      )
+        continue
       placed.box = box
       placed.entry.label.style.transform = `translate(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px)`
       placed.entry.label.style.visibility = 'visible'

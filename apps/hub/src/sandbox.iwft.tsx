@@ -27,7 +27,10 @@ for (const { name, width, height } of SIZES) {
   })
 }
 
-test('every released app link in the sandbox is reachable by keyboard', async ({ page, mountApp }) => {
+test('every released app link in the sandbox is reachable by keyboard', async ({
+  page,
+  mountApp,
+}) => {
   await HomePagePom.givenSavedHome(page, 'sandbox')
   await mountApp()
   const sandbox = new SandboxPom(page)
@@ -82,7 +85,10 @@ test('under reduced motion the sandbox asks for no animation frame and repaints 
   expect(await frames()).toBe(0)
 })
 
-test('without reduced motion the sandbox keeps moving on its animation frames', async ({ page, mountApp }) => {
+test('without reduced motion the sandbox keeps moving on its animation frames', async ({
+  page,
+  mountApp,
+}) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await HomePagePom.givenSavedHome(page, 'sandbox')
   const frames = await SandboxPom.countAnimationFrames(page)

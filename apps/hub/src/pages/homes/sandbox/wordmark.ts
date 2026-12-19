@@ -33,14 +33,19 @@ const PHONE_LINES: [string, WordmarkStyle][][] = [
   ],
 ]
 
-export const isPhoneStage = (width: number, height: number): boolean => width / height < 0.8 || width < 560
+export const isPhoneStage = (width: number, height: number): boolean =>
+  width / height < 0.8 || width < 560
 
 export const wordmarkFont = (style: WordmarkStyle, fontSize: number): string =>
   style === 'serif'
     ? `italic 400 ${fontSize * 1.14}px "Instrument Serif", serif`
     : `700 ${fontSize}px "Space Grotesk", system-ui, sans-serif`
 
-export function layoutWordmark(width: number, height: number, measure: MeasureText): WordmarkLayout {
+export function layoutWordmark(
+  width: number,
+  height: number,
+  measure: MeasureText,
+): WordmarkLayout {
   const phone = isPhoneStage(width, height)
   const lines = phone ? PHONE_LINES : DESKTOP_LINES
   const unitWidths = lines.map(
@@ -59,10 +64,21 @@ export function layoutWordmark(width: number, height: number, measure: MeasureTe
     let x = (width - (unitWidths[index]! * fontSize) / 100) / 2
     return line.map(([text, style]) => {
       const segmentWidth = measure(text, style, fontSize)
-      const segment = { text, style, x, baseline: firstBaseline + index * lineHeight, width: segmentWidth }
+      const segment = {
+        text,
+        style,
+        x,
+        baseline: firstBaseline + index * lineHeight,
+        width: segmentWidth,
+      }
       x += segmentWidth + WORD_GAP * fontSize
       return segment
     })
   })
-  return { phone, fontSize, segments, lastBaseline: firstBaseline + lineHeight * (lines.length - 1) }
+  return {
+    phone,
+    fontSize,
+    segments,
+    lastBaseline: firstBaseline + lineHeight * (lines.length - 1),
+  }
 }

@@ -13,18 +13,24 @@ const intersects = (a: Box, b: Box): boolean =>
 export class SandboxPom extends BasePage {
   /** Before mounting: apps the visitor switched off in the sandbox on an earlier visit. */
   static async givenSwitchedOff(page: Page, ids: string[]): Promise<void> {
-    await page.evaluate(({ key, value }) => ((globalThis as unknown as Record<string, unknown>)[key] = value), {
-      key: SANDBOX_OFF_KEY,
-      value: ids,
-    })
+    await page.evaluate(
+      ({ key, value }) => ((globalThis as unknown as Record<string, unknown>)[key] = value),
+      {
+        key: SANDBOX_OFF_KEY,
+        value: ids,
+      },
+    )
   }
 
   /** Before mounting: an app added to the registry, with nothing else changed. */
   static async givenAppAddedToRegistry(page: Page, app: AppEntry): Promise<void> {
-    await page.evaluate(({ key, value }) => ((globalThis as unknown as Record<string, unknown>)[key] = value), {
-      key: EXTRA_APPS_KEY,
-      value: [app],
-    })
+    await page.evaluate(
+      ({ key, value }) => ((globalThis as unknown as Record<string, unknown>)[key] = value),
+      {
+        key: EXTRA_APPS_KEY,
+        value: [app],
+      },
+    )
   }
 
   /** Before mounting: counts every animation frame the page asks for. */
@@ -68,7 +74,9 @@ export class SandboxPom extends BasePage {
     const reached: string[] = []
     for (let i = 0; i < names.length + 6; i++) {
       await this.page.keyboard.press('Tab')
-      reached.push(await this.page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''))
+      reached.push(
+        await this.page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''),
+      )
     }
     for (const name of names) expect(reached).toContain(name)
   }
@@ -94,7 +102,9 @@ export class SandboxPom extends BasePage {
     await expect(link).toHaveAttribute('data-toy', 'fallback')
     await this.verifyAppLink(name, href)
     const label = (await link.boundingBox())!
-    await expect.poll(() => this.paintedPixels({ ...label, y: label.y - 50, height: 50 })).toBeGreaterThan(50)
+    await expect
+      .poll(() => this.paintedPixels({ ...label, y: label.y - 50, height: 50 }))
+      .toBeGreaterThan(50)
     await this.page.route(`${href}/**`, (route) =>
       route.fulfill({ contentType: 'text/html', body: `<h1>${name}</h1>` }),
     )
@@ -137,7 +147,9 @@ export class SandboxPom extends BasePage {
 
   private async boxes(locator: Locator): Promise<Box[]> {
     const all = await locator.all()
-    return (await Promise.all(all.map((item) => item.boundingBox()))).filter((box): box is Box => box !== null)
+    return (await Promise.all(all.map((item) => item.boundingBox()))).filter(
+      (box): box is Box => box !== null,
+    )
   }
 
   private async waitForSettledStage(): Promise<void> {

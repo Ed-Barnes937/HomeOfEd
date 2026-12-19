@@ -10,7 +10,12 @@ const AREA = {
 const intersects = (a: Box, b: Box): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
-const label = (id: string, x: number, y: number, extra: Partial<LabelRequest> = {}): LabelRequest => ({
+const label = (
+  id: string,
+  x: number,
+  y: number,
+  extra: Partial<LabelRequest> = {},
+): LabelRequest => ({
   id,
   anchor: { x, y, side: 'below' },
   width: 110,
@@ -38,12 +43,20 @@ describe('the sandbox label layout', () => {
 
   it('keeps a crowd of labels, one following a moving toy, clear of each other and of the corner', () => {
     const crowd = [
-      ...Array.from({ length: 10 }, (_, i) => label(`static-${i}`, 1200 + (i % 3) * 20, 90 + i * 6)),
+      ...Array.from({ length: 10 }, (_, i) =>
+        label(`static-${i}`, 1200 + (i % 3) * 20, 90 + i * 6),
+      ),
       label('wide', 1210, 100, { width: 240 }),
     ]
     for (const movingX of [1100, 1200, 1300, 1400]) {
       const boxes = layoutLabels(
-        [...crowd, label('flock', movingX, 110, { moving: true, anchor: { x: movingX, y: 110, side: 'above' } })],
+        [
+          ...crowd,
+          label('flock', movingX, 110, {
+            moving: true,
+            anchor: { x: movingX, y: 110, side: 'above' },
+          }),
+        ],
         AREA,
       )
       const placed = [...boxes.values()]
@@ -63,10 +76,7 @@ describe('the sandbox label layout', () => {
   it('moves the label of a moving toy out of the way rather than the still ones', () => {
     const still = [label('fleet', 300, 300), label('espy', 600, 300)]
     const alone = layoutLabels(still, AREA)
-    const withFlock = layoutLabels(
-      [label('flock', 300, 310, { moving: true }), ...still],
-      AREA,
-    )
+    const withFlock = layoutLabels([label('flock', 300, 310, { moving: true }), ...still], AREA)
 
     expect(withFlock.get('fleet')).toEqual(alone.get('fleet'))
     expect(withFlock.get('espy')).toEqual(alone.get('espy'))

@@ -42,5 +42,6 @@ export async function recordPaintedHomes(page: Page): Promise<() => Promise<stri
       }
     }).observe(document, { subtree: true, childList: true, attributes: true })
   })
-  return () => page.evaluate(() => (globalThis as unknown as { __paintedHomes: string[] }).__paintedHomes)
+  return () =>
+    page.evaluate(() => (globalThis as unknown as { __paintedHomes: string[] }).__paintedHomes)
 }

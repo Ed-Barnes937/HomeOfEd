@@ -4,7 +4,8 @@ const BLOCK_COLOURS = ['#f28c28', '#1fa99c', '#ffc83a', '#b78bff', '#ff6b5c', '#
 const LETTER_INK = '#2c322e'
 const GRAVITY = 0.55
 
-const hashOf = (id: string): number => [...id].reduce((hash, ch) => (hash * 31 + ch.charCodeAt(0)) >>> 0, 7)
+const hashOf = (id: string): number =>
+  [...id].reduce((hash, ch) => (hash * 31 + ch.charCodeAt(0)) >>> 0, 7)
 
 export const fallbackToy: Toy = {
   create({ app, slot, world, reducedMotion }) {
@@ -17,6 +18,11 @@ export const fallbackToy: Toy = {
     let lift = 0
     let rise = 0
     let wobble = 0
+    const below = slot.y + size * 0.5 + 14
+    const blockedBelow = below + 28 > world.floorY || world.isSolid(slot.x, below + 14)
+    const anchor = blockedBelow
+      ? { x: slot.x + size * 0.5 + 10, y: slot.y, side: 'right' as const }
+      : { x: slot.x, y: below, side: 'below' as const }
 
     return {
       step(now) {
@@ -37,7 +43,15 @@ export const fallbackToy: Toy = {
         ctx.save()
         ctx.fillStyle = palette.dark ? 'rgba(0,0,0,.35)' : 'rgba(44,50,46,.16)'
         ctx.beginPath()
-        ctx.ellipse(slot.x, slot.y + size * 0.62, size * 0.5 * (1 - lift / 160), size * 0.12, 0, 0, Math.PI * 2)
+        ctx.ellipse(
+          slot.x,
+          slot.y + size * 0.62,
+          size * 0.5 * (1 - lift / 160),
+          size * 0.12,
+          0,
+          0,
+          Math.PI * 2,
+        )
         ctx.fill()
         ctx.translate(slot.x, top)
         ctx.rotate(tilt + Math.sin(wobble * 18) * wobble * 0.35)
@@ -72,7 +86,7 @@ export const fallbackToy: Toy = {
       },
 
       label() {
-        return { x: slot.x, y: slot.y + size * 0.5 + 14, side: 'below' }
+        return anchor
       },
     }
   },
