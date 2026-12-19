@@ -32,14 +32,14 @@ import {
   type HomePreferences,
 } from '../features/homePreferences/homePreferences.ts'
 import { InMemoryPreferenceStorage } from '../features/homePreferences/preferenceStorage.ts'
-import { APPS } from '../pages/appRegistry.ts'
+import { type AppEntry, APPS } from '../pages/appRegistry.ts'
 import { rememberProfile } from '../features/account/silentRenewal.ts'
 import { migrations } from '../server/migrations.ts'
 import { appRouter } from '../server/router.ts'
 import { hubSchema } from '../server/schema.ts'
 import { DrizzleHealthStore } from '../server/store.ts'
 
-import { HOME_CHOSEN_KEY } from './homeFixture.ts'
+import { EXTRA_APPS_KEY, HOME_CHOSEN_KEY, SANDBOX_OFF_KEY } from './homeFixture.ts'
 import {
   FAMILY_DOWN_KEY,
   FAMILY_DELAYS_KEY,
@@ -183,9 +183,13 @@ function playAs(name: string, sub: string): void {
 }
 
 function harnessHomePreferences(): HomePreferences {
+  for (const app of (pageGlobals[EXTRA_APPS_KEY] as AppEntry[] | undefined) ?? []) {
+    if (!APPS.some((known) => known.id === app.id)) APPS.push(app)
+  }
   const preferences = createHomePreferences({ apps: APPS, storage: new InMemoryPreferenceStorage() })
   const saved = pageGlobals[HOME_CHOSEN_KEY]
   if (typeof saved === 'string') preferences.setHome(saved)
+  for (const id of (pageGlobals[SANDBOX_OFF_KEY] as string[] | undefined) ?? []) preferences.setOn(id, false)
   return preferences
 }
 
