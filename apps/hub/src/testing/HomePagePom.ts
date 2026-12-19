@@ -1,12 +1,64 @@
 import { profileInitial } from '@hoe/accounts'
 import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+
+import { HOME_CHOSEN_KEY } from './homeFixture.ts'
 
 /** What one preview canvas is showing: how much is painted, and what. */
 type PreviewSignature = { painted: number; checksum: number }
 
+const HOME_CHUNK = /PolishHome.*\.js/
+
+interface HeldBackChunk {
+  release(): void
+  verifyRequested(times: number): Promise<void>
+}
+
 export class HomePagePom extends BasePage {
+  /** Before mounting: the home's chunk is counted when asked for and answers only on release(). */
+  static async givenHomeChunkHeldBack(page: Page): Promise<HeldBackChunk> {
+    let requests = 0
+    let release = (): void => undefined
+    const released = new Promise<void>((resolve) => (release = resolve))
+    await page.route(HOME_CHUNK, async (route) => {
+      requests += 1
+      await released
+      await route.continue()
+    })
+    return {
+      release,
+      verifyRequested: (times) => expect.poll(() => requests).toBe(times),
+    }
+  }
+
+  /** Before mounting: what the visitor saved on an earlier visit. */
+  static async givenSavedHome(page: Page, home: string): Promise<void> {
+    await page.evaluate(
+      ({ key, value }) => {
+        ;(globalThis as unknown as Record<string, unknown>)[key] = value
+      },
+      { key: HOME_CHOSEN_KEY, value: home },
+    )
+  }
+
+  static collectPageErrors(page: Page): Error[] {
+    const errors: Error[] = []
+    page.on('pageerror', (error) => errors.push(error))
+    return errors
+  }
+
+  /** While the chunk loads: the paper and the chip, and no home. */
+  async verifyOnlyTheShellIsShown(): Promise<void> {
+    await expect(this.page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible()
+    await expect(this.page.getByRole('heading', { name: 'home of ed' })).toHaveCount(0)
+    await expect(this.page.locator('canvas')).toHaveCount(0)
+  }
+
+  async verifyPolishHomeIsShown(): Promise<void> {
+    await expect(this.page.locator('[data-home="polish"]')).toBeVisible()
+  }
+
   async verifyIsShown(): Promise<void> {
     await expect(this.page.getByRole('heading', { name: 'home of ed' })).toBeVisible()
     await expect(this.page.getByText('A quiet corner, full of little ideas')).toBeVisible()

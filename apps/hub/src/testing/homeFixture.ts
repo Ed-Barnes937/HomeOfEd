@@ -1,0 +1,2 @@
+/** Set on the page before mounting: the home id the visitor saved on an earlier visit. */
+export const HOME_CHOSEN_KEY = '__hubHomeChosen'

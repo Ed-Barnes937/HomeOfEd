@@ -1,0 +1,26 @@
+import type { ComponentType } from 'react'
+
+import type { Theme } from '../useColourTheme.ts'
+
+export interface HomeProps {
+  theme: Theme
+  setTheme: (next: Theme | ((prev: Theme) => Theme)) => void
+}
+
+export interface HomeEntry {
+  id: string
+  label: string
+  load: () => Promise<{ default: ComponentType<HomeProps> }>
+  thumbnail: ComponentType | null
+}
+
+export const HOMES: readonly HomeEntry[] = [
+  {
+    id: 'polish',
+    label: 'Cards',
+    load: () => import('./polish/PolishHome.tsx'),
+    thumbnail: null,
+  },
+]
+
+export const DEFAULT_HOME = 'polish'

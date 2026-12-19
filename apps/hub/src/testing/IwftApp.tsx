@@ -27,12 +27,19 @@ import { FakeFamilyClient } from '@hoe/accounts/testing/fake'
 import { useEffect, useState } from 'react'
 
 import { App } from '../App.tsx'
+import {
+  createHomePreferences,
+  type HomePreferences,
+} from '../features/homePreferences/homePreferences.ts'
+import { InMemoryPreferenceStorage } from '../features/homePreferences/preferenceStorage.ts'
+import { APPS } from '../pages/appRegistry.ts'
 import { rememberProfile } from '../features/account/silentRenewal.ts'
 import { migrations } from '../server/migrations.ts'
 import { appRouter } from '../server/router.ts'
 import { hubSchema } from '../server/schema.ts'
 import { DrizzleHealthStore } from '../server/store.ts'
 
+import { HOME_CHOSEN_KEY } from './homeFixture.ts'
 import {
   FAMILY_DOWN_KEY,
   FAMILY_DELAYS_KEY,
@@ -175,10 +182,18 @@ function playAs(name: string, sub: string): void {
   document.cookie = `${FAMILY_SESSION_COOKIE}=${payload}.unsigned; path=/`
 }
 
+function harnessHomePreferences(): HomePreferences {
+  const preferences = createHomePreferences({ apps: APPS, storage: new InMemoryPreferenceStorage() })
+  const saved = pageGlobals[HOME_CHOSEN_KEY]
+  if (typeof saved === 'string') preferences.setHome(saved)
+  return preferences
+}
+
 export function IwftApp() {
   const [ready, setReady] = useState(seeded === null)
   useEffect(() => {
     void seeded?.then(() => setReady(true))
   }, [])
-  return ready ? <App familyClient={familyClient} /> : null
+  const [homePreferences] = useState(harnessHomePreferences)
+  return ready ? <App familyClient={familyClient} homePreferences={homePreferences} /> : null
 }
