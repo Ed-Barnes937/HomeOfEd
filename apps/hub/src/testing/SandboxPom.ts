@@ -256,6 +256,56 @@ export class SandboxPom extends BasePage {
     expect(await this.signature()).toEqual(repainted)
   }
 
+  async openAllToys(): Promise<void> {
+    await this.waitForSettledStage()
+    await this.allToysButton().click()
+    await expect(this.allToysList()).toBeVisible()
+  }
+
+  async verifyAllToysCount(on: number): Promise<void> {
+    await expect(this.allToysButton()).toHaveAccessibleName(`all toys, ${on} on`)
+  }
+
+  async verifyAllToysListsInOrder(names: readonly string[]): Promise<void> {
+    await expect(this.allToysList().getByRole('listitem')).toHaveCount(names.length)
+    const listed = await this.allToysList()
+      .getByRole('listitem')
+      .evaluateAll((items) => items.map((item) => item.querySelector('strong')?.textContent))
+    expect(listed).toEqual(names)
+  }
+
+  async verifyListedWithLinkAndSwitch(name: string, href: string, on: boolean): Promise<void> {
+    const row = this.allToysRow(name)
+    const link = row.getByRole('link')
+    await expect(link).toHaveAttribute('href', href)
+    await expect(link).toHaveAccessibleName(new RegExp(`^${name}\\b`))
+    await expect(row.getByRole('switch', { name: `${name} in the sandbox` })).toHaveAttribute(
+      'aria-checked',
+      String(on),
+    )
+  }
+
+  async verifyListedWithNoLinkAndNoSwitch(name: string): Promise<void> {
+    const row = this.allToysRow(name)
+    await expect(row).toBeVisible()
+    await expect(row.getByRole('link')).toHaveCount(0)
+    await expect(row.getByRole('switch')).toHaveCount(0)
+  }
+
+  private allToysButton(): Locator {
+    return this.page.getByRole('button', { name: /^all toys/ })
+  }
+
+  private allToysList(): Locator {
+    return this.page.getByRole('region', { name: 'all toys' })
+  }
+
+  private allToysRow(name: string): Locator {
+    return this.allToysList()
+      .getByRole('listitem')
+      .filter({ has: this.page.locator('strong').getByText(name, { exact: true }) })
+  }
+
   private async probeLog(app: string): Promise<ProbeEntry[]> {
     const log = await this.page.evaluate(
       (key) => (globalThis as unknown as Record<string, ProbeEntry[] | undefined>)[key] ?? [],
