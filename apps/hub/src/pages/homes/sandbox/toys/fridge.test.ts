@@ -46,6 +46,17 @@ describe('fridge magnets', () => {
     expect(tilts(drawnFrame(magnets))).toEqual(after)
   })
 
+  it('settles its tilt and wobble at the same speed at 60 and at 120 steps per second', () => {
+    const at60 = tiltsOverASecondAfterAPoke(60)
+    const at120 = tiltsOverASecondAfterAPoke(120)
+
+    expect(at60).toHaveLength(20)
+    expect(at60[0]).not.toEqual(at60.at(-1))
+    at120.forEach((frame, i) =>
+      frame.forEach((tilt, j) => expect(tilt).toBeCloseTo(at60[i]![j]!, 3)),
+    )
+  })
+
   it('keeps its arrangement when its room moves, as a phone address bar does', () => {
     const magnets = createToy(toy, 'fridge', SLOT)
     drag(magnets, [SLOT.x, SLOT.y - 6], [600, 500])
@@ -56,6 +67,17 @@ describe('fridge magnets', () => {
     expect(magnets.hits(SLOT.x, SLOT.y - 26)).toBe(false)
   })
 })
+
+function tiltsOverASecondAfterAPoke(stepsPerSecond: number): number[][] {
+  const magnets = createToy(toy, 'fridge', SLOT)
+  magnets.poke(SLOT.x, SLOT.y - 6)
+  const frames = []
+  for (let i = 1; i <= stepsPerSecond; i++) {
+    magnets.step((i * 1000) / stepsPerSecond, 60 / stepsPerSecond)
+    if ((i * 20) % stepsPerSecond === 0) frames.push(tilts(drawnFrame(magnets)) as number[])
+  }
+  return frames
+}
 
 function tilts(frame: DrawCall[]): unknown[] {
   return frame.filter((call) => call.name === 'rotate').map((call) => call.args[0])
