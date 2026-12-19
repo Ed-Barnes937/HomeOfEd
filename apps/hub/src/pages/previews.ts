@@ -60,14 +60,13 @@ function drivePreview(frame: () => void, drive: Drive, settle = 1): Preview {
 type Ctx = { ctx: CanvasRenderingContext2D; w: number; h: number }
 
 function cvctx(cv: HTMLCanvasElement): Ctx {
-  const w = cv.clientWidth
-  const h = cv.clientHeight
+  const zoom = Number(cv.dataset.zoom) || 1
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  cv.width = w * dpr
-  cv.height = h * dpr
+  cv.width = cv.clientWidth * dpr
+  cv.height = cv.clientHeight * dpr
   const ctx = cv.getContext('2d')!
-  ctx.scale(dpr, dpr)
-  return { ctx, w, h }
+  ctx.scale(dpr * zoom, dpr * zoom)
+  return { ctx, w: cv.clientWidth / zoom, h: cv.clientHeight / zoom }
 }
 
 const ACCENT = { light: '#c07a35', dark: '#e0955f' }
@@ -1124,6 +1123,8 @@ export function startPreview(
   kind: PreviewKind,
   darkRef: DarkRef,
   drive: Drive,
+  zoom = 1,
 ): Preview {
+  cv.dataset.zoom = String(zoom)
   return DRAWERS[kind](cv, darkRef, drive)
 }

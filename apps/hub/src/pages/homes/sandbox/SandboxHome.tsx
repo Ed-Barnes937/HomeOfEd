@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { useHomePreferences } from '../../../features/homePreferences/HomePreferencesProvider.tsx'
-import { APPS } from '../../appRegistry.ts'
+import { useApps } from '../../useApps.ts'
 import type { HomeProps } from '../homes.ts'
 import styles from './SandboxHome.module.scss'
 import { SandboxStage } from './stage.ts'
-import { toyFor } from './toyFor.ts'
+import { useExtraToys } from './SandboxToysProvider.ts'
+import { BESPOKE_TOYS, toyFor } from './toyFor.ts'
 
 export default function SandboxHome({ theme, setTheme }: HomeProps) {
   const preferences = useHomePreferences()
-  const [apps] = useState(() => APPS.filter((app) => app.href === null || preferences.isOn(app.id)))
+  const registry = useApps()
+  const extraToys = useExtraToys()
+  const [toys] = useState(() => new Map([...BESPOKE_TOYS, ...extraToys]))
+  const [apps] = useState(() =>
+    registry.filter((app) => app.href === null || preferences.isOn(app.id)),
+  )
   const rootRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const labelRefs = useRef(new Map<string, HTMLElement>())
@@ -21,15 +27,17 @@ export default function SandboxHome({ theme, setTheme }: HomeProps) {
       root: rootRef.current!,
       canvas: canvasRef.current!,
       entries: apps.map((app) => ({ app, label: labelRefs.current.get(app.id)! })),
+      toys,
       reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
       isDark: () => themeRef.current === 'dark',
+      corner: document.querySelector('[data-shell-corner]'),
     })
     stageRef.current = stage
     return () => {
       stage.destroy()
       stageRef.current = null
     }
-  }, [apps])
+  }, [apps, toys])
 
   useEffect(() => {
     themeRef.current = theme
@@ -55,7 +63,7 @@ export default function SandboxHome({ theme, setTheme }: HomeProps) {
       </button>
       <nav className={styles.labels} aria-label="apps">
         {apps.map((app) => {
-          const { kind } = toyFor(app)
+          const { kind } = toyFor(app, toys)
           return app.href ? (
             <a
               key={app.id}

@@ -23,6 +23,8 @@ export interface Pointer {
   x: number
   y: number
   inside: boolean
+  down: boolean
+  grabbed: boolean
   movedAt: number
 }
 
@@ -36,7 +38,10 @@ export interface World {
   columns: number
   rows: number
   solid: Uint8Array
+  sand: Uint8Array
+  cellAt(x: number, y: number): number
   isSolid(x: number, y: number): boolean
+  occupied(x: number, y: number): boolean
   pointer: Pointer
 }
 
@@ -54,6 +59,11 @@ export interface ToyInstance {
   draw(ctx: CanvasRenderingContext2D, palette: Palette): void
   hits(x: number, y: number): boolean
   poke(x: number, y: number): void
+  pokeEmpty?(x: number, y: number): void
+  pointerDown?(x: number, y: number): void
+  pointerMove?(x: number, y: number): void
+  pointerUp?(x: number, y: number): void
+  resize?(slot: Slot): void
   label(): LabelAnchor
 }
 

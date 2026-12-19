@@ -1,9 +1,13 @@
 import { expect } from '@playwright/experimental-ct-react'
 
 import { releasedApps, unreleasedApps } from './pages/appRegistry.ts'
+import { playAs } from './testing/familySession.ts'
 import { HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
+import { POURING_PROBE, READING_PROBE } from './testing/probeToys.ts'
 import { SandboxPom } from './testing/SandboxPom.ts'
+
+const LONG_NAME = 'Bartholomew Montgomery-Fitzwilliam'
 
 const SIZES = [
   { name: 'desktop', width: 1440, height: 800 },
@@ -25,6 +29,24 @@ for (const { name, width, height } of SIZES) {
     for (const app of unreleasedApps()) await sandbox.verifyComingSoonIsNotALink(app.name)
     await sandbox.verifyLabelsKeepClear()
   })
+
+  for (const player of [null, LONG_NAME]) {
+    test(`a label that wants the top-right corner keeps clear of the corner controls, ${player ? 'signed in with a long name' : 'signed out'}, on a ${name}`, async ({
+      page,
+      mountApp,
+    }) => {
+      await page.setViewportSize({ width, height })
+      await HomePagePom.givenSavedHome(page, 'sandbox')
+      await SandboxPom.givenToyWhoseLabelWantsTheCorner(page)
+      if (player) await playAs(page, player)
+      await mountApp()
+      const sandbox = new SandboxPom(page)
+      await sandbox.verifyIsShown()
+      if (player) await sandbox.verifyPlaying(player)
+
+      await sandbox.verifyLabelsKeepClear()
+    })
+  }
 }
 
 test('every released app link in the sandbox is reachable by keyboard', async ({
@@ -97,4 +119,86 @@ test('without reduced motion the sandbox keeps moving on its animation frames', 
 
   await sandbox.verifyStageMoves()
   expect(await frames()).toBeGreaterThan(0)
+})
+
+test('the stage draws the floor band even with boop switched off', async ({ page, mountApp }) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenSwitchedOff(page, ['boop'])
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+
+  await sandbox.verifyAbsent('boop')
+  await sandbox.verifyFloorBandIsDrawn(64)
+})
+
+const EMPTY_SPACE = { x: 576, y: 700 }
+
+test('a toy pressed by the pointer gets the whole drag: down, every move and up', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenProbeToys(page)
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+
+  const drag = await sandbox.dragProbeOntoItsLabel(READING_PROBE.id)
+
+  await sandbox.verifyProbeGotTheWholeDrag(READING_PROBE.id, drag)
+  await sandbox.verifyProbeGotNoGesture(POURING_PROBE.id)
+})
+
+test('a tap on empty space reaches the toys, and a tap on a toy pokes only that toy', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenProbeToys(page)
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+
+  await sandbox.tapEmptySpace(EMPTY_SPACE)
+  await sandbox.verifyProbeGotEmptyTap(POURING_PROBE.id, EMPTY_SPACE)
+  await sandbox.verifyProbeGotEmptyTap(READING_PROBE.id, EMPTY_SPACE)
+
+  await sandbox.pokeProbe(READING_PROBE.id)
+  await sandbox.verifyProbePoked(READING_PROBE.id, 1)
+  await sandbox.verifyProbeGotEmptyTap(POURING_PROBE.id, EMPTY_SPACE)
+})
+
+test('sand one toy pours into the shared world is felt by another toy', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenProbeToys(page)
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+
+  await sandbox.tapEmptySpace(EMPTY_SPACE)
+
+  await sandbox.verifyProbeReadSand(READING_PROBE.id, EMPTY_SPACE)
+})
+
+test('a toy keeps its state when only the stage height changes, as a phone address bar does', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenProbeToys(page)
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  await sandbox.pokeProbe(READING_PROBE.id)
+  await sandbox.verifyProbePoked(READING_PROBE.id, 1)
+
+  await sandbox.resizeHeight(760)
+  await sandbox.verifyProbeKeptItsState(READING_PROBE.id)
+  await sandbox.pokeProbe(READING_PROBE.id)
+
+  await sandbox.verifyProbePoked(READING_PROBE.id, 2)
 })

@@ -11,7 +11,6 @@ export interface WatchedHomeChunks {
   requests(chunk: HomeChunk): number
 }
 
-/** Before mounting: counts each home's chunk requests, and answers the held-back one only on release(). */
 export async function watchHomeChunks(page: Page, heldBack: HomeChunk): Promise<WatchedHomeChunks> {
   const counts = new Map<HomeChunk, number>(CHUNKS.map((chunk) => [chunk, 0]))
   let release = (): void => undefined
@@ -30,7 +29,6 @@ export async function watchHomeChunks(page: Page, heldBack: HomeChunk): Promise<
   }
 }
 
-/** Before mounting: records each home that reaches the DOM, in order, so a flash of another home shows up. */
 export async function recordPaintedHomes(page: Page): Promise<() => Promise<string[]>> {
   await page.evaluate(() => {
     const seen: string[] = []

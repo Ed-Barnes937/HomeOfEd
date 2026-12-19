@@ -32,14 +32,26 @@ import {
   type HomePreferences,
 } from '../features/homePreferences/homePreferences.ts'
 import { InMemoryPreferenceStorage } from '../features/homePreferences/preferenceStorage.ts'
-import { type AppEntry, APPS } from '../pages/appRegistry.ts'
+import { APPS, type AppEntry } from '../pages/appRegistry.ts'
+import { AppsProvider } from '../pages/useApps.ts'
 import { rememberProfile } from '../features/account/silentRenewal.ts'
 import { migrations } from '../server/migrations.ts'
 import { appRouter } from '../server/router.ts'
 import { hubSchema } from '../server/schema.ts'
 import { DrizzleHealthStore } from '../server/store.ts'
 
-import { EXTRA_APPS_KEY, HOME_CHOSEN_KEY, SANDBOX_OFF_KEY } from './homeFixture.ts'
+import { HOMES, type HomeEntry } from '../pages/homes/homes.ts'
+import { SandboxToysProvider } from '../pages/homes/sandbox/SandboxToysProvider.ts'
+
+import { FAKE_HOMES } from './fakeHomes.tsx'
+import {
+  EXTRA_APPS_KEY,
+  EXTRA_HOMES_KEY,
+  HOME_CHOSEN_KEY,
+  PROBE_TOYS_KEY,
+  SANDBOX_OFF_KEY,
+} from './homeFixture.ts'
+import { PROBE_TOYS } from './probeToys.ts'
 import {
   FAMILY_DOWN_KEY,
   FAMILY_DELAYS_KEY,
@@ -182,15 +194,27 @@ function playAs(name: string, sub: string): void {
   document.cookie = `${FAMILY_SESSION_COOKIE}=${payload}.unsigned; path=/`
 }
 
+const harnessApps: readonly AppEntry[] = [
+  ...APPS,
+  ...((pageGlobals[EXTRA_APPS_KEY] as AppEntry[] | undefined) ?? []),
+]
+
 function harnessHomePreferences(): HomePreferences {
-  for (const app of (pageGlobals[EXTRA_APPS_KEY] as AppEntry[] | undefined) ?? []) {
-    if (!APPS.some((known) => known.id === app.id)) APPS.push(app)
-  }
-  const preferences = createHomePreferences({ apps: APPS, storage: new InMemoryPreferenceStorage() })
+  const preferences = createHomePreferences({
+    apps: harnessApps,
+    storage: new InMemoryPreferenceStorage(),
+  })
   const saved = pageGlobals[HOME_CHOSEN_KEY]
   if (typeof saved === 'string') preferences.setHome(saved)
-  for (const id of (pageGlobals[SANDBOX_OFF_KEY] as string[] | undefined) ?? []) preferences.setOn(id, false)
+  for (const id of (pageGlobals[SANDBOX_OFF_KEY] as string[] | undefined) ?? [])
+    preferences.setOn(id, false)
   return preferences
+}
+
+const harnessToys = pageGlobals[PROBE_TOYS_KEY] === true ? PROBE_TOYS : new Map()
+
+function harnessHomes(): readonly HomeEntry[] {
+  return pageGlobals[EXTRA_HOMES_KEY] === true ? [...HOMES, ...FAKE_HOMES] : HOMES
 }
 
 export function IwftApp() {
@@ -199,5 +223,12 @@ export function IwftApp() {
     void seeded?.then(() => setReady(true))
   }, [])
   const [homePreferences] = useState(harnessHomePreferences)
-  return ready ? <App familyClient={familyClient} homePreferences={homePreferences} /> : null
+  const [homes] = useState(harnessHomes)
+  return ready ? (
+    <AppsProvider value={harnessApps}>
+      <SandboxToysProvider value={harnessToys}>
+        <App familyClient={familyClient} homePreferences={homePreferences} homes={homes} />
+      </SandboxToysProvider>
+    </AppsProvider>
+  ) : null
 }

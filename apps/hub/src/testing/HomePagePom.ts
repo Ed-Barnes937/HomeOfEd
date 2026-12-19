@@ -3,7 +3,8 @@ import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
 import type { Locator, Page } from '@playwright/test'
 
-import { HOME_CHOSEN_KEY } from './homeFixture.ts'
+import type { AppEntry } from '../pages/appRegistry.ts'
+import { EXTRA_APPS_KEY, EXTRA_HOMES_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
 
 /** What one preview canvas is showing: how much is painted, and what. */
 type PreviewSignature = { painted: number; checksum: number }
@@ -42,6 +43,22 @@ export class HomePagePom extends BasePage {
     )
   }
 
+  static async givenAnotherApp(page: Page, app: AppEntry): Promise<void> {
+    await page.evaluate(
+      ({ key, value }) => {
+        const globals = globalThis as unknown as Record<string, unknown[] | undefined>
+        globals[key] = [...(globals[key] ?? []), value]
+      },
+      { key: EXTRA_APPS_KEY, value: app },
+    )
+  }
+
+  static async givenExtraHomes(page: Page): Promise<void> {
+    await page.evaluate((key) => {
+      ;(globalThis as unknown as Record<string, unknown>)[key] = true
+    }, EXTRA_HOMES_KEY)
+  }
+
   static collectPageErrors(page: Page): Error[] {
     const errors: Error[] = []
     page.on('pageerror', (error) => errors.push(error))
@@ -57,6 +74,133 @@ export class HomePagePom extends BasePage {
 
   async verifyPolishHomeIsShown(): Promise<void> {
     await expect(this.page.locator('[data-home="polish"]')).toBeVisible()
+  }
+
+  async openHomePicker(): Promise<void> {
+    await this.homesButton().click()
+    await expect(this.homeSheet()).toBeVisible()
+  }
+
+  async chooseHome(name: string): Promise<void> {
+    await this.homeOption(name).click()
+  }
+
+  async verifyHomeIsShown(id: string): Promise<void> {
+    await expect(this.page.locator(`[data-home="${id}"]`)).toBeVisible()
+    await expect(this.page.locator('[data-home]')).toHaveCount(1)
+  }
+
+  async markThePageAsLoaded(): Promise<void> {
+    await this.page.evaluate(() => {
+      ;(window as unknown as Record<string, unknown>).__noReload = true
+    })
+  }
+
+  async verifyPageWasNotReloaded(): Promise<void> {
+    expect(
+      await this.page.evaluate(() => (window as unknown as Record<string, unknown>).__noReload),
+    ).toBe(true)
+  }
+
+  async goBackInHistory(): Promise<void> {
+    await this.page.goBack()
+  }
+
+  async verifyHomeIsMarked(name: string): Promise<void> {
+    await expect(this.homeOption(name)).toHaveAttribute('aria-checked', 'true')
+    await expect(this.homeSheet().getByRole('radio', { checked: true })).toHaveCount(1)
+  }
+
+  async verifyHomeOptionsAre(names: string[]): Promise<void> {
+    await expect(this.homeSheet().getByRole('radio')).toHaveText(names)
+  }
+
+  async focusHomesButton(): Promise<void> {
+    await this.homesButton().focus()
+  }
+
+  async verifyHomesButtonHasFocus(): Promise<void> {
+    await expect(this.homesButton()).toBeFocused()
+  }
+
+  async verifyHomeOptionHasFocus(name: string): Promise<void> {
+    await expect(this.homeOption(name)).toBeFocused()
+  }
+
+  async verifyHomeSheetIsClosed(): Promise<void> {
+    await expect(this.homeSheet()).toHaveCount(0)
+  }
+
+  async verifyHomeOptionsAreTouchSized(): Promise<void> {
+    for (const option of await this.homeSheet().getByRole('radio').all()) {
+      const box = (await option.boundingBox())!
+      expect(box.width).toBeGreaterThanOrEqual(44)
+      expect(box.height).toBeGreaterThanOrEqual(44)
+    }
+  }
+
+  async verifyHomeSheetAnimates(animates: boolean): Promise<void> {
+    const name = await this.homeSheet().evaluate((el) => getComputedStyle(el).animationName)
+    expect(name === 'none').toBe(!animates)
+  }
+
+  async verifyCornerControlsAreClear(): Promise<void> {
+    const button = (await this.homesButton().boundingBox())!
+    const chip = (await this.cornerChip().boundingBox())!
+    const viewport = this.page.viewportSize()!
+    for (const box of [button, chip]) {
+      expect(box.height).toBeGreaterThanOrEqual(44)
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
+    }
+    const [left, right] = button.x < chip.x ? [button, chip] : [chip, button]
+    expect(left.x + left.width).toBeLessThan(right.x)
+  }
+
+  async verifyCornerControlsCoverNeitherWordmarkNorToggle(): Promise<void> {
+    const beneath = [
+      this.page.getByRole('heading', { name: 'home of ed' }),
+      this.page.getByRole('button', { name: 'Toggle light/dark theme' }),
+    ]
+    await this.verifyCornerControlsCover(beneath)
+  }
+
+  async verifyCornerControlsCoverNoLink(): Promise<void> {
+    const links = await this.page.locator('[data-home] a[href]').all()
+    expect(links.length).toBeGreaterThan(0)
+    await this.verifyCornerControlsCover(links)
+  }
+
+  private async verifyCornerControlsCover(beneath: Locator[]): Promise<void> {
+    const corner = [await this.homesButton().boundingBox(), await this.cornerChip().boundingBox()]
+    for (const locator of beneath) {
+      const box = await locator.boundingBox()
+      if (box === null) continue
+      for (const control of corner) {
+        const overlaps =
+          control!.x < box.x + box.width &&
+          box.x < control!.x + control!.width &&
+          control!.y < box.y + box.height &&
+          box.y < control!.y + control!.height
+        expect(overlaps).toBe(false)
+      }
+    }
+  }
+
+  private cornerChip(): Locator {
+    return this.page.getByRole('link', { name: /^(Playing as .*\. Switch player|Sign in)$/ })
+  }
+
+  private homesButton(): Locator {
+    return this.page.getByRole('button', { name: 'homes', exact: true })
+  }
+
+  private homeSheet(): Locator {
+    return this.page.getByRole('dialog', { name: 'Choose a home' })
+  }
+
+  private homeOption(name: string): Locator {
+    return this.homeSheet().getByRole('radio', { name, exact: true })
   }
 
   async verifyIsShown(): Promise<void> {
@@ -91,13 +235,6 @@ export class HomePagePom extends BasePage {
 
   async openPlayerCircle(name: string): Promise<void> {
     await this.playerCircle(name).click()
-  }
-
-  // Ends left of the rail's divider, so it can neither cover a card nor take its clicks.
-  async verifyPlayerCircleClearOfTheRail(): Promise<void> {
-    const circle = await this.anyPlayerCircle().boundingBox()
-    const rail = await this.page.getByRole('navigation', { name: 'apps' }).boundingBox()
-    expect(circle!.x + circle!.width).toBeLessThan(rail!.x)
   }
 
   /** A 44px target in the top band, right of the theme toggle and clear of the wordmark. */
@@ -317,6 +454,102 @@ export class HomePagePom extends BasePage {
         return { painted, checksum }
       }),
     )
+  }
+
+  async verifyCardCount(count: number): Promise<void> {
+    await expect(this.cards()).toHaveCount(count)
+  }
+
+  async verifyRailCount(text: string): Promise<void> {
+    await expect(
+      this.page.getByRole('navigation', { name: 'apps' }).getByText(text, { exact: true }),
+    ).toBeVisible()
+  }
+
+  async verifyAppLink(name: string, href: string): Promise<void> {
+    await expect(this.page.getByRole('link', { name })).toHaveAttribute('href', href)
+  }
+
+  async verifyPreviewsDrawAtTheirDesignedScale(): Promise<void> {
+    await this.waitForPaintedPreviews()
+    await expect(async () => {
+      const canvases = await this.page.locator('canvas[data-kind]').evaluateAll((all) =>
+        all.map((cv) => {
+          const canvas = cv as HTMLCanvasElement
+          const zoom = Number(canvas.dataset.zoom) || 1
+          const dpr = Math.min(window.devicePixelRatio || 1, 2)
+          return {
+            logicalWidth: canvas.clientWidth / zoom,
+            logicalHeight: canvas.clientHeight / zoom,
+            sharp: Math.abs(canvas.width - canvas.clientWidth * dpr) <= 1,
+          }
+        }),
+      )
+      for (const canvas of canvases) {
+        expect(canvas.logicalWidth).toBeGreaterThanOrEqual(160)
+        expect(canvas.logicalWidth).toBeLessThanOrEqual(300)
+        expect(canvas.logicalHeight).toBeGreaterThanOrEqual(90)
+        expect(canvas.logicalHeight).toBeLessThanOrEqual(140)
+        expect(canvas.sharp).toBe(true)
+      }
+    }).toPass({ timeout: 3000 })
+  }
+
+  async verifyRailColumns(columns: number): Promise<void> {
+    const lefts = await this.cards().evaluateAll((cards) =>
+      cards.map((card) => Math.round(card.getBoundingClientRect().left)),
+    )
+    expect(new Set(lefts).size).toBe(columns)
+  }
+
+  async verifyRailRows(rows: number): Promise<void> {
+    const tops = await this.cards().evaluateAll((cards) =>
+      cards.map((card) => Math.round(card.getBoundingClientRect().top)),
+    )
+    expect(new Set(tops).size).toBe(rows)
+  }
+
+  async verifyEveryCardFitsWithNothingScrolling(): Promise<void> {
+    const viewport = this.page.viewportSize()!
+    const boxes = await this.cards().evaluateAll((cards) =>
+      cards.map((card) => card.getBoundingClientRect().toJSON() as DOMRect),
+    )
+    for (const box of boxes) {
+      expect(box.top).toBeGreaterThanOrEqual(0)
+      expect(box.left).toBeGreaterThanOrEqual(0)
+      expect(box.bottom).toBeLessThanOrEqual(viewport.height)
+      expect(box.right).toBeLessThanOrEqual(viewport.width)
+    }
+    const scrollers = await this.page.evaluate(() => {
+      const root = document.scrollingElement!
+      const found: string[] = []
+      if (root.scrollHeight > root.clientHeight || root.scrollWidth > root.clientWidth) {
+        found.push('the page')
+      }
+      const scrolls = (overflow: string): boolean => overflow === 'auto' || overflow === 'scroll'
+      for (const el of Array.from(document.body.querySelectorAll<HTMLElement>('*'))) {
+        const style = getComputedStyle(el)
+        const overflowsY = scrolls(style.overflowY) && el.scrollHeight > el.clientHeight
+        const overflowsX = scrolls(style.overflowX) && el.scrollWidth > el.clientWidth
+        if (overflowsY || overflowsX) found.push(el.outerHTML.slice(0, 80))
+      }
+      return found
+    })
+    expect(scrollers).toEqual([])
+  }
+
+  async verifyNoHorizontalOverflow(): Promise<void> {
+    const width = this.page.viewportSize()!.width
+    const scrollWidth = await this.page.evaluate(() => document.scrollingElement!.scrollWidth)
+    expect(scrollWidth).toBeLessThanOrEqual(width)
+    const rights = await this.cards().evaluateAll((cards) =>
+      cards.map((card) => card.getBoundingClientRect().right),
+    )
+    for (const right of rights) expect(right).toBeLessThanOrEqual(width)
+  }
+
+  private cards(): Locator {
+    return this.page.getByRole('navigation', { name: 'apps' }).locator('[data-app]')
   }
 
   // On a short, narrow phone the bottom-anchored stack can exceed the viewport;
