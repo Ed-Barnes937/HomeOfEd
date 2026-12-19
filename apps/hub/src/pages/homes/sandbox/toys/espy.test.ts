@@ -38,6 +38,18 @@ describe('espy', () => {
     expect(scale(drawnFrame(blot))[0]).toBeCloseTo(resting[0]!, 3)
   })
 
+  it('springs back and blinks at the same speed at 60 and at 120 steps per second', () => {
+    const at60 = posesOverThreeSecondsAfterAPoke(60)
+    const at120 = posesOverThreeSecondsAfterAPoke(120)
+
+    expect(at60).toHaveLength(60)
+    expect(at60.filter((pose) => pose.blinking).length).toBeGreaterThan(2)
+    at120.forEach((pose, i) => {
+      expect(pose.squash).toBeCloseTo(at60[i]!.squash, 3)
+      expect(pose.blinking).toBe(at60[i]!.blinking)
+    })
+  })
+
   it('looks toward the pointer', () => {
     const world = fakeWorld()
     const blot = createToy(toy, 'espy', SLOT, { world, reducedMotion: true })
@@ -65,6 +77,22 @@ describe('espy', () => {
 })
 
 const EYE_PARTS = 4
+
+function posesOverThreeSecondsAfterAPoke(stepsPerSecond: number) {
+  const blot = createToy(toy, 'espy', SLOT)
+  blot.poke(SLOT.x, SLOT.y)
+  const poses = []
+  for (let i = 1; i <= stepsPerSecond * 3; i++) {
+    blot.step((i * 1000) / stepsPerSecond, 60 / stepsPerSecond)
+    if ((i * 20) % stepsPerSecond === 0) {
+      const frame = drawnFrame(blot)
+      const [body, eye] = frame.filter((call) => call.name === 'scale')
+      const [x, y] = body!.args as number[]
+      poses.push({ squash: x! / y!, blinking: (eye!.args[1] as number) < 1 })
+    }
+  }
+  return poses
+}
 
 function arcs(frame: DrawCall[]): DrawCall[] {
   return frame.filter((call) => call.name === 'arc')
