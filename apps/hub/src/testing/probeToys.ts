@@ -67,6 +67,14 @@ const probeToy = (role: 'pours' | 'reads' | 'wantsTheCorner' | 'wantsTheTopLeft'
   },
 })
 
+const withoutResize = (toy: Toy): Toy => ({
+  create(setup) {
+    const instance = toy.create(setup)
+    delete instance.resize
+    return instance
+  },
+})
+
 const probeApp = (id: string, name: string): AppEntry => ({
   id,
   name,
@@ -81,10 +89,12 @@ export const READING_PROBE = probeApp('probe-reads', 'Reading probe')
 
 export const CORNER_PROBE = probeApp('probe-corner', 'Corner probe')
 export const TOP_LEFT_PROBE = probeApp('probe-top-left', 'Top left probe')
+export const FIXED_PROBE = probeApp('probe-fixed', 'Fixed probe')
 
 export const PROBE_TOYS: ReadonlyMap<string, Toy> = new Map([
   [POURING_PROBE.id, probeToy('pours')],
   [READING_PROBE.id, probeToy('reads')],
   [CORNER_PROBE.id, probeToy('wantsTheCorner')],
   [TOP_LEFT_PROBE.id, probeToy('wantsTheTopLeft')],
+  [FIXED_PROBE.id, withoutResize(probeToy('reads'))],
 ])

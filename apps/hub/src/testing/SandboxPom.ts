@@ -6,6 +6,7 @@ import type { AppEntry } from '../pages/appRegistry.ts'
 import { EXTRA_APPS_KEY, PROBE_TOYS_KEY, SANDBOX_OFF_KEY } from './homeFixture.ts'
 import {
   CORNER_PROBE,
+  FIXED_PROBE,
   POURING_PROBE,
   PROBE_LOG_KEY,
   type ProbeEntry,
@@ -53,6 +54,10 @@ export class SandboxPom extends BasePage {
 
   static async givenToyWhoseLabelWantsTheTopLeft(page: Page): Promise<void> {
     await SandboxPom.givenToys(page, [TOP_LEFT_PROBE])
+  }
+
+  static async givenToyWithoutResize(page: Page): Promise<void> {
+    await SandboxPom.givenToys(page, [FIXED_PROBE])
   }
 
   private static async givenToys(page: Page, apps: AppEntry[]): Promise<void> {
@@ -166,6 +171,7 @@ export class SandboxPom extends BasePage {
   }
 
   async pokeProbe(app: string): Promise<void> {
+    await this.waitForSettledStage()
     const at = await this.probeAt(app)
     await this.page.mouse.click(at.x, at.y)
   }
@@ -310,7 +316,12 @@ export class SandboxPom extends BasePage {
 
   async resizeHeight(height: number): Promise<void> {
     const { width } = this.page.viewportSize()!
-    await this.page.setViewportSize({ width, height })
+    await this.resizeStage(width, height)
+  }
+
+  async resizeWidth(width: number): Promise<void> {
+    const { height } = this.page.viewportSize()!
+    await this.resizeStage(width, height)
   }
 
   async verifyProbeGotTheWholeDrag(app: string, drag: { from: Point; to: Point }): Promise<void> {
@@ -348,6 +359,11 @@ export class SandboxPom extends BasePage {
     await expect
       .poll(async () => (await this.probeLog(app)).filter((entry) => entry.event === 'read').at(-1))
       .toMatchObject({ ...at, occupied: true })
+  }
+
+  async verifyProbeBuilt(app: string, times: number): Promise<void> {
+    const log = await this.probeLog(app)
+    expect(log.filter((entry) => entry.event === 'create')).toHaveLength(times)
   }
 
   async verifyProbeKeptItsState(app: string): Promise<void> {
@@ -538,6 +554,17 @@ export class SandboxPom extends BasePage {
     return this.allToysList()
       .getByRole('listitem')
       .filter({ has: this.page.locator('strong').getByText(name, { exact: true }) })
+  }
+
+  private async resizeStage(width: number, height: number): Promise<void> {
+    const canvasSize = () =>
+      this.page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
+        return `${canvas.width}x${canvas.height}`
+      })
+    const before = await canvasSize()
+    await this.page.setViewportSize({ width, height })
+    await expect.poll(canvasSize).not.toBe(before)
   }
 
   private async probeLog(app: string): Promise<ProbeEntry[]> {
