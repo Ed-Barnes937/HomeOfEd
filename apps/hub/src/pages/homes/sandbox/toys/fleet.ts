@@ -135,7 +135,9 @@ export const toy: Toy = {
       },
 
       hits(x, y) {
-        return planets.some((planet) => Math.hypot(x - planet.x, y - planet.y) < planet.r + HIT_REACH)
+        return planets.some(
+          (planet) => Math.hypot(x - planet.x, y - planet.y) < planet.r + HIT_REACH,
+        )
       },
 
       poke() {
