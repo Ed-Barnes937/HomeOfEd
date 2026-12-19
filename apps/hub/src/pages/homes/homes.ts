@@ -31,4 +31,4 @@ export const HOMES: readonly HomeEntry[] = [
   },
 ]
 
-export const DEFAULT_HOME = 'polish'
+export const DEFAULT_HOME = 'sandbox'

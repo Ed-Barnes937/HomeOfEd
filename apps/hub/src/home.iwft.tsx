@@ -8,6 +8,10 @@ import { test } from './testing/iwftTest.tsx'
 // dates rather than pinning an instant that would rot on the next release.
 const silt = appDates('silt')
 
+test.beforeEach(async ({ page }) => {
+  await HomePagePom.givenSavedHome(page, 'polish')
+})
+
 function daysAfter(iso: string | undefined, days: number): Date {
   if (!iso) throw new Error('silt has no recorded deploy — the seeded file lost an app')
   return new Date(Date.parse(iso) + days * 24 * 60 * 60 * 1000)

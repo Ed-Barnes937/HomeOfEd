@@ -16,7 +16,22 @@ test('the home is its own chunk, requested once the shell has rendered', async (
   await chunk.verifyRequested(1)
 
   chunk.release()
-  await root.verifyIsShown()
+  await new SandboxPom(page).verifyIsShown()
+})
+
+test('a first-time visitor gets the sandbox, and the polish chunk is never requested', async ({
+  page,
+  mountApp,
+}) => {
+  const chunks = await watchHomeChunks(page, 'SandboxHome')
+  const paintedHomes = await recordPaintedHomes(page)
+  await mountApp()
+
+  await chunks.verifyRequested('SandboxHome', 1)
+  chunks.release()
+  await new SandboxPom(page).verifyIsShown()
+  expect(await paintedHomes()).toEqual(['sandbox'])
+  expect(chunks.requests('PolishHome')).toBe(0)
 })
 
 test('with polish saved, polish is painted', async ({ page, mountApp }) => {
@@ -35,12 +50,12 @@ test('a saved id that is not registered falls back to the default home without t
   await HomePagePom.givenSavedHome(page, 'no-such-home')
   const { root } = await mountApp()
 
-  await root.verifyIsShown()
-  await root.verifyPolishHomeIsShown()
+  await new SandboxPom(page).verifyIsShown()
+  await root.verifyHomeIsShown('sandbox')
   expect(errors).toEqual([])
 })
 
-test('with sandbox saved, only the sandbox chunk is requested and the default home is never painted', async ({
+test('with sandbox saved, only the sandbox chunk is requested and polish is never painted', async ({
   page,
   mountApp,
 }) => {
