@@ -40,7 +40,10 @@ import { appRouter } from '../server/router.ts'
 import { hubSchema } from '../server/schema.ts'
 import { DrizzleHealthStore } from '../server/store.ts'
 
-import { EXTRA_APPS_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
+import { HOMES, type HomeEntry } from '../pages/homes/homes.ts'
+
+import { FAKE_HOMES } from './fakeHomes.tsx'
+import { EXTRA_APPS_KEY, EXTRA_HOMES_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
 import {
   FAMILY_DOWN_KEY,
   FAMILY_DELAYS_KEY,
@@ -198,15 +201,20 @@ function harnessHomePreferences(): HomePreferences {
   return preferences
 }
 
+function harnessHomes(): readonly HomeEntry[] {
+  return pageGlobals[EXTRA_HOMES_KEY] === true ? [...HOMES, ...FAKE_HOMES] : HOMES
+}
+
 export function IwftApp() {
   const [ready, setReady] = useState(seeded === null)
   useEffect(() => {
     void seeded?.then(() => setReady(true))
   }, [])
   const [homePreferences] = useState(harnessHomePreferences)
+  const [homes] = useState(harnessHomes)
   return ready ? (
     <AppsProvider value={harnessApps}>
-      <App familyClient={familyClient} homePreferences={homePreferences} />
+      <App familyClient={familyClient} homePreferences={homePreferences} homes={homes} />
     </AppsProvider>
   ) : null
 }
