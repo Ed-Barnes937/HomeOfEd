@@ -13,7 +13,7 @@ import {
 } from '../board/testHook.ts'
 import { BOARD_TEXT_KEY } from './fontWatch.ts'
 import { FAKE_SOUND_KEY } from './IwftApp.tsx'
-import type { StopState } from '../journey/journey.ts'
+import type { StopState, ToughState } from '../journey/journey.ts'
 import type { PickMode } from '../game/pickMode.ts'
 import type { HintStep } from '../hints/hintsSave.ts'
 import type { Outcome, Owner, PlanetId } from '../game/game.ts'
@@ -31,6 +31,7 @@ export class HomePagePom extends BasePage {
   private readonly backToJourney = this.page.getByRole('button', { name: 'journey' })
   private readonly pauseButton = this.page.getByRole('button', { name: 'pause' })
   private readonly resumeButton = this.page.getByRole('button', { name: 'resume' })
+  private readonly restartButton = this.page.getByRole('button', { name: 'restart' })
   private readonly pauseScreen = this.page.getByTestId('pause-screen')
   private readonly won = this.page.getByRole('img', { name: 'won' })
   private readonly retry = this.page.getByRole('button', { name: 'retry' })
@@ -113,6 +114,26 @@ export class HomePagePom extends BasePage {
     const stop = (await this.readJourney()).find((s) => s.kind === 'level' && s.level === level)
     if (!stop) throw new Error(`no stop for level ${level} on the journey`)
     await this.tapOn(this.journey, stop.x, stop.y)
+  }
+
+  /** Each level's tough stop in order, undefined for a level with no tough level. */
+  async verifyToughStops(expected: (ToughState | undefined)[]): Promise<void> {
+    await expect
+      .poll(async () =>
+        (await this.readJourney()).flatMap((stop) => (stop.kind === 'level' ? [stop.tough] : [])),
+      )
+      .toEqual(expected)
+  }
+
+  async tapToughStop(level: number): Promise<void> {
+    const stop = (await this.readJourney()).find((s) => s.kind === 'level' && s.level === level)
+    if (!stop?.toughDisc) throw new Error(`no tough stop for level ${level} on the journey`)
+    await this.tapOn(this.journey, stop.toughDisc.x, stop.toughDisc.y)
+  }
+
+  async startToughLevel(level: number): Promise<void> {
+    await this.tapToughStop(level)
+    await this.verifyBoardShown()
   }
 
   async tapSandboxStop(): Promise<void> {
@@ -335,6 +356,10 @@ export class HomePagePom extends BasePage {
 
   async resume(): Promise<void> {
     await this.resumeButton.click()
+  }
+
+  async restart(): Promise<void> {
+    await this.restartButton.click()
   }
 
   async hidePage(): Promise<void> {

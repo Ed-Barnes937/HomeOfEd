@@ -1,6 +1,13 @@
 import type { Owner } from '../game/game.ts'
 import { drawGlove } from '../hints/drawGlove.ts'
-import type { JourneyStopLook, PlanetColours, PlanetLook, ReadoutLook, Theme } from './theme.ts'
+import type {
+  JourneyStopLook,
+  PlanetColours,
+  PlanetLook,
+  ReadoutLook,
+  Theme,
+  ToughStopLook,
+} from './theme.ts'
 
 const TAU = Math.PI * 2
 const TOP = -Math.PI / 2
@@ -97,6 +104,20 @@ function outline(ctx: CanvasRenderingContext2D, p: PlanetLook, r: number, s: num
   if (style === 'dashed') ctx.setLineDash([9 * s, 7 * s])
   ctx.beginPath()
   ctx.arc(p.x, p.y, r + 6 * s, 0, TAU)
+  ctx.stroke()
+  ctx.restore()
+}
+
+function fullGlow(ctx: CanvasRenderingContext2D, p: PlanetLook, s: number) {
+  if (!p.full) return
+  ctx.save()
+  ctx.globalAlpha = p.full.reducedMotion ? 0.85 : 0.3 + 0.7 * p.full.pulse
+  ctx.strokeStyle = EDGE
+  ctx.shadowColor = EDGE
+  ctx.shadowBlur = 12 * s
+  ctx.lineWidth = 2.5 * s
+  ctx.beginPath()
+  ctx.arc(p.x, p.y, p.radius + 12 * s, 0, TAU)
   ctx.stroke()
   ctx.restore()
 }
@@ -235,6 +256,39 @@ function journeyStop(ctx: CanvasRenderingContext2D, stop: JourneyStopLook) {
   if (stop.state === 'locked') padlock(ctx, stop.x, stop.y - 2 * k, 15 * k, k)
 }
 
+function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.beginPath()
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU - Math.PI / 2
+    const rr = i % 2 ? r * 0.32 : r
+    if (i) ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr)
+    else ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr)
+  }
+  ctx.closePath()
+}
+
+function toughStop(ctx: CanvasRenderingContext2D, tough: ToughStopLook) {
+  const k = tough.radius / JOURNEY_STOP
+  ctx.fillStyle = NAVY
+  ctx.beginPath()
+  ctx.arc(tough.x, tough.y, tough.radius * 1.3, 0, TAU)
+  ctx.fill()
+  ctx.save()
+  sparkle(ctx, tough.x, tough.y, tough.radius * 1.3)
+  if (tough.state === 'done') {
+    ctx.shadowColor = colours.you
+    ctx.shadowBlur = 14 * k
+    ctx.fillStyle = colours.you
+    ctx.fill()
+  } else {
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = 3 * k
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
 export const deepSpace: Theme = {
   name: 'Deep space',
   journeyName: 'galaxy',
@@ -275,6 +329,7 @@ export const deepSpace: Theme = {
   drawJourney(ctx, stops) {
     journeyPath(ctx, stops)
     for (const stop of stops) journeyStop(ctx, stop)
+    for (const { tough } of stops) if (tough) toughStop(ctx, tough)
   },
 
   drawHint(ctx, hand) {
@@ -285,6 +340,7 @@ export const deepSpace: Theme = {
     const s = sizeOf(unit)
     body(ctx, p, p.radius)
     outline(ctx, p, p.radius, s)
+    fullGlow(ctx, p, s)
     if (p.ships !== null) haloText(ctx, String(p.ships), p.x, p.y, Math.max(14, p.radius * 0.55))
   },
 
@@ -300,6 +356,7 @@ export const deepSpace: Theme = {
     const lines = Array.from({ length: p.cut }, (_, i) => TOP + i * span)
     sliceLines(ctx, p, lines, s)
     outline(ctx, p, p.radius, s)
+    fullGlow(ctx, p, s)
     haloText(ctx, String(p.ships), p.x, p.y + p.radius + 22 * s, 17 * s)
   },
 

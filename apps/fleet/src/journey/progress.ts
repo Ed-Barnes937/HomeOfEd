@@ -12,7 +12,9 @@ export const PROFILE_KEYS: ProfileKeys = {
 
 export interface Progress {
   readonly finished: ReadonlySet<number>
+  readonly toughFinished: ReadonlySet<number>
   finish(level: number): ReadonlySet<number>
+  finishTough(level: number): ReadonlySet<number>
 }
 
 export function openPlayerStorage(player: string | null): StorageLike | null {
@@ -24,29 +26,51 @@ export function openPlayerStorage(player: string | null): StorageLike | null {
 }
 
 export function openProgress(storage: StorageLike | null): Progress {
-  let finished: ReadonlySet<number> = read(storage)
+  const stored = read(storage)
+  let finished = levelsIn(stored?.finished)
+  let toughFinished = levelsIn(stored?.tough)
+  const save = () => {
+    try {
+      storage?.setItem(
+        PROGRESS_KEY,
+        JSON.stringify({ finished: [...finished], tough: [...toughFinished] }),
+      )
+    } catch {
+      // Refused or full storage: the session keeps its progress in memory.
+    }
+  }
   return {
     get finished() {
       return finished
     },
+    get toughFinished() {
+      return toughFinished
+    },
     finish(level) {
-      finished = new Set([...finished, level].sort((a, b) => a - b))
-      try {
-        storage?.setItem(PROGRESS_KEY, JSON.stringify({ finished: [...finished] }))
-      } catch {
-        // Refused or full storage: the session keeps its progress in memory.
-      }
+      finished = withLevel(finished, level)
+      save()
       return finished
+    },
+    finishTough(level) {
+      toughFinished = withLevel(toughFinished, level)
+      save()
+      return toughFinished
     },
   }
 }
 
-function read(storage: StorageLike | null): ReadonlySet<number> {
+type StoredProgress = { finished?: unknown; tough?: unknown } | null
+
+const withLevel = (levels: ReadonlySet<number>, level: number): ReadonlySet<number> =>
+  new Set([...levels, level].sort((a, b) => a - b))
+
+const levelsIn = (stored: unknown): ReadonlySet<number> =>
+  new Set(Array.isArray(stored) ? stored.filter(Number.isInteger) : [])
+
+function read(storage: StorageLike | null): StoredProgress {
   try {
-    const stored: unknown = JSON.parse(storage?.getItem(PROGRESS_KEY) ?? 'null')
-    const levels = (stored as { finished?: unknown } | null)?.finished
-    return new Set(Array.isArray(levels) ? levels.filter(Number.isInteger) : [])
+    return JSON.parse(storage?.getItem(PROGRESS_KEY) ?? 'null') as StoredProgress
   } catch {
-    return new Set()
+    return null
   }
 }

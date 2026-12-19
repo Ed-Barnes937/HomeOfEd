@@ -12,6 +12,7 @@ import { PENCIL_FONT_FAMILY, PENCIL_FONT_URL } from './font.ts'
 import { pencil } from './pencil.ts'
 
 const SIZE = { width: 1180, height: 820 }
+const MOTION = { seconds: 0, reducedMotion: false }
 const LEVEL: Level = {
   cut: 8,
   readout: 'percent',
@@ -35,7 +36,7 @@ describe('Pencil', () => {
   it('draws the same lines frame after frame while nothing changes', () => {
     const { game, picker, view } = boardWithAPick()
     const frame = () =>
-      recordDrawing((ctx) => drawBoard(ctx, pencil, view, SIZE, game, picker, null))
+      recordDrawing((ctx) => drawBoard(ctx, pencil, view, SIZE, game, picker, null, MOTION))
     const first = frame()
     expect(first.length).toBeGreaterThan(0)
     expect(frame()).toEqual(first)
@@ -88,7 +89,7 @@ describe('Pencil', () => {
 
     const { game, picker, view } = boardWithAPick()
     const fonts = new Set(
-      recordDrawing((ctx) => drawBoard(ctx, pencil, view, SIZE, game, picker, null))
+      recordDrawing((ctx) => drawBoard(ctx, pencil, view, SIZE, game, picker, null, MOTION))
         .filter((paint) => paint.kind === 'text')
         .map((paint) => /font=([^;]*)/.exec(paint.style)![1]!),
     )

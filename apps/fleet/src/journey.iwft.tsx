@@ -19,6 +19,9 @@ const duelFoe = {
   reinforce: false,
   justEnough: false,
   keepsASlice: false,
+  moves: 'every-planet',
+  reach: null,
+  fullness: 0,
 } as const
 
 const quickWin: Level = {
@@ -41,17 +44,19 @@ const quickLoss: Level = {
   foe: { ...duelFoe, thinkInterval: 1 },
 }
 
+const quickToughFoe = { ...duelFoe, thinkInterval: 1 }
+
 async function stopTheClock(page: Page): Promise<void> {
   await page.clock.install()
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
 }
 
-async function winQuickly(root: HomePagePom, page: Page): Promise<void> {
+async function winQuickly(root: HomePagePom, page: Page, wait = 8000): Promise<void> {
   await root.tapPlanet(0)
   await root.tapSlice(0, 0)
   await root.tapSlice(0, 1)
   await root.tapPlanet(1)
-  await page.clock.runFor(8000)
+  await page.clock.runFor(wait)
   await root.verifyOutcome('won')
 }
 
@@ -204,4 +209,37 @@ test('with storage refused, the game still plays from the journey', async ({ mou
   await root.startLevel(2)
   await root.verifyPlanets(level2.planets.map(({ owner, ships }) => ({ owner, ships })))
   await root.verifyOutcome('playing')
+})
+
+test('finishing a level opens its tough level, and winning that lights its tough stop for good', async ({
+  mountApp,
+  page,
+}) => {
+  await stopTheClock(page)
+  await setTestLevels(page, [quickWin, quickWin], [quickToughFoe, null])
+  const { root } = await mountApp()
+  await root.verifyToughStops(['locked', undefined])
+  await root.tapToughStop(1)
+  await root.verifyJourneyShown()
+
+  await root.startLevel(1)
+  await winQuickly(root, page)
+  await root.tapBackToJourney()
+  await root.verifyToughStops(['open', undefined])
+
+  await root.startToughLevel(1)
+  await root.verifyPlanets(quickWin.planets.map(({ owner, ships }) => ({ owner, ships })))
+  await page.clock.runFor(1500)
+  await root.verifyFleets([{ from: 1, to: 0, owner: 'foe', ships: 5 }])
+  await winQuickly(root, page, 12000)
+  await root.verifyWinShown()
+  await root.verifyNoNextLevel()
+  await root.tapBackToJourney()
+  await root.verifyJourney(['done', 'next', 'locked'])
+  await root.verifyToughStops(['done', undefined])
+
+  await page.reload()
+  await setTestLevels(page, [quickWin, quickWin], [quickToughFoe, null])
+  const reloaded = await mountApp()
+  await reloaded.root.verifyToughStops(['done', undefined])
 })

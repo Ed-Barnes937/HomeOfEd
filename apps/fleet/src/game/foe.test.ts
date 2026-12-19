@@ -4,7 +4,6 @@ import { foeSends, foeSlices } from './foe.ts'
 import type { FoeSettings } from './foe.ts'
 import { foePresets, foeStrengths } from './foePresets.ts'
 import { createGame, FLEET_SPEED } from './game.ts'
-import { level2 } from './levels.ts'
 import type { Cut, Fleet, Game, Level, LevelPlanet, Owner, Planet } from './game.ts'
 
 const eager: FoeSettings = {
@@ -16,6 +15,9 @@ const eager: FoeSettings = {
   reinforce: false,
   justEnough: false,
   keepsASlice: false,
+  moves: 'every-planet',
+  reach: null,
+  fullness: 0,
 }
 
 const you: LevelPlanet = { x: 0.1, y: 0.5, radius: 16, owner: 'you', ships: 20 }
@@ -306,6 +308,28 @@ describe('each targeting rule', () => {
     expect(send?.to).toBe(4)
   })
 
+  it('biggest picks the planet with the most ships that its send would take', () => {
+    const [send] = foeSends(planets, [], 2, { ...eager, targeting: 'biggest' })
+    expect(send?.to).toBe(3)
+  })
+
+  it('biggest takes the nearer of two equal planets', () => {
+    const twins = board(
+      ['foe', 0, 40],
+      ['neutral', 300, 10],
+      ['neutral', 200, 10],
+      ['neutral', 50, 4],
+    )
+    expect(foeSends(twins, [], 2, { ...eager, targeting: 'biggest' })).toEqual([
+      { from: 0, to: 2, slices: 1 },
+    ])
+  })
+
+  it('biggest holds back when nothing can be taken', () => {
+    const strong = board(['foe', 0, 20], ['you', 100, 50])
+    expect(foeSends(strong, [], 2, { ...eager, targeting: 'biggest' })).toEqual([])
+  })
+
   it('takeable holds back when nothing can be taken', () => {
     const strong = board(['foe', 0, 20], ['you', 100, 50])
     expect(foeSends(strong, [], 2, { ...eager, targeting: 'takeable' })).toEqual([])
@@ -400,13 +424,110 @@ describe('a reinforcing foe', () => {
   })
 })
 
-describe('foe strength presets', () => {
-  it('level 2 gets its own copy of the gentle preset', () => {
-    const copy = level2.foe!
-    expect(copy).toEqual(foePresets.gentle)
-    expect(copy).not.toBe(foePresets.gentle)
+describe('an every-planet foe', () => {
+  it('sends from each of its planets each think', () => {
+    const planets = board(['foe', 0, 20], ['neutral', 100, 4], ['foe', 300, 36], ['foe', 600, 30])
+    expect(foeSends(planets, [], 2, eager)).toEqual([
+      { from: 0, to: 1, slices: 1 },
+      { from: 2, to: 1, slices: 1 },
+      { from: 3, to: 1, slices: 1 },
+    ])
+  })
+})
+
+describe('a one-move foe', () => {
+  const oneMove: FoeSettings = { ...eager, moves: 'one' }
+
+  it('makes a single send each think however many planets it holds', () => {
+    const game = createGame(
+      level(
+        [
+          you,
+          foePlanet(0.9, 30, 0.1),
+          foePlanet(0.9, 30, 0.3),
+          foePlanet(0.9, 30, 0.7),
+          foePlanet(0.9, 30, 0.9),
+        ],
+        oneMove,
+      ),
+      1,
+    )
+
+    game.step(4.1)
+    expect(foeFleets(game)).toHaveLength(1)
+
+    game.step(4)
+    expect(foeFleets(game)).toHaveLength(2)
   })
 
+  it('attacks from its planet with the most ships', () => {
+    const planets = board(['foe', 0, 20], ['neutral', 100, 4], ['foe', 300, 36], ['foe', 600, 30])
+    expect(foeSends(planets, [], 2, oneMove)).toEqual([{ from: 2, to: 1, slices: 1 }])
+  })
+
+  it('breaks a tie between its biggest planets by the lowest id', () => {
+    const planets = board(['neutral', 100, 4], ['foe', 600, 30], ['foe', 0, 30])
+    expect(foeSends(planets, [], 2, oneMove)).toEqual([{ from: 1, to: 0, slices: 1 }])
+  })
+
+  it('passes over a bigger planet that has no send and moves from the next', () => {
+    const takeable: FoeSettings = { ...oneMove, targeting: 'takeable', justEnough: true }
+    const planets = board(['foe', 0, 24], ['you', 1000, 19], ['foe', 900, 22])
+    expect(foeSends(planets, [], 2, takeable)).toEqual([{ from: 2, to: 1, slices: 2 }])
+  })
+
+  it('spends its move on a reinforcement when a planet is threatened', () => {
+    const planets = board(
+      ['you', 500, 20],
+      ['foe', 0, 10],
+      ['foe', 100, 40],
+      ['foe', 200, 30],
+      ['neutral', 300, 5],
+    )
+    const sends = foeSends(planets, [incoming(1, 15)], 2, { ...oneMove, reinforce: true })
+    expect(sends).toEqual([{ from: 2, to: 1, slices: 1 }])
+  })
+})
+
+describe('a homebody foe', () => {
+  const homebody: FoeSettings = { ...eager, moves: 'one', reach: 250 }
+
+  it('ignores planets further than its reach from the sending planet', () => {
+    const planets = board(
+      ['foe', 0, 40],
+      ['neutral', 200, 30],
+      ['neutral', 300, 4],
+      ['you', 260, 2],
+    )
+    expect(foeSends(planets, [], 2, { ...homebody, targeting: 'weakest' })).toEqual([
+      { from: 0, to: 1, slices: 1 },
+    ])
+  })
+
+  it('sends nothing from a planet with nothing in reach', () => {
+    const planets = board(['foe', 0, 40], ['neutral', 251, 4])
+    expect(foeSends(planets, [], 2, homebody)).toEqual([])
+  })
+})
+
+describe('a hoarder foe', () => {
+  const hoarder: FoeSettings = { ...eager, moves: 'one', fewestShips: 1, fullness: 0.9 }
+
+  it('holds a planet until it is nearly full, then sends from it', () => {
+    expect(foeSends(board(['foe', 0, 21], ['neutral', 100, 4]), [], 2, hoarder)).toEqual([])
+    expect(foeSends(board(['foe', 0, 22], ['neutral', 100, 4]), [], 2, hoarder)).toEqual([
+      { from: 0, to: 1, slices: 1 },
+    ])
+  })
+
+  it('judges full against each planet’s own capacity', () => {
+    const [big, small, neutral] = board(['foe', 0, 40], ['foe', 50, 22], ['neutral', 100, 4])
+    const planets = [{ ...big!, capacity: 60 }, small!, neutral!]
+    expect(foeSends(planets, [], 2, hoarder)).toEqual([{ from: 1, to: 2, slices: 1 }])
+  })
+})
+
+describe('foe strength presets', () => {
   it('run gentle through toughest, each quicker than the last', () => {
     expect(foeStrengths).toEqual(['gentle', 'steady', 'sharp', 'toughest'])
     const intervals = foeStrengths.map((s) => foePresets[s].thinkInterval)
@@ -424,6 +545,16 @@ describe('foe strength presets', () => {
       justEnough: true,
       targeting: 'takeable',
     })
+  })
+
+  it('send from every planet, reach anywhere and never wait to fill, as the sandbox always has', () => {
+    for (const strength of foeStrengths) {
+      expect(foePresets[strength]).toMatchObject({
+        moves: 'every-planet',
+        reach: null,
+        fullness: 0,
+      })
+    }
   })
 
   it('keeps a slice at home from sharp on, and not before', () => {

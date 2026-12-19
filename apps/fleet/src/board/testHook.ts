@@ -44,7 +44,13 @@ export interface FleetTestHook {
 
 export const JOURNEY_HOOK_KEY = '__fleetJourneyHook'
 
-export type HookStop = JourneyStop & { x: number; y: number; radius: number }
+interface HookDisc {
+  x: number
+  y: number
+  radius: number
+}
+
+export type HookStop = JourneyStop & HookDisc & { toughDisc?: HookDisc }
 
 export interface JourneyTestHook {
   stops(): HookStop[]

@@ -30,6 +30,9 @@ const lastLevel: Level = {
     reinforce: false,
     justEnough: false,
     keepsASlice: false,
+    moves: 'every-planet',
+    reach: null,
+    fullness: 0,
   },
 }
 
@@ -162,6 +165,28 @@ test('the streak counts toughest-foe wins, resets on a loss or a quit, and ignor
   await root.pause()
   await backToTheSandbox(root)
   await root.verifyStreak(0)
+})
+
+test('a restart from the pause screen counts as a quit against the toughest foe, then plays a new game', async ({
+  mountApp,
+  page,
+}) => {
+  await stopTheClock(page)
+  await setTestLevels(page, [lastLevel])
+  const { root } = await mountApp()
+  await openSandboxAfterTheLastLevel(root, page)
+  await root.chooseSandboxSettings({ cut: 2, foe: 'toughest' })
+  await setTestSandboxMap(page, quickWinMap)
+  await root.playSandbox()
+  await winQuickly(root, page)
+  await root.tapNextLevel()
+
+  await root.pause()
+  await root.restart()
+  await root.verifyPauseScreenHidden()
+  await winQuickly(root, page)
+  await backToTheSandbox(root)
+  await root.verifyStreak(1)
 })
 
 test('three toughest-foe wins in a row record the challenge as met, and it stays met', async ({

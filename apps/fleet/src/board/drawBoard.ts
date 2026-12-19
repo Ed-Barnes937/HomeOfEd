@@ -1,4 +1,4 @@
-import type { Game } from '../game/game.ts'
+import type { Game, Planet } from '../game/game.ts'
 import { SELECTED_SCALE } from '../game/hitTest.ts'
 import type { PickController } from '../game/pickController.ts'
 import { readoutText, type ReadoutText } from '../game/readout.ts'
@@ -7,6 +7,7 @@ import { headingOnScreen, screenDiscs, toScreen, type BoardView } from './layout
 
 const READOUT_GAP = 22
 const READOUT_ROOM = { ships: 130, fraction: 170, percent: 240 }
+const FULL_PULSE_SECONDS = 1.2
 
 export function readoutOf(game: Game, picker: PickController): ReadoutText | null {
   if (picker.selected === null || picker.pick.length === 0) return null
@@ -17,6 +18,18 @@ export interface Refusal {
   progress: number
   reducedMotion: boolean
 }
+
+export interface Motion {
+  seconds: number
+  reducedMotion: boolean
+}
+
+export function fullPulse(seconds: number): number {
+  return 0.5 - 0.5 * Math.cos((2 * Math.PI * seconds) / FULL_PULSE_SECONDS)
+}
+
+const isFull = (planet: Planet) =>
+  planet.owner === 'you' && planet.ships >= Math.floor(planet.capacity)
 
 export function drawnPlanets(view: BoardView, game: Game, selected: number | null) {
   const planets = game.planets
@@ -38,14 +51,17 @@ export function drawBoard(
   game: Game,
   picker: PickController,
   refusal: Refusal | null,
+  motion: Motion,
 ): void {
   const unit = view.scale
   theme.drawBackground(ctx, size.width, size.height)
   const counted = game.outcome === 'playing'
   const planets = drawnPlanets(view, game, picker.selected)
+  const full = { pulse: fullPulse(motion.seconds), reducedMotion: motion.reducedMotion }
   for (const p of planets) {
-    if (p.id !== picker.selected)
-      theme.drawPlanet(ctx, { ...p, ships: counted ? p.ships : null }, unit)
+    if (p.id === picker.selected) continue
+    const look = { ...p, ships: counted ? p.ships : null }
+    theme.drawPlanet(ctx, isFull(game.planet(p.id)) ? { ...look, full } : look, unit)
   }
   for (const f of game.fleets) {
     const from = game.planet(f.from)
@@ -63,7 +79,8 @@ export function drawBoard(
   }
   const selected = planets.find((p) => p.id === picker.selected)
   if (!selected) return
-  theme.drawSelectedPlanet(ctx, { ...selected, cut: game.cut, pick: picker.pick }, unit)
+  const look = { ...selected, cut: game.cut, pick: picker.pick }
+  theme.drawSelectedPlanet(ctx, isFull(game.planet(selected.id)) ? { ...look, full } : look, unit)
   const readout = readoutOf(game, picker)
   if (!readout) return
   const reach = selected.radius + READOUT_GAP * Math.max(0.7, unit)

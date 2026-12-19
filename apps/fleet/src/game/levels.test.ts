@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { foePresets } from './foePresets.ts'
 import { createGame, FLEET_SPEED, GROWTH_PER_RADIUS, MAP_HEIGHT, MAP_WIDTH } from './game.ts'
 import type { Game, Level, Outcome, Planet, PlanetId } from './game.ts'
-import { level1, level2, levels } from './levels.ts'
+import type { FoeSettings } from './foe.ts'
+import { level1, level2, levels, toughFoes } from './levels.ts'
 
 function everyPlanetIsYours(game: Game): boolean {
   return game.planets.every((p) => p.owner === 'you')
@@ -120,14 +121,6 @@ describe('level 2', () => {
 
     expect(game.outcome).toBe('won')
   })
-
-  it('is lost by a player who never sends anything', () => {
-    const game = createGame(level2, 1)
-
-    game.step(600)
-
-    expect(game.outcome).toBe('lost')
-  })
 })
 
 const ladder = [
@@ -183,13 +176,16 @@ describe('the ladder', () => {
     expect(intervals[0]).toBeGreaterThan(intervals.at(-1)!)
   })
 
-  it.each([2, 3, 4, 5, 6])('level %i leaves time for three taps before the foe first sends', (n) => {
-    for (const seed of [1, 2, 3, 4, 5]) {
-      const game = createGame(levelAt(n), seed)
-      game.step(5)
-      expect(game.fleets).toEqual([])
-    }
-  })
+  it.each([2, 3, 4, 5, 6])(
+    'level %i leaves time for three taps before the foe first sends',
+    (n) => {
+      for (const seed of [1, 2, 3, 4, 5]) {
+        const game = createGame(levelAt(n), seed)
+        game.step(5)
+        expect(game.fleets).toEqual([])
+      }
+    },
+  )
 
   it('has level 3 put two neutrals a short hop from home that a half each can take, and a three-quarter pick both', () => {
     const game = createGame(levelAt(3), 1)
@@ -209,10 +205,100 @@ describe('the ladder', () => {
     expect(levelAt(7).foe).toMatchObject({ reinforce: false, justEnough: false })
   })
 
-  it('ends on the biggest map against the toughest foe', () => {
-    expect(levelAt(9).foe).toEqual(foePresets.toughest)
+  it('ends on the biggest map against the toughest foe, one move at a time', () => {
+    expect(levelAt(9).foe).toEqual({ ...foePresets.toughest, moves: 'one' })
     const others = levels.slice(0, 8).map((l) => l.planets.length)
     expect(levelAt(9).planets.length).toBeGreaterThan(Math.max(...others))
+  })
+})
+
+const everyPlanetSends = { moves: 'every-planet', reach: null, fullness: 0 } as const
+const todaysSteadyFoe: FoeSettings = {
+  thinkInterval: 7,
+  jitter: 0.25,
+  fewestShips: 10,
+  share: 0.5,
+  targeting: 'weakest',
+  reinforce: false,
+  justEnough: false,
+  keepsASlice: false,
+  ...everyPlanetSends,
+}
+const todaysSharpFoe: FoeSettings = {
+  thinkInterval: 5,
+  jitter: 0.2,
+  fewestShips: 8,
+  share: 0.5,
+  targeting: 'takeable',
+  reinforce: false,
+  justEnough: false,
+  keepsASlice: true,
+  ...everyPlanetSends,
+}
+
+describe("today's foes, kept for the tough levels", () => {
+  it('are the foes levels 2 to 9 played before the one-move foe, and level 1 has none', () => {
+    expect(toughFoes).toEqual([
+      undefined,
+      {
+        thinkInterval: 10,
+        jitter: 0.3,
+        fewestShips: 12,
+        share: 0.5,
+        targeting: 'nearest',
+        reinforce: false,
+        justEnough: false,
+        keepsASlice: false,
+        ...everyPlanetSends,
+      },
+      todaysSteadyFoe,
+      todaysSteadyFoe,
+      todaysSteadyFoe,
+      todaysSteadyFoe,
+      todaysSharpFoe,
+      {
+        ...todaysSharpFoe,
+        thinkInterval: 4,
+        jitter: 0.1,
+        targeting: 'weakest',
+        reinforce: true,
+        justEnough: true,
+      },
+      {
+        thinkInterval: 4,
+        jitter: 0.1,
+        fewestShips: 10,
+        share: 0.5,
+        targeting: 'takeable',
+        reinforce: true,
+        justEnough: true,
+        keepsASlice: true,
+        ...everyPlanetSends,
+      },
+    ])
+  })
+
+  it('are copies, so no level shares a foe with the sandbox', () => {
+    expect(toughFoes[1]).not.toBe(foePresets.gentle)
+  })
+})
+
+describe('the one-move ladder', () => {
+  const homebody = { targeting: 'nearest', reach: 350, fullness: 0 } as const
+  const greedy = { targeting: 'biggest', share: 0.75, reach: null, fullness: 0 } as const
+  const hoarder = { share: 0.75, reach: null, fullness: 0.9 } as const
+
+  it.each([
+    [2, { ...homebody, thinkInterval: 9 }],
+    [3, { ...homebody, targeting: 'weakest', thinkInterval: 7 }],
+    [4, { ...greedy, reinforce: false, thinkInterval: 7 }],
+    [5, { ...greedy, reinforce: false, thinkInterval: 6 }],
+    [6, { ...hoarder, thinkInterval: 6 }],
+    [7, { ...hoarder, thinkInterval: 5 }],
+    [8, { ...greedy, reinforce: true, thinkInterval: 5 }],
+    [9, { targeting: 'takeable', justEnough: true, reinforce: true, thinkInterval: 4 }],
+  ] as const)('level %i has a one-move foe with its habit and cycle', (n, habit) => {
+    expect(levelAt(n).foe).toMatchObject({ moves: 'one', ...habit })
   })
 })
 
@@ -310,32 +396,36 @@ const blindWholePies: Player = (game) => {
   return false
 }
 
-describe.each(foeLevels)('level %i', (n) => {
+const toughLevelAt = (n: number): Level => ({ ...levelAt(n), foe: toughFoes[n - 1] })
+
+describe.each(foeLevels)("level %i against today's foe", (n) => {
   it('is won at a child pace by a player who defends, then sends the smallest pick that takes the nearest planet and never empties one', () => {
     for (const seed of SEEDS) {
-      expect(playAtChildPace(levelAt(n), seed, finePicker).outcome).toBe('won')
+      expect(playAtChildPace(toughLevelAt(n), seed, finePicker).outcome).toBe('won')
     }
   })
 
   it('is won by the same player at a slower child pace', () => {
     for (const seed of SEEDS) {
       expect(
-        playAtChildPace(levelAt(n), seed, finePicker, SLOWER_CHILD_PACE_SECONDS).outcome,
+        playAtChildPace(toughLevelAt(n), seed, finePicker, SLOWER_CHILD_PACE_SECONDS).outcome,
       ).toBe('won')
     }
   })
 
   it('is not won at a child pace by a player who sends whole pies at the nearest planet', () => {
     for (const seed of SEEDS) {
-      expect(playAtChildPace(levelAt(n), seed, blindWholePies).outcome).not.toBe('won')
+      expect(playAtChildPace(toughLevelAt(n), seed, blindWholePies).outcome).not.toBe('won')
     }
   })
 })
 
-it('makes levels 8 and 9 longer fights for the fine picker than levels 6 and 7', () => {
+it("makes levels 8 and 9 longer fights for the fine picker than levels 6 and 7 against today's foes", () => {
   const meanSecondsToWin = (n: number) =>
-    SEEDS.reduce((sum, seed) => sum + playAtChildPace(levelAt(n), seed, finePicker).seconds, 0) /
-    SEEDS.length
+    SEEDS.reduce(
+      (sum, seed) => sum + playAtChildPace(toughLevelAt(n), seed, finePicker).seconds,
+      0,
+    ) / SEEDS.length
   const [six, seven, eight, nine] = [6, 7, 8, 9].map(meanSecondsToWin)
   expect(Math.min(eight!, nine!)).toBeGreaterThan(Math.max(six!, seven!))
 })

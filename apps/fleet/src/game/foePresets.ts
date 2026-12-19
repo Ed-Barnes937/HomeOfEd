@@ -13,6 +13,9 @@ export const foePresets: Record<FoeStrength, FoeSettings> = {
     reinforce: false,
     justEnough: false,
     keepsASlice: false,
+    moves: 'every-planet',
+    reach: null,
+    fullness: 0,
   },
   steady: {
     thinkInterval: 7,
@@ -23,6 +26,9 @@ export const foePresets: Record<FoeStrength, FoeSettings> = {
     reinforce: false,
     justEnough: false,
     keepsASlice: false,
+    moves: 'every-planet',
+    reach: null,
+    fullness: 0,
   },
   sharp: {
     thinkInterval: 5,
@@ -33,6 +39,9 @@ export const foePresets: Record<FoeStrength, FoeSettings> = {
     reinforce: false,
     justEnough: false,
     keepsASlice: true,
+    moves: 'every-planet',
+    reach: null,
+    fullness: 0,
   },
   toughest: {
     thinkInterval: 4,
@@ -43,5 +52,8 @@ export const foePresets: Record<FoeStrength, FoeSettings> = {
     reinforce: true,
     justEnough: true,
     keepsASlice: true,
+    moves: 'every-planet',
+    reach: null,
+    fullness: 0,
   },
 }

@@ -25,3 +25,21 @@ describe('the journey', () => {
     expect(states(2, [1, 2])).toEqual(['done', 'done', 'next'])
   })
 })
+
+describe('the tough stops', () => {
+  const toughOf = (finished: number[], toughFinished: number[]) =>
+    journeyStops(3, new Set(finished), {
+      levels: new Set([2, 3]),
+      finished: new Set(toughFinished),
+    }).map((stop) => (stop.kind === 'level' ? stop.tough : 'sandbox'))
+
+  it('gives only the levels with a tough level a tough stop, locked until the level is finished', () => {
+    expect(toughOf([], [])).toEqual([undefined, 'locked', 'locked', 'sandbox'])
+    expect(toughOf([1], [])).toEqual([undefined, 'locked', 'locked', 'sandbox'])
+  })
+
+  it('opens a tough stop once its level is finished, and lights it once the tough level is won', () => {
+    expect(toughOf([1, 2], [])).toEqual([undefined, 'open', 'locked', 'sandbox'])
+    expect(toughOf([1, 2, 3], [2])).toEqual([undefined, 'done', 'open', 'sandbox'])
+  })
+})

@@ -1,6 +1,13 @@
 import type { Owner } from '../../game/game.ts'
 import { drawGlove } from '../../hints/drawGlove.ts'
-import type { JourneyStopLook, PlanetColours, PlanetLook, ReadoutLook, Theme } from '../theme.ts'
+import type {
+  JourneyStopLook,
+  PlanetColours,
+  PlanetLook,
+  ReadoutLook,
+  Theme,
+  ToughStopLook,
+} from '../theme.ts'
 import { loadPencilFont, PENCIL_FONT_STACK, pencilFont } from './font.ts'
 import { drawPaper, loadPaper, PAPER } from './paper.ts'
 import { hatch, seedOf, wobbleCircle, wobbleLine } from './wobble.ts'
@@ -122,6 +129,23 @@ function outline(ctx: CanvasRenderingContext2D, p: PlanetLook, s: number) {
     wobbleCircle(ctx, p.x, p.y, r + 0.8 * s, seed + 1, 1.3 * s)
     ctx.stroke()
   }
+  ctx.restore()
+}
+
+function shineStrokes(ctx: CanvasRenderingContext2D, p: PlanetLook, s: number) {
+  if (!p.full) return
+  const seed = shapeSeed(p) + 41
+  ctx.save()
+  ctx.globalAlpha = p.full.reducedMotion ? 0.9 : 0.3 + 0.7 * p.full.pulse
+  pencilLine(ctx, colours.you, 2 * s)
+  ctx.beginPath()
+  for (let i = 0; i < 8; i++) {
+    const a = TOP + (i + 0.5) * (TAU / 8)
+    const [from, to] = [p.radius + 12 * s, p.radius + 20 * s]
+    const [cos, sin] = [Math.cos(a), Math.sin(a)]
+    wobbleLine(ctx, p.x + cos * from, p.y + sin * from, p.x + cos * to, p.y + sin * to, seed + i, s)
+  }
+  ctx.stroke()
   ctx.restore()
 }
 
@@ -338,6 +362,34 @@ function readoutBox(
   return edge
 }
 
+function pencilStar(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number) {
+  const corner = (i: number) => {
+    const a = TOP + (i / 10) * TAU
+    const rr = i % 2 ? r * 0.45 : r
+    return [x + Math.cos(a) * rr, y + Math.sin(a) * rr] as const
+  }
+  ctx.beginPath()
+  ctx.moveTo(...corner(0))
+  for (let i = 0; i < 10; i++)
+    wobbleLine(ctx, ...corner(i), ...corner(i + 1), seed + i, r * 0.06, true)
+  ctx.closePath()
+}
+
+function toughStop(ctx: CanvasRenderingContext2D, tough: ToughStopLook) {
+  const k = tough.radius / JOURNEY_STOP
+  const seed = shapeSeed(tough)
+  ctx.fillStyle = PAPER
+  disc(ctx, tough.x, tough.y, tough.radius * 1.4)
+  ctx.fill()
+  pencilStar(ctx, tough.x, tough.y, tough.radius * 1.35, seed)
+  if (tough.state === 'done') {
+    ctx.fillStyle = colours.you
+    ctx.fill()
+  }
+  pencilLine(ctx, GRAPHITE, 2 * k)
+  ctx.stroke()
+}
+
 export const pencil: Theme = {
   name: 'Pencil',
   journeyName: 'sketchbook',
@@ -383,6 +435,7 @@ export const pencil: Theme = {
   drawJourney(ctx, stops) {
     journeyPath(ctx, stops)
     for (const stop of stops) journeyStop(ctx, stop)
+    for (const { tough } of stops) if (tough) toughStop(ctx, tough)
   },
 
   drawHint(ctx, hand) {
@@ -393,6 +446,7 @@ export const pencil: Theme = {
     const s = sizeOf(unit)
     body(ctx, p, p.owner, s)
     outline(ctx, p, s)
+    shineStrokes(ctx, p, s)
     if (p.ships !== null)
       pencilText(ctx, String(p.ships), p.x, p.y, Math.max(16, p.radius * 0.66), true)
   },
@@ -414,6 +468,7 @@ export const pencil: Theme = {
     const lines = Array.from({ length: p.cut }, (_, i) => TOP + i * span)
     sliceLines(ctx, p, lines, s)
     outline(ctx, p, s)
+    shineStrokes(ctx, p, s)
     pencilText(ctx, String(p.ships), p.x, p.y + p.radius + 22 * s, 22 * s, true)
   },
 

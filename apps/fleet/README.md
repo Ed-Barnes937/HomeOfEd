@@ -9,21 +9,26 @@ database, no migrations, a shallow `/health`. Copied from `templates/starter`.
 
 Fleet opens on the journey (`src/journey/`): levels 1 to 9 as one path, then the
 sandbox, which winning level 9 opens. Winning a level lights it and opens the next;
-finished levels replay.
+finished levels replay. Winning level 2 or later also opens its tough level, a small stop
+beside it: the same map against the every-planet foe, with no hints and no next level;
+winning it lights that stop, and finishing every tough level unlocks a theme (ADR 0146).
 The sandbox (`src/sandbox/`) plays fresh maps from the generator (`src/game/mapGenerator.ts`,
 mirrored through the middle so both sides are equal) with a chosen cut, readout form, foe
 strength and map size, picked by icons and remembered. Three wins in a row against the
-toughest foe meet the challenge; a loss or a quit from the pause screen against that foe
-resets the streak.
+toughest foe meet the challenge; a loss, or a quit or restart from the pause screen against
+that foe, resets the streak.
 Progress is kept in browser storage per signed-in player (one shared key when signed
 out) and follows a player change; refused storage just means progress lasts the visit.
 
 A level plays on one full-window `<canvas>` (`src/board/BoardCanvas.tsx`) whose
 resolution follows the window, with toggle picking, or count-up on phones. Level 2
-brings a slow, seeded foe that sharpens up the ladder to the toughest at level 9. The pure game core (`src/game/`) runs in map units, and the
+brings a seeded foe that makes one move per cycle, each level with its own habit (homebody,
+greedy, hoarder) and a shorter cycle up the ladder to level 9 (ADR 0145). The pure game core (`src/game/`) runs in map units, and the
 board, journey and menus draw through the active theme (`src/themes/`; the registry lists all
-seven themes with their unlock rules; Deep space, Solar system and Pencil are built). A pause
-button and page-hide auto-pause stop the clock; the result screen offers next level or
+eight themes with their unlock rules; Deep space, Solar system and Pencil are built). A pause
+button and page-hide auto-pause stop the clock; the pause screen offers resume, restart and
+the way back to the journey; a planet of yours at capacity pulses (a steady mark with reduced
+motion), drawn by each theme; the result screen offers next level or
 retry, and the way back to the journey, with icons only. Read-only test hooks on the
 canvases let the `.iwft` tests read the board and journey while they tap them.
 
@@ -35,7 +40,7 @@ on the real GPU (ANGLE Metal); the `phone` view (390x844, touch, count-up) shoot
 and `phone-sent.png`.
 `scripts/gpu-shots-readout.mjs` (same usage) shoots eighths on the smallest planet in each readout
 form plus the refused-send shake and its reduced-motion colour flash; it swaps the levels list through
-`window.__fleetTestLevels`, set before load, then taps the first stop.
+`window.__fleetTestLevels` (`{ levels, toughFoes }`), set before load, then taps the first stop.
 `scripts/gpu-shots-picks.mjs` (same usage, same level swap) shoots a selected planet of yours beside a
 foe with 1, half and all of its eighths picked, in landscape (toggle) and phone portrait (count-up):
 `<landscape|portrait>-pick-<1|half|all>.png`, plus `landscape-board-sent.png`: two unselected planets

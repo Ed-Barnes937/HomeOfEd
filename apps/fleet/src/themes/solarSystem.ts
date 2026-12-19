@@ -2,7 +2,14 @@ import type { Owner } from '../game/game.ts'
 import { drawGlove } from '../hints/drawGlove.ts'
 import sheetUrl from './art/planets-sheet.webp'
 import { loadPlanetArt, type PlanetArt } from './planetSheet.ts'
-import type { JourneyStopLook, PlanetColours, PlanetLook, ReadoutLook, Theme } from './theme.ts'
+import type {
+  JourneyStopLook,
+  PlanetColours,
+  PlanetLook,
+  ReadoutLook,
+  Theme,
+  ToughStopLook,
+} from './theme.ts'
 
 const TAU = Math.PI * 2
 const TOP = -Math.PI / 2
@@ -205,6 +212,20 @@ function outline(ctx: CanvasRenderingContext2D, p: PlanetLook, s: number) {
   ctx.restore()
 }
 
+function sunlitHalo(ctx: CanvasRenderingContext2D, p: PlanetLook, s: number) {
+  if (!p.full) return
+  ctx.save()
+  ctx.globalAlpha = p.full.reducedMotion ? 0.8 : 0.25 + 0.65 * p.full.pulse
+  ctx.strokeStyle = EDGE
+  ctx.shadowColor = EDGE
+  ctx.shadowBlur = 16 * s
+  ctx.lineWidth = 4 * s
+  ctx.beginPath()
+  ctx.arc(p.x, p.y, p.radius + 11 * s, 0, TAU)
+  ctx.stroke()
+  ctx.restore()
+}
+
 function sliceLines(
   ctx: CanvasRenderingContext2D,
   p: PlanetLook,
@@ -324,6 +345,38 @@ function journeyStop(ctx: CanvasRenderingContext2D, stop: JourneyStopLook, index
   if (stop.state === 'locked') padlock(ctx, x, y - 2 * k, 15 * k, k)
 }
 
+const MOON = { face: '#d8d2c6', crater: 'rgba(120, 112, 100, 0.55)' }
+const CRATERS = [
+  [-0.35, -0.25, 0.28],
+  [0.3, 0.3, 0.22],
+  [0.32, -0.38, 0.14],
+] as const
+
+function toughStop(ctx: CanvasRenderingContext2D, tough: ToughStopLook) {
+  const k = tough.radius / JOURNEY_STOP
+  const { x, y, radius } = tough
+  ctx.fillStyle = MOON.face
+  ctx.beginPath()
+  ctx.arc(x, y, radius, 0, TAU)
+  ctx.fill()
+  ctx.fillStyle = MOON.crater
+  for (const [cx, cy, cr] of CRATERS) {
+    ctx.beginPath()
+    ctx.arc(x + cx * radius, y + cy * radius, cr * radius, 0, TAU)
+    ctx.fill()
+  }
+  ctx.lineWidth = 3 * k
+  if (tough.state === 'done') {
+    rimTint(ctx, x, y, radius, 'you')
+    ctx.strokeStyle = colours.you
+  } else {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
+  }
+  ctx.beginPath()
+  ctx.arc(x, y, radius + 5 * k, 0, TAU)
+  ctx.stroke()
+}
+
 export const solarSystem: Theme = {
   name: 'Solar system',
   journeyName: 'solar system',
@@ -379,6 +432,7 @@ export const solarSystem: Theme = {
   drawJourney(ctx, stops) {
     journeyPath(ctx, stops)
     stops.forEach((stop, i) => journeyStop(ctx, stop, i))
+    for (const { tough } of stops) if (tough) toughStop(ctx, tough)
   },
 
   drawHint(ctx, hand) {
@@ -389,6 +443,7 @@ export const solarSystem: Theme = {
     const s = sizeOf(unit)
     body(ctx, p)
     outline(ctx, p, s)
+    sunlitHalo(ctx, p, s)
     if (p.ships !== null) badge(ctx, String(p.ships), p.x, p.y, Math.max(12, p.radius * 0.45))
   },
 
@@ -408,6 +463,7 @@ export const solarSystem: Theme = {
     const lines = Array.from({ length: p.cut }, (_, i) => TOP + i * span)
     sliceLines(ctx, p, lines, s)
     outline(ctx, p, s)
+    sunlitHalo(ctx, p, s)
     badge(ctx, String(p.ships), p.x, p.y + p.radius + 22 * s, 16 * s)
   },
 

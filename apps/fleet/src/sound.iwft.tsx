@@ -21,6 +21,9 @@ const quickWin: Level = {
     reinforce: false,
     justEnough: false,
     keepsASlice: false,
+    moves: 'every-planet',
+    reach: null,
+    fullness: 0,
     thinkInterval: 1000,
   },
 }
