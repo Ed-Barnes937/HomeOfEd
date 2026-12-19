@@ -295,7 +295,7 @@ export class SandboxPom extends BasePage {
     )
   }
 
-  private async waitForSettledStage(): Promise<void> {
+  protected async waitForSettledStage(): Promise<void> {
     await this.verifyIsShown()
     await expect(this.labels().first()).toBeVisible()
     await this.page.evaluate(() => document.fonts.ready.then(() => undefined))
