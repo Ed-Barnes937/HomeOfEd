@@ -19,6 +19,7 @@ export interface LabelRequest {
   width: number
   height: number
   moving?: boolean
+  previous?: Box
 }
 
 export interface LabelArea {
@@ -28,6 +29,8 @@ export interface LabelArea {
 
 const GAP = 4
 const RING_STEP = 6
+const GLIDE = 8
+const STICK = 40
 const DIRECTIONS = Array.from({ length: 16 }, (_, i) => {
   const angle = (i / 16) * Math.PI * 2
   return [Math.cos(angle), Math.sin(angle)] as const
@@ -79,9 +82,51 @@ const placeOne = (request: LabelRequest, placed: readonly Box[], area: LabelArea
   return preferred
 }
 
+const gap = (a: Box, b: Box): number => Math.hypot(a.x - b.x, a.y - b.y)
+
+const stepToward = (from: Box, to: Box, placed: readonly Box[], area: LabelArea): Box | null => {
+  const far = gap(from, to)
+  if (far <= GLIDE) return isFree(to, placed, area) ? to : null
+  const toward = {
+    ...from,
+    x: from.x + ((to.x - from.x) / far) * GLIDE,
+    y: from.y + ((to.y - from.y) / far) * GLIDE,
+  }
+  const sideways = DIRECTIONS.map(([dx, dy]) => ({
+    ...from,
+    x: from.x + dx * GLIDE,
+    y: from.y + dy * GLIDE,
+  }))
+  let best: Box | null = null
+  let bestGap = far
+  for (const step of [toward, ...sideways]) {
+    const candidate = clampInto(step, area)
+    if (gap(candidate, to) < bestGap && isFree(candidate, placed, area)) {
+      best = candidate
+      bestGap = gap(candidate, to)
+    }
+  }
+  return best
+}
+
+const placeMoving = (request: LabelRequest, placed: readonly Box[], area: LabelArea): Box => {
+  const target = placeOne(request, placed, area)
+  const { previous } = request
+  if (!previous || previous.width !== target.width || previous.height !== target.height)
+    return target
+  const preferred = clampInto(preferredBox(request), area)
+  const worthKeeping =
+    isFree(previous, placed, area) && gap(previous, preferred) <= gap(target, preferred) + STICK
+  if (worthKeeping) return stepToward(previous, preferred, placed, area) ?? previous
+  return stepToward(previous, target, placed, area) ?? target
+}
+
 export function layoutLabels(requests: readonly LabelRequest[], area: LabelArea): Map<string, Box> {
   const ordered = [...requests.filter((r) => !r.moving), ...requests.filter((r) => r.moving)]
   const boxes = new Map<string, Box>()
-  for (const request of ordered) boxes.set(request.id, placeOne(request, [...boxes.values()], area))
+  for (const request of ordered) {
+    const place = request.moving ? placeMoving : placeOne
+    boxes.set(request.id, place(request, [...boxes.values()], area))
+  }
   return new Map(requests.map((request) => [request.id, boxes.get(request.id)!]))
 }

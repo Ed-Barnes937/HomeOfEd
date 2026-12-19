@@ -70,9 +70,7 @@ export class SandboxToysPom extends SandboxPom {
         const left = Math.max(0, Math.round((around.x - reach) * scale))
         const top = Math.max(0, Math.round((around.y - reach) * scale))
         const size = Math.round(reach * 2 * scale)
-        const { data, width, height } = canvas
-          .getContext('2d')!
-          .getImageData(left, top, size, size)
+        const { data, width, height } = canvas.getContext('2d')!.getImageData(left, top, size, size)
         const ink: Point[] = []
         for (let y = 0; y < height; y++)
           for (let x = 0; x < width; x++) {
