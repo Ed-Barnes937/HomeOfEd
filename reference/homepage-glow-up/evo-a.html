@@ -1,0 +1,401 @@
+<!doctype html>
+<!-- PROTOTYPE - throwaway. Quiet evolution A, "Polish": today's hub homepage, tidied. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>home of ed - evo a (polish)</title>
+    <link rel="stylesheet" href="shared.css" />
+    <style>
+      :root {
+        --divider: rgba(44, 50, 46, 0.14);
+        --toggle-border: rgba(44, 50, 46, 0.3);
+        --toggle-fill: #2c322e;
+        --paper-grain: 0.68;
+        --paper-fleck: 0.16;
+        --rail-w: clamp(600px, 56vw, 900px);
+        --pv: clamp(120px, calc((100vh - 316px) / 4), 160px);
+        --pad: 56px;
+      }
+      :root[data-theme='dark'] {
+        --divider: rgba(236, 229, 218, 0.12);
+        --toggle-border: rgba(236, 229, 218, 0.35);
+        --toggle-fill: #ece5da;
+        --paper-grain: 0.26;
+        --paper-fleck: 0.05;
+      }
+      body { transition: background 0.5s ease, color 0.5s ease; }
+
+      .home {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--rail-w);
+        min-height: 100vh;
+        background: var(--bg);
+        transition: background 0.5s ease;
+      }
+      .home::before,
+      .home::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background: url('paper.webp') center / cover;
+        pointer-events: none;
+      }
+      .home::before { filter: grayscale(1) brightness(0.58) contrast(1.18); mix-blend-mode: soft-light; opacity: var(--paper-grain); }
+      .home::after { filter: saturate(1.35); mix-blend-mode: multiply; opacity: var(--paper-fleck); }
+      :root[data-theme='dark'] .home::after { mix-blend-mode: screen; }
+
+      /* top-left controls, as today */
+      .tools {
+        position: absolute;
+        top: 32px;
+        left: 36px;
+        z-index: 3;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+      }
+      .toggle {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: 1px solid var(--toggle-border);
+        border-radius: 50%;
+        background: transparent;
+        cursor: pointer;
+        transition: transform 0.3s ease, border-color 0.3s ease;
+      }
+      .toggle::before { content: ''; position: absolute; inset: -5px; }
+      .toggle:hover { transform: rotate(-18deg); border-color: var(--fg); }
+      .toggle i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset -6px -3px 0 0 var(--toggle-fill); transition: all 0.35s ease; }
+      :root[data-theme='dark'] .toggle i { width: 14px; height: 14px; box-shadow: inset 0 0 0 7px var(--toggle-fill); }
+      .chip {
+        display: flex;
+        align-items: center;
+        height: 34px;
+        padding: 0 14px;
+        border: 1px solid var(--toggle-border);
+        border-radius: 999px;
+        color: inherit;
+        font-size: 13px;
+        text-decoration: none;
+        transition: border-color 0.3s ease, background 0.3s ease;
+      }
+      .chip:hover { border-color: var(--fg); background: color-mix(in srgb, var(--card-bg) 60%, transparent); }
+
+      /* left column: wordmark bottom-left, held in place while the rail scrolls */
+      .intro {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: 18px;
+        height: 100vh;
+        padding: 0 var(--pad) 112px;
+      }
+      .wordmark {
+        position: relative;
+        display: inline-flex;
+        align-items: baseline;
+        align-self: flex-start;
+        margin: 0;
+        font-weight: 700;
+        font-size: clamp(64px, 6vw, 90px);
+        letter-spacing: -0.02em;
+        line-height: 0.9;
+        color: var(--fg);
+      }
+      .letter, .gap, .of { display: inline-block; }
+      .letter, .of { transform-origin: center bottom; }
+      .gap { width: 0.62em; }
+      .of {
+        position: absolute;
+        left: 0;
+        bottom: 0.06em;
+        font-family: 'Instrument Serif', serif;
+        font-style: italic;
+        font-weight: 400;
+        color: var(--accent);
+        opacity: 0;
+      }
+      .lede { margin: 0; max-width: 26ch; font-size: 19px; line-height: 1.5; color: var(--muted); }
+      .status { position: fixed; z-index: 1; bottom: 34px; left: var(--pad); margin: 0; font-size: 13px; color: var(--faint); }
+      .status b { color: var(--accent); font-weight: 600; }
+
+      /* right rail */
+      .rail {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 16px;
+        min-height: 100vh;
+        padding: 28px 48px;
+        border-left: 1px solid var(--divider);
+        transition: border-color 0.45s ease;
+      }
+      .rail-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      .rail-head span:last-child { letter-spacing: 0.04em; text-transform: none; font-weight: 500; }
+      .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(206px, 1fr)); gap: 16px; }
+
+      .card {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 12px;
+        box-shadow: var(--card-shadow);
+        color: inherit;
+        text-decoration: none;
+        transition: background 0.45s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      a.card:hover, a.card:focus-visible, a.card:active {
+        transform: translateY(-4px);
+        border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+        box-shadow: var(--card-shadow-hover), 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+        outline: none;
+      }
+      .card.soon { opacity: 0.7; box-shadow: none; background: transparent; border-style: dashed; }
+      .pv {
+        position: relative;
+        height: var(--pv);
+        background: var(--canvas-bg);
+        border-bottom: 1px solid var(--line);
+        transition: background 0.2s ease;
+      }
+      a.card:hover .pv { background: color-mix(in srgb, var(--accent) 5%, var(--canvas-bg)); }
+      .pv canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+      .pill {
+        position: absolute;
+        top: 9px;
+        right: 9px;
+        z-index: 1;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .pill.new { background: var(--accent); color: var(--bg); box-shadow: 0 2px 6px -1px rgba(0, 0, 0, 0.3); }
+      .pill.updated { border: 1px solid var(--accent); background: var(--card-bg); color: var(--accent); }
+      .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; }
+      .name { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .state { position: relative; display: grid; justify-items: end; flex: none; }
+      .state > * { grid-area: 1 / 1; transition: opacity 0.18s ease, transform 0.18s ease; }
+      .live { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; color: var(--live); }
+      .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); animation: livePulse 1.6s ease infinite; }
+      .play { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--accent); opacity: 0; transform: translateX(-6px); white-space: nowrap; }
+      a.card:hover .live, a.card:focus-visible .live { opacity: 0; transform: translateX(6px); }
+      a.card:hover .play, a.card:focus-visible .play { opacity: 1; transform: none; }
+      .soonLabel { font-size: 9px; font-weight: 600; letter-spacing: 0.12em; color: var(--soon); }
+      @keyframes livePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.72); } }
+
+      @media (max-width: 1180px) {
+        :root { --rail-w: clamp(520px, 52vw, 600px); --pad: 48px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .of { opacity: 1; }
+        .dot { animation: none; }
+        .card, .state > * { transition: none; }
+      }
+
+      /* phone */
+      @media (max-width: 720px) {
+        :root { --pad: 22px; --pv: 92px; }
+        .home { display: block; }
+        .tools { position: relative; top: 0; left: 0; padding: 20px 20px 0; }
+        .intro { position: relative; height: auto; padding: 64px var(--pad) 34px; gap: 14px; }
+        .wordmark { font-size: 62px; }
+        .lede { font-size: 17px; }
+        .rail { min-height: 0; padding: 0 16px 20px; border-left: 0; gap: 12px; }
+        .rail-head { padding: 0 4px; }
+        .gallery { grid-template-columns: 1fr 1fr; gap: 12px; }
+        .card { border-radius: 11px; }
+        .foot { padding: 9px 11px 10px; }
+        .name { font-size: 14px; }
+        .live .t { display: none; }
+        .play { display: none; }
+        a.card:hover .live { opacity: 1; transform: none; }
+        a.card:hover, a.card:active { transform: translateY(-2px); }
+        .pill { top: 7px; right: 7px; padding: 2px 7px; font-size: 8px; }
+        .status { position: relative; left: auto; bottom: auto; padding: 8px var(--pad) 28px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="home">
+      <div class="tools">
+        <button class="toggle" type="button" aria-label="Toggle light/dark theme"><i></i></button>
+        <a class="chip" href="https://homeofed.com/account" target="_top">Sign in</a>
+      </div>
+
+      <section class="intro">
+        <h1 class="wordmark" aria-label="home of ed">
+          <span class="letter" data-letter="h" aria-hidden="true">h</span><span class="letter" data-letter="o" aria-hidden="true">o</span><span class="letter" data-letter="m" aria-hidden="true">m</span><span class="letter" data-letter="e" aria-hidden="true">e</span><span class="gap" data-gap aria-hidden="true"></span><span aria-hidden="true">ed</span><span class="of" data-of aria-hidden="true">of</span>
+        </h1>
+        <p class="lede">A quiet corner, full of little ideas</p>
+      </section>
+
+      <nav class="rail" aria-label="apps">
+        <div class="rail-head"><span>The apps</span><span id="count"></span></div>
+        <div class="gallery" id="gallery"></div>
+      </nav>
+      <p class="status">Made with <b>&lt;3</b></p>
+    </div>
+
+    <script src="shared.js"></script>
+    <script>
+      const PILLS = { boing: 'new', fleet: 'updated' }
+      const gallery = document.getElementById('gallery')
+      document.getElementById('count').textContent = `${Hoe.LIVE.length} live, 1 on the way`
+
+      for (const app of Hoe.APPS) {
+        const el = document.createElement(app.href ? 'a' : 'div')
+        el.className = app.href ? 'card' : 'card soon'
+        if (app.href) {
+          el.href = app.href
+          el.target = '_top'
+          el.title = app.blurb
+        }
+        const pill = PILLS[app.kind]
+        el.innerHTML = `
+          ${pill ? `<span class="pill ${pill}">${pill === 'new' ? 'New' : 'Updated'}</span>` : ''}
+          <div class="pv" data-kind="${app.kind}"></div>
+          <div class="foot">
+            <span class="name">${app.name}</span>
+            ${
+              app.href
+                ? `<span class="state"><span class="live"><span class="dot"></span><span class="t">LIVE</span></span><span class="play">Play &rarr;</span></span>`
+                : `<span class="soonLabel">SOON</span>`
+            }
+          </div>`
+        gallery.append(el)
+      }
+
+      // Canvas drawers size themselves once, so a resized slot gets a fresh canvas.
+      const mounted = new Map()
+      function mountPreviews() {
+        for (const slot of document.querySelectorAll('.pv[data-kind]')) {
+          const w = slot.clientWidth
+          const h = slot.clientHeight
+          const prev = mounted.get(slot)
+          if (prev && prev.w === w && prev.h === h) continue
+          if (prev) prev.preview.stop()
+          slot.querySelector('canvas')?.remove()
+          const cv = document.createElement('canvas')
+          slot.append(cv)
+          const zoom = Math.max(0.8, Math.min(h / 100, w / 180))
+          mounted.set(slot, { w, h, preview: Hoe.start(cv, slot.dataset.kind, { zoom }) })
+        }
+      }
+      requestAnimationFrame(mountPreviews)
+      let resizeTimer
+      addEventListener('resize', () => {
+        clearTimeout(resizeTimer)
+        resizeTimer = setTimeout(mountPreviews, 200)
+      })
+
+      document.querySelector('.toggle').addEventListener('click', () => Hoe.setDark(!Hoe.dark.current))
+
+      // The "of" hop, ported from useHopAnimation in apps/hub/src/pages/HomePage.tsx.
+      function hop(title) {
+        const KEYS = ['h', 'o', 'm', 'e', 'gap']
+        const LETTERS = ['h', 'o', 'm', 'e']
+        const C = {
+          duration: '4.2s', easing: 'cubic-bezier(.45,.05,.4,1)', ofScale: 0.5, landY: -0.4, squashY: -0.4,
+          squashScale: [0.54, 0.44], apexY: -0.92, enterY: -1.15, restY: 0, restSquashScale: [0.56, 0.42],
+          land: { h: 6, o: 18, m: 30, e: 42, gap: 56 }, squashOffset: 3, apexOffset: -6, restSquashAt: 59,
+          restEndAt: 63, enterVisibleAt: 3, dipDepth: 0.05, dipScale: [1.02, 0.93], dipSpan: 9, dipPeakOffset: 4,
+        }
+        const styleTag = document.createElement('style')
+        document.head.append(styleTag)
+        let lastSig = ''
+        const fmt = (n) => `${Number(n.toFixed(4))}em`
+        const scale = (s) => (Array.isArray(s) ? `scale(${s[0]},${s[1]})` : `scale(${s})`)
+        const tf = (x, y, s) => `translate(${fmt(x)}, ${fmt(y)}) ${scale(s)}`
+
+        function build() {
+          const ofEl = title.querySelector('[data-of]')
+          const fontSize = parseFloat(getComputedStyle(title).fontSize)
+          const sig = `${Math.round(title.getBoundingClientRect().width)}/${fontSize}`
+          if (sig === lastSig) return
+          lastSig = sig
+          title.setAttribute('data-measuring', '')
+          const tr = title.getBoundingClientRect()
+          const centre = (el) => {
+            const r = el.getBoundingClientRect()
+            return (r.left + r.width / 2 - tr.left) / fontSize
+          }
+          const half = ofEl.getBoundingClientRect().width / 2 / fontSize
+          const off = {}
+          for (const k of KEYS) off[k] = centre(title.querySelector(k === 'gap' ? '[data-gap]' : `[data-letter="${k}"]`)) - half
+          title.removeAttribute('data-measuring')
+
+          if (Hoe.reduce) {
+            styleTag.textContent = `[data-of]{opacity:1;transform:${tf(off.gap, C.restY, C.ofScale)}}`
+            return
+          }
+          const frames = [
+            [0, `opacity:0; transform:${tf(off.h, C.enterY, C.ofScale)}`],
+            [C.enterVisibleAt, `opacity:1; transform:${tf(off.h, C.enterY + 0.2, C.ofScale)}`],
+          ]
+          KEYS.forEach((k, i) => {
+            const at = C.land[k]
+            const rest = k === 'gap'
+            if (i > 0) {
+              const p = KEYS[i - 1]
+              frames.push([at + C.apexOffset, `transform:${tf((off[p] + off[k]) / 2, C.apexY, C.ofScale)}`])
+            }
+            frames.push([at, `transform:${tf(off[k], rest ? C.restY : C.landY, C.ofScale)}`])
+            frames.push([
+              rest ? C.restSquashAt : at + C.squashOffset,
+              `transform:${tf(off[k], rest ? C.restY : C.squashY, rest ? C.restSquashScale : C.squashScale)}`,
+            ])
+          })
+          frames.push([C.restEndAt, `transform:${tf(off.gap, C.restY, C.ofScale)}`])
+          frames.push([100, `opacity:1; transform:${tf(off.gap, C.restY, C.ofScale)}`])
+          frames.sort((a, b) => a[0] - b[0])
+          const hopKf = `@keyframes hop{${frames.map((f) => `${f[0]}%{${f[1]}}`).join('')}}`
+          const dips = LETTERS.map((k) => {
+            const at = C.land[k]
+            return `@keyframes dip${k}{0%,${at}%,${at + C.dipSpan}%,100%{transform:none}${at + C.dipPeakOffset}%{transform:translateY(${fmt(C.dipDepth)}) ${scale(C.dipScale)}}}`
+          }).join('\n')
+          const wiring =
+            '[data-measuring] [data-letter],[data-measuring] [data-of]{animation:none!important;transform:none!important}\n' +
+            `[data-of]{animation:hop ${C.duration} ${C.easing} 1 both}\n` +
+            LETTERS.map((k) => `[data-letter="${k}"]{animation:dip${k} ${C.duration} ease-in-out 1 both}`).join('\n')
+          styleTag.textContent = [hopKf, dips, wiring].join('\n')
+        }
+        if (document.fonts) document.fonts.ready.then(build)
+        else build()
+        setTimeout(build, 350)
+        let t
+        addEventListener('resize', () => {
+          clearTimeout(t)
+          t = setTimeout(build, 200)
+        })
+      }
+      hop(document.querySelector('.wordmark'))
+    </script>
+  </body>
+</html>

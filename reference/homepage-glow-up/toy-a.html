@@ -1,0 +1,799 @@
+<!doctype html>
+<!-- PROTOTYPE - throwaway. "The page is the toy" A: one sandbox. Every app lives in one canvas around the wordmark. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>home of ed - one sandbox</title>
+<link rel="stylesheet" href="shared.css" />
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #c.poke { cursor: pointer; }
+  #c.grab { cursor: grabbing; }
+  .paper { position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    background: url(paper.webp) center / cover; filter: grayscale(1) brightness(0.58) contrast(1.18);
+    mix-blend-mode: soft-light; opacity: 0.6; }
+  [data-theme='dark'] .paper { opacity: 0.22; }
+
+  /* app labels: always visible, each a direct link in */
+  .tag { position: fixed; left: 0; top: 0; z-index: 4; display: inline-flex; align-items: center; gap: 6px;
+    max-width: min(300px, calc(100vw - 16px)); padding: 5px 11px 5px 9px; border-radius: 999px;
+    background: color-mix(in srgb, var(--card-bg) 86%, transparent); border: 1px solid var(--card-border);
+    color: var(--fg); font: 600 12.5px/1.25 'Space Grotesk', sans-serif; text-decoration: none; white-space: nowrap;
+    box-shadow: 0 4px 10px -6px rgba(0,0,0,.35); backdrop-filter: blur(3px); will-change: transform;
+    transition: background .2s, box-shadow .2s; }
+  .tag::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--live); }
+  .tag.soon { color: var(--muted); }
+  .tag.soon::before { background: transparent; border: 1.5px dashed var(--soon); width: 6px; height: 6px; }
+  .tag .more { display: none; font-weight: 400; color: var(--muted); white-space: normal; }
+  .tag .go { display: none; color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .tag:hover, .tag.open { border-radius: 14px; box-shadow: var(--card-shadow-hover); z-index: 5; white-space: normal; align-items: baseline; }
+  .tag:hover .more, .tag.open .more, .tag:hover .go, .tag.open .go { display: inline; }
+  .tag:hover::before, .tag.open::before { transform: translateY(-1px); }
+
+  /* corner chrome */
+  .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px; pointer-events: none; }
+  .bar > * { pointer-events: auto; }
+  .theme { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent;
+    display: grid; place-items: center; cursor: pointer; transition: transform .3s; }
+  .theme:hover { transform: rotate(-18deg); }
+  .theme span { width: 15px; height: 15px; border-radius: 50%; box-shadow: inset -5px -3px 0 0 var(--fg); }
+  [data-theme='dark'] .theme span { width: 13px; height: 13px; background: var(--fg); box-shadow: none; }
+  .who { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 5px; border: 1px solid var(--line);
+    border-radius: 999px; color: var(--fg); text-decoration: none; font-size: 13px;
+    background: color-mix(in srgb, var(--bg) 70%, transparent); white-space: nowrap; }
+  .who i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--live);
+    color: var(--bg); font-style: normal; font-weight: 700; font-size: 12px; }
+  .alltoys { margin-left: auto; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--fg); font: 500 13px 'Space Grotesk', sans-serif;
+    cursor: pointer; display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+  .alltoys b { font-weight: 600; color: var(--muted); }
+  .list { position: fixed; z-index: 11; top: 56px; right: 16px; width: min(340px, calc(100vw - 32px));
+    max-height: calc(100dvh - 76px); overflow: auto; background: var(--card-bg); border: 1px solid var(--card-border);
+    border-radius: 16px; box-shadow: var(--card-shadow-hover); padding: 6px; }
+  .list a, .list div { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; padding: 9px 12px; border-radius: 10px;
+    color: var(--fg); text-decoration: none; }
+  .list a:hover { background: var(--line); }
+  .list strong { font-weight: 600; font-size: 15px; }
+  .list small { grid-column: 1; color: var(--muted); font-size: 12.5px; }
+  .list em { grid-row: 1 / 3; grid-column: 2; align-self: center; font-style: normal; color: var(--accent); font-size: 13px; }
+  .list .soon { opacity: .6; }
+  .hint { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: 74px; font-size: 12px; color: var(--faint);
+    pointer-events: none; transition: opacity 1s; white-space: nowrap; }
+  @media (max-width: 600px) { .who span { display: none; } .who { padding-right: 5px; } .hint { bottom: 64px; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="paper"></div>
+<div id="tags"></div>
+<div class="hint" id="hint">poke anything - tap empty space for a marble, drag for sand</div>
+<header class="bar">
+  <button class="theme" id="theme" aria-label="Switch theme"><span></span></button>
+  <a class="who" href="#" target="_top" title="Who's playing?"><i>R</i><span>Robin is playing</span></a>
+  <button class="alltoys" id="allBtn" aria-expanded="false">all toys <b>11</b></button>
+</header>
+<nav class="list" id="list" hidden></nav>
+<script src="shared.js"></script>
+<script>
+(() => {
+const Hoe = window.Hoe
+const reduce = Hoe.reduce
+const byKind = Object.fromEntries(Hoe.APPS.map((a) => [a.kind, a]))
+const cv = document.getElementById('c')
+const ctx = cv.getContext('2d')
+const rand = (a, b) => a + Math.random() * (b - a)
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+const NOTES = ['#FF6B5C', '#FFB03A', '#6FE0A8', '#B78BFF']
+const MAG = ['#d98a5b', '#7fa99b', '#c96a58', '#8b93b0']
+const MCOL = ['#f28c28', '#1fa99c', '#ffc83a']
+const CORES = ['#ffc95c', '#8fe3ff', '#6dff9c', '#c49bff', '#ff7a45']
+const WORDS = ['petrichor', 'gossamer', 'susurrus', 'limerence', 'apricity']
+const CELL = 4
+
+let W = 0, H = 0, DPR = 1, phone = false, floorY = 0, boopH = 0
+let P = {}
+let gw = 0, gh = 0, solid, sand, scv, sctx, sImg, s32
+const mcv = document.createElement('canvas'), mctx = mcv.getContext('2d', { willReadFrequently: true })
+let L = { segs: [], fs: 100 }
+const E = {}
+const ptr = { x: -999, y: -999, in: false, t: -1e9 }
+let frame = 0, awakeUntil = 0, dirty = true
+
+// ---------- palette ----------
+function hexToRgb(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map((c) => c + c).join(''); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255] }
+function u32(hex) { const [r, g, b] = hexToRgb(hex); return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0 }
+function readPal() {
+  const cs = getComputedStyle(document.documentElement)
+  const v = (n) => cs.getPropertyValue(n).trim()
+  const dark = Hoe.dark.current
+  P = { dark, fg: v('--fg'), muted: v('--muted'), faint: v('--faint'), accent: v('--accent'), card: v('--card-bg'), bg: v('--bg'), line: v('--line') }
+  P.sand = (dark ? ['#e0955f', '#c98450', '#f0b27a', '#b8743f'] : ['#c07a35', '#d4934f', '#a9682b', '#e2ad6c']).map(u32)
+  dirty = true
+}
+
+// ---------- layout ----------
+const FB = (fs) => `700 ${fs}px "Space Grotesk", system-ui, sans-serif`
+const FS = (fs) => `italic 400 ${fs * 1.14}px "Instrument Serif", serif`
+function measure(t, st, fs) { mctx.font = st === 's' ? FS(fs) : FB(fs); return mctx.measureText(t).width }
+
+function layout() {
+  W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, 2)
+  phone = W / H < 0.8 || W < 560
+  cv.width = W * DPR; cv.height = H * DPR
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0)
+  boopH = phone ? 56 : 64
+  floorY = H - boopH
+
+  const lines = phone ? [[['home', 'b']], [['of', 's'], ['ed', 'b']]] : [[['home', 'b'], ['of', 's'], ['ed', 'b']]]
+  const gap = 0.24
+  const lw = lines.map((ln) => ln.reduce((s, [t, st]) => s + measure(t, st, 100), 0) + gap * 100 * (ln.length - 1))
+  const fs = Math.min((W * (phone ? 0.78 : 0.72)) / Math.max(...lw) * 100, phone ? H * 0.16 : H * 0.29)
+  const lineH = fs * 0.96
+  const cy = phone ? H * 0.43 : H * 0.49
+  const firstBase = cy - (lineH * (lines.length - 1)) / 2 + fs * 0.3
+  L = { fs, segs: [], lastBase: firstBase + lineH * (lines.length - 1) }
+  lines.forEach((ln, li) => {
+    const w = lw[li] * fs / 100
+    let x = (W - w) / 2
+    for (const [t, st] of ln) {
+      const sw = measure(t, st, fs)
+      L.segs.push({ t, st, x, y: firstBase + li * lineH, w: sw })
+      x += sw + gap * fs
+    }
+  })
+
+  // grid + mask
+  gw = Math.ceil(W / CELL); gh = Math.floor(floorY / CELL)
+  solid = new Uint8Array(gw * gh); sand = new Uint8Array(gw * gh)
+  mcv.width = gw; mcv.height = gh
+  mctx.clearRect(0, 0, gw, gh)
+  mctx.fillStyle = '#000'
+  for (const g of L.segs) { mctx.font = g.st === 's' ? FS(fs / CELL) : FB(fs / CELL); mctx.fillText(g.t, g.x / CELL, g.y / CELL) }
+  const md = mctx.getImageData(0, 0, gw, gh).data
+  for (let i = 0; i < gw * gh; i++) solid[i] = md[i * 4 + 3] > 110 ? 1 : 0
+  scv = document.createElement('canvas'); scv.width = gw; scv.height = gh
+  sctx = scv.getContext('2d'); sImg = sctx.createImageData(gw, gh); s32 = new Uint32Array(sImg.data.buffer)
+
+  place()
+  initBoids()
+  marbles.length = 0; sparks.length = 0; ships.length = 0
+  // let the trickle dust the letters before anyone arrives
+  for (let i = 0; i < 520; i++) { spout(); stepSand() }
+  if (reduce) for (let i = 0; i < 4; i++) addMarble(E.cannon.x + 60 + i * 70, floorY - 30)
+  positionTags(true)
+  dirty = true
+}
+
+function topOfColumns(x0, x1) {
+  let best = 1e9, cols = []
+  for (let gx = Math.max(0, x0 / CELL | 0); gx <= Math.min(gw - 1, x1 / CELL | 0); gx++) {
+    for (let gy = 0; gy < gh; gy++) if (solid[gy * gw + gx]) { if (gy < best) { best = gy; cols = [gx] } else if (gy === best) cols.push(gx); break }
+  }
+  const gx = cols.length ? cols.reduce((a, b) => a + b, 0) / cols.length : x0 / CELL
+  return { x: (gx + 0.5) * CELL, y: best * CELL }
+}
+
+function place() {
+  const fs = L.fs
+  const home = L.segs[0], ed = L.segs[L.segs.length - 1]
+  const mX = home.x + measure('ho', 'b', fs) + measure('m', 'b', fs) / 2
+  E.spout = { x: Math.round(mX / CELL) * CELL + CELL / 2, y: phone ? 70 : 70 }
+  const st = phone ? topOfColumns(home.x, home.x + fs * 0.22) : topOfColumns(ed.x + ed.w - fs * 0.2, ed.x + ed.w)
+  E.sword = { x: st.x, y: st.y, s: phone ? 0.72 : 1 }
+  E.wotd = { x: W / 2, y: L.lastBase + fs * (phone ? 0.42 : 0.36), size: Math.max(phone ? 22 : 24, fs * 0.15) }
+  if (!phone) {
+    E.fleet = { x: W * 0.13, y: H * 0.25 }
+    E.heig = { x: W * 0.935, y: H * 0.4 }
+    E.magnets = { x: W * 0.64, y: H * 0.17 }
+    E.bed = { x: W * 0.87, y: floorY - Math.min(110, H * 0.15), R: Math.min(74, H * 0.095) }
+    E.ink = { x: W * 0.075, y: H * 0.56, R: 36 }
+    E.cannon = { x: 44, y: floorY - 18 }
+  } else {
+    E.fleet = { x: W * 0.79, y: H * 0.175 }
+    E.heig = { x: W * 0.73, y: H * 0.81 }
+    E.magnets = { x: W * 0.27, y: H * 0.69 }
+    E.bed = { x: W * 0.77, y: H * 0.69, R: 40 }
+    E.ink = { x: W * 0.27, y: H * 0.81, R: 27 }
+    E.cannon = { x: 30, y: floorY - 16 }
+  }
+  document.getElementById('hint').style.cssText = phone ? `top:${E.wotd.y + 44}px;bottom:auto` : ''
+  document.getElementById('hint').textContent = phone ? 'tap for a marble, drag for sand' : 'poke anything - tap empty space for a marble, drag for sand'
+  const S = phone ? 34 : 44
+  magnets = ['h', 'i', '!'].map((ch, i) => ({ ch, col: MAG[i], x: E.magnets.x + (i - 1) * S * 1.12, y: E.magnets.y + (i === 1 ? -6 : 4), rot: rand(-0.2, 0.2), tr: rand(-0.15, 0.15), S, wob: 0 }))
+  const n = phone ? 8 : 16
+  boop.n = n
+  if (boop.on.length !== n) boop.on = Array.from({ length: n }, (_, i) => [0, 3, 6, 10, 12, 14].includes(i) || (n === 8 && [0, 3, 5].includes(i)))
+  boop.pulse = new Float32Array(n)
+  bed.freq = 5; bed.prog = 0; bed.phase = 'draw'; bed.alpha = 1
+}
+
+// ---------- sand (silt) ----------
+let scanDir = 1, burst = 0
+function spout() {
+  const gx = (E.spout.x / CELL | 0) + ((Math.random() * 3) | 0) - 1
+  const gy = ((E.spout.y + 22) / CELL | 0)
+  const n = burst > 0 ? 4 : 1
+  for (let k = 0; k < n; k++) {
+    const x = clamp(gx + (burst > 0 ? ((Math.random() * 5) | 0) - 2 : 0), 0, gw - 1)
+    const i = gy * gw + x
+    if (!sand[i] && !solid[i]) sand[i] = 1 + ((Math.random() * 4) | 0)
+  }
+  if (burst > 0) burst--
+}
+function pourAt(x, y) {
+  const cx = x / CELL | 0, cy = y / CELL | 0
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const gx = cx + dx, gy = cy + dy
+    if (gx < 0 || gy < 0 || gx >= gw || gy >= gh || Math.random() < 0.35) continue
+    const i = gy * gw + gx
+    if (!sand[i] && !solid[i]) sand[i] = 1 + ((Math.random() * 4) | 0)
+  }
+}
+function stepSand() {
+  scanDir = -scanDir
+  for (let y = gh - 2; y >= 0; y--) {
+    const row = y * gw
+    for (let k = 0; k < gw; k++) {
+      const x = scanDir > 0 ? k : gw - 1 - k
+      const i = row + x, c = sand[i]
+      if (!c) continue
+      const b = i + gw
+      if (!sand[b] && !solid[b]) { sand[b] = c; sand[i] = 0; continue }
+      const d = Math.random() < 0.5 ? -1 : 1
+      if (x + d >= 0 && x + d < gw && !sand[b + d] && !solid[b + d] && !solid[i + d] && !sand[i + d]) { sand[b + d] = c; sand[i] = 0 }
+      else if (x - d >= 0 && x - d < gw && !sand[b - d] && !solid[b - d] && !solid[i - d] && !sand[i - d]) { sand[b - d] = c; sand[i] = 0 }
+    }
+  }
+  const last = (gh - 1) * gw
+  for (let x = 0; x < gw; x++) if (sand[last + x] && Math.random() < 0.035) sand[last + x] = 0
+}
+function drawSand() {
+  const pal = P.sand
+  for (let i = 0; i < s32.length; i++) s32[i] = sand[i] ? pal[sand[i] - 1] : 0
+  sctx.putImageData(sImg, 0, 0)
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(scv, 0, 0, gw * CELL, gh * CELL)
+  ctx.imageSmoothingEnabled = true
+}
+function drawSpout() {
+  const { x, y } = E.spout
+  ctx.save(); ctx.translate(x, y)
+  ctx.fillStyle = P.fg
+  ctx.beginPath(); ctx.moveTo(-17, 0); ctx.lineTo(17, 0); ctx.lineTo(4, 16); ctx.lineTo(4, 22); ctx.lineTo(-4, 22); ctx.lineTo(-4, 16); ctx.closePath(); ctx.fill()
+  ctx.fillStyle = P.accent
+  ctx.beginPath(); ctx.moveTo(-13, 2); ctx.quadraticCurveTo(0, -9, 13, 2); ctx.closePath(); ctx.fill()
+  ctx.restore()
+}
+
+// ---------- boids ----------
+let boids = []
+function initBoids() {
+  const n = phone ? 22 : 38
+  boids = Array.from({ length: n }, () => ({ x: W * rand(0.3, 0.7), y: rand(H * 0.1, H * 0.2), vx: rand(-1.5, 1.5), vy: rand(-0.6, 0.6) }))
+  E.flock = { x: W / 2, y: H * 0.15 }
+}
+function solidPx(px, py) {
+  if (px < 0 || px >= W || py < 0) return 0
+  if (py >= floorY - 6) return 1
+  return solid[(py / CELL | 0) * gw + (px / CELL | 0)]
+}
+function stepBoids() {
+  const n = boids.length
+  const follow = ptr.in && performance.now() - ptr.t < 4000
+  const tx = follow ? ptr.x : W * 0.5 + Math.sin(frame * 0.004) * W * 0.28
+  const ty = follow ? ptr.y : H * (phone ? 0.14 : 0.15) + Math.sin(frame * 0.007) * 30
+  let mx = 0, my = 0
+  for (let i = 0; i < n; i++) {
+    const b = boids[i]
+    let cx = 0, cy = 0, ax = 0, ay = 0, c = 0
+    for (let j = 0; j < n; j++) {
+      if (i === j) continue
+      const o = boids[j], dx = o.x - b.x, dy = o.y - b.y, d2 = dx * dx + dy * dy
+      if (d2 < 2800) {
+        cx += o.x; cy += o.y; ax += o.vx; ay += o.vy; c++
+        if (d2 < 340 && d2 > 0) { const d = Math.sqrt(d2); b.vx -= (dx / d) * 0.12; b.vy -= (dy / d) * 0.12 }
+      }
+    }
+    if (c) { b.vx += (ax / c - b.vx) * 0.05 + (cx / c - b.x) * 0.0012; b.vy += (ay / c - b.vy) * 0.05 + (cy / c - b.y) * 0.0012 }
+    const k = follow ? 0.0028 : 0.0007
+    b.vx += (tx - b.x) * k; b.vy += (ty - b.y) * k
+    let sp = Math.hypot(b.vx, b.vy) || 1
+    // swerve round the letters
+    const look = 26, ux = b.vx / sp, uy = b.vy / sp
+    if (solidPx(b.x + ux * look, b.y + uy * look)) {
+      const l = solidPx(b.x + (ux * 0.7 - uy * 0.7) * look, b.y + (uy * 0.7 + ux * 0.7) * look)
+      const r = solidPx(b.x + (ux * 0.7 + uy * 0.7) * look, b.y + (uy * 0.7 - ux * 0.7) * look)
+      const s = l && !r ? -1 : 1
+      const a = 0.22 * s, ca = Math.cos(a), sa = Math.sin(a)
+      const nvx = b.vx * ca - b.vy * sa; b.vy = b.vx * sa + b.vy * ca; b.vx = nvx
+      b.vy -= 0.08
+    }
+    if (solidPx(b.x, b.y)) b.vy -= 0.6
+    if (b.x < 30) b.vx += 0.2; if (b.x > W - 30) b.vx -= 0.2
+    if (b.y < 30) b.vy += 0.2; if (b.y > floorY - 40) b.vy -= 0.25
+    sp = Math.hypot(b.vx, b.vy) || 1
+    const max = follow ? 4.2 : 2.6, min = 1.2
+    if (sp > max) { b.vx *= max / sp; b.vy *= max / sp } else if (sp < min) { b.vx *= min / sp; b.vy *= min / sp }
+    b.x += b.vx; b.y += b.vy
+    mx += b.x; my += b.y
+  }
+  E.flock.x += (mx / n - E.flock.x) * 0.06
+  E.flock.y += (my / n - E.flock.y) * 0.06
+}
+function scatter(x, y) {
+  for (const b of boids) { const dx = b.x - x, dy = b.y - y, d = Math.hypot(dx, dy) || 1; if (d < 160) { b.vx += (dx / d) * 6; b.vy += (dy / d) * 6 } }
+}
+function drawBoids() {
+  ctx.fillStyle = P.fg
+  for (const b of boids) {
+    const a = Math.atan2(b.vy, b.vx), c = Math.cos(a), s = Math.sin(a), z = phone ? 0.9 : 1.1
+    ctx.beginPath()
+    ctx.moveTo(b.x + c * 7 * z, b.y + s * 7 * z)
+    ctx.lineTo(b.x - c * 4 * z - s * 3.4 * z, b.y - s * 4 * z + c * 3.4 * z)
+    ctx.lineTo(b.x - c * 2 * z, b.y - s * 2 * z)
+    ctx.lineTo(b.x - c * 4 * z + s * 3.4 * z, b.y - s * 4 * z - c * 3.4 * z)
+    ctx.closePath(); ctx.fill()
+  }
+}
+
+// ---------- marbles (boing) ----------
+const marbles = []
+function addMarble(x, y, vx = 0, vy = 0) {
+  marbles.push({ x, y, vx, vy, r: phone ? 7.5 : 9.5, c: MCOL[(Math.random() * 3) | 0] })
+  if (marbles.length > 14) marbles.shift()
+}
+function blocked(px, py) {
+  if (px < 0 || px >= W) return 1
+  if (py >= floorY) return 1
+  if (py < 0) return 0
+  const i = (py / CELL | 0) * gw + (px / CELL | 0)
+  return solid[i] || sand[i]
+}
+function stepMarbles() {
+  for (const m of marbles) {
+    m.vy += 0.3
+    const sp = Math.hypot(m.vx, m.vy), steps = Math.max(1, Math.ceil(sp / 3))
+    for (let s = 0; s < steps; s++) {
+      m.x += m.vx / steps; m.y += m.vy / steps
+      let nx = 0, ny = 0, hit = 0
+      for (let k = 0; k < 12; k++) {
+        const a = (k * Math.PI) / 6, cx = Math.cos(a), cy = Math.sin(a)
+        if (blocked(m.x + cx * m.r, m.y + cy * m.r)) { nx -= cx; ny -= cy; hit++ }
+      }
+      if (hit) {
+        let d = Math.hypot(nx, ny)
+        if (d < 0.01 || hit > 9) { nx = 0; ny = -1; d = 1 } else { nx /= d; ny /= d }
+        m.x += nx * 1.2; m.y += ny * 1.2
+        const vn = m.vx * nx + m.vy * ny
+        if (vn < 0) { m.vx -= 1.62 * vn * nx; m.vy -= 1.62 * vn * ny; m.vx *= 0.99; m.vy *= 0.99 }
+      }
+    }
+    if (m.x < m.r) { m.x = m.r; m.vx = Math.abs(m.vx) * 0.7 }
+    if (m.x > W - m.r) { m.x = W - m.r; m.vx = -Math.abs(m.vx) * 0.7 }
+    if (m.y > floorY - m.r) { m.y = floorY - m.r; if (m.vy > 0) m.vy *= -0.55; m.vx *= 0.985 }
+  }
+  for (let i = 0; i < marbles.length; i++) for (let j = i + 1; j < marbles.length; j++) {
+    const a = marbles[i], b = marbles[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r
+    if (d > 0 && d < min) {
+      const nx = dx / d, ny = dy / d, o = (min - d) / 2
+      a.x -= nx * o; a.y -= ny * o; b.x += nx * o; b.y += ny * o
+      const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny
+      if (rv < 0) { const imp = -rv * 0.9; a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny }
+    }
+  }
+}
+function drawMarbles() {
+  for (const m of marbles) {
+    ctx.fillStyle = m.c
+    ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.283); ctx.fill()
+    ctx.fillStyle = 'rgba(255,255,255,.55)'
+    ctx.beginPath(); ctx.arc(m.x - m.r * 0.35, m.y - m.r * 0.38, m.r * 0.3, 0, 6.283); ctx.fill()
+  }
+}
+let cannonKick = 0
+function fireCannon(extra = 0) {
+  const c = E.cannon, a = -0.92 + rand(-0.12, 0.08), sp = (phone ? 10 : 13.5) + extra + rand(-1, 1)
+  addMarble(c.x + Math.cos(a) * 34, c.y - 10 + Math.sin(a) * 34, Math.cos(a) * sp, Math.sin(a) * sp)
+  cannonKick = 1
+}
+function drawCannon() {
+  const c = E.cannon, k = cannonKick * 6
+  ctx.save(); ctx.translate(c.x, c.y - 10); ctx.rotate(-0.92)
+  ctx.fillStyle = '#f28c28'
+  ctx.beginPath(); ctx.roundRect(-8 - k, -9, 42, 18, 6); ctx.fill()
+  ctx.fillStyle = '#1fa99c'; ctx.fillRect(22 - k, -9, 6, 18)
+  ctx.restore()
+  ctx.fillStyle = P.fg
+  ctx.beginPath(); ctx.arc(c.x, c.y, 12, Math.PI, 0); ctx.lineTo(c.x + 14, c.y + 4); ctx.lineTo(c.x - 14, c.y + 4); ctx.fill()
+  ctx.fillStyle = '#ffc83a'; ctx.beginPath(); ctx.arc(c.x, c.y - 2, 3.5, 0, 6.283); ctx.fill()
+}
+
+// ---------- fridge magnets ----------
+let magnets = []
+function drawMagnets() {
+  for (const m of magnets) {
+    m.rot += (m.tr - m.rot) * 0.12
+    const w = Math.sin(m.wob * 20) * m.wob * 0.3; m.wob *= 0.93
+    ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.rot + w)
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.roundRect(-m.S / 2 + 2, -m.S / 2 + 4, m.S, m.S, 7); ctx.fill()
+    ctx.fillStyle = m.col; ctx.beginPath(); ctx.roundRect(-m.S / 2, -m.S / 2, m.S, m.S, 7); ctx.fill()
+    ctx.fillStyle = '#2c322e'; ctx.font = `700 ${m.S * 0.6}px "Space Grotesk", sans-serif`
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(m.ch, 0, 1)
+    ctx.restore()
+  }
+  ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'
+}
+function magnetAt(x, y) {
+  for (let i = magnets.length - 1; i >= 0; i--) { const m = magnets[i]; if (Math.abs(x - m.x) < m.S * 0.62 && Math.abs(y - m.y) < m.S * 0.62) return m }
+  return null
+}
+
+// ---------- espy ----------
+const ink = { pts: Array.from({ length: 18 }, (_, i) => ({ a: (i / 18) * 6.283, r: rand(0.84, 1.14) })), splats: [], squish: 0, blink: 0, nextBlink: 120 }
+function drawInk() {
+  const { x, y, R } = E.ink
+  const br = reduce ? 1 : 1 + Math.sin(frame * 0.03) * 0.03
+  const sq = ink.squish; ink.squish *= 0.9
+  ctx.save(); ctx.translate(x, y); ctx.scale(br * (1 + sq * 0.25), br * (1 - sq * 0.22))
+  ctx.fillStyle = P.fg
+  ctx.beginPath()
+  ink.pts.forEach((p, i) => { const px = Math.cos(p.a) * p.r * R, py = Math.sin(p.a) * p.r * R; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py) })
+  ctx.closePath(); ctx.fill()
+  for (const s of ink.splats) { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill() }
+  if (!reduce && --ink.nextBlink < 0) { ink.blink = 8; ink.nextBlink = 140 + Math.random() * 200 }
+  const shut = ink.blink > 0 ? 0.12 : 1; if (ink.blink > 0) ink.blink--
+  for (const ex of [-R * 0.32, R * 0.36]) {
+    const ey = -R * 0.22, dx = ptr.x - (x + ex), dy = ptr.y - (y + ey), d = Math.hypot(dx, dy) || 1, lk = Math.min(R * 0.09, d * 0.02)
+    ctx.save(); ctx.translate(ex, ey); ctx.scale(1, shut)
+    ctx.fillStyle = P.dark ? '#2b2d27' : '#f3ede2'; ctx.beginPath(); ctx.arc(0, 0, R * 0.2, 0, 6.283); ctx.fill()
+    ctx.fillStyle = P.fg; ctx.beginPath(); ctx.arc((dx / d) * lk, (dy / d) * lk, R * 0.085, 0, 6.283); ctx.fill()
+    ctx.restore()
+  }
+  ctx.restore()
+}
+
+// ---------- karesansui ----------
+const bed = { freq: 5, prog: 0, phase: 'draw', alpha: 1, hold: 0 }
+function bedPoint(t) {
+  const { x, y, R } = E.bed, cr = R * 0.5, pr = R * 0.33
+  return [x + cr * Math.cos(t) + pr * Math.cos(bed.freq * t), y + cr * Math.sin(t) - pr * Math.sin(bed.freq * t)]
+}
+function drawBed() {
+  const { x, y, R } = E.bed
+  ctx.fillStyle = P.dark ? 'rgba(236,229,218,.05)' : 'rgba(255,250,240,.45)'
+  ctx.beginPath(); ctx.arc(x, y, R, 0, 6.283); ctx.fill()
+  ctx.strokeStyle = P.line; ctx.lineWidth = 1
+  for (const k of [1, 0.93, 0.86]) { ctx.beginPath(); ctx.arc(x, y, R * k, 0, 6.283); ctx.stroke() }
+  const STEPS = 260, upto = Math.floor(STEPS * (reduce ? 1 : bed.prog))
+  ctx.globalAlpha = bed.alpha; ctx.strokeStyle = P.accent; ctx.lineWidth = phone ? 1.6 : 2; ctx.lineJoin = 'round'
+  ctx.beginPath()
+  for (let i = 0; i <= upto; i++) { const [px, py] = bedPoint((i / STEPS) * 6.283); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py) }
+  ctx.stroke(); ctx.globalAlpha = 1
+  if (bed.phase === 'draw' && upto > 0) { const [px, py] = bedPoint((upto / STEPS) * 6.283); ctx.fillStyle = '#f0c85a'; ctx.beginPath(); ctx.arc(px, py, phone ? 3.5 : 4.5, 0, 6.283); ctx.fill() }
+}
+function stepBed() {
+  if (bed.phase === 'draw') { bed.prog += 0.004; if (bed.prog >= 1) { bed.prog = 1; bed.phase = 'hold'; bed.hold = 0 } }
+  else if (bed.phase === 'hold') { if (++bed.hold > 160) bed.phase = 'fade' }
+  else { bed.alpha -= 0.015; if (bed.alpha <= 0) { bed.alpha = 1; bed.prog = 0; bed.phase = 'draw'; bed.freq = [3, 4, 5, 6, 7][(Math.random() * 5) | 0] } }
+}
+
+// ---------- fleet ----------
+const ships = []
+let fleetTimer = 40
+function planets() {
+  const { x, y } = E.fleet, s = phone ? 0.8 : 1
+  return [
+    { x: x - 52 * s, y: y + 10 * s, r: 16 * s, fill: '#1e3c96', ring: '#3a96ec' },
+    { x: x + 58 * s, y: y - 20 * s, r: 12 * s, fill: '#8a2a16', ring: '#ff7a45' },
+    { x: x + 18 * s, y: y + 40 * s, r: 7 * s, fill: '#4c5266', ring: '#8a90a6' },
+  ]
+}
+function launch(n) {
+  const ps = planets(), from = Math.random() < 0.7 ? 0 : 1, to = from === 0 ? (Math.random() < 0.6 ? 1 : 2) : 0
+  for (let i = 0; i < n; i++) ships.push({ from, to, t: -i * 0.06, off: rand(-14, 14), col: ps[from].ring })
+}
+function stepFleet() {
+  if (--fleetTimer < 0) { launch(5); fleetTimer = 150 }
+  for (const s of ships) s.t += 0.008
+  while (ships.length && ships[0].t > 1) ships.shift()
+}
+function drawFleet() {
+  const ps = planets()
+  ctx.setLineDash([2, 5]); ctx.strokeStyle = P.line; ctx.lineWidth = 1
+  ctx.beginPath(); ctx.moveTo(ps[0].x, ps[0].y); ctx.lineTo(ps[1].x, ps[1].y); ctx.moveTo(ps[0].x, ps[0].y); ctx.lineTo(ps[2].x, ps[2].y); ctx.stroke(); ctx.setLineDash([])
+  for (const p of ps) {
+    ctx.fillStyle = p.fill; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill()
+    ctx.strokeStyle = p.ring; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 4, 0, 6.283); ctx.stroke()
+  }
+  for (const s of ships) {
+    if (s.t < 0) continue
+    const a = ps[s.from], b = ps[s.to], mx = (a.x + b.x) / 2 - (b.y - a.y) * 0.25 + s.off, my = (a.y + b.y) / 2 + (b.x - a.x) * 0.25 + s.off
+    const t = s.t, u = 1 - t, x = u * u * a.x + 2 * u * t * mx + t * t * b.x, y = u * u * a.y + 2 * u * t * my + t * t * b.y
+    ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.283); ctx.fill()
+  }
+}
+
+// ---------- armoury ----------
+const sparks = []
+let gemI = 0
+function swordGem() { const { x, y, s } = E.sword; return { x, y: y + 10 * s - 70 * s - 28 * s } }
+function sparkBurst(n) {
+  const g = swordGem()
+  for (let i = 0; i < n; i++) { const a = rand(0, 6.283), v = rand(0.6, n > 5 ? 4.5 : 1.4); sparks.push({ x: g.x, y: g.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 0.8, life: rand(40, 80), col: CORES[(Math.random() * 5) | 0] }) }
+}
+function drawSword() {
+  const { x, y, s } = E.sword, bl = 70 * s
+  ctx.save(); ctx.translate(x, y + 10 * s)
+  ctx.fillStyle = P.dark ? '#a7afb8' : '#8b949e'
+  ctx.beginPath(); ctx.moveTo(0, 6 * s); ctx.lineTo(-5 * s, -6 * s); ctx.lineTo(-5 * s, -bl); ctx.lineTo(5 * s, -bl); ctx.lineTo(5 * s, -6 * s); ctx.closePath(); ctx.fill()
+  ctx.fillStyle = P.dark ? '#dde2e7' : '#b4bbc3'; ctx.fillRect(-1.2 * s, -bl, 2.4 * s, bl - 8 * s)
+  ctx.fillStyle = P.dark ? '#d4ac5a' : '#b08a3e'; ctx.beginPath(); ctx.roundRect(-17 * s, -bl - 6 * s, 34 * s, 7 * s, 3 * s); ctx.fill()
+  ctx.fillStyle = P.dark ? '#b07a4f' : '#5a3a22'; ctx.fillRect(-3.5 * s, -bl - 24 * s, 7 * s, 18 * s)
+  const gem = CORES[gemI % 5], glow = reduce ? 0.3 : 0.25 + Math.sin(frame * 0.06) * 0.12
+  ctx.globalAlpha = glow; ctx.fillStyle = gem; ctx.beginPath(); ctx.arc(0, -bl - 28 * s, 13 * s, 0, 6.283); ctx.fill()
+  ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(0, -bl - 28 * s, 5.5 * s, 0, 6.283); ctx.fill()
+  ctx.restore()
+}
+function stepSparks() {
+  if (frame % 50 === 0) sparkBurst(2)
+  for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.vy += 0.04; p.vx *= 0.98; p.life-- }
+  for (let i = sparks.length - 1; i >= 0; i--) if (sparks[i].life <= 0) sparks.splice(i, 1)
+}
+function drawSparks() {
+  for (const p of sparks) { ctx.globalAlpha = Math.min(1, p.life / 30); ctx.fillStyle = p.col; ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3) }
+  ctx.globalAlpha = 1
+}
+
+// ---------- boop ----------
+const boop = { n: 16, on: [], pulse: new Float32Array(16), step: -1, soundUntil: 0 }
+function boopCells() {
+  const left = phone ? 86 : 118, right = phone ? 14 : 28, n = boop.n
+  const span = W - left - right, slot = span / n, size = Math.min(slot - (phone ? 6 : 8), boopH - 26)
+  return Array.from({ length: n }, (_, i) => ({ x: left + slot * i + slot / 2, y: floorY + boopH / 2, s: size }))
+}
+let ac = null
+const SCALE = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880, 988, 1047, 1175, 1319, 1568, 1760]
+function blip(i, vol = 0.12) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)()
+    const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime
+    o.type = 'triangle'; o.frequency.value = SCALE[Math.floor((i * 16) / boop.n) % 16]
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28)
+    o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 0.3)
+  } catch (e) {}
+}
+function stepBoop(now) {
+  const st = Math.floor(now / 210) % boop.n
+  if (st !== boop.step) {
+    boop.step = st
+    if (boop.on[st]) { boop.pulse[st] = 1; if (now < boop.soundUntil) blip(st, 0.07) }
+  }
+  for (let i = 0; i < boop.n; i++) boop.pulse[i] *= 0.9
+}
+function drawBoop() {
+  ctx.fillStyle = P.dark ? 'rgba(236,229,218,.04)' : 'rgba(44,50,46,.04)'
+  ctx.fillRect(0, floorY, W, boopH)
+  ctx.fillStyle = P.line; ctx.fillRect(0, floorY, W, 1)
+  boopCells().forEach((c, i) => {
+    const on = boop.on[i], p = boop.pulse[i], s = c.s * (1 + p * 0.28), col = NOTES[Math.floor(i / (boop.n / 4)) % 4]
+    ctx.globalAlpha = on ? 0.55 + p * 0.45 : 1
+    ctx.fillStyle = on ? col : 'transparent'
+    ctx.beginPath(); ctx.roundRect(c.x - s / 2, c.y - s / 2, s, s, s * 0.28)
+    if (on) ctx.fill(); else { ctx.strokeStyle = P.line; ctx.lineWidth = 1.5; ctx.stroke() }
+    if (i === boop.step && !reduce) { ctx.globalAlpha = 0.5; ctx.fillStyle = P.muted; ctx.beginPath(); ctx.arc(c.x, c.y + c.s / 2 + 6, 1.8, 0, 6.283); ctx.fill() }
+  })
+  ctx.globalAlpha = 1
+}
+
+// ---------- WOTD + HEIG ----------
+const wotd = { wi: 1, ci: 0, phase: 'type', hold: 0, tick: 0 }
+function stepWotd() {
+  if (++wotd.tick % 7) return
+  const w = WORDS[wotd.wi]
+  if (wotd.phase === 'type') { if (++wotd.ci >= w.length) { wotd.phase = 'hold'; wotd.hold = 0 } }
+  else if (wotd.phase === 'hold') { if (++wotd.hold > 60) wotd.phase = 'erase' }
+  else if (--wotd.ci <= 0) { wotd.phase = 'type'; wotd.wi = (wotd.wi + 1) % WORDS.length }
+}
+function drawWotd() {
+  const { x, y, size } = E.wotd, w = WORDS[wotd.wi], shown = reduce ? w : w.slice(0, wotd.ci)
+  ctx.font = `italic 400 ${size}px "Instrument Serif", serif`; ctx.textAlign = 'center'
+  ctx.fillStyle = P.muted
+  const pre = "today's word is ", full = pre + w, fw = ctx.measureText(full).width, pw = ctx.measureText(pre).width
+  ctx.textAlign = 'left'
+  ctx.fillText(pre, x - fw / 2, y)
+  ctx.fillStyle = P.fg; ctx.fillText(shown + (reduce || Math.floor(frame / 25) % 2 ? '' : '_'), x - fw / 2 + pw, y)
+  E.wotd.w = fw
+}
+let heigWob = 0
+function drawHeig() {
+  const { x, y } = E.heig, r = (phone ? 18 : 24) * (1 + (reduce ? 0 : Math.sin(frame * 0.02) * 0.12) + heigWob * 0.3)
+  heigWob *= 0.92
+  ctx.strokeStyle = P.faint; ctx.lineWidth = 1.5; ctx.setLineDash([3, 5])
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.stroke(); ctx.setLineDash([])
+  ctx.fillStyle = P.faint; ctx.font = '600 13px "Space Grotesk", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.fillText('?', x, y + 1); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'
+}
+
+// ---------- labels ----------
+const tags = {}
+function makeTags() {
+  const root = document.getElementById('tags')
+  for (const a of Hoe.APPS) {
+    const el = document.createElement(a.href ? 'a' : 'span')
+    if (a.href) { el.href = a.href; el.target = '_top' }
+    el.className = 'tag' + (a.href ? '' : ' soon')
+    el.innerHTML = `<span class="nm">${a.name}${a.href ? '' : ' - soon'}</span><span class="more">${a.blurb}</span>${a.href ? '<span class="go">play &rarr;</span>' : ''}`
+    root.append(el)
+    tags[a.kind] = { el, x: -1, y: -1, w: 0, h: 0, timer: 0 }
+  }
+  for (const k in tags) {
+    tags[k].el.addEventListener('mouseenter', () => measureTag(k))
+    tags[k].el.addEventListener('mouseleave', () => measureTag(k))
+  }
+}
+function measureTag(k) { const t = tags[k]; t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; t.x = -1 }
+function openTag(k, ms = 3500) {
+  const t = tags[k]; if (!t) return
+  for (const o in tags) if (o !== k && tags[o].el.classList.contains('open')) { tags[o].el.classList.remove('open'); measureTag(o) }
+  t.el.classList.add('open'); measureTag(k)
+  clearTimeout(t.timer); t.timer = setTimeout(() => { t.el.classList.remove('open'); measureTag(k) }, ms)
+}
+function anchors() {
+  const sg = swordGem(), c = E.cannon
+  return {
+    boids: [E.flock.x, E.flock.y - 34, 'above'],
+    magnets: [magnets.reduce((s, m) => s + m.x, 0) / 3, Math.max(...magnets.map((m) => m.y)) + magnets[0].S * 0.75, 'below'],
+    word: [E.wotd.x, E.wotd.y + 12, 'below'],
+    ink: [E.ink.x, E.ink.y + E.ink.R * 1.25, 'below'],
+    garden: [E.bed.x, E.bed.y + E.bed.R + 10, 'below'],
+    boop: [phone ? 8 : 16, floorY + boopH / 2, 'left'],
+    silt: [E.spout.x + 26, E.spout.y + 2, 'right'],
+    armoury: phone ? [sg.x + 14, sg.y - 18, 'abovel'] : [sg.x, sg.y - 22, 'above'],
+    fleet: [E.fleet.x, E.fleet.y + (phone ? 62 : 74), 'below'],
+    boing: phone ? [c.x + 26, c.y - 4, 'right'] : [c.x + 16, c.y - 62, 'abovel'],
+    idle: [E.heig.x, E.heig.y + (phone ? 26 : 34), 'below'],
+  }
+}
+function positionTags(force) {
+  const an = anchors()
+  for (const k in tags) {
+    const t = tags[k], [ax, ay, mode] = an[k]
+    if (force || !t.w) measureTag(k)
+    let x = mode === 'left' ? ax : mode === 'right' ? ax : mode === 'abovel' ? ax - 10 : ax - t.w / 2
+    let y = mode === 'above' || mode === 'abovel' ? ay - t.h : mode === 'left' || mode === 'right' ? ay - t.h / 2 : ay
+    x = clamp(x, 8, W - t.w - 8); y = clamp(y, 58, H - t.h - 6)
+    if (Math.abs(x - t.x) > 0.4 || Math.abs(y - t.y) > 0.4) { t.x = x; t.y = y; t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` }
+  }
+}
+
+// ---------- hit tests + pokes ----------
+function hitAt(x, y) {
+  const m = magnetAt(x, y); if (m) return { kind: 'magnets', m }
+  if (y > floorY) { const cs = boopCells(); for (let i = 0; i < cs.length; i++) if (Math.abs(x - cs[i].x) < cs[i].s * 0.7) return { kind: 'boop', i }; return null }
+  const d = (a, b) => Math.hypot(x - a, y - b)
+  if (d(E.cannon.x, E.cannon.y - 10) < 34) return { kind: 'boing' }
+  if (d(E.ink.x, E.ink.y) < E.ink.R * 1.25) return { kind: 'ink' }
+  if (d(E.bed.x, E.bed.y) < E.bed.R + 6) return { kind: 'garden' }
+  if (planets().some((p) => d(p.x, p.y) < p.r + 14)) return { kind: 'fleet' }
+  if (Math.abs(x - E.spout.x) < 24 && y > E.spout.y - 8 && y < E.spout.y + 30) return { kind: 'silt' }
+  const g = swordGem(); if (Math.abs(x - g.x) < 22 && y > g.y - 18 && y < E.sword.y + 8) return { kind: 'armoury' }
+  if (d(E.heig.x, E.heig.y) < 34) return { kind: 'idle' }
+  if (Math.abs(x - E.wotd.x) < (E.wotd.w || 200) / 2 + 10 && Math.abs(y - E.wotd.y + E.wotd.size * 0.3) < E.wotd.size * 0.7) return { kind: 'word' }
+  for (const b of boids) if (Math.abs(b.x - x) < 16 && Math.abs(b.y - y) < 16) return { kind: 'boids' }
+  return null
+}
+function poke(h, x, y) {
+  openTag(h.kind)
+  switch (h.kind) {
+    case 'boids': scatter(x, y); break
+    case 'magnets': h.m.wob = 1; h.m.tr = rand(-0.3, 0.3); break
+    case 'word': wotd.wi = (wotd.wi + 1) % WORDS.length; wotd.ci = 0; wotd.phase = 'type'; break
+    case 'ink': ink.squish = 1; ink.blink = 8; if (ink.splats.length < 6) { const a = rand(0, 6.283); ink.splats.push({ x: Math.cos(a) * E.ink.R * 1.5, y: Math.sin(a) * E.ink.R * 1.2, r: rand(2, 5) }) } break
+    case 'garden': bed.prog = 0; bed.alpha = 1; bed.phase = 'draw'; bed.freq = [3, 4, 6, 7][(Math.random() * 4) | 0]; break
+    case 'boop': boop.on[h.i] = !boop.on[h.i]; boop.pulse[h.i] = 1; blip(h.i); boop.soundUntil = performance.now() + 210 * boop.n * 4; break
+    case 'silt': burst = 70; break
+    case 'armoury': gemI++; sparkBurst(36); break
+    case 'fleet': launch(14); break
+    case 'boing': fireCannon(2); break
+    case 'idle': heigWob = 1; break
+  }
+}
+
+// ---------- input ----------
+let drag = null
+function wake(ms = 2500) { awakeUntil = performance.now() + ms; dirty = true; hideHint() }
+let hintGone = false
+function hideHint() { if (!hintGone) { hintGone = true; document.getElementById('hint').style.opacity = 0 } }
+cv.addEventListener('pointerdown', (e) => {
+  cv.setPointerCapture(e.pointerId)
+  const x = e.clientX, y = e.clientY
+  Object.assign(ptr, { x, y, in: true, t: performance.now() }); wake()
+  const h = hitAt(x, y)
+  if (h && h.kind === 'magnets') { drag = { type: 'magnet', m: h.m, ox: x - h.m.x, oy: y - h.m.y, x0: x, y0: y, moved: false }; magnets.push(magnets.splice(magnets.indexOf(h.m), 1)[0]); cv.className = 'grab'; return }
+  drag = { type: 'maybe', x0: x, y0: y, hit: h, moved: false }
+})
+cv.addEventListener('pointermove', (e) => {
+  const x = e.clientX, y = e.clientY
+  Object.assign(ptr, { x, y, in: true, t: performance.now() }); wake()
+  if (drag) {
+    if (Math.hypot(x - drag.x0, y - drag.y0) > 8) drag.moved = true
+    if (drag.type === 'magnet') { const m = drag.m; m.x = clamp(x - drag.ox, 20, W - 20); m.y = clamp(y - drag.oy, 60, floorY - 20); m.tr = clamp(e.movementX * 0.03, -0.4, 0.4) }
+    else if (drag.moved && (!drag.hit || drag.hit.kind === 'boids')) { drag.type = 'pour'; if (y < floorY) pourAt(x, y) }
+    return
+  }
+  const h = hitAt(x, y)
+  cv.className = h ? 'poke' : ''
+  if (h && h.kind !== 'boids' && h.kind !== 'boop') openTag(h.kind, 1200)
+})
+function up(e) {
+  if (!drag) return
+  const x = e.clientX, y = e.clientY
+  if (drag.type === 'magnet') { drag.m.tr = rand(-0.18, 0.18); if (!drag.moved) poke({ kind: 'magnets', m: drag.m }, x, y) }
+  else if (drag.type === 'maybe' && !drag.moved) {
+    if (drag.hit) poke(drag.hit, x, y)
+    else if (y < floorY - 10) { addMarble(x, y, rand(-1, 1), 0); openTag('boing', 1500) }
+  }
+  if (e.pointerType !== 'mouse') ptr.in = true
+  drag = null; cv.className = ''
+}
+cv.addEventListener('pointerup', up)
+cv.addEventListener('pointercancel', up)
+cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') ptr.in = false })
+
+// ---------- loop ----------
+let cannonTimer = 140
+function step(now) {
+  frame++
+  if (!reduce) spout()
+  if (drag && drag.type === 'pour' && ptr.y < floorY) pourAt(ptr.x, ptr.y)
+  stepSand(); stepBoids(); stepMarbles(); stepBed(); stepFleet(); stepSparks(); stepBoop(now); stepWotd()
+  if (!reduce && --cannonTimer < 0) { if (marbles.length < 8) fireCannon(); cannonTimer = 260 + Math.random() * 200 }
+  cannonKick *= 0.85
+}
+function draw() {
+  ctx.clearRect(0, 0, W, H)
+  drawBed(); drawFleet(); drawHeig(); drawSword()
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'
+  for (const g of L.segs) { ctx.font = g.st === 's' ? FS(L.fs) : FB(L.fs); ctx.fillStyle = g.st === 's' ? P.accent : P.fg; ctx.fillText(g.t, g.x, g.y) }
+  drawSand(); drawSpout(); drawWotd(); drawMarbles(); drawInk(); drawCannon(); drawMagnets(); drawBoop(); drawSparks(); drawBoids()
+}
+function loop(now) {
+  requestAnimationFrame(loop)
+  const live = !reduce || now < awakeUntil
+  if (!live && !dirty) return
+  if (live) step(now)
+  draw(); positionTags(false); dirty = false
+}
+
+// ---------- chrome ----------
+function chrome() {
+  const list = document.getElementById('list'), btn = document.getElementById('allBtn')
+  list.innerHTML = Hoe.APPS.map((a) => a.href
+    ? `<a href="${a.href}" target="_top"><strong>${a.name}</strong><small>${a.blurb}</small><em>play &rarr;</em></a>`
+    : `<div class="soon"><strong>${a.name}</strong><small>${a.blurb}</small><em>soon</em></div>`).join('')
+  btn.addEventListener('click', (e) => { e.stopPropagation(); list.hidden = !list.hidden; btn.setAttribute('aria-expanded', String(!list.hidden)) })
+  document.addEventListener('pointerdown', (e) => { if (!list.hidden && !list.contains(e.target) && !btn.contains(e.target)) { list.hidden = true; btn.setAttribute('aria-expanded', 'false') } })
+  document.getElementById('theme').addEventListener('click', () => { Hoe.setDark(!Hoe.dark.current); readPal() })
+}
+
+chrome(); makeTags(); readPal()
+const fontsReady = Promise.race([
+  Promise.all([document.fonts.load('700 100px "Space Grotesk"'), document.fonts.load('italic 400 100px "Instrument Serif"')]),
+  new Promise((r) => setTimeout(r, 1800)),
+])
+fontsReady.then(() => {
+  layout()
+  requestAnimationFrame(loop)
+  let rt = 0
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 120) })
+  document.fonts.addEventListener('loadingdone', () => layout())
+  setTimeout(hideHint, 9000)
+})
+})()
+</script>
+</body>
+</html>

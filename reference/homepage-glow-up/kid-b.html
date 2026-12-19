@@ -1,0 +1,439 @@
+<!doctype html>
+<!-- PROTOTYPE - throwaway. Kid's launcher B: "Console", a home screen with a row you browse. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>home of ed - console</title>
+<link rel="stylesheet" href="shared.css" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" />
+<style>
+  :root {
+    --chrome: #efe6d8; --chrome-ink: #3a332c; --pill: rgba(255, 251, 243, 0.92); --pill-ink: #3a332c;
+    --bar: 92px; --side: 16px; --tile: 136px;
+    --spring: cubic-bezier(0.28, 1.9, 0.42, 1);
+    --win-mix: #fbf6ec; --win-amt: 20%;
+    --c: #e8b45c; --ink: #43290f;
+  }
+  :root[data-theme='dark'] {
+    --chrome: #1f1e1a; --chrome-ink: #efe6d8; --pill: rgba(29, 27, 23, 0.86); --pill-ink: #f1e8da;
+    --win-mix: #1b1c18; --win-amt: 26%;
+  }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    height: 100dvh; display: grid; grid-template-rows: var(--bar) minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+    background: var(--chrome); color: var(--ink);
+    font-family: 'Fredoka', 'Space Grotesk', system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+    transition: color 0.4s ease;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  /* ---------- the screen colour: one layer per app, crossfaded ---------- */
+  .screens { position: fixed; inset: 0; z-index: 0; }
+  .scr {
+    --tile-c: var(--c); --decor: linear-gradient(transparent, transparent);
+    position: absolute; inset: 0; opacity: 0; transition: opacity 0.55s ease;
+    background: var(--decor), var(--tile-c);
+  }
+  :root[data-theme='dark'] .scr, :root[data-theme='dark'] .sq { --tile-c: color-mix(in oklab, var(--c) 72%, #0d0c0a); }
+  .scr.on { opacity: 1; }
+  .grain {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: url('paper.webp') center / cover;
+    filter: grayscale(1) brightness(0.58) contrast(1.18);
+    mix-blend-mode: soft-light; opacity: 0.35;
+  }
+  :root[data-theme='dark'] .grain { opacity: 0.16; }
+  .bar, .hero, .shelf { position: relative; z-index: 2; }
+
+  /* ---------- per-app skins (screen and tiles) ---------- */
+  .k-boids { --decor: radial-gradient(ellipse 80px 28px at 78% 12%, rgba(255,255,255,.5) 96%, transparent), radial-gradient(ellipse 50px 20px at 70% 14%, rgba(255,255,255,.5) 96%, transparent), radial-gradient(ellipse 140px 40px at 6% 60%, rgba(255,255,255,.3) 96%, transparent); }
+  .k-magnets { --decor: radial-gradient(circle at 94% 8%, rgba(255,255,255,.18) 0 90px, transparent 91px), radial-gradient(circle at 3% 70%, rgba(255,255,255,.14) 0 120px, transparent 121px); }
+  .k-word { --decor: repeating-conic-gradient(from 0deg at 50% 40%, rgba(255,255,255,.18) 0 5deg, transparent 5deg 10deg); }
+  .k-ink { --decor: radial-gradient(circle at 92% 10%, rgba(70,15,45,.18) 0 60px, transparent 61px), radial-gradient(circle at 84% 20%, rgba(70,15,45,.18) 0 14px, transparent 15px), radial-gradient(circle at 4% 64%, rgba(255,255,255,.2) 0 90px, transparent 91px); }
+  .k-garden { --decor: repeating-radial-gradient(circle at 100% 100%, rgba(255,255,255,.13) 0 4px, transparent 4px 20px); }
+  .k-boop { --decor: radial-gradient(circle at 4% 6%, #ff7a6b 0 18%, transparent 46%), radial-gradient(circle at 98% 10%, #ffc93c 0 18%, transparent 44%), radial-gradient(circle at 6% 98%, #3fd49a 0 20%, transparent 48%), radial-gradient(circle at 100% 100%, #ff8fc4 0 16%, transparent 42%); }
+  .k-silt { --decor: radial-gradient(ellipse 120% 30% at 20% 104%, rgba(255,255,255,.28) 0 60%, transparent 61%), radial-gradient(ellipse 90% 24% at 92% 106%, rgba(120,70,20,.18) 0 60%, transparent 61%), radial-gradient(circle at 90% 12%, rgba(255,250,230,.5) 0 40px, transparent 41px); }
+  .k-armoury { --decor: radial-gradient(circle at 88% 10%, #f6c94f 0 3px, transparent 4px), radial-gradient(circle at 80% 18%, #f6c94f 0 2px, transparent 3px), radial-gradient(circle at 8% 70%, #f6c94f 0 2.5px, transparent 3.5px), radial-gradient(circle at 16% 78%, #f6c94f 0 1.5px, transparent 2.5px), radial-gradient(circle at 50% 0%, rgba(246,201,79,.25), transparent 60%); --btn: #f6c94f; --btn-ink: #4a2a78; }
+  .k-fleet { --decor: radial-gradient(circle, rgba(255,255,255,.9) 0 1.3px, transparent 2px) 0 0 / 53px 61px, radial-gradient(circle, rgba(255,255,255,.5) 0 1px, transparent 1.6px) 21px 33px / 37px 43px, radial-gradient(circle at 94% 22%, #e0573a 0 46px, transparent 47px); }
+  .k-boing { --decor: radial-gradient(circle, rgba(255,138,61,.95) 0 8px, transparent 9px) 0 0 / 96px 96px, radial-gradient(circle, rgba(255,255,255,.2) 0 5px, transparent 6px) 48px 48px / 96px 96px; }
+  .k-idle { --decor: radial-gradient(circle at calc(88% + 14px) calc(14% - 10px), var(--tile-c) 0 25px, transparent 26px), radial-gradient(circle at 88% 14%, #fff4cf 0 28px, transparent 29px), radial-gradient(circle, rgba(255,255,255,.6) 0 1.2px, transparent 2px) 0 0 / 47px 53px; }
+
+  /* ---------- top bar: calm, warm pills ---------- */
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--side); }
+  .mark {
+    display: block; height: 52px; line-height: 52px; padding: 0 20px; border-radius: 30px; white-space: nowrap;
+    background: var(--pill); color: var(--pill-ink); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08);
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: -0.02em;
+  }
+  .mark i { font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 1.14em; padding: 0 0.12em 0 0.06em; }
+  .who {
+    display: flex; align-items: center; gap: 12px; height: 72px; padding: 0 4px 0 20px; border-radius: 40px;
+    background: var(--pill); color: var(--pill-ink); font-weight: 600; font-size: 20px;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08); transition: transform 0.5s var(--spring);
+  }
+  .avatar { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: block; box-shadow: 0 0 0 3px #f3a53c; }
+  .avatar svg, .mini svg { display: block; width: 100%; height: 100%; }
+
+  /* ---------- hero: the selected app, big ---------- */
+  .hero {
+    display: grid; min-height: 0; padding: 4px var(--side) 0;
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: 'win win' 'name play'; gap: 14px 12px;
+  }
+  .hero-text { display: contents; }
+  .win {
+    grid-area: win; position: relative; display: block; min-height: 0; overflow: hidden; border-radius: 30px;
+    background: var(--win, color-mix(in oklab, var(--c) var(--win-amt), var(--win-mix)));
+    box-shadow: 0 0 0 6px color-mix(in oklab, var(--c) 55%, #fffaf0), 0 20px 36px -20px rgba(0, 0, 0, 0.55);
+    margin: 6px; transition: transform 0.55s var(--spring), background 0.5s ease, box-shadow 0.5s ease;
+  }
+  :root[data-theme='dark'] .win { box-shadow: 0 0 0 6px color-mix(in oklab, var(--c) 55%, #1b1a16), 0 20px 36px -20px rgba(0, 0, 0, 0.8); }
+  .win canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .snooze { position: absolute; inset: 0; display: none; place-items: center; }
+  .snooze svg { width: min(70%, 320px); height: auto; overflow: visible; }
+  .is-soon .snooze { display: grid; }
+  .is-soon .win canvas { display: none; }
+  .chip {
+    grid-area: win; align-self: start; justify-self: start; z-index: 3; margin: 18px;
+    display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 18px 0 6px; border-radius: 30px;
+    background: var(--pill); color: var(--pill-ink); font-weight: 600; font-size: 18px;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1); transition: opacity 0.3s ease, transform 0.5s var(--spring);
+  }
+  .chip .mini { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex: none; }
+  .chip em { font-style: normal; font-weight: 500; opacity: 0.6; font-size: 15px; }
+  .chip .ico { width: 22px; height: 22px; margin-left: -4px; color: #e08a2c; flex: none; }
+  .chip.hide { opacity: 0; transform: translateY(-10px) scale(0.9); }
+  .name {
+    grid-area: name; align-self: center; margin: 0 0 0 6px; min-width: 0;
+    font-weight: 700; font-size: 54px; line-height: 0.92; letter-spacing: -0.01em; color: var(--ink);
+    text-shadow: 0 3px 0 rgba(0, 0, 0, 0.1); transition: color 0.4s ease;
+  }
+  .name small { display: block; font-size: 18px; font-weight: 600; opacity: 0.8; margin-top: 6px; text-shadow: none; letter-spacing: 0; }
+  .blurb { display: none; margin: -6px 0 0; font-size: 22px; font-weight: 500; line-height: 1.3; opacity: 0.8; max-width: 24ch; color: var(--ink); }
+  .pop { animation: pop 0.55s var(--spring); }
+  @keyframes pop { 0% { transform: scale(0.82) translateY(8px); opacity: 0.2; } 100% { transform: none; opacity: 1; } }
+  .play {
+    grid-area: play; align-self: center; position: relative;
+    display: flex; align-items: center; gap: 10px; height: 92px; padding: 0 30px 0 22px; border-radius: 50px;
+    background: var(--btn, #fffaf0); color: var(--btn-ink, color-mix(in oklab, var(--c) 58%, #000));
+    font-weight: 700; font-size: 28px; cursor: pointer;
+    box-shadow: 0 8px 0 color-mix(in oklab, var(--c) 42%, #000), 0 20px 30px -12px rgba(0, 0, 0, 0.5);
+    transition: transform 0.55s var(--spring), box-shadow 0.2s ease, background 0.4s ease, color 0.4s ease;
+  }
+  .play svg { width: 44px; height: 44px; flex: none; }
+  .play::after { content: ''; position: absolute; inset: -5px; border-radius: 50px; border: 5px solid var(--btn, #fffaf0); opacity: 0; pointer-events: none; }
+  .play.ring::after { animation: ring 1.5s ease-out 2; }
+  @keyframes ring { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(1.2, 1.4); opacity: 0; } }
+  .is-soon .play { cursor: default; background: color-mix(in oklab, var(--c) 40%, #fffaf0); box-shadow: 0 8px 0 color-mix(in oklab, var(--c) 50%, #000); }
+
+  .press.down { transform: translateY(6px) scale(0.92); transition-duration: 0.08s; }
+  .play.down { box-shadow: 0 2px 0 color-mix(in oklab, var(--c) 42%, #000), 0 8px 14px -8px rgba(0, 0, 0, 0.5); }
+  .win.down { transform: scale(0.97); }
+
+  /* ---------- the row ---------- */
+  .shelf { padding: 10px 0 18px; min-width: 0; }
+  .row {
+    display: flex; gap: 18px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+    padding: 26px calc(50% - var(--tile) / 2) 10px; scroll-snap-type: x mandatory; scrollbar-width: none;
+  }
+  .row::-webkit-scrollbar { display: none; }
+  .tile { flex: none; width: var(--tile); scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; }
+  .sq {
+    --tile-c: var(--c); --decor: linear-gradient(transparent, transparent);
+    position: relative; width: var(--tile); height: var(--tile); border-radius: 30px; padding: 9px;
+    background: var(--decor), var(--tile-c); background-size: auto;
+    box-shadow: 0 0 0 3px rgba(255, 250, 240, 0.55), 0 8px 0 rgba(0, 0, 0, 0.14);
+    transition: transform 0.5s var(--spring), box-shadow 0.3s ease, filter 0.3s ease;
+  }
+  .sq .tw { position: relative; width: 100%; height: 100%; border-radius: 22px; overflow: hidden; background: var(--win, color-mix(in oklab, var(--c) var(--win-amt), var(--win-mix))); }
+  .sq canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .sq .sl { position: absolute; inset: 0; display: grid; place-items: center; }
+  .sq .sl svg { width: 72%; }
+  .tile:not(.on) .sq { filter: saturate(0.9); }
+  .tile.on .sq {
+    transform: translateY(-6px) scale(1.17);
+    box-shadow: 0 0 0 5px #fffaf0, 0 0 0 8px color-mix(in oklab, var(--c) 50%, #000), 0 18px 26px -10px rgba(0, 0, 0, 0.55);
+  }
+  .tile.down .sq { transform: translateY(2px) scale(1.04); transition-duration: 0.08s; }
+  .tile:not(.on).down .sq { transform: scale(0.9); }
+  .lbl { font-size: 17px; font-weight: 600; color: var(--ink); opacity: 0.85; white-space: nowrap; transition: transform 0.5s var(--spring), opacity 0.3s, color 0.4s; }
+  .tile.on .lbl { transform: translateY(10px); opacity: 1; font-weight: 700; }
+  .tile .new { position: absolute; top: -10px; right: -10px; z-index: 2; height: 28px; padding: 0 10px; border-radius: 14px; display: flex; align-items: center; gap: 4px; background: #fffaf0; color: #3a2a18; font-size: 13px; font-weight: 700; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+  .tile .new svg { width: 14px; height: 14px; color: #e08a2c; }
+
+  /* ---------- arrival ---------- */
+  body:not(.ready) .tile { transform: translateX(80px); opacity: 0; }
+  body:not(.ready) .hero { transform: translateY(24px); opacity: 0; }
+  body:not(.ready) .play { transform: scale(0.3); }
+  .tile { transition: transform 0.7s var(--spring), opacity 0.4s ease; }
+  body.arriving .tile { transition-delay: calc(var(--i) * 45ms + 0.15s); }
+  .hero { transition: transform 0.7s var(--spring), opacity 0.4s ease; }
+  body.arriving .play { transition-delay: 0.35s; }
+
+  /* ---------- desktop ---------- */
+  @media (min-width: 900px) {
+    :root { --bar: 104px; --side: 56px; --tile: 168px; }
+    .mark { height: 58px; line-height: 58px; font-size: 28px; padding: 0 24px; }
+    .hero { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'text win'; gap: 56px; padding-top: 0; }
+    .hero-text { grid-area: text; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 22px; min-width: 0; }
+    .chip { margin: 0; height: 52px; font-size: 20px; }
+    .name { font-size: 108px; margin: 0; align-self: stretch; }
+    .blurb { display: block; }
+    .play { height: 104px; font-size: 34px; padding: 0 40px 0 30px; align-self: flex-start; margin-top: 8px; }
+    .play svg { width: 52px; height: 52px; }
+    .shelf { padding: 4px 0 22px; }
+    .row { padding: 30px var(--side) 12px; scroll-padding-inline: var(--side); gap: 26px; }
+    .tile { scroll-snap-align: start; }
+    .lbl { font-size: 19px; }
+    .hint { display: flex; }
+  }
+  @media (min-width: 900px) and (max-height: 720px) { :root { --tile: 140px; } .name { font-size: 84px; } }
+  .hint { display: none; position: absolute; right: var(--side); top: -14px; gap: 8px; align-items: center; font-size: 15px; font-weight: 600; color: var(--ink); opacity: 0.7; }
+  .hint kbd { font: 700 13px 'Fredoka', sans-serif; min-width: 30px; height: 26px; padding: 0 7px; border-radius: 8px; display: grid; place-items: center; background: var(--pill); color: var(--pill-ink); box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition-duration: 0.01s !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="screens" id="screens" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="bar">
+  <span class="mark" aria-label="home of ed">home <i>of</i> ed</span>
+  <a class="who press" href="#choose-player" aria-label="Robin is playing. Tap to change player">Robin <span class="avatar" id="avatar"></span></a>
+</header>
+
+<section class="hero" id="hero">
+  <div class="hero-text">
+    <div class="chip" id="chip"></div>
+    <h1 class="name" id="hname"></h1>
+    <p class="blurb" id="blurb"></p>
+    <a class="play press" id="hplay" target="_top"></a>
+  </div>
+  <a class="win press" id="hwin" target="_top"><canvas id="hcv"></canvas><div class="snooze" id="snooze"></div></a>
+</section>
+
+<section class="shelf">
+  <div class="hint" aria-hidden="true"><kbd>&larr;</kbd><kbd>&rarr;</kbd> pick <kbd>enter</kbd> play</div>
+  <div class="row" id="row" role="listbox" aria-label="All the toys"></div>
+</section>
+
+<script src="shared.js"></script>
+<script>
+const LOOK = {
+  silt:    { c: '#e8b45c', ink: '#43290f' },
+  boids:   { c: '#58b3ea', ink: '#0d3049' },
+  magnets: { c: '#ee5d4a', ink: '#fff8ee' },
+  word:    { c: '#f6c443', ink: '#4a3405' },
+  ink:     { c: '#f08abb', ink: '#4a1330' },
+  garden:  { c: '#5e9c55', ink: '#f8fff0' },
+  boop:    { c: '#a68aff', ink: '#2a1a58' },
+  armoury: { c: '#5a3594', ink: '#f6c94f' },
+  fleet:   { c: '#18244f', ink: '#eef2ff', win: '#dde4fa' },
+  boing:   { c: '#14a097', ink: '#fffaf0' },
+  idle:    { c: '#8f8ea6', ink: '#f6f4fb' },
+}
+const FACE = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#ffc35a"/><circle cx="32" cy="40" r="18" fill="#f6cfad"/><path d="M13 40 C11 22 22 15 32 15 C44 15 53 22 51 40 C48 31 40 27 33 28 C27 29 22 27 20 24 C18 30 15 34 13 40Z" fill="#8a4a28"/><circle cx="25.5" cy="42" r="2.3" fill="#2c2420"/><circle cx="38.5" cy="42" r="2.3" fill="#2c2420"/><circle cx="21" cy="47.5" r="3" fill="#f29a86" opacity=".7"/><circle cx="43" cy="47.5" r="3" fill="#f29a86" opacity=".7"/><path d="M27.5 49 Q32 53 36.5 49" stroke="#2c2420" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`
+const PLAY = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 9.5 Q12 8 12 11.5 V36.5 Q12 40 15 38.5 L38 26.3 Q41 24 38 21.7 Z" fill="currentColor"/></svg>`
+const LOOP = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M18 2.5v4h-4"/></svg>`
+const MOON = `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 8 A17 17 0 1 0 40 32 A14 14 0 1 1 30 8Z" fill="currentColor"/></svg>`
+const SLEEPY = (zz) => `<svg viewBox="0 0 320 260" aria-hidden="true">
+  <path d="M70 190 C50 130 90 70 160 70 C232 70 272 128 252 190 C240 226 80 226 70 190Z" fill="#fffaf0" opacity=".92"/>
+  <path d="M112 150 Q126 162 140 150" stroke="#4b4a5e" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M180 150 Q194 162 208 150" stroke="#4b4a5e" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <circle cx="160" cy="180" r="7" fill="#4b4a5e" opacity=".6"/>
+  <circle cx="104" cy="172" r="10" fill="#f2a0b4" opacity=".5"/><circle cx="216" cy="172" r="10" fill="#f2a0b4" opacity=".5"/>
+  ${zz ? '<g fill="#6a6986" font-family="Fredoka" font-weight="700"><text x="238" y="86" font-size="30" opacity=".7">z</text><text x="256" y="58" font-size="40" opacity=".85">z</text><text x="276" y="26" font-size="50">Z</text></g>' : ''}
+</svg>`
+
+document.getElementById('avatar').innerHTML = FACE
+document.getElementById('snooze').innerHTML = SLEEPY(true)
+
+const LAST = 'silt'
+// recently played first, like a console; the sleeping one waits at the end
+const order = [Hoe.APPS.find((a) => a.kind === LAST), ...Hoe.APPS.filter((a) => a.kind !== LAST)]
+const row = document.getElementById('row')
+const screens = document.getElementById('screens')
+const hero = document.getElementById('hero')
+const chip = document.getElementById('chip')
+const hname = document.getElementById('hname')
+const blurb = document.getElementById('blurb')
+const hplay = document.getElementById('hplay')
+const hwin = document.getElementById('hwin')
+const hcv = document.getElementById('hcv')
+const desk = () => innerWidth >= 900
+
+const items = order.map((app, i) => {
+  const look = LOOK[app.kind]
+  const scr = document.createElement('div')
+  scr.className = `scr k-${app.kind}`
+  scr.style.setProperty('--c', look.c)
+  screens.append(scr)
+  const t = document.createElement(app.href ? 'a' : 'div')
+  t.className = 'tile'
+  t.style.setProperty('--i', i)
+  t.style.setProperty('--c', look.c)
+  if (look.win && !Hoe.dark.current) t.style.setProperty('--win', look.win)
+  if (app.href) { t.href = app.href; t.target = '_top' }
+  t.setAttribute('role', 'option')
+  t.setAttribute('aria-label', app.name)
+  t.innerHTML = `<div class="sq k-${app.kind}">
+      ${i === 0 ? `<span class="new">${LOOP.replace('class="ico"', '')}2 days</span>` : ''}
+      <div class="tw">${app.href ? '<canvas></canvas>' : `<div class="sl">${SLEEPY(false)}</div>`}</div>
+    </div><span class="lbl">${app.name}</span>`
+  row.append(t)
+  return { app, look, scr, el: t, cv: t.querySelector('canvas'), handle: null }
+})
+
+function zoomFor(w, h, lw, lh) { return Math.max(w / lw, h / lh) }
+
+function still(it) {
+  if (!it.cv) return
+  if (it.handle) it.handle.stop()
+  it.handle = Hoe.start(it.cv, it.app.kind, { zoom: zoomFor(it.cv.clientWidth, it.cv.clientHeight, 170, 170), still: true })
+}
+
+let heroHandle = null
+function startHero(it) {
+  if (heroHandle) { heroHandle.stop(); heroHandle = null }
+  if (!it.app.href) return
+  const w = hcv.clientWidth, h = hcv.clientHeight
+  if (!w || !h) return
+  heroHandle = Hoe.start(hcv, it.app.kind, { zoom: zoomFor(w, h, 210, 175) })
+}
+
+function fitName() {
+  const max = desk() ? (innerHeight < 720 ? 84 : 108) : 54
+  let fs = max
+  hname.style.fontSize = fs + 'px'
+  const extra = cur >= 0 && !items[cur].app.href ? 30 : 6
+  while ((hname.scrollWidth > hname.clientWidth + 1 || hname.scrollHeight > fs * 0.92 * 2 + extra) && fs > 28) { fs -= 2; hname.style.fontSize = fs + 'px' }
+}
+
+function retrigger(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls) }
+
+let cur = -1, settle = 0
+function focusOn(i, { scroll = false } = {}) {
+  i = Math.max(0, Math.min(items.length - 1, i))
+  if (i !== cur) {
+    const prev = items[cur]
+    if (prev) { prev.el.classList.remove('on'); prev.scr.classList.remove('on'); prev.el.setAttribute('aria-selected', 'false'); if (prev.handle) prev.handle.stop() }
+    cur = i
+    const it = items[i]
+    it.el.classList.add('on'); it.scr.classList.add('on'); it.el.setAttribute('aria-selected', 'true')
+    const root = document.documentElement.style
+    root.setProperty('--c', it.look.c); root.setProperty('--ink', it.look.ink)
+    hero.className = `hero k-${it.app.kind}${it.app.href ? '' : ' is-soon'}`
+    hero.style.setProperty('--c', it.look.c)
+    hero.style.setProperty('--win', it.look.win && !Hoe.dark.current ? it.look.win : 'initial')
+    const soon = !it.app.href
+    blurb.textContent = soon ? 'Something new is having a nap. Come back soon.' : it.app.blurb
+    if (i === 0) { chip.innerHTML = `<span class="mini">${FACE}</span>${LOOP}Carry on <em>2 days ago</em>`; chip.classList.remove('hide') }
+    else if (soon) { chip.innerHTML = `<span class="mini">${FACE}</span>Shh... it's asleep`; chip.classList.remove('hide') }
+    else chip.classList.add('hide')
+    hname.innerHTML = it.app.name + (soon ? '<small>coming soon</small>' : '')
+    hplay.innerHTML = soon ? `${MOON}Soon` : `${PLAY}Play`
+    for (const a of [hplay, hwin]) {
+      if (soon) { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true') }
+      else { a.href = it.app.href; a.removeAttribute('aria-disabled') }
+    }
+    hplay.setAttribute('aria-label', soon ? it.app.name + ' is not ready yet' : 'Play ' + it.app.name)
+    fitName()
+    retrigger(hname, 'pop')
+    if (!soon) retrigger(hplay, 'ring'); else hplay.classList.remove('ring')
+    // let the swipe settle before spinning up two live previews
+    clearTimeout(settle)
+    settle = setTimeout(() => {
+      startHero(it)
+      if (it.cv) { if (it.handle) it.handle.stop(); it.handle = Hoe.start(it.cv, it.app.kind, { zoom: zoomFor(it.cv.clientWidth, it.cv.clientHeight, 170, 170) }) }
+    }, 140)
+  }
+  if (scroll) items[i].el.scrollIntoView({ behavior: Hoe.reduce ? 'auto' : 'smooth', inline: desk() ? 'nearest' : 'center', block: 'nearest' })
+}
+
+// phone: whichever tile sits in the middle of the row is the focused one
+let ticking = false, steering = 0
+row.addEventListener('scroll', () => {
+  if (desk() || ticking || performance.now() < steering) return
+  ticking = true
+  requestAnimationFrame(() => {
+    ticking = false
+    const mid = row.scrollLeft + row.clientWidth / 2
+    let best = 0, d = Infinity
+    items.forEach((it, i) => { const c = it.el.offsetLeft + it.el.offsetWidth / 2, dd = Math.abs(c - mid); if (dd < d) { d = dd; best = i } })
+    focusOn(best)
+  })
+}, { passive: true })
+
+row.addEventListener('click', (e) => {
+  const t = e.target.closest('.tile')
+  if (!t) return
+  const i = items.findIndex((it) => it.el === t)
+  if (i !== cur || !items[i].app.href) {
+    e.preventDefault()
+    steering = performance.now() + 700
+    focusOn(i, { scroll: true })
+  }
+})
+
+function launch() {
+  if (!items[cur].app.href) { retrigger(hwin, 'pop'); return }
+  hplay.classList.add('down')
+  setTimeout(() => { hplay.classList.remove('down'); hplay.click() }, 160)
+}
+addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); steering = performance.now() + 700; focusOn(cur + 1, { scroll: true }) }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); steering = performance.now() + 700; focusOn(cur - 1, { scroll: true }) }
+  else if (e.key === 'Home') { e.preventDefault(); focusOn(0, { scroll: true }) }
+  else if (e.key === 'End') { e.preventDefault(); focusOn(items.length - 1, { scroll: true }) }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); launch() }
+})
+
+// desktop: a mouse wheel over the row steps one tile at a time
+let wheelGate = false, lastWheel = 0, acc = 0
+row.addEventListener('wheel', (e) => {
+  if (!desk()) return
+  e.preventDefault()
+  const now = performance.now(), gap = now - lastWheel
+  lastWheel = now
+  if (wheelGate) { if (gap > 160) wheelGate = false; else return }
+  acc += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX
+  if (Math.abs(acc) > 20) { steering = now + 700; focusOn(cur + Math.sign(acc), { scroll: true }); acc = 0; wheelGate = true }
+}, { passive: false })
+
+// squash on press, spring back on release
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('.press, .tile')
+  if (!el || el.getAttribute('aria-disabled')) return
+  el.classList.add('down')
+  const up = () => { el.classList.remove('down'); removeEventListener('pointerup', up); removeEventListener('pointercancel', up) }
+  addEventListener('pointerup', up); addEventListener('pointercancel', up)
+  row.addEventListener('scroll', up, { once: true })
+})
+for (const a of [hplay, hwin]) a.addEventListener('click', (e) => { if (a.getAttribute('aria-disabled')) e.preventDefault() })
+document.querySelector('.who').addEventListener('click', (e) => e.preventDefault())
+
+let rt = 0
+addEventListener('resize', () => {
+  clearTimeout(rt)
+  rt = setTimeout(() => {
+    items.forEach((it, i) => { if (i !== cur) still(it) })
+    const c = cur; cur = -1; focusOn(c, { scroll: true })
+  }, 160)
+})
+
+requestAnimationFrame(() => {
+  items.forEach(still)
+  focusOn(0)
+  ;(document.fonts ? document.fonts.ready : Promise.resolve()).then(fitName)
+  document.body.classList.add('arriving')
+  requestAnimationFrame(() => document.body.classList.add('ready'))
+  setTimeout(() => document.body.classList.remove('arriving'), 1400)
+})
+</script>
+</body>
+</html>
