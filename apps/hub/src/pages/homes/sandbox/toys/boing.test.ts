@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { APPS } from '../../../appRegistry.ts'
 import type { Palette, Slot, ToyInstance, World } from '../toy.ts'
-import { toy } from './boing.ts'
+import { seededRandom } from '../seededRandom.ts'
+import { createBoingToy } from './boing.ts'
 
 const CELL = 4
 const MARBLE_COLOURS = new Set(['#f28c28', '#1fa99c', '#ffc83a'])
@@ -85,8 +86,13 @@ const boing = APPS.find((app) => app.id === 'boing')!
 
 const cannonSlot = (world: World): Slot => ({ x: 44, y: world.floorY - 18, size: 70 })
 
+const unitRandom = (): (() => number) => {
+  const random = seededRandom('boing')
+  return () => random(0, 1)
+}
+
 const make = (world: World, reducedMotion = false): ToyInstance =>
-  toy.create({ app: boing, slot: cannonSlot(world), world, reducedMotion })
+  createBoingToy(unitRandom()).create({ app: boing, slot: cannonSlot(world), world, reducedMotion })
 
 const run = (instance: ToyInstance, frames: number): void => {
   for (let frame = 0; frame < frames; frame++) instance.step(frame * 16)

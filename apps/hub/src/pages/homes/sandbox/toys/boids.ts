@@ -38,7 +38,7 @@ const drawBirds = (ctx: CanvasRenderingContext2D, flock: Flock, scale: number): 
   ctx.fill()
 }
 
-export const toy: Toy = {
+export const createBoidsToy = (random: () => number = Math.random): Toy => ({
   create({ slot, world, reducedMotion }) {
     const flock = createFlock(world.phone ? PHONE_COUNT : DESKTOP_COUNT)
     const scale = world.phone ? 0.9 : 1.1
@@ -66,7 +66,7 @@ export const toy: Toy = {
       for (let i = 0; i < frames; i++) stepFlock(flock, world, idleGoal())
     }
 
-    seed(flock, home, world, Math.random)
+    seed(flock, home, world, random)
     fly(WARM_UP_FRAMES)
 
     return {
@@ -104,4 +104,6 @@ export const toy: Toy = {
       },
     }
   },
-}
+})
+
+export const toy = createBoidsToy()

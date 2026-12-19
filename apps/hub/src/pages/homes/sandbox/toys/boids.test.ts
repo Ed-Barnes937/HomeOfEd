@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { APPS } from '../../../appRegistry.ts'
 import type { Palette, Slot, ToyInstance, World } from '../toy.ts'
-import { toy } from './boids.ts'
+import { seededRandom } from '../seededRandom.ts'
+import { createBoidsToy } from './boids.ts'
 
 const CELL = 4
 const FLOCK_HOME: Slot = { x: 400, y: 110, size: 160 }
@@ -76,8 +77,13 @@ const birdsDrawn = (instance: ToyInstance): Bird[] => {
 
 const boids = APPS.find((app) => app.id === 'boids')!
 
+const unitRandom = (): (() => number) => {
+  const random = seededRandom('boids')
+  return () => random(0, 1)
+}
+
 const make = (world: World, reducedMotion = false): ToyInstance =>
-  toy.create({ app: boids, slot: FLOCK_HOME, world, reducedMotion })
+  createBoidsToy(unitRandom()).create({ app: boids, slot: FLOCK_HOME, world, reducedMotion })
 
 const birdsWithin = (birds: Bird[], at: { x: number; y: number }, reach: number): number =>
   birds.filter((bird) => Math.hypot(bird.x - at.x, bird.y - at.y) < reach).length

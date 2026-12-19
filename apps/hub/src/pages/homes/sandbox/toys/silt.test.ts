@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { APPS } from '../../../appRegistry.ts'
 import type { Slot, ToyInstance, World } from '../toy.ts'
-import { toy } from './silt.ts'
+import { seededRandom } from '../seededRandom.ts'
+import { createSiltToy } from './silt.ts'
 import { createActivity, isSettled, stepSand } from './silt/sandSim.ts'
 
 const CELL = 4
@@ -47,8 +48,13 @@ const fakeWorld = (): World => {
 
 const silt = APPS.find((app) => app.id === 'silt')!
 
+const unitRandom = (): (() => number) => {
+  const random = seededRandom('silt')
+  return () => random(0, 1)
+}
+
 const make = (world: World, reducedMotion = false): ToyInstance =>
-  toy.create({ app: silt, slot: SPOUT, world, reducedMotion })
+  createSiltToy(unitRandom()).create({ app: silt, slot: SPOUT, world, reducedMotion })
 
 const grains = (world: World): number =>
   world.sand.reduce((sum, cell) => sum + (cell > 0 ? 1 : 0), 0)
@@ -66,7 +72,7 @@ const run = (instance: ToyInstance, frames: number): void => {
 }
 
 const settled = (world: World): boolean =>
-  isSettled(stepSand(world, createActivity(world), Math.random))
+  isSettled(stepSand(world, createActivity(world), unitRandom()))
 
 const drag = (
   world: World,

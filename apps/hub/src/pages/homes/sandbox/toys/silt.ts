@@ -49,9 +49,8 @@ interface Drag {
   pouring: boolean
 }
 
-export const toy: Toy = {
+export const createSiltToy = (random: () => number = Math.random): Toy => ({
   create({ slot, world, reducedMotion }) {
-    const random = Math.random
     let spout = { x: 0, y: 0 }
     let burst = 0
     let drag: Drag | null = null
@@ -159,4 +158,6 @@ export const toy: Toy = {
       },
     }
   },
-}
+})
+
+export const toy = createSiltToy()

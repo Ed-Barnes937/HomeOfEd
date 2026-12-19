@@ -37,7 +37,7 @@ const drawMarbles = (ctx: CanvasRenderingContext2D, marbles: Marbles): void => {
   }
 }
 
-export const toy: Toy = {
+export const createBoingToy = (random: () => number = Math.random): Toy => ({
   create({ slot, world, reducedMotion }) {
     const marbles = createMarbles(MAX_MARBLES)
     const cannon = { x: slot.x, y: slot.y }
@@ -62,8 +62,8 @@ export const toy: Toy = {
     }
 
     const fire = (boost: number): void => {
-      const angle = AIM - 0.12 + Math.random() * 0.2
-      const speed = shotSpeed + boost + (Math.random() * 2 - 1)
+      const angle = AIM - 0.12 + random() * 0.2
+      const speed = shotSpeed + boost + (random() * 2 - 1)
       add(
         cannon.x + Math.cos(angle) * MUZZLE,
         cannon.y - PIVOT_LIFT + Math.sin(angle) * MUZZLE,
@@ -84,7 +84,7 @@ export const toy: Toy = {
         stepMarbles(marbles, world)
         if (--untilShot < 0) {
           if (marbles.count < AUTO_FIRE_BELOW) fire(0)
-          untilShot = SHOT_GAP_FRAMES + Math.random() * SHOT_GAP_SPREAD
+          untilShot = SHOT_GAP_FRAMES + random() * SHOT_GAP_SPREAD
         }
         kick *= KICK_FADE
       },
@@ -124,7 +124,7 @@ export const toy: Toy = {
 
       pokeEmpty(x, y) {
         if (y >= world.floorY - FLOOR_GAP) return
-        add(x, y, Math.random() * 2 - 1, 0)
+        add(x, y, random() * 2 - 1, 0)
         if (reducedMotion) settle()
       },
 
@@ -141,4 +141,6 @@ export const toy: Toy = {
       },
     }
   },
-}
+})
+
+export const toy = createBoingToy()
