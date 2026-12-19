@@ -11,6 +11,7 @@ export interface ProbeEntry {
   down: boolean
   pokes: number
   occupied?: boolean
+  grains?: number
 }
 
 const HALF = 16
@@ -20,12 +21,15 @@ const record = (entry: ProbeEntry): void => {
   ;(scope[PROBE_LOG_KEY] ??= []).push(entry)
 }
 
-const probeToy = (role: 'pours' | 'reads' | 'wantsTheCorner' | 'wantsTheTopLeft'): Toy => ({
+const probeToy = (
+  role: 'pours' | 'reads' | 'countsSand' | 'wantsTheCorner' | 'wantsTheTopLeft',
+): Toy => ({
   create({ app, slot, world }) {
     let at = slot
     let pokes = 0
     let watched: { x: number; y: number } | null = null
     let seen: boolean | undefined
+    let grainsSeen: number | undefined
     const log = (event: string, x: number, y: number, extra: Partial<ProbeEntry> = {}): void =>
       record({ app: app.id, event, x, y, down: world.pointer.down, pokes, ...extra })
     log('create', slot.x, slot.y)
@@ -35,6 +39,11 @@ const probeToy = (role: 'pours' | 'reads' | 'wantsTheCorner' | 'wantsTheTopLeft'
       draw(ctx, palette) {
         ctx.fillStyle = palette.accent
         ctx.fillRect(at.x - HALF, at.y - HALF, HALF * 2, HALF * 2)
+        if (role === 'countsSand') {
+          const grains = world.sand.reduce((sum, cell) => sum + (cell > 0 ? 1 : 0), 0)
+          if (grains !== grainsSeen) log('sand', at.x, at.y, { grains })
+          grainsSeen = grains
+        }
         if (!watched) return
         const occupied = world.occupied(watched.x, watched.y)
         if (occupied === seen) return
@@ -90,6 +99,7 @@ export const READING_PROBE = probeApp('probe-reads', 'Reading probe')
 export const CORNER_PROBE = probeApp('probe-corner', 'Corner probe')
 export const TOP_LEFT_PROBE = probeApp('probe-top-left', 'Top left probe')
 export const FIXED_PROBE = probeApp('probe-fixed', 'Fixed probe')
+export const SAND_PROBE = probeApp('probe-sand', 'Sand probe')
 
 export const PROBE_TOYS: ReadonlyMap<string, Toy> = new Map([
   [POURING_PROBE.id, probeToy('pours')],
@@ -97,4 +107,5 @@ export const PROBE_TOYS: ReadonlyMap<string, Toy> = new Map([
   [CORNER_PROBE.id, probeToy('wantsTheCorner')],
   [TOP_LEFT_PROBE.id, probeToy('wantsTheTopLeft')],
   [FIXED_PROBE.id, withoutResize(probeToy('reads'))],
+  [SAND_PROBE.id, probeToy('countsSand')],
 ])

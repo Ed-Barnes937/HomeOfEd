@@ -11,6 +11,7 @@ import {
   PROBE_LOG_KEY,
   type ProbeEntry,
   READING_PROBE,
+  SAND_PROBE,
   TOP_LEFT_PROBE,
 } from './probeToys.ts'
 
@@ -58,6 +59,10 @@ export class SandboxPom extends BasePage {
 
   static async givenToyWithoutResize(page: Page): Promise<void> {
     await SandboxPom.givenToys(page, [FIXED_PROBE])
+  }
+
+  static async givenToyCountingSand(page: Page): Promise<void> {
+    await SandboxPom.givenToys(page, [SAND_PROBE])
   }
 
   private static async givenToys(page: Page, apps: AppEntry[]): Promise<void> {
@@ -359,6 +364,14 @@ export class SandboxPom extends BasePage {
     await expect
       .poll(async () => (await this.probeLog(app)).filter((entry) => entry.event === 'read').at(-1))
       .toMatchObject({ ...at, occupied: true })
+  }
+
+  async verifySharedSandLayerHolds(grains: 'some' | 'none'): Promise<void> {
+    const counted = async () =>
+      (await this.probeLog(SAND_PROBE.id)).filter((entry) => entry.event === 'sand').at(-1)
+        ?.grains ?? 0
+    if (grains === 'some') await expect.poll(counted).toBeGreaterThan(0)
+    else await expect.poll(counted).toBe(0)
   }
 
   async verifyProbeBuilt(app: string, times: number): Promise<void> {

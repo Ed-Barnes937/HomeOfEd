@@ -117,6 +117,8 @@ export class SandboxStage {
       world,
     )
     const placed = new Map(this.toys.map((toy) => [toy.entry.app.id, toy]))
+    const staying = new Set(entries.map((entry) => entry.app.id))
+    for (const [id, { toy }] of placed) if (!staying.has(id)) toy.dispose?.()
     this.toys = entries.map((entry) => {
       const kept = placed.get(entry.app.id)
       if (kept) return { ...kept, entry }

@@ -153,6 +153,10 @@ export const createSiltToy = (random: () => number = Math.random): Toy => ({
         place(next)
       },
 
+      dispose() {
+        world.sand.fill(0)
+      },
+
       label() {
         return { x: spout.x + 26, y: spout.y + 2, side: 'right' }
       },

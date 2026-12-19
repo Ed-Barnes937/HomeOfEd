@@ -84,6 +84,25 @@ test('Silt is not drawn when it is switched off', async ({ page, mountApp }) => 
   await sandbox.verifySiltNotDrawn(before)
 })
 
+test('switching Silt off in the all toys list empties the shared sand layer at once', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenToyCountingSand(page)
+  await mountApp()
+  const sandbox = new SandboxToysPom(page)
+  await sandbox.verifySharedSandLayerHolds('some')
+
+  await sandbox.openAllToys()
+  await sandbox.switchToy('Silt', false)
+
+  await sandbox.verifyAbsent('Silt')
+  await sandbox.verifySharedSandLayerHolds('none')
+})
+
 test('Boids is not drawn when it is switched off', async ({ page, mountApp }) => {
   await page.setViewportSize({ width: 1440, height: 800 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
