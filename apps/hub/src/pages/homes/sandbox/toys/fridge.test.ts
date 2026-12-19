@@ -50,7 +50,7 @@ describe('fridge magnets', () => {
     const magnets = createToy(toy, 'fridge', SLOT)
     drag(magnets, [SLOT.x, SLOT.y - 6], [600, 500])
 
-    magnets.resize!({ ...SLOT, y: SLOT.y - 20 })
+    magnets.resize({ ...SLOT, y: SLOT.y - 20 })
 
     expect(magnets.hits(600, 480)).toBe(true)
     expect(magnets.hits(SLOT.x, SLOT.y - 26)).toBe(false)

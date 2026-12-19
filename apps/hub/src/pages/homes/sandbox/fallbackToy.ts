@@ -3,11 +3,35 @@ import type { Slot, Toy } from './toy.ts'
 const BLOCK_COLOURS = ['#f28c28', '#1fa99c', '#ffc83a', '#b78bff', '#ff6b5c', '#7fa99b']
 const LETTER_INK = '#2c322e'
 const GRAVITY = 0.55
+const WOBBLE_FADE = 0.93
+const BOUNCE_KEEP = 0.4
+const SETTLE_SPEED = 2.5
 const SHADOW_REACH = 0.74
 const EDGE_ROOM = 6
 
 const hashOf = (id: string): number =>
   [...id].reduce((hash, ch) => (hash * 31 + ch.charCodeAt(0)) >>> 0, 7)
+
+const heightAfter = (lift: number, rise: number, frames: number): number =>
+  lift + rise * frames - (GRAVITY * frames * (frames - 1)) / 2
+
+const framesToLand = (lift: number, rise: number): number => {
+  const climb = rise + GRAVITY / 2
+  return (climb + Math.sqrt(climb * climb + 2 * GRAVITY * lift)) / GRAVITY
+}
+
+const fly = (lift: number, rise: number, frames: number): { lift: number; rise: number } => {
+  let left = frames
+  while (left > 0 && (lift > 0 || rise > 0)) {
+    const landing = framesToLand(lift, rise)
+    if (landing > left) return { lift: heightAfter(lift, rise, left), rise: rise - GRAVITY * left }
+    const impact = rise - GRAVITY * landing
+    lift = 0
+    rise = impact < -SETTLE_SPEED ? -impact * BOUNCE_KEEP : 0
+    left -= landing
+  }
+  return { lift, rise }
+}
 
 export const fallbackToy: Toy = {
   create({ app, slot, world, reducedMotion }) {
@@ -32,17 +56,12 @@ export const fallbackToy: Toy = {
     let at = place(slot)
 
     return {
-      step(now) {
+      step(now, frames) {
         bob = Math.sin(now * 0.0021 + seed) * 2.5
-        if (lift > 0 || rise > 0) {
-          lift += rise
-          rise -= GRAVITY
-          if (lift <= 0) {
-            lift = 0
-            rise = rise < -2.5 ? -rise * 0.4 : 0
-          }
-        }
-        wobble *= 0.93
+        const flight = fly(lift, rise, frames)
+        lift = flight.lift
+        rise = flight.rise
+        wobble *= WOBBLE_FADE ** frames
       },
 
       draw(ctx, palette) {

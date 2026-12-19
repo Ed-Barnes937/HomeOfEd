@@ -25,18 +25,18 @@ describe('wotd', () => {
 
   it('types one letter per tick of its own clock, holds the word, erases it and types the next', () => {
     const word = createToy(toy, 'wotd', SLOT)
-    word.step(1000)
+    word.step(1000, 1)
     expect(typed(word)).toBe('')
-    word.step(1050)
+    word.step(1050, 1)
     expect(typed(word)).toBe('')
-    word.step(1120)
+    word.step(1120, 1)
     expect(typed(word)).toBe('p')
-    word.step(1240)
+    word.step(1240, 1)
     expect(typed(word)).toBe('pe')
 
     const seen = new Set<string>()
     for (let now = 1360; now < 60_000; now += 16) {
-      word.step(now)
+      word.step(now, 1)
       seen.add(typed(word))
     }
 
@@ -47,12 +47,12 @@ describe('wotd', () => {
 
   it('a poke starts typing the next sample word from its first letter', () => {
     const word = createToy(toy, 'wotd', SLOT)
-    for (let now = 0; now <= 600; now += 120) word.step(now)
+    for (let now = 0; now <= 600; now += 120) word.step(now, 1)
     expect(typed(word)).toBe('petri')
 
     word.poke(SLOT.x, SLOT.y)
     expect(typed(word)).toBe('')
-    word.step(720)
+    word.step(720, 1)
 
     expect(typed(word)).toBe('g')
   })

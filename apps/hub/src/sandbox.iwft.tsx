@@ -10,6 +10,10 @@ import { SandboxPom } from './testing/SandboxPom.ts'
 const LONG_NAME = 'Bartholomew Montgomery-Fitzwilliam'
 const MAGNET_COLOURS = ['#d98a5b', '#7fa99b', '#c96a58']
 const WORD_WIDE = 70
+const FALLBACK_BLOCKS = ['#ff6b5c', '#b78bff']
+const ABOVE_THE_FLOOR = { x: 0, y: 0, width: 1440, height: 736 }
+const HEIG_PHONE_SLOT_AT_844 = { x: 285, y: 684 }
+const HEIG_PHONE_SLOT_AT_760 = { x: 285, y: 616 }
 
 const SIZES = [
   { name: 'desktop', width: 1440, height: 800 },
@@ -80,6 +84,36 @@ test('an app added to the registry with no toy of its own gets the fallback toy 
   const sandbox = new SandboxPom(page)
   await sandbox.verifyIsShown()
 
+  await sandbox.verifyFallbackToyWithWorkingLink('Kite', 'https://kite.homeofed.com')
+})
+
+test('an app with no toy switched on mid-session does not land on another app with no toy', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  for (const { id, name } of [
+    { id: 'kite', name: 'Kite' },
+    { id: 'yoyo', name: 'Yoyo' },
+  ])
+    await HomePagePom.givenAnotherApp(page, {
+      id,
+      name,
+      status: 'LIVE',
+      kind: 'idle',
+      href: `https://${id}.homeofed.com`,
+      blurb: 'A toy with no sandbox toy of its own.',
+    })
+  await SandboxPom.givenSwitchedOff(page, ['kite'])
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  await sandbox.openAllToys()
+
+  await sandbox.switchToy('Kite', true)
+
+  await sandbox.verifyColoursApart(FALLBACK_BLOCKS, ABOVE_THE_FLOOR)
   await sandbox.verifyFallbackToyWithWorkingLink('Kite', 'https://kite.homeofed.com')
 })
 
@@ -204,6 +238,39 @@ test('a toy keeps its state when only the stage height changes, as a phone addre
   await sandbox.pokeProbe(READING_PROBE.id)
 
   await sandbox.verifyProbePoked(READING_PROBE.id, 2)
+})
+
+test('the "?" ring and its label follow their slot when only the stage height changes', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenSwitchedOff(page, ['silt'])
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  await sandbox.verifyComingSoonAt('HEIG', HEIG_PHONE_SLOT_AT_844)
+
+  await sandbox.resizeHeight(760)
+
+  await sandbox.verifyComingSoonAt('HEIG', HEIG_PHONE_SLOT_AT_760)
+})
+
+test('a toy is rebuilt when the stage width changes', async ({ page, mountApp }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await HomePagePom.givenSavedHome(page, 'sandbox')
+  await SandboxPom.givenProbeToys(page)
+  await mountApp()
+  const sandbox = new SandboxPom(page)
+  await sandbox.pokeProbe(READING_PROBE.id)
+  await sandbox.verifyProbePoked(READING_PROBE.id, 1)
+
+  await sandbox.resizeWidth(430)
+  await sandbox.verifyProbeBuilt(READING_PROBE.id, 2)
+  await sandbox.pokeProbe(READING_PROBE.id)
+
+  await sandbox.verifyProbePoked(READING_PROBE.id, 1)
 })
 
 test('poking the fridge magnets tips one, under reduced motion so nothing else moves', async ({

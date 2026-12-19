@@ -25,13 +25,13 @@ describe('espy', () => {
 
   it('squashes when poked and springs back as it steps', () => {
     const blot = createToy(toy, 'espy', SLOT)
-    blot.step(0)
+    blot.step(0, 1)
     const resting = scale(drawnFrame(blot))
 
     blot.poke(SLOT.x, SLOT.y)
-    blot.step(0)
+    blot.step(0, 1)
     const squashed = scale(drawnFrame(blot))
-    for (let i = 0; i < 90; i++) blot.step(0)
+    for (let i = 0; i < 90; i++) blot.step(0, 1)
 
     expect(squashed[0]).toBeGreaterThan(resting[0]! * 1.1)
     expect(squashed[1]).toBeLessThan(resting[1]! * 0.9)
@@ -56,7 +56,7 @@ describe('espy', () => {
     expect(blot.hits(SLOT.x + 80, SLOT.y)).toBe(false)
     blot.poke(SLOT.x, SLOT.y)
 
-    blot.resize!({ ...SLOT, y: SLOT.y - 30 })
+    blot.resize({ ...SLOT, y: SLOT.y - 30 })
 
     expect(blot.hits(SLOT.x, SLOT.y - 60)).toBe(true)
     expect(splats(drawnFrame(blot))).toBe(1)

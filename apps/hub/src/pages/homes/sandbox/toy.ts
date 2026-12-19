@@ -55,7 +55,7 @@ export interface ToySetup {
 export interface ToyInstance {
   behindWordmark?: boolean
   labelMoves?: boolean
-  step(now: number): void
+  step(now: number, frames: number): void
   draw(ctx: CanvasRenderingContext2D, palette: Palette): void
   hits(x: number, y: number): boolean
   poke(x: number, y: number): void
@@ -63,7 +63,8 @@ export interface ToyInstance {
   pointerDown?(x: number, y: number): void
   pointerMove?(x: number, y: number): void
   pointerUp?(x: number, y: number): void
-  resize?(slot: Slot): void
+  resize(slot: Slot): void
+  dispose?(): void
   label(): LabelAnchor
 }
 

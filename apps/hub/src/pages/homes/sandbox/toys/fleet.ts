@@ -31,8 +31,6 @@ const SPACING = 0.06
 const SHIP_RADIUS = 2.2
 const LOWEST_EDGE = 51
 const LABEL_GAP = 22
-const FRAME_MS = 1000 / 60
-const MOST_FRAMES_PER_STEP = 3
 const ROUTES = [
   { from: 0, to: 1 },
   { from: 0, to: 2 },
@@ -63,13 +61,6 @@ export const toy: Toy = {
     let ships: Ship[] = []
     let tide = FIRST_TIDE
     let frozenRoute = 0
-    let lastNow: number | null = null
-
-    const framesSince = (now: number): number => {
-      const frames = lastNow === null ? 0 : (now - lastNow) / FRAME_MS
-      lastNow = now
-      return Math.min(Math.max(frames, 0), MOST_FRAMES_PER_STEP)
-    }
 
     const freezeFleet = () => {
       const { from, to } = ROUTES[frozenRoute++ % ROUTES.length]!
@@ -89,8 +80,7 @@ export const toy: Toy = {
     return {
       behindWordmark: true,
 
-      step(now) {
-        const frames = framesSince(now)
+      step(_now, frames) {
         tide -= frames
         if (tide < 0) {
           launch(TIDE_FLEET)

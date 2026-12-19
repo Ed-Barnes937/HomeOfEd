@@ -95,7 +95,7 @@ const make = (world: World, reducedMotion = false): ToyInstance =>
   createBoingToy(unitRandom()).create({ app: boing, slot: cannonSlot(world), world, reducedMotion })
 
 const run = (instance: ToyInstance, frames: number): void => {
-  for (let frame = 0; frame < frames; frame++) instance.step(frame * 16)
+  for (let frame = 0; frame < frames; frame++) instance.step(frame * 16, 1)
 }
 
 describe('boing toy', () => {
@@ -227,7 +227,7 @@ describe('boing toy', () => {
     const before = marblesDrawn(instance)
     const moved = { x: 60, y: world.floorY - 18, size: 70 }
 
-    instance.resize!(moved)
+    instance.resize(moved)
 
     expect(marblesDrawn(instance)).toEqual(before)
     expect(instance.hits(moved.x, moved.y - 10)).toBe(true)

@@ -10,6 +10,7 @@ import {
   PROBE_LOG_KEY,
   type ProbeEntry,
   READING_PROBE,
+  SAND_PROBE,
   TOP_LEFT_PROBE,
 } from './probeToys.ts'
 
@@ -53,6 +54,10 @@ export class SandboxPom extends BasePage {
 
   static async givenToyWhoseLabelWantsTheTopLeft(page: Page): Promise<void> {
     await SandboxPom.givenToys(page, [TOP_LEFT_PROBE])
+  }
+
+  static async givenToyCountingSand(page: Page): Promise<void> {
+    await SandboxPom.givenToys(page, [SAND_PROBE])
   }
 
   private static async givenToys(page: Page, apps: AppEntry[]): Promise<void> {
@@ -149,6 +154,15 @@ export class SandboxPom extends BasePage {
     await expect(this.page).toHaveURL(`${href}/`)
   }
 
+  async verifyColoursApart(colours: readonly string[], area: Box): Promise<void> {
+    await this.waitForSettledStage()
+    const bounds = await Promise.all(colours.map((colour) => this.colourBounds(colour, area)))
+    for (const [i, box] of bounds.entries()) {
+      expect(box, colours[i]).not.toBeNull()
+      for (const other of bounds.slice(i + 1)) expect(intersects(box!, other!)).toBe(false)
+    }
+  }
+
   async dragProbeOntoItsLabel(app: string): Promise<{ from: Point; to: Point }> {
     const from = await this.probeAt(app)
     const { name } = PROBES.find((probe) => probe.id === app)!
@@ -166,6 +180,7 @@ export class SandboxPom extends BasePage {
   }
 
   async pokeProbe(app: string): Promise<void> {
+    await this.waitForSettledStage()
     const at = await this.probeAt(app)
     await this.page.mouse.click(at.x, at.y)
   }
@@ -233,6 +248,42 @@ export class SandboxPom extends BasePage {
     }, area)
   }
 
+  private colourBounds(colour: string, area: Box): Promise<Box | null> {
+    return this.page.evaluate(
+      ({ box, hex }) => {
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
+        const scale = canvas.width / canvas.getBoundingClientRect().width
+        const width = Math.round(box.width * scale)
+        const { data } = canvas
+          .getContext('2d')!
+          .getImageData(box.x * scale, box.y * scale, width, box.height * scale)
+        const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+        let left = Infinity
+        let right = -Infinity
+        let top = Infinity
+        let bottom = -Infinity
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] !== r || data[i + 1] !== g || data[i + 2] !== b || data[i + 3] !== 255)
+            continue
+          const column = (i / 4) % width
+          const row = Math.floor(i / 4 / width)
+          left = Math.min(left, column)
+          right = Math.max(right, column)
+          top = Math.min(top, row)
+          bottom = Math.max(bottom, row)
+        }
+        if (right < left) return null
+        return {
+          x: box.x + left / scale,
+          y: box.y + top / scale,
+          width: (right - left + 1) / scale,
+          height: (bottom - top + 1) / scale,
+        }
+      },
+      { box: area, hex: colour },
+    )
+  }
+
   inkSpan(area: Box): Promise<number> {
     return this.page.evaluate((box) => {
       const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
@@ -295,6 +346,19 @@ export class SandboxPom extends BasePage {
     }, room)
   }
 
+  async verifyComingSoonAt(name: string, ring: Point): Promise<void> {
+    await this.waitForSettledStage()
+    const room = { x: ring.x - 30, y: ring.y - 30, width: 60, height: 60 }
+    await expect.poll(() => this.paintedPixels(room)).toBeGreaterThan(0)
+    const inkAt = await this.inkCentre(room)
+    expect(Math.abs(inkAt.x - ring.x)).toBeLessThanOrEqual(3)
+    expect(Math.abs(inkAt.y - ring.y)).toBeLessThanOrEqual(3)
+    const label = (await this.apps().getByText(`${name} - soon`).boundingBox())!
+    expect(Math.abs(label.x + label.width / 2 - ring.x)).toBeLessThanOrEqual(3)
+    expect(label.y).toBeGreaterThan(ring.y)
+    expect(label.y).toBeLessThan(ring.y + 40)
+  }
+
   async verifyRoomIsBlank(room: Box): Promise<void> {
     await this.waitForSettledStage()
     expect(await this.paintedPixels(room)).toBe(0)
@@ -310,7 +374,12 @@ export class SandboxPom extends BasePage {
 
   async resizeHeight(height: number): Promise<void> {
     const { width } = this.page.viewportSize()!
-    await this.page.setViewportSize({ width, height })
+    await this.resizeStage(width, height)
+  }
+
+  async resizeWidth(width: number): Promise<void> {
+    const { height } = this.page.viewportSize()!
+    await this.resizeStage(width, height)
   }
 
   async verifyProbeGotTheWholeDrag(app: string, drag: { from: Point; to: Point }): Promise<void> {
@@ -348,6 +417,19 @@ export class SandboxPom extends BasePage {
     await expect
       .poll(async () => (await this.probeLog(app)).filter((entry) => entry.event === 'read').at(-1))
       .toMatchObject({ ...at, occupied: true })
+  }
+
+  async verifySharedSandLayerHolds(grains: 'some' | 'none'): Promise<void> {
+    const counted = async () =>
+      (await this.probeLog(SAND_PROBE.id)).filter((entry) => entry.event === 'sand').at(-1)
+        ?.grains ?? 0
+    if (grains === 'some') await expect.poll(counted).toBeGreaterThan(0)
+    else await expect.poll(counted).toBe(0)
+  }
+
+  async verifyProbeBuilt(app: string, times: number): Promise<void> {
+    const log = await this.probeLog(app)
+    expect(log.filter((entry) => entry.event === 'create')).toHaveLength(times)
   }
 
   async verifyProbeKeptItsState(app: string): Promise<void> {
@@ -538,6 +620,17 @@ export class SandboxPom extends BasePage {
     return this.allToysList()
       .getByRole('listitem')
       .filter({ has: this.page.locator('strong').getByText(name, { exact: true }) })
+  }
+
+  private async resizeStage(width: number, height: number): Promise<void> {
+    const canvasSize = () =>
+      this.page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
+        return `${canvas.width}x${canvas.height}`
+      })
+    const before = await canvasSize()
+    await this.page.setViewportSize({ width, height })
+    await expect.poll(canvasSize).not.toBe(before)
   }
 
   private async probeLog(app: string): Promise<ProbeEntry[]> {

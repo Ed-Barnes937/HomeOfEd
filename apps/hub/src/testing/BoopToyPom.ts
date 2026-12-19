@@ -2,15 +2,18 @@ import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
 
 type Point = { x: number; y: number }
-type LitCells = { pixels: number; first: Point | null }
+type LitCells = { pixels: number; cells: number; first: Point | null }
 
 const BAND = 64
 const ROW_START = 100
 const SATURATION = 40
+const A_ROW_OF_CELLS = 3
 
 export class BoopToyPom extends BasePage {
   async verifyIsShown(): Promise<void> {
-    await expect.poll(async () => (await this.litCells()).pixels).toBeGreaterThan(0)
+    await expect
+      .poll(async () => (await this.litCells()).cells)
+      .toBeGreaterThanOrEqual(A_ROW_OF_CELLS)
   }
 
   async verifyNotDrawn(): Promise<void> {
@@ -20,7 +23,8 @@ export class BoopToyPom extends BasePage {
   async pokeFirstLitCellAndVerifyItGoesDark(): Promise<void> {
     const before = await this.litCells()
     await this.page.mouse.click(before.first!.x, before.first!.y)
-    await expect.poll(async () => (await this.litCells()).pixels).toBeLessThan(before.pixels)
+    await expect.poll(async () => (await this.litCells()).cells).toBe(before.cells - 1)
+    expect((await this.litCells()).pixels).toBeLessThan(before.pixels)
   }
 
   private litCells(): Promise<LitCells> {
@@ -39,12 +43,15 @@ export class BoopToyPom extends BasePage {
           if (Math.max(...channels) - Math.min(...channels) < saturation) continue
           lit.push([(i / 4) % width, Math.floor(i / 4 / width)])
         }
-        if (!lit.length) return { pixels: 0, first: null }
+        if (!lit.length) return { pixels: 0, cells: 0, first: null }
+        const columns = [...new Set(lit.map(([x]) => x))].sort((a, b) => a - b)
+        const cells = columns.filter((x, i) => i === 0 || x - columns[i - 1]! > 2 * scale).length
         const firstX = Math.min(...lit.map(([x]) => x))
         const firstCell = lit.filter(([x]) => x < firstX + 20 * scale)
         const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length
         return {
           pixels: lit.length,
+          cells,
           first: {
             x: (left + mean(firstCell.map(([x]) => x))) / scale,
             y: (top + mean(firstCell.map(([, y]) => y))) / scale,

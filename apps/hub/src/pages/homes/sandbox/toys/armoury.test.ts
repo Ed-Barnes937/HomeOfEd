@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { APPS } from '../../../appRegistry.ts'
+import { frameClock } from '../frameClock.ts'
 import type { Palette, Slot, ToyInstance, World } from '../toy.ts'
 import { toy } from './armoury.ts'
 
@@ -76,7 +77,7 @@ const gemCore = (instance: ToyInstance): Mark =>
   drawn(instance).find((mark) => mark.w === mark.h && mark.w > 3 && mark.alpha === 1)!
 
 const run = (instance: ToyInstance, steps: number): void => {
-  for (let i = 0; i < steps; i++) instance.step(i * 16)
+  for (let i = 0; i < steps; i++) instance.step(i * 16, 1)
 }
 
 const seededRandom = (): (() => number) => {
@@ -91,7 +92,8 @@ const drawnAfterPokeAndWallTime = (intervalMs: number, wallMs: number): Mark[] =
   vi.spyOn(Math, 'random').mockImplementation(seededRandom())
   const instance = make()
   instance.poke(GEM.x, GEM.y)
-  for (let now = 0; now <= wallMs; now += intervalMs) instance.step(now)
+  const framesSince = frameClock()
+  for (let now = 0; now <= wallMs; now += intervalMs) instance.step(now, framesSince(now))
   vi.restoreAllMocks()
   return drawn(instance)
 }
@@ -138,7 +140,7 @@ describe('the Armoury toy', () => {
     instance.poke(GEM.x, GEM.y)
     let mostSparks = 0
     for (let i = 0; i < 300; i++) {
-      instance.step(i * 16)
+      instance.step(i * 16, 1)
       if (i > 120) mostSparks = Math.max(mostSparks, sparksIn(instance).length)
     }
     expect(mostSparks).toBeGreaterThan(0)

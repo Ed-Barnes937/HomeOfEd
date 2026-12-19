@@ -151,6 +151,19 @@ export function stepFlock(flock: Flock, field: Field, goal: Goal): void {
   }
 }
 
+export function fitAround(flock: Flock, at: { x: number; y: number }, reach: number): void {
+  const { count, x, y } = flock
+  const centre = centreOf(flock)
+  let spread = 0
+  for (let i = 0; i < count; i++)
+    spread = Math.max(spread, Math.abs(x[i]! - centre.x), Math.abs(y[i]! - centre.y))
+  const shrink = spread > reach ? reach / spread : 1
+  for (let i = 0; i < count; i++) {
+    x[i] = at.x + (x[i]! - centre.x) * shrink
+    y[i] = at.y + (y[i]! - centre.y) * shrink
+  }
+}
+
 export function scatter(flock: Flock, fromX: number, fromY: number): void {
   const { count, x, y, vx, vy } = flock
   for (let i = 0; i < count; i++) {

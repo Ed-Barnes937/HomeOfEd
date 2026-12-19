@@ -1,4 +1,5 @@
 import type { AppEntry } from '../../appRegistry.ts'
+import { frameClock } from './frameClock.ts'
 import { type Box, type LabelArea, layoutLabels } from './labelLayout.ts'
 import { slotsFor } from './slots.ts'
 import type { Palette, Slot, Toy, ToyInstance, World } from './toy.ts'
@@ -31,6 +32,7 @@ interface Gesture {
 
 interface PlacedToy {
   entry: StageEntry
+  slot: Slot
   toy: ToyInstance
   width: number
   height: number
@@ -57,6 +59,8 @@ const readPalette = (root: HTMLElement, dark: boolean): Palette => {
   }
 }
 
+const sameSlot = (a: Slot, b: Slot): boolean => a.x === b.x && a.y === b.y && a.size === b.size
+
 const labelArea = (width: number, height: number, keepOut: Box[]): LabelArea => ({
   bounds: { left: 8, top: 8, right: width - 8, bottom: height - 6 },
   keepOut,
@@ -76,6 +80,7 @@ export class SandboxStage {
   private resizeTimer: ReturnType<typeof setTimeout> | undefined
   private readonly resizeObserver: ResizeObserver
   private readonly cornerObserver: ResizeObserver
+  private readonly framesSince = frameClock()
   private destroyed = false
 
   constructor(options: StageOptions) {
@@ -115,12 +120,19 @@ export class SandboxStage {
       world,
     )
     const placed = new Map(this.toys.map((toy) => [toy.entry.app.id, toy]))
+    const staying = new Set(entries.map((entry) => entry.app.id))
+    for (const [id, { toy }] of placed) if (!staying.has(id)) toy.dispose?.()
     this.toys = entries.map((entry) => {
+      const slot = slots.get(entry.app.id)!
       const kept = placed.get(entry.app.id)
-      if (kept) return { ...kept, entry }
+      if (kept) {
+        if (!sameSlot(kept.slot, slot)) this.toyIn(entry, slot, kept.toy)
+        return { ...kept, entry, slot }
+      }
       return {
         entry,
-        toy: this.toyIn(entry, slots.get(entry.app.id)!, undefined),
+        slot,
+        toy: this.toyIn(entry, slot, undefined),
         width: entry.label.offsetWidth,
         height: entry.label.offsetHeight,
         box: null,
@@ -179,20 +191,24 @@ export class SandboxStage {
     )
     const keepToys = width === this.laidOutWidth && this.toys.length === entries.length
     this.laidOutWidth = width
-    this.toys = entries.map((entry, i) => ({
-      entry,
-      toy: this.toyIn(entry, slots.get(entry.app.id)!, keepToys ? this.toys[i]!.toy : undefined),
-      width: entry.label.offsetWidth,
-      height: entry.label.offsetHeight,
-      box: null,
-    }))
+    this.toys = entries.map((entry, i) => {
+      const slot = slots.get(entry.app.id)!
+      return {
+        entry,
+        slot,
+        toy: this.toyIn(entry, slot, keepToys ? this.toys[i]!.toy : undefined),
+        width: entry.label.offsetWidth,
+        height: entry.label.offsetHeight,
+        box: null,
+      }
+    })
     this.measureCorner()
     this.palette = readPalette(root, this.options.isDark())
     this.draw()
   }
 
   private toyIn(entry: StageEntry, slot: Slot, kept: ToyInstance | undefined): ToyInstance {
-    if (kept?.resize) {
+    if (kept) {
       kept.resize(slot)
       return kept
     }
@@ -207,7 +223,8 @@ export class SandboxStage {
 
   private readonly loop = (now: number): void => {
     this.frame = requestAnimationFrame(this.loop)
-    for (const { toy } of this.toys) toy.step(now)
+    const frames = this.framesSince(now)
+    for (const { toy } of this.toys) toy.step(now, frames)
     this.draw()
   }
 

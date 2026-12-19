@@ -190,20 +190,46 @@ describe('the boop toy', () => {
     const settled = cellsOf(instance)
     const litIndex = settled.findIndex((cell, i) => i > 0 && cell.lit)
 
-    instance.step(0)
+    instance.step(0, 1)
     expect(drawn(instance).dots.map((dot) => dot.x)).toEqual([settled[0]!.x])
 
-    instance.step(litIndex * 210)
+    instance.step(litIndex * 210, 1)
     const passing = drawn(instance)
     expect(passing.dots.map((dot) => dot.x)).toEqual([settled[litIndex]!.x])
     expect(passing.dots[0]!.y).toBeGreaterThan(settled[litIndex]!.y + settled[litIndex]!.size / 2)
     expect(passing.cells[litIndex]!.size).toBeGreaterThan(settled[litIndex]!.size)
     expect(passing.cells[litIndex]!.alpha).toBeGreaterThan(settled[litIndex]!.alpha)
 
-    for (let i = 1; i < 60; i++) instance.step(litIndex * 210 + i * 2)
+    for (let i = 1; i < 60; i++) instance.step(litIndex * 210 + (i * 1000) / 60, 1)
     expect(cellsOf(instance)[litIndex]!.size).toBeCloseTo(settled[litIndex]!.size, 0)
-    for (let i = 0; i < 200; i++) instance.step(i * 50)
+    for (let i = 0; i < 200; i++) instance.step(i * 50, 1)
     expect(FakeAudioContext.opened).toHaveLength(0)
+  })
+
+  it('pulses and fades the lit cells at the same speed at 60 and at 120 steps per second', () => {
+    const cellsOverASecond = (stepsPerSecond: number): Cell[][] => {
+      const instance = make()
+      const frames = []
+      for (let i = 1; i <= stepsPerSecond; i++) {
+        instance.step((i * 1000) / stepsPerSecond, 60 / stepsPerSecond)
+        if ((i * 20) % stepsPerSecond === 0) frames.push(cellsOf(instance))
+      }
+      return frames
+    }
+    const settled = cellsOf(make())
+    const at60 = cellsOverASecond(60)
+    const at120 = cellsOverASecond(120)
+
+    expect(at60).toHaveLength(20)
+    expect(at60.some((cells) => cells.some((cell, i) => cell.size > settled[i]!.size + 2))).toBe(
+      true,
+    )
+    at120.forEach((cells, frame) =>
+      cells.forEach((cell, i) => {
+        expect(cell.size).toBeCloseTo(at60[frame]![i]!.size, 2)
+        expect(cell.alpha).toBeCloseTo(at60[frame]![i]!.alpha, 2)
+      }),
+    )
   })
 
   it('under reduced motion shows one silent settled frame that a poke changes without stepping', () => {
@@ -249,7 +275,7 @@ describe('the boop toy', () => {
     instance.poke(before[dark]!.x, before[dark]!.y)
 
     world.width = 1200
-    instance.resize!({ x: 600, y: 768, size: 48 })
+    instance.resize({ x: 600, y: 768, size: 48 })
 
     const after = cellsOf(instance)
     expect(after.map((cell) => cell.lit)).toEqual(

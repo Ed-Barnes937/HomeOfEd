@@ -23,9 +23,9 @@ describe('karesansui', () => {
 
   it('the disc rolls round the bed drawing the rake behind it, then the pattern fades and starts again', () => {
     const bed = createToy(toy, 'karesansui', SLOT)
-    for (let i = 0; i < 40; i++) bed.step(i * 16)
+    for (let i = 0; i < 40; i++) bed.step(i * 16, 1)
     const early = drawnFrame(bed)
-    for (let i = 0; i < 80; i++) bed.step(i * 16)
+    for (let i = 0; i < 80; i++) bed.step(i * 16, 1)
     const later = drawnFrame(bed)
 
     expect(rakedPoints(later)).toBeGreaterThan(rakedPoints(early))
@@ -34,7 +34,7 @@ describe('karesansui', () => {
     let faded = false
     let restarted = false
     for (let i = 0; i < 1000 && !restarted; i++) {
-      bed.step(i * 16)
+      bed.step(i * 16, 1)
       const frame = drawnFrame(bed)
       faded ||= alpha(frame) < 1
       restarted = faded && rakedPoints(frame) < rakedPoints(early)
@@ -44,11 +44,11 @@ describe('karesansui', () => {
 
   it('a poke starts the rake over from the beginning', () => {
     const bed = createToy(toy, 'karesansui', SLOT)
-    for (let i = 0; i < 120; i++) bed.step(i * 16)
+    for (let i = 0; i < 120; i++) bed.step(i * 16, 1)
     const before = rakedPoints(drawnFrame(bed))
 
     bed.poke(SLOT.x, SLOT.y)
-    bed.step(0)
+    bed.step(0, 1)
 
     expect(rakedPoints(drawnFrame(bed))).toBeLessThan(before)
   })
@@ -58,7 +58,7 @@ describe('karesansui', () => {
     expect(bed.hits(SLOT.x + 70, SLOT.y)).toBe(true)
     expect(bed.hits(SLOT.x + 90, SLOT.y)).toBe(false)
 
-    bed.resize!({ x: 300, y: 200, size: 80 })
+    bed.resize({ x: 300, y: 200, size: 80 })
 
     expect(bed.hits(300, 235)).toBe(true)
     expect(bed.hits(SLOT.x, SLOT.y)).toBe(false)
@@ -67,7 +67,7 @@ describe('karesansui', () => {
 
   it('hands the canvas back as it found it, so toys drawn after it are not restyled', () => {
     const bed = createToy(toy, 'karesansui', SLOT)
-    bed.step(0)
+    bed.step(0, 1)
     const frame = drawnFrame(bed)
 
     expect(frame[0]!.name).toBe('save')
