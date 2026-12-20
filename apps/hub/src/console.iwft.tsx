@@ -1,4 +1,5 @@
-import { APPS, releasedApps, unreleasedApps } from './pages/appRegistry.ts'
+import { appDates } from './pages/appDates.ts'
+import { APPS, type AppEntry, releasedApps, unreleasedApps } from './pages/appRegistry.ts'
 import { ConsolePom } from './testing/ConsolePom.ts'
 import { HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
@@ -130,6 +131,61 @@ test('the wheel over the row steps focus once per turn', async ({ page, mountApp
   await page.waitForTimeout(250)
   await console.turnWheelOverRow(-100)
   await console.verifyFocused(second!)
+})
+
+const KITE: AppEntry = {
+  id: 'kite',
+  name: 'Kites over the windy hilltops',
+  status: 'LIVE',
+  kind: 'boids',
+  href: 'https://kite.homeofed.com',
+  blurb: 'Fly a kite on a long string.',
+}
+
+for (const { name, width, height } of SIZES) {
+  test(`an app added to the registry gets a tile, a hero with a fitted name and a colour of its own, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await HomePagePom.givenAnotherApp(page, KITE)
+    const console = await mountConsole(mountApp, page)
+    await console.verifyTileOrder([...APPS, KITE])
+
+    await console.press('End')
+    await console.verifyFocused(KITE)
+    await console.verifyHeroPlays(KITE)
+    await console.verifyHeroNameFits()
+    await console.verifyScreenColourIsItsOwn([...APPS, KITE])
+  })
+}
+
+test('the not-yet-released app gets a sleepy hero with its registry blurb and nothing to play', async ({
+  page,
+  mountApp,
+}) => {
+  const console = await mountConsole(mountApp, page)
+  await console.press('End')
+  await console.verifyFocused(heig)
+
+  await console.verifyHeroIsAsleep(heig)
+})
+
+const silt = appDates('silt')
+const siltApp = APPS.find((app) => app.id === 'silt')!
+const daysAfter = (iso: string | undefined, days: number): Date =>
+  new Date(Date.parse(iso!) + days * 24 * 60 * 60 * 1000)
+
+test('a tile wears the New pill just after its app first went live', async ({ page, mountApp }) => {
+  await page.clock.setFixedTime(daysAfter(silt.deployedAt, 1))
+  const console = await mountConsole(mountApp, page)
+  await console.verifyTileWearsPill(siltApp, 'New')
+})
+
+test('a tile wears the Updated pill after a later deploy', async ({ page, mountApp }) => {
+  await page.clock.setFixedTime(daysAfter(silt.updatedAt, 1))
+  const console = await mountConsole(mountApp, page)
+  await console.verifyTileWearsPill(siltApp, 'Updated')
 })
 
 test.describe('on a touch phone', () => {

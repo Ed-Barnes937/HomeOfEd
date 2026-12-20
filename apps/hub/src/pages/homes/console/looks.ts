@@ -16,10 +16,6 @@ const LOOKS: Record<string, Look> = {
   heig: { c: '#8f8ea6', ink: '#f6f4fb' },
 }
 
-export function hasOwnLook(app: AppEntry): boolean {
-  return app.id in LOOKS
-}
-
 export function lookFor(app: AppEntry): Look {
   return LOOKS[app.id] ?? derivedLook(app.id)
 }

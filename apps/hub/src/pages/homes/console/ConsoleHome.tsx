@@ -1,9 +1,25 @@
-import { useEffect, useReducer, useRef, type MouseEvent } from 'react'
+import {
+  type CSSProperties,
+  type MouseEvent,
+  useEffect,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 
+import { appDates } from '../../appDates.ts'
+import type { AppEntry } from '../../appRegistry.ts'
+import { pillFor } from '../../pillFor.ts'
 import { useApps } from '../../useApps.ts'
+import type { Theme } from '../../useColourTheme.ts'
 import type { HomeProps } from '../homes.ts'
+import { MoonIcon, PlayIcon, SleepyFace } from './ConsoleArt.tsx'
 import styles from './ConsoleHome.module.scss'
+import { fittedNameSize, largestNameSize } from './fitName.ts'
 import { type FocusMove, initialFocus, moveFocus } from './focus.ts'
+import { lookFor } from './looks.ts'
+import { useConsolePreviews } from './useConsolePreviews.ts'
 
 const WIDE = '(min-width: 900px)'
 const STEERING_MS = 700
@@ -17,22 +33,81 @@ const KEY_MOVES: Record<string, FocusMove> = {
   End: { type: 'jump', to: Infinity },
 }
 
+const RELAYOUT_MS = 200
+const PILL_TEXT = { new: 'New', updated: 'Updated' } as const
+
 const isWide = (): boolean => window.matchMedia(WIDE).matches
 const prefersReducedMotion = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+function screenColours(app: AppEntry): CSSProperties {
+  const look = lookFor(app)
+  return { '--c': look.c, '--ink': look.ink } as CSSProperties
+}
+
+function windowColours(app: AppEntry, theme: Theme): CSSProperties {
+  const look = lookFor(app)
+  return { '--c': look.c, '--win': theme === 'light' ? look.win : undefined } as CSSProperties
+}
+
+function useLayoutKey(): number {
+  const [key, setKey] = useState(0)
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>
+    const onResize = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => setKey((k) => k + 1), RELAYOUT_MS)
+    }
+    let gone = false
+    void document.fonts?.ready.then(() => {
+      if (!gone) setKey((k) => k + 1)
+    })
+    window.addEventListener('resize', onResize)
+    return () => {
+      gone = true
+      clearTimeout(timer)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [])
+  return key
+}
+
+function useFittedName(name: { current: HTMLElement | null }, appId: string, layout: number) {
+  useLayoutEffect(() => {
+    const el = name.current!
+    const largest = largestNameSize({ width: window.innerWidth, height: window.innerHeight })
+    const extra = el.querySelector('small') ? 30 : 6
+    const size = fittedNameSize(largest, (px) => {
+      el.style.fontSize = `${px}px`
+      return el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= px * 0.92 * 2 + extra
+    })
+    el.style.fontSize = `${size}px`
+  }, [name, appId, layout])
+}
 
 export default function ConsoleHome({ theme }: HomeProps) {
   const apps = useApps()
   const [focus, dispatch] = useReducer(moveFocus, apps.length, initialFocus)
   const focused = apps[focus.index]!
+  const released = focused.href !== null
+  const now = new Date()
 
   const homeRef = useRef<HTMLElement>(null)
   const rowRef = useRef<HTMLElement>(null)
   const playRef = useRef<HTMLAnchorElement>(null)
   const tileRefs = useRef<(HTMLElement | null)[]>([])
+  const nameRef = useRef<HTMLHeadingElement>(null)
+  const heroCanvasRef = useRef<HTMLCanvasElement>(null)
   const shownIndex = useRef(focus.index)
   const followingRow = useRef(false)
   const steeringUntil = useRef(0)
+
+  const layout = useLayoutKey()
+  useFittedName(nameRef, focused.id, layout)
+  useConsolePreviews(
+    { row: rowRef, hero: heroCanvasRef },
+    { focusIndex: focus.index, focusId: focused.id, theme, layout },
+  )
 
   const steer = (move: FocusMove) => {
     followingRow.current = false
@@ -119,64 +194,109 @@ export default function ConsoleHome({ theme }: HomeProps) {
   }
 
   return (
-    <main ref={homeRef} className={styles.console} data-theme={theme} data-home="console">
-      <section className={styles.hero} data-hero="">
-        <h1 className={styles.name}>{focused.name}</h1>
-        {focused.href ? (
-          <>
+    <main
+      ref={homeRef}
+      className={styles.console}
+      data-theme={theme}
+      data-home="console"
+      data-skin={focused.id}
+      style={screenColours(focused)}
+    >
+      <header className={styles.bar}>
+        <span className={styles.mark} aria-label="home of ed">
+          home <i>of</i> ed
+        </span>
+      </header>
+
+      <section className={styles.hero} data-hero="" data-soon={released ? undefined : ''}>
+        <div className={styles.text}>
+          {!released && <p className={styles.chip}>Shh... it&apos;s asleep</p>}
+          <h1 ref={nameRef} className={styles.name}>
+            {focused.name}
+            {!released && <small aria-hidden="true">coming soon</small>}
+          </h1>
+          <p className={styles.blurb}>{focused.blurb}</p>
+          {focused.href ? (
             <a
               ref={playRef}
               className={styles.play}
               href={focused.href}
               aria-label={`Play ${focused.name}`}
             >
+              <PlayIcon />
               Play
             </a>
-            <a
-              className={styles.window}
-              href={focused.href}
-              tabIndex={-1}
-              aria-hidden="true"
-              data-hero-window=""
-            />
-          </>
+          ) : (
+            <span className={styles.play}>
+              <MoonIcon />
+              Soon
+            </span>
+          )}
+        </div>
+        {focused.href ? (
+          <a
+            className={styles.window}
+            style={windowColours(focused, theme)}
+            href={focused.href}
+            tabIndex={-1}
+            aria-hidden="true"
+            data-hero-window=""
+          >
+            <canvas key={focused.id} ref={heroCanvasRef} data-kind={focused.kind} />
+          </a>
         ) : (
-          <>
-            <span className={styles.play}>Soon</span>
-            <div className={styles.window} data-hero-window="" />
-          </>
+          <div className={styles.window} data-hero-window="">
+            <span className={styles.snooze}>
+              <SleepyFace snoring />
+            </span>
+          </div>
         )}
       </section>
 
-      <nav ref={rowRef} className={styles.row} aria-label="apps">
-        {apps.map((app, i) => {
-          const shared = {
-            className: styles.tile,
-            'data-app': app.id,
-            'aria-current': i === focus.index ? ('true' as const) : undefined,
-            ref: (el: HTMLElement | null) => {
-              tileRefs.current[i] = el
-            },
-            onClick: tapTile(i, app.href !== null),
-            onFocus: followKeyboardFocus(i),
-          }
-          const face = (
-            <>
-              <span className={styles.square} aria-hidden="true" />
-              <span className={styles.label}>{app.name}</span>
-            </>
-          )
-          return app.href ? (
-            <a key={app.id} href={app.href} {...shared}>
-              {face}
-            </a>
-          ) : (
-            <div key={app.id} tabIndex={-1} {...shared}>
-              {face}
-            </div>
-          )
-        })}
-      </nav>
+      <section className={styles.shelf}>
+        <nav ref={rowRef} className={styles.row} aria-label="apps">
+          {apps.map((app, i) => {
+            const pill = pillFor(appDates(app.pkg), now)
+            const shared = {
+              className: styles.tile,
+              style: windowColours(app, theme),
+              'data-app': app.id,
+              'aria-current': i === focus.index ? ('true' as const) : undefined,
+              ref: (el: HTMLElement | null) => {
+                tileRefs.current[i] = el
+              },
+              onClick: tapTile(i, app.href !== null),
+              onFocus: followKeyboardFocus(i),
+            }
+            const face = (
+              <>
+                <span className={styles.square} aria-hidden="true">
+                  {pill && <span className={styles.pill}>{PILL_TEXT[pill]}</span>}
+                  <span className={styles.screen}>
+                    {app.href ? (
+                      <canvas data-kind={app.kind} />
+                    ) : (
+                      <span className={styles.snooze}>
+                        <SleepyFace snoring={false} />
+                      </span>
+                    )}
+                  </span>
+                </span>
+                <span className={styles.label}>{app.name}</span>
+              </>
+            )
+            return app.href ? (
+              <a key={app.id} href={app.href} aria-label={app.name} {...shared}>
+                {face}
+              </a>
+            ) : (
+              <div key={app.id} tabIndex={-1} {...shared}>
+                {face}
+              </div>
+            )
+          })}
+        </nav>
+      </section>
     </main>
   )
 }

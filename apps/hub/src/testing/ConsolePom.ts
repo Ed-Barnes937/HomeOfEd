@@ -80,6 +80,55 @@ export class ConsolePom {
     await expect(this.home().getByRole('link', { name: new RegExp(app.name) })).toHaveCount(0)
   }
 
+  async verifyHeroPlays(app: AppEntry): Promise<void> {
+    await expect(this.hero().getByText(app.blurb, { exact: true })).toBeAttached()
+    await expect(this.hero().getByRole('link', { name: `Play ${app.name}` })).toHaveAttribute(
+      'href',
+      app.href!,
+    )
+    await expect(this.hero().locator('[data-hero-window] canvas')).toBeVisible()
+  }
+
+  async verifyHeroNameFits(): Promise<void> {
+    const name = this.hero().getByRole('heading')
+    await expect(async () => {
+      const box = await name.evaluate((el) => ({
+        overflow: el.scrollWidth - el.clientWidth,
+        lines: el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).fontSize),
+      }))
+      expect(box.overflow).toBeLessThanOrEqual(1)
+      expect(box.lines).toBeLessThanOrEqual(2)
+    }).toPass()
+  }
+
+  async verifyScreenColourIsItsOwn(apps: readonly AppEntry[]): Promise<void> {
+    const own = await this.screenColour()
+    expect(own).not.toBe('rgba(0, 0, 0, 0)')
+    await this.press('Home')
+    for (const [i, app] of apps.slice(0, -1).entries()) {
+      if (i > 0) await this.press('ArrowRight')
+      await this.verifyFocused(app)
+      expect(await this.screenColour(), app.name).not.toBe(own)
+    }
+  }
+
+  async verifyHeroIsAsleep(app: AppEntry): Promise<void> {
+    await expect(this.hero().getByText("Shh... it's asleep")).toBeVisible()
+    await expect(this.hero().getByText(app.blurb, { exact: true })).toBeAttached()
+    await expect(this.hero().getByText('Soon', { exact: true })).toBeVisible()
+    await expect(this.hero().getByRole('link')).toHaveCount(0)
+  }
+
+  async verifyTileWearsPill(app: AppEntry, pill: 'New' | 'Updated'): Promise<void> {
+    await expect(this.tile(app).getByText(pill, { exact: true })).toBeVisible()
+    const other = pill === 'New' ? 'Updated' : 'New'
+    await expect(this.tile(app).getByText(other, { exact: true })).toHaveCount(0)
+  }
+
+  private screenColour(): Promise<string> {
+    return this.home().evaluate((el) => getComputedStyle(el).backgroundColor)
+  }
+
   async givenAppPagesAnswer(apps: readonly AppEntry[]): Promise<void> {
     for (const app of apps.filter((entry) => entry.href !== null)) {
       await this.page.route(`${app.href}/**`, (route) =>

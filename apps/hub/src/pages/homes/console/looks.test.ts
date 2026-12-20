@@ -4,7 +4,14 @@ import { APPS, type AppEntry } from '../../appRegistry.ts'
 import { lookFor } from './looks.ts'
 
 function newApp(id: string): AppEntry {
-  return { id, name: id, status: 'LIVE', kind: 'idle', href: `https://${id}.homeofed.com`, blurb: '' }
+  return {
+    id,
+    name: id,
+    status: 'LIVE',
+    kind: 'idle',
+    href: `https://${id}.homeofed.com`,
+    blurb: '',
+  }
 }
 
 function luminance(hex: string): number {
