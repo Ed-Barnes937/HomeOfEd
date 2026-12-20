@@ -44,27 +44,3 @@ export function Torch({ pointer, lit }: TorchProps) {
     />
   )
 }
-
-export function TorchIcon() {
-  return (
-    <svg className={styles.icon} viewBox="0 0 26 26" aria-hidden="true">
-      <path
-        d="M8 3 H18 L16 9 H10 Z"
-        fill="#c8443a"
-        stroke="#3a2e27"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <rect
-        x="10"
-        y="9"
-        width="6"
-        height="14"
-        rx="2"
-        fill="#4a4560"
-        stroke="#3a2e27"
-        strokeWidth="1.5"
-      />
-    </svg>
-  )
-}

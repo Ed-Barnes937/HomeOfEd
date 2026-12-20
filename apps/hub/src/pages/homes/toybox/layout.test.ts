@@ -12,7 +12,7 @@ const SIZES = [
     width: 1440,
     height: 800,
     corner: { x: 1036, y: 24, width: 380, height: 56 },
-    chrome: { x: 16, y: 11, width: 384, height: 34 },
+    chrome: { x: 16, y: 11, width: 338, height: 34 },
   },
   {
     name: 'phone',
