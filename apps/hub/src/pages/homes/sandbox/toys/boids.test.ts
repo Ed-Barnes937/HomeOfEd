@@ -395,6 +395,34 @@ describe('Boids toy', () => {
     for (const bird of instance.birds()) expect(onTopEdge(world, bird)).toBe(true)
   })
 
+  it('lands from below the wordmark by flying round its letters, never into them', () => {
+    const world = fakeWorld()
+    const instance = make(world)
+    for (let now = 0; now < 3000; now += STEP_MS) {
+      moveOver(world, { x: 400, y: 480 }, now)
+      instance.step(now, 1)
+    }
+    let inside = instance.birds().map((bird) => world.isSolid(bird.x, bird.y))
+    let landings = 0
+    let intoLetters = 0
+
+    for (let now = 3000; now < 16000; now += STEP_MS) {
+      instance.step(now, 1)
+      const birds = instance.birds()
+      if (instance.state() === 'landing') {
+        landings++
+        birds.forEach((bird, i) => {
+          if (!bird.perched && !inside[i] && world.isSolid(bird.x, bird.y)) intoLetters++
+        })
+      }
+      inside = birds.map((bird) => world.isSolid(bird.x, bird.y))
+    }
+
+    expect(landings).toBeGreaterThan(0)
+    expect(instance.state()).toBe('perched')
+    expect(intoLetters).toBe(0)
+  })
+
   it('follows the pointer while it moves over the stage, and settles on the wordmark once it rests', () => {
     const world = fakeWorld()
     const instance = make(world)

@@ -43,6 +43,8 @@ const BOB = 30
 const PHONE_BOB = 14
 const BIRD_LENGTH = 11
 
+const CRUISE_ABOVE = 24
+const DROP_REACH = 2
 const SWORD_REACH = 0.35
 const PILE_REACH = 1.5
 
@@ -238,12 +240,42 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
       assignPerches()
     }
 
+    const clearAbove = (x: number, y: number, cruise: number): boolean => {
+      for (let up = y; up >= cruise; up -= world.cell) if (world.occupied(x, up)) return false
+      return true
+    }
+
+    const climbFrom = (x: number, y: number, cruise: number): number => {
+      for (let reach = 0; reach < world.width; reach += world.cell)
+        for (const side of [x - reach, x + reach])
+          if (side > 0 && side < world.width && clearAbove(side, y, cruise)) return side
+      return x
+    }
+
+    const waypoint = (i: number, cruise: number): [number, number] => {
+      const perch = perches[perchOf[i]!]!
+      const x = flock.x[i]!
+      const y = flock.y[i]!
+      const surface = surfaceAt(perch)
+      if (Math.abs(x - perch.x) <= DROP_REACH && y <= surface) return [perch.x, surface]
+      if (y <= cruise + DROP_REACH) return [perch.x, cruise]
+      if (world.occupied(x, y) || clearAbove(x, y, cruise)) {
+        flock.vx[i] = 0
+        return [x, cruise]
+      }
+      flock.vy[i] = 0
+      return [climbFrom(x, y, cruise), y]
+    }
+
     const land = (): void => {
+      const cruise = Math.min(...perches.map(surfaceAt)) - CRUISE_ABOVE
       let waiting = 0
       for (let i = 0; i < flock.count; i++) {
         if (perched[i]) continue
         const perch = perches[perchOf[i]!]!
-        if (flyTo(flock, i, perch.x, surfaceAt(perch))) perched[i] = 1
+        const [toX, toY] = waypoint(i, cruise)
+        const final = toX === perch.x && toY === surfaceAt(perch)
+        if (flyTo(flock, i, toX, toY) && final) perched[i] = 1
         else waiting++
       }
       if (waiting === 0) state = 'perched'
