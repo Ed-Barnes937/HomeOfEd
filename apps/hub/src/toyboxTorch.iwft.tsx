@@ -58,6 +58,25 @@ for (const { name, width, height } of [
   })
 }
 
+test.describe('under reduced motion', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  })
+
+  test('a room switched to dark is evenly lit, with no beam and no Torch button', async ({
+    page,
+    mountApp,
+  }) => {
+    await mountApp()
+    await new ToyboxPom(page).verifyIsShown()
+    const torch = new ToyboxTorchPom(page)
+
+    await torch.switchToDark()
+    await torch.verifyRoomEvenlyLit()
+    await torch.verifyNoTorchButton()
+  })
+})
+
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true })
 

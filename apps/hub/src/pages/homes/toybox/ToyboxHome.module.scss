@@ -123,6 +123,10 @@
   &[aria-pressed='false'] svg {
     opacity: 0.55;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    visibility: hidden;
+  }
 }
 
 .moon {

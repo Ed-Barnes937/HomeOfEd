@@ -14,7 +14,7 @@
   transition: opacity 0.8s;
 
   @media (prefers-reduced-motion: reduce) {
-    transition: none;
+    display: none;
   }
 }
 

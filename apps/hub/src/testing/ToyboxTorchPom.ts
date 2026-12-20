@@ -58,6 +58,15 @@ export class ToyboxTorchPom extends BasePage {
     await expect(this.torch()).toHaveAttribute('aria-pressed', 'true')
   }
 
+  async switchToDark(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Toggle light/dark theme' }).click()
+    await expect(this.home()).toHaveAttribute('data-theme', 'dark')
+  }
+
+  async verifyNoTorchButton(): Promise<void> {
+    await expect(this.torch()).toBeHidden()
+  }
+
   async verifyKeyboardFocusLightsAToyInTheDark(): Promise<void> {
     const name = await this.toyFarthestFrom(this.beamRestingAt())
     const centre = await this.centreOf(this.toyButton(name))
