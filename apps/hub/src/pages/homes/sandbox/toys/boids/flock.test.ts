@@ -84,7 +84,7 @@ describe('stepFlock', () => {
 
     scatter(flock, 300, 200)
     expect([flock.vx[4], flock.vy[4]]).toEqual([0, expect.closeTo(-1.2)])
-    run(flock, openField(), { x: 300, y: 200, eager: false }, 12)
+    run(flock, openField(), { x: 300, y: 200, eager: false }, 30)
 
     expect(spread()).toBeGreaterThan(before + 20)
   })

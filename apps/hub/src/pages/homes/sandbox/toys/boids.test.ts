@@ -151,6 +151,40 @@ const roomsOfOtherToys = (world: World): Map<string, Box> =>
 
 const STEP_MS = 1000 / 60
 
+const STAGES = [
+  [1440, 800],
+  [390, 844],
+] as const
+
+const flightsHome = (width: number, height: number) => {
+  const wordmark = stageWordmark(width, height)
+  const world = fakeWorld({ width, height, phone: wordmark.phone, wordmark })
+  const home = slotsFor(['boids'], world).get('boids')!
+  const instance = createBoidsToy(unitRandom()).create({
+    app: boids,
+    slot: home,
+    world,
+    reducedMotion: false,
+  })
+  const paths: { x: number; y: number; perched: boolean }[][] = []
+  moveOver(world, home, 0)
+  for (let frame = 0; frame < 1200 && !(paths.length && instance.state() === 'perched'); frame++) {
+    instance.step(frame * STEP_MS, 1)
+    if (instance.state() !== 'flying')
+      instance.birds().forEach((bird, i) => (paths[i] ??= []).push(bird))
+  }
+  expect(paths).toHaveLength(instance.birds().length)
+  return { world, paths }
+}
+
+const offLine = (
+  point: { x: number; y: number },
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): number =>
+  Math.abs((to.x - from.x) * (point.y - from.y) - (to.y - from.y) * (point.x - from.x)) /
+  Math.hypot(to.x - from.x, to.y - from.y)
+
 const run = (instance: BoidsInstance, from: number, to: number, fps = 60): void => {
   const frames = Math.round(((to - from) * fps) / 1000)
   for (let frame = 0; frame < frames; frame++) instance.step(from + (frame * 1000) / fps, 60 / fps)
@@ -392,6 +426,42 @@ describe('Boids toy', () => {
     expect(near(instance.birds())).toBeLessThan(crowdBefore / 2)
   })
 
+  it('flies no faster than 144px a second near the pointer it chases, scattered by a poke there, and on its way home', () => {
+    const world = fakeWorld()
+    const instance = make(world)
+    const fastest = { flying: 0, landing: 0 }
+    let before = instance.birds()
+    const stepAndMeasure = (now: number): void => {
+      instance.step(now, 1)
+      const birds = instance.birds()
+      const state = instance.state()
+      const { x, y } = world.pointer
+      if (state !== 'perched')
+        birds.forEach((bird, i) => {
+          if (state === 'flying' && Math.hypot(before[i]!.x - x, before[i]!.y - y) > 120) return
+          const moved = Math.hypot(bird.x - before[i]!.x, bird.y - before[i]!.y)
+          fastest[state] = Math.max(fastest[state], moved)
+        })
+      before = birds
+    }
+
+    for (let now = 0; now < 4000; now += STEP_MS) {
+      moveOver(world, { x: 420, y: 180 }, now)
+      stepAndMeasure(now)
+    }
+    const fromPointer = (bird: { x: number; y: number }): number =>
+      Math.hypot(bird.x - world.pointer.x, bird.y - world.pointer.y)
+    const nearest = instance.birds().sort((a, b) => fromPointer(a) - fromPointer(b))[0]!
+    expect(fromPointer(nearest)).toBeLessThan(60)
+    instance.poke(nearest.x, nearest.y)
+    for (let now = 4000; now < 16000; now += STEP_MS) stepAndMeasure(now)
+
+    expect(instance.state()).toBe('perched')
+    expect(fastest.flying).toBeGreaterThan(2)
+    expect(fastest.flying).toBeLessThan(2.401)
+    expect(fastest.landing).toBeLessThan(2.401)
+  })
+
   it('flies back and settles on the wordmark about 2.5s after the last input', () => {
     const world = fakeWorld()
     const instance = make(world)
@@ -503,6 +573,63 @@ describe('Boids toy', () => {
       expect(instance.state()).toBe('perched')
       for (const bird of instance.birds()) expect(onTopEdge(world, bird)).toBe(true)
       expect(closestPair(instance.birds())).toBeGreaterThanOrEqual(BIRD_WIDTH)
+    }
+  })
+
+  it('flies each bird home on a curve that strays at least 12px from the straight line to its perch, on a desktop and a phone', () => {
+    for (const [width, height] of STAGES) {
+      const { world, paths } = flightsHome(width, height)
+
+      paths.forEach((path, bird) => {
+        const start = path[0]!
+        const end = path.at(-1)!
+        const stray = Math.max(...path.map((point) => offLine(point, start, end)))
+        expect(stray, `${width}x${height} bird ${bird}`).toBeGreaterThanOrEqual(12)
+        expect(end.perched).toBe(true)
+        expect(onTopEdge(world, end)).toBe(true)
+      })
+    }
+  })
+
+  it('flies each bird home without sharp corners, turning no more than 20 degrees a step, on a desktop and a phone', () => {
+    for (const [width, height] of STAGES) {
+      const { paths } = flightsHome(width, height)
+      const corners: string[] = []
+
+      paths.forEach((path, bird) => {
+        const moving = path.filter((point, i) => i === 0 || !point.perched)
+        const legs = moving
+          .slice(1)
+          .map((point, i) => ({ dx: point.x - moving[i]!.x, dy: point.y - moving[i]!.y }))
+          .filter(({ dx, dy }) => Math.hypot(dx, dy) > 0.3)
+        legs.slice(1).forEach((leg, i) => {
+          const turn = Math.abs(
+            Math.atan2(
+              legs[i]!.dx * leg.dy - legs[i]!.dy * leg.dx,
+              legs[i]!.dx * leg.dx + legs[i]!.dy * leg.dy,
+            ),
+          )
+          if (turn > Math.PI / 9) corners.push(`${width}x${height} bird ${bird} step ${i}`)
+        })
+      })
+
+      expect(corners.slice(0, 5)).toEqual([])
+    }
+  })
+
+  it('flies home as birds at their own heights, not as one ruler line, on a desktop and a phone', () => {
+    for (const [width, height] of STAGES) {
+      const { paths } = flightsHome(width, height)
+      const halfwayHeights = paths
+        .filter((path) => Math.abs(path.at(-1)!.x - path[0]!.x) > 60)
+        .map((path) => {
+          const halfway = (path[0]!.x + path.at(-1)!.x) / 2
+          const goingRight = path.at(-1)!.x > path[0]!.x
+          return path.find((point) => (goingRight ? point.x >= halfway : point.x <= halfway))!.y
+        })
+
+      expect(halfwayHeights.length, `${width}x${height}`).toBeGreaterThan(4)
+      expect(Math.max(...halfwayHeights) - Math.min(...halfwayHeights)).toBeGreaterThan(10)
     }
   })
 
@@ -659,7 +786,7 @@ describe('Boids toy', () => {
     })
     const pointer = { x: 720, y: 40 }
     let highest = Infinity
-    for (let now = 0; now < 3000; now += STEP_MS) {
+    for (let now = 0; now < 5000; now += STEP_MS) {
       moveOver(world, pointer, now)
       instance.step(now, 1)
       highest = Math.min(highest, birdsCentre(birdsDrawn(instance)).y)

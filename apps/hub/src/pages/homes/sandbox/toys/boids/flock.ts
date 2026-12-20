@@ -26,9 +26,12 @@ const ALIGN = 0.05
 const COHERE = 0.0012
 const EAGER_PULL = 0.0028
 const IDLE_PULL = 0.0007
-const EAGER_SPEED = 4.2
-const IDLE_SPEED = 2.6
-const MIN_SPEED = 1.2
+const EAGER_SPEED = 2.4
+const IDLE_SPEED = 1.5
+const MIN_SPEED = 0.7
+const CATCH_UP_FROM = 120
+const CATCH_UP_SPAN = 160
+const CATCH_UP = 1.75
 const MARGIN = 30
 const TOP_MARGIN = 90
 const LOOK_AHEAD = 26
@@ -40,7 +43,7 @@ const FEELER_SPREAD = 0.7
 const SCATTER_REACH = 160
 const SCATTER_KICK = 6
 const ARRIVED = 1.5
-const LANDING_SPEED = 3.2
+const LANDING_SPEED = 2.4
 const LANDING_EASE = 0.09
 const LANDING_STEER = 0.2
 
@@ -145,8 +148,10 @@ const limitSpeed = (flock: Flock, i: number, max: number): void => {
 export function stepFlock(flock: Flock, field: Field, goal: Goal): void {
   const { count, x, y, vx, vy } = flock
   const pull = goal.eager ? EAGER_PULL : IDLE_PULL
-  const max = goal.eager ? EAGER_SPEED : IDLE_SPEED
+  const cruise = goal.eager ? EAGER_SPEED : IDLE_SPEED
   for (let i = 0; i < count; i++) {
+    const behind = Math.hypot(goal.x - x[i]!, goal.y - y[i]!) - CATCH_UP_FROM
+    const max = cruise * (1 + (CATCH_UP - 1) * Math.min(1, Math.max(0, behind / CATCH_UP_SPAN)))
     flockWithNeighbours(flock, i)
     vx[i]! += (goal.x - x[i]!) * pull
     vy[i]! += (goal.y - y[i]!) * pull
