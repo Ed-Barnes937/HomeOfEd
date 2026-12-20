@@ -136,6 +136,26 @@ describe('placePerches', () => {
     expect(perches.length).toBeLessThanOrEqual(4)
   })
 
+  it('keeps off the steep sides of a round letter and the very ends of a flat one', () => {
+    const steps: Box[] = Array.from({ length: 10 }, (_, k) => [
+      100 + k * CELL,
+      300 - k * 3 * CELL,
+      104 + k * CELL,
+      400,
+    ])
+    const flat: Box = [140, 180, 240, 400]
+    const round = fieldOf(400, 480, [segment('o', 100, 140, 400)], [...steps, flat])
+
+    const perches = placePerches(round, 10, 8, phaseOf('round'))
+
+    expect(perches.length).toBeGreaterThan(4)
+    for (const perch of perches) {
+      expect(perch.y).toBe(180)
+      expect(perch.x).toBeGreaterThan(144)
+      expect(perch.x).toBeLessThan(236)
+    }
+  })
+
   it('has no perches without a wordmark', () => {
     const blank = { ...desktop, wordmark: { ...desktop.wordmark, segments: [] } }
 

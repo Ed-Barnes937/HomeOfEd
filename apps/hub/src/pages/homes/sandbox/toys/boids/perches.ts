@@ -18,6 +18,8 @@ const linesOf = (field: PerchField): { baseline: number; left: number; right: nu
   return [...lines.values()].sort((a, b) => a.baseline - b.baseline)
 }
 
+const FLAT = 1
+
 const topEdges = (field: PerchField): Perch[] => {
   const { cell, columns, rows, solid } = field
   const edges: Perch[] = []
@@ -26,13 +28,19 @@ const topEdges = (field: PerchField): Perch[] => {
     const bandBottom = Math.min(rows, Math.ceil(line.baseline / cell))
     const first = Math.max(0, Math.floor(line.left / cell))
     const last = Math.min(columns, Math.ceil(line.right / cell))
+    const tops = new Map<number, number>()
     for (let column = first; column < last; column++) {
       for (let row = bandTop; row < bandBottom; row++) {
         if (solid[row * columns + column] !== 1) continue
-        if (row === 0 || solid[(row - 1) * columns + column] !== 1)
-          edges.push({ x: (column + 0.5) * cell, y: row * cell })
+        if (row === 0 || solid[(row - 1) * columns + column] !== 1) tops.set(column, row)
         break
       }
+    }
+    for (const [column, row] of tops) {
+      const flat = [column - 1, column + 1].every(
+        (side) => Math.abs((tops.get(side) ?? -Infinity) - row) <= FLAT,
+      )
+      if (flat) edges.push({ x: (column + 0.5) * cell, y: row * cell })
     }
     bandTop = bandBottom
   }
