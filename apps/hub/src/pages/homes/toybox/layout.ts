@@ -13,6 +13,7 @@ export interface ToyToPlace {
   id: string
   size: ToySize
   label: ToySize
+  tilt: number
   nest: boolean
 }
 
@@ -24,6 +25,7 @@ export interface RestingPlace {
   nested: boolean
   toy: Box
   label: Box
+  tilt: number
 }
 
 export interface ToyLayout {
@@ -57,10 +59,11 @@ export function toysToPlace(
   sizeOf: (app: AppEntry) => ToySize,
   phone: boolean,
 ): ToyToPlace[] {
-  return apps.map((app) => ({
+  return apps.map((app, i) => ({
     id: app.id,
     size: sizeOf(app),
     label: labelSize(labelText(app), phone),
+    tilt: app.href === null ? -8 : ((i * 37) % 13) - 6,
     nest: app.href === null,
   }))
 }
@@ -101,7 +104,7 @@ function within(inner: Box, outer: Box): boolean {
 }
 
 function placeAt(
-  id: string,
+  { id, tilt }: Pick<ToyToPlace, 'id' | 'tilt'>,
   centre: { x: number; y: number },
   art: ToySize,
   label: ToySize,
@@ -118,6 +121,7 @@ function placeAt(
     nested,
     toy,
     label: { x: centre.x - label.width / 2, y: labelY, ...label },
+    tilt,
   }
 }
 
@@ -164,7 +168,7 @@ function attempt(toys: readonly ToyToPlace[], scene: Scene, scale: number): Rest
     if (toy.nest && !nested) {
       const rotation = scene.boxArt.rotation + NEST_TILT
       const nestPlace = placeAt(
-        toy.id,
+        toy,
         scene.nest,
         rotatedBounds(scaled.width, scaled.height, rotation),
         toy.label,
@@ -188,7 +192,7 @@ function attempt(toys: readonly ToyToPlace[], scene: Scene, scale: number): Rest
       for (let i = 0; i < TRIES && found < CANDIDATES; i++) {
         const x = scene.floor.x + unitWidth / 2 + random() * (scene.floor.width - unitWidth)
         const y = scene.floor.y + art.height / 2 + random() * (scene.floor.height - unitHeight)
-        const candidate = placeAt(toy.id, { x, y }, art, toy.label, rotation, false)
+        const candidate = placeAt(toy, { x, y }, art, toy.label, rotation, false)
         if (!fits(candidate, scene.floor, obstacles)) continue
         found++
         const room = roominess(candidate, scene.floor, obstacles)
@@ -215,7 +219,7 @@ export function layoutToys(toys: readonly ToyToPlace[], scene: Scene): ToyLayout
     scale,
     places: toys.map((toy) =>
       placeAt(
-        toy.id,
+        toy,
         { x: scene.viewport.width / 2, y: scene.viewport.height / 2 },
         { width: toy.size.width * scale, height: toy.size.height * scale },
         toy.label,

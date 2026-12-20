@@ -19,7 +19,11 @@ interface ToyOnRugProps {
 export function ToyOnRug({ app, toy, kind, place, position, scale, onOpen }: ToyOnRugProps) {
   const { Art, size } = toy
   const press = useToyPress((body) => onOpen(app.id, body))
-  const tag = <span className={styles.tag}>{labelText(app)}</span>
+  const tag = (
+    <span className={styles.tag} style={{ rotate: `${place.tilt}deg` }}>
+      {labelText(app)}
+    </span>
+  )
   return (
     <div
       className={`${styles.toy} ${place.nested ? styles.nested : ''}`}

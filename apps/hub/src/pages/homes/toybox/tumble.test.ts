@@ -5,7 +5,7 @@ import { tumbleKeyframes, tumbleOut } from './tumble.ts'
 
 function restingAt(id: string, x: number, y: number, nested = false): RestingPlace {
   const box = { x, y, width: 10, height: 10 }
-  return { id, x, y, rotation: 0, nested, toy: box, label: box }
+  return { id, x, y, rotation: 0, nested, toy: box, label: box, tilt: 0 }
 }
 
 const LAYOUT: ToyLayout = {

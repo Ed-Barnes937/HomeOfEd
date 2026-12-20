@@ -84,6 +84,16 @@ describe('where the toys come to rest', () => {
     }
   }
 
+  it('hangs each label at its own small tilt, as the prototype tags do', () => {
+    const scene = sceneFor({ width: 1440, height: 800 }, [SIZES[0]!.corner, TOGGLE])
+    const { places } = layoutToys(
+      toysToPlace(APPS, (app) => toyFor(app).toy.size, false),
+      scene,
+    )
+    expect(places.slice(0, 5).map((place) => place.tilt)).toEqual([-6, 5, 3, 1, -1])
+    expect(places.find((place) => place.nested)?.tilt).toBe(-8)
+  })
+
   it('keeps the toys at full size on a desktop when they fit', () => {
     const scene = sceneFor({ width: 1440, height: 800 }, [SIZES[0]!.corner, TOGGLE])
     const layout = layoutToys(
