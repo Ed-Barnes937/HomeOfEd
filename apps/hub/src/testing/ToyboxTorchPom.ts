@@ -110,7 +110,7 @@ export class ToyboxTorchPom extends BasePage {
       by === 'hover' ? this.toyButton(name).hover() : this.tabTo(this.toyButton(name))
     await makeHot()
     const torchlit = await this.settledReactionContrast(name)
-    await this.switchTorchOffByKeyboard()
+    await this.switchToLight()
     await makeHot()
     const evenlyLit = await this.settledReactionContrast(name)
     expect(evenlyLit).toBeGreaterThan(0)
