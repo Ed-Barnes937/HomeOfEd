@@ -8,6 +8,8 @@ type Box = Point & { width: number; height: number }
 
 const FAR = 520
 
+const FINGERTIP = 22
+
 export class ToyboxTorchPom extends BasePage {
   async verifyIsShown(): Promise<void> {
     await expect(this.home()).toBeVisible()
@@ -142,15 +144,27 @@ export class ToyboxTorchPom extends BasePage {
   }
 
   private async floorSpotsApart(): Promise<[Point, Point]> {
-    const spots = await this.home().evaluate((home) => {
+    const spots = await this.home().evaluate((home, fingertip) => {
+      const tappable = [...document.querySelectorAll('a[href], button')].map((element) =>
+        element.getBoundingClientRect(),
+      )
+      const clearOfTappables = (x: number, y: number) =>
+        tappable.every(
+          (rect) =>
+            Math.hypot(
+              Math.max(rect.left - x, 0, x - rect.right),
+              Math.max(rect.top - y, 0, y - rect.bottom),
+            ) > fingertip,
+        )
       const onFloor: { x: number; y: number }[] = []
       for (let y = 120; y < innerHeight - 40; y += 40)
         for (let x = 40; x < innerWidth - 40; x += 40) {
           const hit = document.elementFromPoint(x, y)
-          if (hit && home.contains(hit) && !hit.closest('[data-app-id]')) onFloor.push({ x, y })
+          if (hit && home.contains(hit) && !hit.closest('[data-app-id]') && clearOfTappables(x, y))
+            onFloor.push({ x, y })
         }
       return onFloor
-    })
+    }, FINGERTIP)
     for (const spot of spots)
       for (const away of spots.slice().reverse())
         if (Math.hypot(spot.x - away.x, spot.y - away.y) > FAR) return [spot, away]

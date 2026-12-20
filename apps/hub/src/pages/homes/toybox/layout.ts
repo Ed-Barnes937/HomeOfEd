@@ -33,15 +33,28 @@ export interface ToyLayout {
   places: RestingPlace[]
 }
 
+export interface LaidOutToys extends ToyLayout {
+  tries: number
+}
+
 const GAP = 8
 const MAX_TILT = 14
 const NEST_TILT = -1
 const TRIES = 900
 const CANDIDATES = 32
-const SHRINK = 0.94
+const SETTLE_AFTER = 150
+const PROBE_TRIES = 8000
+const PRECISION = 0.01
+const STEP_UP = 0.01
+const STEPS_UP = 3
 const MIN_SCALE = 0.3
 const SEED = 0x70b0c5
 const SEEDS = 12
+const ROOMY_ENOUGH = 0.6
+const ROW_SLACK = 12
+const LABEL_TARGET = 44
+const CAPITAL_EM = 0.6
+const LETTER_EM = 0.42
 
 export function labelText(app: Pick<AppEntry, 'name' | 'href'>): string {
   return app.href === null ? `${app.name} - soon` : app.name
@@ -49,10 +62,11 @@ export function labelText(app: Pick<AppEntry, 'name' | 'href'>): string {
 
 export function labelSize(text: string, phone: boolean): ToySize {
   const fontSize = phone ? 15 : 17
-  return {
-    width: Math.ceil(28 + text.length * fontSize * 0.6),
-    height: Math.ceil(fontSize * 1.05 + 8),
-  }
+  const ems = [...text].reduce(
+    (sum, char) => sum + (/[A-Z]/.test(char) ? CAPITAL_EM : LETTER_EM),
+    0,
+  )
+  return { width: Math.ceil(28 + ems * fontSize), height: LABEL_TARGET }
 }
 
 export function toysToPlace(
@@ -67,6 +81,11 @@ export function toysToPlace(
     tilt: app.href === null ? -8 : ((i * 37) % 13) - 6,
     nest: app.href === null,
   }))
+}
+
+interface Effort {
+  tries: number
+  limit: number
 }
 
 function seededRandom(seed: number): () => number {
@@ -150,11 +169,28 @@ function roominess(place: RestingPlace, floor: Box, taken: readonly Box[]): numb
   return taken.reduce((least, box) => Math.min(least, distance(unit, box)), edge * 1.5)
 }
 
+interface Candidate {
+  place: RestingPlace
+  room: number
+}
+
+function tightest(candidates: readonly Candidate[]): RestingPlace {
+  return candidates.reduce((best, next) => (next.room < best.room ? next : best)).place
+}
+
+function roomyEnough(candidates: readonly Candidate[], random: () => number): Candidate {
+  const most = Math.max(...candidates.map((candidate) => candidate.room))
+  const roomy = candidates.filter((candidate) => candidate.room >= most * ROOMY_ENOUGH)
+  return roomy[Math.floor(random() * roomy.length)]!
+}
+
 function attempt(
   toys: readonly ToyToPlace[],
   scene: Scene,
   scale: number,
   seed: number,
+  tight: boolean,
+  work: Effort,
 ): RestingPlace[] | null {
   const random = seededRandom(seed)
   const screen = { x: 0, y: 0, ...scene.viewport }
@@ -165,6 +201,10 @@ function attempt(
   const order = [...toys].sort(
     (a, b) => Number(b.nest) - Number(a.nest) || footprint(b) - footprint(a),
   )
+  const feet: number[] = []
+  const foot = (place: RestingPlace) => place.label.y + place.label.height
+  const inRow = (place: RestingPlace) =>
+    feet.filter((other) => Math.abs(other - foot(place)) <= ROW_SLACK).length >= 2
   let nested = false
 
   for (const toy of order) {
@@ -188,24 +228,24 @@ function attempt(
     }
 
     if (!place) {
-      const rotation = (random() * 2 - 1) * MAX_TILT
-      const art = rotatedBounds(scaled.width, scaled.height, rotation)
-      const unitWidth = Math.max(art.width, toy.label.width)
-      const unitHeight = art.height + toy.label.height
       const obstacles = [...taken, scene.box]
-      let best: { place: RestingPlace; room: number } | null = null
-      let found = 0
-      for (let i = 0; i < TRIES && found < CANDIDATES; i++) {
+      const candidates: Candidate[] = []
+      for (let i = 0; i < TRIES && candidates.length < CANDIDATES && work.tries < work.limit; i++) {
+        if (candidates.length > 0 && i >= SETTLE_AFTER) break
+        work.tries++
+        const rotation = (random() * 2 - 1) * MAX_TILT
+        const art = rotatedBounds(scaled.width, scaled.height, rotation)
+        const unitWidth = Math.max(art.width, toy.label.width)
+        const unitHeight = art.height + toy.label.height
         const x = scene.floor.x + unitWidth / 2 + random() * (scene.floor.width - unitWidth)
         const y = scene.floor.y + art.height / 2 + random() * (scene.floor.height - unitHeight)
         const candidate = placeAt(toy, { x, y }, art, toy.label, rotation, false)
-        if (!fits(candidate, scene.floor, obstacles)) continue
-        found++
-        const room = roominess(candidate, scene.floor, obstacles)
-        if (!best || room > best.room) best = { place: candidate, room }
+        if (!fits(candidate, scene.floor, obstacles) || (!scene.phone && inRow(candidate))) continue
+        candidates.push({ place: candidate, room: roominess(candidate, scene.floor, obstacles) })
       }
-      if (!best) return null
-      place = best.place
+      if (candidates.length === 0) return null
+      place = tight ? tightest(candidates) : roomyEnough(candidates, random).place
+      feet.push(foot(place))
     }
 
     taken.push(place.toy, place.label)
@@ -215,16 +255,48 @@ function attempt(
   return toys.map((toy) => placed.get(toy.id)!)
 }
 
-export function layoutToys(toys: readonly ToyToPlace[], scene: Scene): ToyLayout {
-  for (let scale = scene.baseScale; scale >= MIN_SCALE; scale *= SHRINK) {
-    for (let i = 0; i < SEEDS; i++) {
-      const places = attempt(toys, scene, scale, SEED + i * 0x9e37)
-      if (places) return { scale, places }
-    }
+function preferTight(scene: Scene, seedIndex: number): boolean {
+  return scene.phone || seedIndex % 2 === 1
+}
+
+function settleAt(
+  toys: readonly ToyToPlace[],
+  scene: Scene,
+  scale: number,
+  work: Effort,
+): RestingPlace[] | null {
+  work.limit = work.tries + PROBE_TRIES
+  for (let i = 0; i < SEEDS && work.tries < work.limit; i++) {
+    const places = attempt(toys, scene, scale, SEED + i * 0x9e37, preferTight(scene, i), work)
+    if (places) return places
   }
+  return null
+}
+
+export function layoutToys(toys: readonly ToyToPlace[], scene: Scene): LaidOutToys {
+  const work = { tries: 0, limit: 0 }
+  const full = settleAt(toys, scene, scene.baseScale, work)
+  if (full) return { scale: scene.baseScale, places: full, tries: work.tries }
+  let settled = { scale: MIN_SCALE, places: settleAt(toys, scene, MIN_SCALE, work) }
+  let tooBig = scene.baseScale
+  while (settled.places && tooBig - settled.scale > PRECISION) {
+    const scale = (settled.scale + tooBig) / 2
+    const places = settleAt(toys, scene, scale, work)
+    if (places) settled = { scale, places }
+    else tooBig = scale
+  }
+  const bisected = settled.scale
+  for (let step = 1; settled.places && step <= STEPS_UP; step++) {
+    const scale = bisected + step * STEP_UP
+    if (scale >= scene.baseScale) break
+    const places = settleAt(toys, scene, scale, work)
+    if (places) settled = { scale, places }
+  }
+  if (settled.places) return { scale: settled.scale, places: settled.places, tries: work.tries }
   const scale = MIN_SCALE
   return {
     scale,
+    tries: work.tries,
     places: toys.map((toy) =>
       placeAt(
         toy,

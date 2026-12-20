@@ -192,10 +192,14 @@
 .label {
   position: absolute;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   text-decoration: none;
   border-radius: 6px;
+
+  .nested & {
+    align-items: flex-end;
+  }
 
   &:focus-visible {
     outline: 2px solid var(--focus);
