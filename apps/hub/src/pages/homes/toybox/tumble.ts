@@ -54,7 +54,6 @@ export function finishTumble(toy: Element | null): void {
 export function useTumble(
   toys: RefObject<HTMLElement | null>,
   layout: ToyLayout,
-  positions: ReadonlyMap<string, ToyPosition>,
   mouth: Point,
 ): void {
   const arrival = useRef<ToyLayout | null>(null)
@@ -65,7 +64,7 @@ export function useTumble(
     if (prefersReducedMotion() || !toys.current) return
     const running = tumbleOut(layout, mouth).flatMap((step) => {
       const toy = toys.current!.querySelector<HTMLElement>(`[data-app-id="${CSS.escape(step.id)}"]`)
-      const rest = positions.get(step.id)
+      const rest = layout.places.find((place) => place.id === step.id)
       if (!toy || !rest) return []
       return [
         toy.animate(tumbleKeyframes(step, rest), {
@@ -77,5 +76,5 @@ export function useTumble(
       ]
     })
     return () => running.forEach((animation) => animation.cancel())
-  }, [toys, layout, positions, mouth])
+  }, [toys, layout, mouth])
 }

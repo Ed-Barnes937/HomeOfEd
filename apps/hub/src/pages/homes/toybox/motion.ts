@@ -23,14 +23,14 @@ export type Bodies = ReadonlyMap<string, Body>
 export type MotionListener = (bodies: Bodies) => void
 
 export interface ToyMotion {
-  get(id: string): Body | undefined
-  snapshot(): Bodies
-  grab(id: string): void
-  drag(id: string, to: Point): void
-  release(id: string, velocity: Velocity): void
-  subscribe(listener: MotionListener): () => void
-  idle(): boolean
-  dispose(): void
+  get: (id: string) => Body | undefined
+  snapshot: () => Bodies
+  grab: (id: string) => void
+  drag: (id: string, to: Point) => void
+  release: (id: string, velocity: Velocity) => void
+  subscribe: (listener: MotionListener) => () => void
+  idle: () => boolean
+  dispose: () => void
 }
 
 const FIRST_FRAME_MS = 1000 / 60
