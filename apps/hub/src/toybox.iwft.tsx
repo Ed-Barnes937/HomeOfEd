@@ -1,0 +1,245 @@
+import { expect } from '@playwright/experimental-ct-react'
+
+import { appDates } from './pages/appDates.ts'
+import { type AppEntry, appById, releasedApps, unreleasedApps } from './pages/appRegistry.ts'
+import { HomePagePom } from './testing/HomePagePom.ts'
+import { test } from './testing/iwftTest.tsx'
+import { ToyboxPom } from './testing/ToyboxPom.ts'
+
+const SIZES = [
+  { name: 'desktop', width: 1440, height: 800 },
+  { name: 'phone', width: 390, height: 844 },
+]
+
+const kite: AppEntry = {
+  id: 'kite',
+  name: 'Kite',
+  status: 'LIVE',
+  kind: 'idle',
+  href: 'https://kite.homeofed.com',
+  blurb: 'A kite on a long string.',
+}
+
+test('choosing the toy box in the picker swaps it in', async ({ page, mountApp }) => {
+  await HomePagePom.givenSavedHome(page, 'polish')
+  const { root } = await mountApp()
+  await root.verifyHomeIsShown('polish')
+
+  await root.openHomePicker()
+  await root.chooseHome('Toy box')
+
+  await root.verifyHomeIsShown('toybox')
+  await new ToyboxPom(page).verifyIsShown()
+})
+
+for (const { name, width, height } of SIZES) {
+  test(`every released app has a link by its name, HEIG is no link, and toys keep clear of the corner, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await HomePagePom.givenSavedHome(page, 'toybox')
+    await mountApp()
+    const toybox = new ToyboxPom(page)
+    await toybox.verifyIsShown()
+
+    for (const app of releasedApps()) await toybox.verifyAppLink(app.name, app.href!)
+    for (const app of unreleasedApps()) await toybox.verifyComingSoonIsNotALink(app.name)
+    await toybox.verifyToysAndLabelsKeepClear()
+  })
+}
+
+test('every released app link in the toy box is reachable by keyboard', async ({
+  page,
+  mountApp,
+}) => {
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.verifyReachableByKeyboard(releasedApps().map((app) => app.name))
+})
+
+test('an app added to the registry with no toy of its own gets the fallback toy and a working link', async ({
+  page,
+  mountApp,
+}) => {
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await HomePagePom.givenAnotherApp(page, kite)
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.openCardByTapping('Kite')
+  await toybox.verifyCardFor(kite)
+  await toybox.closeCardWithEscape()
+  await toybox.verifyCardClosedAndFocusBackOn('Kite')
+  await toybox.verifyFallbackToyWithWorkingLink('Kite', 'https://kite.homeofed.com')
+})
+
+test('tapping a toy opens its card with a Play link to the app, and Escape closes it and gives focus back', async ({
+  page,
+  mountApp,
+}) => {
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.openCardByTapping('Boids')
+  await toybox.verifyCardFor(appById('boids')!)
+  await toybox.closeCardWithEscape()
+  await toybox.verifyCardClosedAndFocusBackOn('Boids')
+})
+
+for (const { name, width, height } of SIZES) {
+  test(`the card fits on screen clear of the shell corner and a tap outside it closes it, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await HomePagePom.givenSavedHome(page, 'toybox')
+    await mountApp()
+    const toybox = new ToyboxPom(page)
+    await toybox.verifyIsShown()
+    const corner = await toybox.shellCorner()
+
+    await toybox.openCardByTapping('Silt')
+    await toybox.verifyCardFitsOnScreenClearOf(corner)
+    await toybox.tapOutsideTheCard()
+    await toybox.verifyCardClosedAndFocusBackOn('Silt')
+  })
+}
+
+test('the whole card flow works by keyboard, and each toy is named apart from its link', async ({
+  page,
+  mountApp,
+}) => {
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  for (const app of releasedApps()) await toybox.verifyToyAndLinkNamedApart(app.name)
+  await toybox.openCardByKeyboard('Boids', 'Enter')
+  await toybox.verifyTabReachesPlay('Boids')
+  await toybox.closeCardWithEscape()
+  await toybox.verifyCardClosedAndFocusBackOn('Boids')
+  await toybox.openCardByKeyboard('Silt', ' ')
+  await toybox.verifyCardFor(appById('silt')!)
+  await toybox.closeCardWithEscape()
+  await toybox.verifyCardClosedAndFocusBackOn('Silt')
+})
+
+test("the not-yet-released app's card has no Play", async ({ page, mountApp }) => {
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  for (const app of unreleasedApps()) {
+    await toybox.openCardByTapping(app.name)
+    await toybox.verifyCardFor(app)
+    await toybox.closeCardWithEscape()
+    await toybox.verifyCardClosedAndFocusBackOn(app.name)
+  }
+})
+
+test('the card wears the New pill while the app is new', async ({ page, mountApp }) => {
+  const silt = appDates('silt')
+  await page.clock.setFixedTime(new Date(Date.parse(silt.deployedAt!) + 86_400_000))
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.openCardByTapping('Silt')
+  await toybox.verifyCardShowsPill('New')
+})
+
+test('a tap on a toy mid-tumble finishes its tumble and opens its card', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyToysStartInTheBox(releasedApps().length)
+
+  await toybox.tapToyMidTumble('Boids')
+  await toybox.verifyToyAtRest('Boids')
+})
+
+test('the open card runs a live preview of the app, which stops when the card closes', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  const scheduled = await ToyboxPom.countScheduledMotion(page)
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+  await toybox.verifyMotionScheduledWhile(scheduled, false)
+
+  await toybox.openCardByTapping('Boids')
+  await toybox.verifyCardShowsPreview()
+  await toybox.verifyMotionScheduledWhile(scheduled, true)
+  await toybox.closeCardWithEscape()
+  await toybox.verifyCardClosedAndFocusBackOn('Boids')
+  await toybox.verifyMotionScheduledWhile(scheduled, false)
+})
+
+test('under reduced motion an open card shows a still preview and schedules nothing', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  const scheduled = await ToyboxPom.countScheduledMotion(page)
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  for (const name of ['Boids', unreleasedApps()[0]!.name]) {
+    await toybox.openCardByTapping(name)
+    await toybox.verifyCardShowsPreview()
+    await toybox.closeCardWithEscape()
+  }
+  expect(await scheduled()).toBe(0)
+})
+
+test('under reduced motion the toy box starts at rest, schedules nothing and repaints on a theme toggle', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  const scheduled = await ToyboxPom.countScheduledMotion(page)
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.verifyAtRest()
+  await toybox.verifyThemeToggleRepaints()
+  await toybox.verifyAtRest()
+  expect(await scheduled()).toBe(0)
+})
+
+for (const { name, width, height } of SIZES) {
+  test(`the toys tumble out of the box and come to rest at their resting places, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await HomePagePom.givenSavedHome(page, 'toybox')
+    await mountApp()
+    const toybox = new ToyboxPom(page)
+
+    await toybox.verifyToysStartInTheBox(releasedApps().length)
+    await toybox.verifyTumbleEndsAtRest()
+  })
+}
