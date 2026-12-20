@@ -1,9 +1,8 @@
 import { type CSSProperties, useEffect, useMemo, useSyncExternalStore } from 'react'
 
-import type { RestingPlace, ToyLayout } from './layout.ts'
+import type { Box, RestingPlace, ToyLayout } from './layout.ts'
 import { animationFrames, createToyMotion, type FrameScheduler, type ToyMotion } from './motion.ts'
 import { roomFor } from './physics.ts'
-import type { Viewport } from './scene.ts'
 import type { ToySize } from './toy.ts'
 
 export interface ToyPosition {
@@ -19,15 +18,14 @@ export interface LiveToys {
 
 export function useLiveToys(
   layout: ToyLayout,
-  viewport: Viewport,
+  floor: Box,
   frames: FrameScheduler = animationFrames,
 ): LiveToys {
   const motion = useMemo(() => {
-    const area = { x: 0, y: 0, ...viewport }
-    const rooms = new Map(layout.places.map((place) => [place.id, roomFor(area, place.toy)]))
+    const rooms = new Map(layout.places.map((place) => [place.id, roomFor(floor, place)]))
     return createToyMotion({
       frames,
-      roomOf: (id) => rooms.get(id) ?? area,
+      roomOf: (id) => rooms.get(id) ?? floor,
       bodies: new Map(
         layout.places.map(({ id, x, y, rotation }) => [
           id,
@@ -35,7 +33,7 @@ export function useLiveToys(
         ]),
       ),
     })
-  }, [layout, viewport, frames])
+  }, [layout, floor, frames])
   useEffect(() => () => motion.dispose(), [motion])
   const positions = useSyncExternalStore(motion.subscribe, motion.snapshot)
   return { motion, positions }

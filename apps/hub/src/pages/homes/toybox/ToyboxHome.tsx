@@ -28,7 +28,7 @@ interface OpenCard {
 }
 
 function ToysOnRug({ apps, layout, scene, theme }: ToysOnRugProps) {
-  const { positions } = useLiveToys(layout, scene.viewport)
+  const { positions } = useLiveToys(layout, scene.floor)
   const toys = useRef<HTMLElement>(null)
   const [card, setCard] = useState<OpenCard | null>(null)
   useTumble(toys, layout, scene.mouth)

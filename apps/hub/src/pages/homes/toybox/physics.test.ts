@@ -126,9 +126,27 @@ describe('the edges of the scene', () => {
     expect(inside(body)).toBe(true)
   })
 
-  it('leave room for the toy itself, so most of it stays on screen', () => {
-    const room = roomFor({ x: 0, y: 0, width: 1000, height: 800 }, { width: 200, height: 100 })
+  it('keep the whole toy and the label under it on the floor', () => {
+    const floor = { x: 10, y: 10, width: 1000, height: 800 }
+    const place = {
+      x: 500,
+      y: 400,
+      toy: { x: 450, y: 375, width: 100, height: 50 },
+      label: { x: 420, y: 425, width: 160, height: 20 },
+    }
 
-    expect(room).toEqual({ x: 30, y: 30, width: 940, height: 740 })
+    expect(roomFor(floor, place)).toEqual({ x: 90, y: 35, width: 840, height: 730 })
+  })
+
+  it('keep a label that sits above its toy on the floor too', () => {
+    const floor = { x: 0, y: 0, width: 1000, height: 800 }
+    const place = {
+      x: 500,
+      y: 400,
+      toy: { x: 450, y: 375, width: 100, height: 50 },
+      label: { x: 480, y: 355, width: 40, height: 20 },
+    }
+
+    expect(roomFor(floor, place)).toEqual({ x: 50, y: 45, width: 900, height: 730 })
   })
 })

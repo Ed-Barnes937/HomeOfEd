@@ -1,6 +1,5 @@
-import type { Box } from './layout.ts'
+import type { Box, RestingPlace } from './layout.ts'
 import type { Point } from './scene.ts'
-import type { ToySize } from './toy.ts'
 
 export interface Body {
   x: number
@@ -30,7 +29,6 @@ const SPIN_KEPT_PER_FRAME = 0.86
 const RESTING_SPEED = 0.08 / FRAME_MS
 const RESTING_SPIN = 0.05 / FRAME_MS
 const WALL_KEPT = 0.5
-const ROOM_MARGIN = 0.3
 
 const SLIDE_DECAY = -Math.log(SLIDE_KEPT_PER_FRAME) / FRAME_MS
 const SPIN_DECAY = -Math.log(SPIN_KEPT_PER_FRAME) / FRAME_MS
@@ -67,13 +65,17 @@ export function throwVelocity(samples: readonly PointerSample[], releasedAt: num
   return { vx: vx * cap, vy: vy * cap, spin: vx * cap * THROW_TWIST }
 }
 
-export function roomFor(area: Box, toy: ToySize): Box {
-  const margin = Math.min(toy.width, toy.height) * ROOM_MARGIN
+export function roomFor(floor: Box, place: Pick<RestingPlace, 'x' | 'y' | 'toy' | 'label'>): Box {
+  const parts = [place.toy, place.label]
+  const left = place.x - Math.min(...parts.map((part) => part.x))
+  const right = Math.max(...parts.map((part) => part.x + part.width)) - place.x
+  const above = place.y - Math.min(...parts.map((part) => part.y))
+  const below = Math.max(...parts.map((part) => part.y + part.height)) - place.y
   return {
-    x: area.x + margin,
-    y: area.y + margin,
-    width: Math.max(0, area.width - 2 * margin),
-    height: Math.max(0, area.height - 2 * margin),
+    x: floor.x + left,
+    y: floor.y + above,
+    width: Math.max(0, floor.width - left - right),
+    height: Math.max(0, floor.height - above - below),
   }
 }
 
