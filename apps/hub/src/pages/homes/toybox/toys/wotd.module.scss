@@ -1,0 +1,27 @@
+.page {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.curl {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .page {
+    transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .curl {
+    transition: transform 0.4s;
+  }
+
+  :global([data-toy-body]:hover) .page {
+    transform: rotate(-4deg) skewX(-3deg);
+  }
+
+  :global([data-toy-body]:hover) .curl {
+    transform: scale(1.6);
+  }
+}

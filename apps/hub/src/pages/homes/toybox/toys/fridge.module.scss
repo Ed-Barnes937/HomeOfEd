@@ -1,0 +1,37 @@
+@keyframes hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  40% {
+    transform: translateY(-14px) rotate(-6deg);
+  }
+
+  70% {
+    transform: translateY(0);
+  }
+
+  85% {
+    transform: translateY(-3px);
+  }
+}
+
+.magnet {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :global([data-toy-body]:hover) .magnet {
+    animation: hop 0.5s ease both;
+  }
+
+  :global([data-toy-body]:hover) .m2 {
+    animation-delay: 0.1s;
+  }
+
+  :global([data-toy-body]:hover) .m3 {
+    animation-delay: 0.2s;
+  }
+}

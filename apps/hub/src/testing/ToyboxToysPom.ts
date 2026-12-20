@@ -14,6 +14,12 @@ export class ToyboxToysPom extends BasePage {
     await expect(this.art(id).locator(`[data-${part}]`)).toHaveCount(count)
   }
 
+  async verifyToyReads(id: string, words: string[]): Promise<void> {
+    for (const word of words) {
+      await expect(this.art(id).locator('text', { hasText: word }).first()).toBeAttached()
+    }
+  }
+
   async pointAtSideOf(id: string, side: 'left' | 'right'): Promise<void> {
     const box = (await this.art(id).boundingBox())!
     const { width } = this.page.viewportSize()!
@@ -48,6 +54,11 @@ export class ToyboxToysPom extends BasePage {
 
   async hover(id: string): Promise<void> {
     await this.art(id).hover()
+  }
+
+  async verifyHoverMoves(id: string): Promise<void> {
+    await this.hover(id)
+    await expect.poll(() => this.runningArtAnimations(id)).toBeGreaterThan(0)
   }
 
   runningArtAnimations(id: string): Promise<number> {
