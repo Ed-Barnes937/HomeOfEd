@@ -53,10 +53,12 @@ export class ToyboxPom extends BasePage {
     await expect(this.labels().first()).toBeAttached()
     expect(await this.runningAnimations()).toBe(tumbling)
     await this.page.evaluate(() =>
-      document.getAnimations().forEach((animation) => {
-        animation.pause()
-        animation.currentTime = 0
-      }),
+      [...document.querySelectorAll('[data-app-id]')]
+        .flatMap((toy) => toy.getAnimations())
+        .forEach((animation) => {
+          animation.pause()
+          animation.currentTime = 0
+        }),
     )
     const box = (await this.page.locator('[data-toy-box="back"]').boundingBox())!
     const inBox = (at: { x: number; y: number }) =>
@@ -71,15 +73,19 @@ export class ToyboxPom extends BasePage {
 
   async verifyTumbleEndsAtRest(): Promise<void> {
     await this.page.evaluate(() =>
-      document.getAnimations().forEach((animation) => {
-        const { delay = 0, duration = 0 } = animation.effect!.getTiming()
-        animation.pause()
-        animation.currentTime = delay + Number(duration) - 1
-      }),
+      [...document.querySelectorAll('[data-app-id]')]
+        .flatMap((toy) => toy.getAnimations())
+        .forEach((animation) => {
+          const { delay = 0, duration = 0 } = animation.effect!.getTiming()
+          animation.pause()
+          animation.currentTime = delay + Number(duration) - 1
+        }),
     )
     const ending = await this.centres('[data-toy-body]')
     await this.page.evaluate(() =>
-      document.getAnimations().forEach((animation) => animation.finish()),
+      [...document.querySelectorAll('[data-app-id]')]
+        .flatMap((toy) => toy.getAnimations())
+        .forEach((animation) => animation.finish()),
     )
     expect(await this.runningAnimations()).toBe(0)
     const resting = await this.centres('[data-toy-body]')
@@ -226,10 +232,12 @@ export class ToyboxPom extends BasePage {
 
   async tapToyMidTumble(name: string): Promise<void> {
     await this.page.evaluate(() =>
-      document.getAnimations().forEach((animation) => {
-        animation.pause()
-        animation.currentTime = 600
-      }),
+      [...document.querySelectorAll('[data-app-id]')]
+        .flatMap((toy) => toy.getAnimations())
+        .forEach((animation) => {
+          animation.pause()
+          animation.currentTime = 600
+        }),
     )
     await this.toyButton(name).dispatchEvent('click')
     await expect(this.card()).toBeVisible()
@@ -270,8 +278,8 @@ export class ToyboxPom extends BasePage {
   private runningAnimations(): Promise<number> {
     return this.home().evaluate(
       (home) =>
-        home
-          .getAnimations({ subtree: true })
+        [...home.querySelectorAll('[data-app-id]')]
+          .flatMap((toy) => toy.getAnimations())
           .filter((animation) => animation.playState !== 'finished').length,
     )
   }
