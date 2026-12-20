@@ -250,6 +250,7 @@ export default function ConsoleHome({ theme, setTheme }: HomeProps) {
           />
         ))}
       </div>
+      <div className={styles.grain} aria-hidden="true" />
       <header className={styles.bar}>
         <span className={styles.mark} aria-label="home of ed">
           home <i>of</i> ed
