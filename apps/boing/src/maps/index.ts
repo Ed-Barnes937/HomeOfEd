@@ -2,11 +2,13 @@ export { coreDestructionMapContext } from './coreDestructionContext.ts'
 export { loadMap, loadMapText } from './loadMap.ts'
 export {
   MAP_FILE_MAX_BYTES,
+  mapFileName,
   mapFileText,
   readMapFileText,
   takeMapFiles,
   type TakenFiles,
 } from './mapFiles.ts'
+export { MAP_NAME_LONGEST, named, typedName } from './mapName.ts'
 export { inMemoryShelf, MemoryStorage } from './memoryStorage.ts'
 export {
   CORE_DESTRUCTION,
