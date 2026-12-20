@@ -9,6 +9,7 @@ export interface ToySize {
 
 export interface ToyArtProps {
   app: AppEntry
+  hot?: boolean
 }
 
 export interface Toy {

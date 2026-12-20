@@ -1,4 +1,5 @@
 import type { AppEntry } from '../../appRegistry.ts'
+import { useHot } from './hot.ts'
 import { labelText, type RestingPlace } from './layout.ts'
 import { bodyAt, labelAt, toyAt, type ToyPosition } from './positions.ts'
 import type { ToyMotion } from './motion.ts'
@@ -38,6 +39,7 @@ export function ToyOnRug({
     id: app.id,
     onGrab: () => onGrab(app.id),
   })
+  const { hot, handlers: hotHandlers } = useHot(held)
   const tag = (
     <span className={styles.tag} style={{ rotate: `${place.tilt}deg` }}>
       {labelText(app)}
@@ -48,7 +50,9 @@ export function ToyOnRug({
       className={`${styles.toy} ${place.nested ? styles.nested : ''} ${lifted ? styles.lifted : ''} ${held ? styles.held : ''}`}
       data-app-id={app.id}
       data-toy={kind}
+      data-hot={hot ? '' : undefined}
       style={toyAt(position)}
+      {...hotHandlers}
     >
       <button
         type="button"
@@ -60,7 +64,7 @@ export function ToyOnRug({
         {...handlers}
       >
         <svg className={styles.art} viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true">
-          <Art app={app} />
+          <Art app={app} hot={hot} />
         </svg>
       </button>
       {app.href ? (

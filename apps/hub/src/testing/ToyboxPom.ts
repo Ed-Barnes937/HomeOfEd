@@ -276,6 +276,56 @@ export class ToyboxPom extends BasePage {
     expect(running).toBe(0)
   }
 
+  async hoverToy(name: string): Promise<void> {
+    await this.toyButton(name).hover()
+  }
+
+  async moveMouseOffTheToys(): Promise<void> {
+    const viewport = this.page.viewportSize()!
+    await this.page.mouse.move(viewport.width / 2, 40)
+  }
+
+  async focusToyByKeyboard(name: string): Promise<void> {
+    const toy = this.toyButton(name)
+    for (let i = 0; i < 60 && !(await toy.evaluate((el) => el === document.activeElement)); i++)
+      await this.page.keyboard.press('Tab')
+    await expect(toy).toBeFocused()
+  }
+
+  async tabAwayFrom(name: string): Promise<void> {
+    const toy = this.toyNamed(name)
+    for (let i = 0; i < 4 && (await toy.evaluate((el) => el.contains(document.activeElement))); i++)
+      await this.page.keyboard.press('Tab')
+    expect(await toy.evaluate((el) => el.contains(document.activeElement))).toBe(false)
+  }
+
+  async verifyHot(name: string, hot: boolean): Promise<void> {
+    const toy = this.toyNamed(name)
+    if (hot) await expect(toy).toHaveAttribute('data-hot', '')
+    else await expect(toy).not.toHaveAttribute('data-hot')
+  }
+
+  async verifyPartReacts(name: string, part: string): Promise<void> {
+    const moving = this.toyNamed(name).locator(`[data-part="${part}"]`)
+    await expect
+      .poll(() => moving.evaluate((el) => el.getAnimations().length), {
+        message: `${name}'s ${part} moves while hot`,
+      })
+      .toBeGreaterThan(0)
+  }
+
+  async verifyPartStill(name: string, part: string): Promise<void> {
+    const still = this.toyNamed(name).locator(`[data-part="${part}"]`)
+    await expect
+      .poll(() =>
+        still.evaluate(
+          (el) =>
+            el.getAnimations().filter((animation) => animation.playState !== 'finished').length,
+        ),
+      )
+      .toBe(0)
+  }
+
   async toyPlace(name: string): Promise<{ body: Point; label: Point }> {
     const toy = this.toyNamed(name)
     return {

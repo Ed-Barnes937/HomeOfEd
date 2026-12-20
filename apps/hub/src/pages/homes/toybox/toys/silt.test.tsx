@@ -26,7 +26,7 @@ describe("Silt's toy", () => {
 
   it('is one jar part holding five sand layers, top to bottom', () => {
     const markup = drawn()
-    expect(markup).toMatch(/^<svg><g data-part="jar">/)
+    expect(markup).toMatch(/^<svg><g data-part="jar"[ >]/)
     const layers = ['#e3b04f', '#8fa77a', '#efdcae', '#c8693f', '#7a5a3a']
     const at = layers.map((fill) => markup.indexOf(`fill="${fill}"`))
     expect(at.every((index) => index > 0)).toBe(true)

@@ -350,6 +350,73 @@ test('under reduced motion the toy box starts at rest, schedules nothing and rep
   expect(await scheduled()).toBe(0)
 })
 
+test('a toy is hot while hovered or focused by keyboard, and leaving ends it', async ({
+  page,
+  mountApp,
+}) => {
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+  await toybox.verifyHot('Silt', false)
+
+  await toybox.hoverToy('Silt')
+  await toybox.verifyHot('Silt', true)
+  await toybox.moveMouseOffTheToys()
+  await toybox.verifyHot('Silt', false)
+
+  await toybox.focusToyByKeyboard('boing')
+  await toybox.verifyHot('boing', true)
+  await toybox.tabAwayFrom('boing')
+  await toybox.verifyHot('boing', false)
+})
+
+test('hovering Silt rattles its jar, and hovering boing tips its barrel and rolls its marble, each going still after', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.hoverToy('Silt')
+  await toybox.verifyPartReacts('Silt', 'jar')
+  await toybox.verifyPartStill('Silt', 'jar')
+
+  await toybox.hoverToy('boing')
+  await toybox.verifyPartReacts('boing', 'barrel')
+  await toybox.verifyPartReacts('boing', 'marble')
+  await toybox.moveMouseOffTheToys()
+  await toybox.verifyPartStill('boing', 'barrel')
+  await toybox.verifyPartStill('boing', 'marble')
+})
+
+test('under reduced motion a hot toy animates nothing and schedules nothing', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  const scheduled = await ToyboxPom.countScheduledMotion(page)
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.hoverToy('Silt')
+  await toybox.verifyHot('Silt', true)
+  await toybox.verifyAtRest()
+  await toybox.hoverToy('boing')
+  await toybox.verifyHot('boing', true)
+  await toybox.verifyAtRest()
+  await toybox.moveMouseOffTheToys()
+  await toybox.focusToyByKeyboard('Silt')
+  await toybox.verifyHot('Silt', true)
+  await toybox.verifyAtRest()
+  expect(await scheduled()).toBe(0)
+})
+
 for (const { name, width, height } of SIZES) {
   test(`the toys tumble out of the box and come to rest at their resting places, on a ${name}`, async ({
     page,
