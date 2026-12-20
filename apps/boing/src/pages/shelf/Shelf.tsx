@@ -1,10 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { type Snapshot } from '../../engine/index.ts'
-import { type SavedMap } from '../../maps/index.ts'
+import { type SavedMap, typedName } from '../../maps/index.ts'
 import { stillOf } from '../../runner/onScreen/index.ts'
 import { type PaintPicture } from '../../themes/index.ts'
-import { ArrowInIcon, ArrowOutIcon, BinIcon, CrossIcon, NewIcon, TickIcon } from '../icons.tsx'
+import {
+  ArrowInIcon,
+  ArrowOutIcon,
+  BinIcon,
+  CrossIcon,
+  NewIcon,
+  PencilIcon,
+  TickIcon,
+} from '../icons.tsx'
 import styles from './Shelf.module.scss'
 
 export const SHELF_ID = 'shelf'
@@ -32,6 +41,7 @@ interface ShelfProps {
   readonly onNew: () => void
   readonly onBin: (id: string) => void
   readonly onSave: (map: SavedMap, position: number) => void
+  readonly onName: (id: string, typed: string) => void
   readonly onLoad: (files: File[]) => void
   readonly onPress: () => void
 }
@@ -47,11 +57,16 @@ export function Shelf({
   onNew,
   onBin,
   onSave,
+  onName,
   onLoad,
   onPress,
 }: ShelfProps) {
   const [asking, setAsking] = useState<string | null>(null)
+  const [naming, setNaming] = useState<string | null>(null)
   const picker = useRef<HTMLInputElement>(null)
+  const nameField = useRef<HTMLInputElement>(null)
+  const namingAt = own.findIndex((slot) => slot.id === naming)
+  const namingMap = own[namingAt]?.map
 
   return (
     <div
@@ -89,7 +104,7 @@ export function Shelf({
               {map ? (
                 <button
                   type="button"
-                  aria-label={`Map ${at + 1}`}
+                  aria-label={map.name ? `Map ${at + 1}, ${map.name}` : `Map ${at + 1}`}
                   aria-current={id === openId || undefined}
                   className={styles.map}
                   onClick={() => onOpen({ id, map })}
@@ -151,6 +166,20 @@ export function Shelf({
                     <BinIcon className={styles.icon} />
                   </button>
                 ))}
+              {map && asking !== id && (
+                <button
+                  type="button"
+                  aria-label={map.name ? `Name map ${at + 1}, ${map.name}` : `Name map ${at + 1}`}
+                  className={styles.tag}
+                  onClick={() => {
+                    onPress()
+                    flushSync(() => setNaming(id))
+                    nameField.current?.focus()
+                  }}
+                >
+                  {map.name ?? <PencilIcon className={styles.pencil} />}
+                </button>
+              )}
             </div>
           ))}
           <button type="button" aria-label="New map" className={styles.new} onClick={onNew}>
@@ -180,27 +209,81 @@ export function Shelf({
           />
         </div>
       </section>
+      {naming !== null && namingMap && (
+        <NameEditor
+          key={naming}
+          label={`Name map ${namingAt + 1}`}
+          map={namingMap}
+          paint={paint}
+          field={nameField}
+          onDone={(typed) => {
+            setNaming(null)
+            onName(naming, typed)
+          }}
+        />
+      )}
     </div>
   )
 }
 
-const stills = new WeakMap<SavedMap, Promise<Snapshot>>()
+function NameEditor({
+  label,
+  map,
+  paint,
+  field,
+  onDone,
+}: {
+  readonly label: string
+  readonly map: SavedMap
+  readonly paint: PaintPicture
+  readonly field: RefObject<HTMLInputElement | null>
+  readonly onDone: (typed: string) => void
+}) {
+  const [typed, setTyped] = useState(map.name ?? '')
 
-function stillFor(map: SavedMap): Promise<Snapshot> {
-  let still = stills.get(map)
+  return (
+    <div className={styles.editor}>
+      <span className={styles.editorMap}>
+        <Picture map={map} paint={paint} />
+      </span>
+      <input
+        ref={field}
+        type="text"
+        aria-label={label}
+        value={typed}
+        enterKeyHint="done"
+        autoComplete="off"
+        autoCapitalize="words"
+        spellCheck={false}
+        className={styles.name}
+        onChange={(event) => setTyped(typedName(event.target.value))}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.currentTarget.blur()
+        }}
+        onBlur={() => onDone(typed)}
+      />
+    </div>
+  )
+}
+
+const stills = new WeakMap<SavedMap['parts'], Promise<Snapshot>>()
+
+function stillFor(parts: SavedMap['parts']): Promise<Snapshot> {
+  let still = stills.get(parts)
   if (!still) {
-    still = stillOf(map)
-    stills.set(map, still)
+    still = stillOf({ parts })
+    stills.set(parts, still)
   }
   return still
 }
 
 function Picture({ map, paint }: { readonly map: SavedMap; readonly paint: PaintPicture }) {
   const [src, setSrc] = useState<string | null>(null)
+  const { parts } = map
 
   useEffect(() => {
     let showing = true
-    stillFor(map)
+    stillFor(parts)
       .then((still) => {
         if (showing) setSrc(paint(still))
       })
@@ -208,7 +291,7 @@ function Picture({ map, paint }: { readonly map: SavedMap; readonly paint: Paint
     return () => {
       showing = false
     }
-  }, [map, paint])
+  }, [parts, paint])
 
   return src ? (
     <img src={src} alt="" draggable={false} className={styles.picture} />

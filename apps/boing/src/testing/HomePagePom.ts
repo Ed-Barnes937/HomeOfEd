@@ -105,6 +105,14 @@ export class HomePagePom extends BasePage {
     return this.shelf.getByRole('button', { name, exact: true })
   }
 
+  shelfNameTag(position: number) {
+    return this.shelf.getByRole('button', { name: new RegExp(`^Name map ${position}(,|$)`) })
+  }
+
+  shelfNameField(position: number) {
+    return this.shelf.getByRole('textbox', { name: `Name map ${position}`, exact: true })
+  }
+
   async openShelf(): Promise<void> {
     await this.shelfButton.click()
     await expect(this.shelf).toBeVisible()
@@ -128,6 +136,19 @@ export class HomePagePom extends BasePage {
           const { left, top, right, bottom } = button.getBoundingClientRect()
           return { left, top, right, bottom }
         }),
+    )
+  }
+
+  async shelfBoxesLabelled(pattern: RegExp): Promise<Box[]> {
+    return this.shelf.locator('[aria-label]').evaluateAll(
+      (labelled, source) =>
+        labelled
+          .filter((element) => new RegExp(source).test(element.ariaLabel ?? ''))
+          .map((element) => {
+            const { left, top, right, bottom } = element.getBoundingClientRect()
+            return { left, top, right, bottom }
+          }),
+      pattern.source,
     )
   }
 
@@ -192,10 +213,17 @@ export class HomePagePom extends BasePage {
   }
 
   async saveMapFile(name: string): Promise<string> {
-    const download = this.page.waitForEvent('download')
+    return (await this.downloadMapFile(name)).text
+  }
+
+  async downloadMapFile(name: string): Promise<{ fileName: string; text: string }> {
+    const waiting = this.page.waitForEvent('download')
     await this.shelfMap(name).click()
-    const path = await (await download).path()
-    return readFile(path, 'utf8')
+    const download = await waiting
+    return {
+      fileName: download.suggestedFilename(),
+      text: await readFile(await download.path(), 'utf8'),
+    }
   }
 
   async openMapId(): Promise<string | null> {

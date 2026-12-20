@@ -207,6 +207,15 @@ export function BinIcon(props: IconProps) {
   )
 }
 
+export function PencilIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M15.5 4.5l4 4L9 19l-5 1 1-5z" fill="none" strokeWidth="2" />
+      <path d="M13.5 6.5l4 4" fill="none" strokeWidth="2" />
+    </Icon>
+  )
+}
+
 export function TickIcon(props: IconProps) {
   return (
     <Icon {...props} fill="none">

@@ -134,7 +134,8 @@ The map with no parts, on the shelf beside the starters. "New" opens a copy of i
 
 **Own map**:
 One of up to six maps of the child's own, saved as they are built. The open map is one of them.
-Arrow out saves one as a single file in the saved shape; arrow in takes several files, each checked by the map loader, and adds as many as fit.
+Its tag on the tile shows its name, or a pencil when it has none; tapping the tag opens the name field at the top of the shelf (ADR 0150). A copy of a starter starts unnamed.
+Arrow out saves one as a single file in the saved shape, called after its name when it has one; arrow in takes several files, each checked by the map loader, and adds as many as fit.
 
 **Shelf**:
 Two rows under two headings, "Premade maps" over the starters and the empty arena and "Saves" over the own maps, with the pictures, and the interface over the signed-in child's maps, kept per child on the device, one localStorage entry each, with a device-state entry beside them (ADR 0149).
@@ -144,7 +145,7 @@ The family profile the page opened for. The shelf and the device state are their
 _Avoid_: Player (a side is never a player), user
 
 **Map**:
-A saved document of whole numbers: a format number, its mode, whether its mirror link is on, and a list of parts. It holds no side, tuning, theme, colour, name, seed or picture.
+A saved document: a format number, its mode, whether its mirror link is on, a list of parts in whole numbers and, from format 2, an optional name of at most 24 characters (ADR 0150). It holds no side, tuning, theme, colour, seed or picture. The name never reaches the engine.
 
 **Format number**:
 The version of the saved shape, one per map.
@@ -156,7 +157,7 @@ A small function that brings a map from one format number to the next on load.
 One map in the saved shape, loaded through the same checks as a stored map.
 
 **Own map**:
-One of a child's up to six saved maps.
+One of a child's up to six saved maps, with an optional name.
 
 **Wiggle**:
 A hint.
@@ -238,7 +239,7 @@ A hash of the whole engine state, taken every few hundred steps and at the end.
 The deployed version; determinism holds within one release only.
 
 **Map**:
-A format number, a mode, the mirror link flag and a list of parts. Whole counts of steps only.
+A format number, a mode, the mirror link flag, a list of parts in whole counts of steps, and an optional name.
 
 **Format number**:
 The version of the map shape.

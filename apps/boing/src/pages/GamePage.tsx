@@ -7,7 +7,9 @@ import {
   DOUBLER_LOOP_STARTER,
   EMPTY_ARENA,
   FORTRESS_STARTER,
+  mapFileName,
   mapFileText,
+  named,
   openOnShelf,
   PLAIN_STARTER,
   readMapFileText,
@@ -133,6 +135,7 @@ export function GamePage() {
   }, [build, mode, playedAMatch, blockedPlay])
   const ringedPart = build.parts.find((part) => part.id === ringed)
   const ringedKind = ringedPart && kinds.get(ringedPart.kind)
+  const parts = build.parts
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -156,7 +159,7 @@ export function GamePage() {
     if (!canvas || !stage) return
     const board = {
       canvas,
-      map: build,
+      map: { parts },
       draw: (snapshot: Snapshot) => stage.draw(snapshot),
     }
     let left = false
@@ -199,7 +202,7 @@ export function GamePage() {
       left = true
       stop?.()
     }
-  }, [play, build, sound])
+  }, [play, parts, sound])
 
   useEffect(
     () => () => {
@@ -318,7 +321,7 @@ export function GamePage() {
     sound.press('click')
     setHistory(history.slice(0, -1))
     setRinged(null)
-    keep(last)
+    keep(named(last, build.name))
     return true
   }
 
@@ -378,11 +381,21 @@ export function GamePage() {
     setOwnMaps(ownMapsOn(shelf.slots()))
   }
 
+  function rename(id: string, typed: string) {
+    const map = id === openId ? build : ownMaps.find((own) => own.id === id)?.map
+    if (!map) return
+    const next = named(map, typed)
+    if (next.name === map.name) return
+    if (id === openId) setBuild(next)
+    shelf.save(id, next)
+    setOwnMaps((was) => was.map((own) => (own.id === id ? { ...own, map: next } : own)))
+  }
+
   function saveToFile(map: SavedMap, position: number) {
     const link = document.createElement('a')
     const url = URL.createObjectURL(new Blob([mapFileText(map)], { type: 'application/json' }))
     link.href = url
-    link.download = `boing-map-${position}.json`
+    link.download = mapFileName(map, position)
     link.click()
     URL.revokeObjectURL(url)
   }
@@ -558,6 +571,7 @@ export function GamePage() {
             onNew={() => startFrom(EMPTY_ARENA)}
             onBin={bin}
             onSave={saveToFile}
+            onName={rename}
             onLoad={(files) => void loadFromFiles(files)}
             onPress={() => sound.press('click')}
           />

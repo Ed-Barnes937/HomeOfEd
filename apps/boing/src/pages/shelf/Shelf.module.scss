@@ -163,6 +163,87 @@
   background: var(--shelf-face);
 }
 
+.tag {
+  position: absolute;
+  right: var(--bin-inset);
+  bottom: var(--bin-inset);
+  left: var(--bin-inset);
+  overflow: hidden;
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--bin-inset));
+  min-width: calc(var(--bin-size) * 1.3);
+  margin: 0 auto;
+  padding: 0.1em 0.5em;
+  border: calc(var(--furniture-outline) * 0.8) solid var(--shelf-ink);
+  border-radius: calc(var(--furniture-corner) * 0.5);
+  font: inherit;
+  font-size: calc(var(--arena-height) * 0.032);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: pre;
+  color: color-mix(in srgb, var(--shelf-ink) 75%, black);
+  background: var(--shelf-face);
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:focus-visible {
+    outline: 0.6vmin solid var(--shelf-open);
+    outline-offset: 0.2vmin;
+  }
+}
+
+.pencil {
+  display: block;
+  width: 1.25em;
+  height: 1.25em;
+  margin: 0 auto;
+}
+
+.editor {
+  position: absolute;
+  top: var(--shelf-pad);
+  right: var(--shelf-pad);
+  left: var(--shelf-pad);
+  display: flex;
+  gap: var(--shelf-gap);
+  align-items: center;
+  padding: calc(var(--shelf-gap) * 0.6);
+  border: var(--furniture-outline) solid var(--shelf-ink);
+  border-radius: calc(var(--furniture-corner) * 0.7);
+  background: var(--furniture-shelf);
+  box-shadow: 0 calc(var(--furniture-lift) * 7) 0 var(--shelf-ink);
+}
+
+.editorMap {
+  flex: none;
+  overflow: hidden;
+  width: calc(var(--arena-height) * 0.25);
+  aspect-ratio: 5 / 3;
+  border: var(--furniture-outline) solid var(--shelf-ink);
+  border-radius: calc(var(--furniture-corner) * 0.5);
+  background: var(--shelf-face);
+}
+
+.name {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0.2em 0.5em;
+  border: var(--furniture-outline) solid var(--shelf-ink);
+  border-radius: calc(var(--furniture-corner) * 0.5);
+  font: inherit;
+  font-size: max(16px, calc(var(--arena-height) * 0.06));
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--shelf-ink) 75%, black);
+  background: var(--shelf-face);
+
+  &:focus-visible {
+    outline: 0.6vmin solid var(--shelf-open);
+    outline-offset: 0.2vmin;
+  }
+}
+
 .ask {
   position: absolute;
   inset: 0;

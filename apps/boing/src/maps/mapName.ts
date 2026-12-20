@@ -22,7 +22,9 @@ export function typedName(text: string): string {
 }
 
 export function named(map: SavedMap, typed: string | undefined): SavedMap {
-  const { name: _was, ...unnamed } = map
   const name = typed === undefined ? '' : typedName(typed).trim()
-  return name === '' ? unnamed : { ...unnamed, name }
+  if (name !== '') return { ...map, name }
+  const unnamed: { -readonly [Key in keyof SavedMap]: SavedMap[Key] } = { ...map }
+  delete unnamed.name
+  return unnamed
 }
