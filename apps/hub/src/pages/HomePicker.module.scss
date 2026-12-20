@@ -1,0 +1,116 @@
+.button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 16px 0 14px;
+  border: 1px solid var(--toggle-border);
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.3s ease;
+
+  &:hover {
+    border-color: var(--fg);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--fg);
+    outline-offset: 3px;
+  }
+}
+
+.glyph {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.sheet {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow-hover);
+  color: var(--fg);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: sheet-in 0.18s ease-out;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.title {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--toggle-border);
+  }
+
+  &[aria-checked='true'] {
+    border-color: var(--accent);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--fg);
+    outline-offset: 2px;
+  }
+}
+
+.thumbnail {
+  display: block;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+}
+
+.name {
+  padding: 0 2px 2px;
+  font-size: 14px;
+  font-weight: 600;
+}

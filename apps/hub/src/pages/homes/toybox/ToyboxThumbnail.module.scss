@@ -1,0 +1,66 @@
+.thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.floor {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.rug {
+  fill: #ead7b4;
+  stroke: #d98a6a;
+  stroke-width: 2;
+}
+
+.stitch {
+  fill: none;
+  stroke: #8fa77a;
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.box,
+.lid,
+.toy > * {
+  stroke: var(--fg);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.box {
+  fill: #35675e;
+}
+
+.lid {
+  fill: #4a8478;
+}
+
+.tag {
+  fill: #fbf3e2;
+}
+
+.arc {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 3;
+}
+
+.block {
+  fill: #e0955f;
+}
+
+.ball {
+  fill: #5fa898;
+}
+
+.star {
+  fill: #f2c230;
+}
+
+.parcel {
+  fill: #e77fb0;
+}

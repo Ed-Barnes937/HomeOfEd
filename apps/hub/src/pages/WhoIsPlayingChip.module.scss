@@ -1,0 +1,64 @@
+.whosPlaying {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  max-width: 320px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--toggle-border);
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: inherit;
+  font-size: 13px;
+  text-decoration: none;
+  transition: border-color 0.3s ease;
+
+  &:hover {
+    border-color: var(--fg);
+  }
+}
+
+.chipLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The player's initial in the hub's ochre.
+.playerCircle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  box-shadow: var(--card-shadow);
+  color: #fff8ef;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+
+  background: #c07a35;
+
+  &:focus-visible {
+    outline: 3px solid var(--fg);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.2s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+
+@media (max-width: 720px) {
+  .whosPlaying {
+    max-width: 38vw;
+  }
+}

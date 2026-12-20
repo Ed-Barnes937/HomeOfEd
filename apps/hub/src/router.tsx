@@ -1,14 +1,14 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
 
 import { AccountPage } from './pages/account/AccountPage.tsx'
-import { HomePage } from './pages/HomePage.tsx'
+import { HomeShell } from './pages/HomeShell.tsx'
 
 const rootRoute = createRootRoute({ component: Outlet })
 
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: HomePage,
+  component: HomeShell,
 })
 
 const accountRoute = createRoute({

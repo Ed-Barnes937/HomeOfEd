@@ -1,0 +1,33 @@
+@keyframes rattle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+
+  18% {
+    transform: rotate(-5deg);
+  }
+
+  36% {
+    transform: rotate(4deg);
+  }
+
+  54% {
+    transform: rotate(-3deg);
+  }
+
+  72% {
+    transform: rotate(2deg);
+  }
+}
+
+.jar {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hot {
+    animation: rattle 0.6s ease;
+  }
+}

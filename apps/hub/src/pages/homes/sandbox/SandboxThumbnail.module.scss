@@ -1,0 +1,50 @@
+.thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ink {
+  fill: var(--fg);
+}
+
+.serif {
+  fill: var(--accent);
+}
+
+.sand {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 2;
+}
+
+.planet {
+  fill: #1e3c96;
+  stroke: #3a96ec;
+  stroke-width: 1.5;
+}
+
+.moon {
+  fill: #8a2a16;
+}
+
+.soon {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 3;
+}
+
+.magnet {
+  fill: #d98a5b;
+}
+
+.magnetAlt {
+  fill: #7fa99b;
+}
+
+.floor {
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
