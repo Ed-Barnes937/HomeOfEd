@@ -37,6 +37,9 @@ src/
                     first render, the home lazy-loaded from pages/homes/homes.ts
     pages/homes/    homes.ts is the registry of homes (id, label, lazy load, thumbnail);
                     each home is its own folder and chunk (polish/PolishHome.tsx)
+    pages/homes/console/  the Console home: tile row and hero (ConsoleHome.tsx), the
+                    focus reducer (focus.ts), per-app screen colours and blurb ink
+                    (looks.ts) and the hero name fit (fitName.ts)
     pages/appRegistry.ts  the one typed list of apps every home reads
     pages/previews.ts     the canvas preview drawers keyed by kind, and drivePreview
     features/homePreferences/  chosen home, sandbox toggles and last-opened stamps
