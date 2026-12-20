@@ -9,6 +9,10 @@ type Box = Point & { width: number; height: number }
 const FAR = 520
 
 export class ToyboxTorchPom extends BasePage {
+  async verifyIsShown(): Promise<void> {
+    await expect(this.home()).toBeVisible()
+  }
+
   async verifyBeamFollowsThePointer(by: 'mouse' | 'finger' = 'mouse'): Promise<void> {
     const point = (at: Point) =>
       by === 'mouse' ? this.pointAt(at) : this.page.touchscreen.tap(at.x, at.y)
@@ -55,7 +59,7 @@ export class ToyboxTorchPom extends BasePage {
   }
 
   async verifyKeyboardFocusLightsAToyInTheDark(): Promise<void> {
-    const name = await this.toyFarthestFrom(await this.beamRestingAt())
+    const name = await this.toyFarthestFrom(this.beamRestingAt())
     const centre = await this.centreOf(this.toyButton(name))
     const unlit = await this.brightnessAt(centre)
     await this.tabTo(this.toyButton(name))
@@ -95,7 +99,7 @@ export class ToyboxTorchPom extends BasePage {
     throw new Error('Tab never reached the toy')
   }
 
-  private async beamRestingAt(): Promise<Point> {
+  private beamRestingAt(): Point {
     const { width, height } = this.page.viewportSize()!
     return { x: width * 0.3, y: height * 0.4 }
   }
