@@ -21,10 +21,20 @@ export class ToyboxTorchPom extends BasePage {
   async verifyRoomEvenlyLit(): Promise<void> {
     const [spot, away] = await this.floorSpotsApart()
     await this.pointAt(spot)
-    const near = await this.brightnessAt(spot)
+    const near = await this.settledBrightnessAt(spot)
     await this.pointAt(away)
-    await this.page.waitForTimeout(100)
-    expect(Math.abs((await this.brightnessAt(spot)) - near)).toBeLessThan(1)
+    expect(Math.abs((await this.settledBrightnessAt(spot)) - near)).toBeLessThan(1)
+  }
+
+  private async settledBrightnessAt(at: Point): Promise<number> {
+    let last = await this.brightnessAt(at)
+    for (let i = 0; i < 20; i++) {
+      await this.page.waitForTimeout(200)
+      const now = await this.brightnessAt(at)
+      if (Math.abs(now - last) < 0.5) return now
+      last = now
+    }
+    throw new Error('the light never settled')
   }
 
   async switchTorchOffByKeyboard(): Promise<void> {

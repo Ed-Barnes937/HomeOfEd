@@ -14,3 +14,17 @@ test('in the dark a torch beam follows the pointer', async ({ page, mountApp }) 
 
   await new ToyboxTorchPom(page).verifyBeamFollowsThePointer()
 })
+
+test('the torch switches off by keyboard, leaving the dark room evenly lit, and back on', async ({
+  page,
+  mountApp,
+}) => {
+  await mountApp()
+  await new ToyboxPom(page).verifyIsShown()
+  const torch = new ToyboxTorchPom(page)
+
+  await torch.switchTorchOffByKeyboard()
+  await torch.verifyRoomEvenlyLit()
+  await torch.switchTorchOn()
+  await torch.verifyBeamFollowsThePointer()
+})
