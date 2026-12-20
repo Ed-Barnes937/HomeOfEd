@@ -33,6 +33,18 @@ export class ToyboxPom extends BasePage {
     return () => page.evaluate(() => (globalThis as unknown as { __scheduled: number }).__scheduled)
   }
 
+  static async holdTumbleAtStart(page: Page): Promise<void> {
+    await page.evaluate(() => {
+      const animate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')!
+        .value as Element['animate']
+      Element.prototype.animate = function (...args) {
+        const animation = animate.apply(this, args)
+        if (this instanceof HTMLElement && this.dataset.appId) animation.pause()
+        return animation
+      }
+    })
+  }
+
   async verifyAtRest(): Promise<void> {
     expect(await this.runningAnimations()).toBe(0)
     const before = await this.centres('[data-toy-body]')
