@@ -1,0 +1,57 @@
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.3;
+    transform: scale(0.7);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.wand {
+  transform-box: view-box;
+  transform-origin: 138px 172px;
+}
+
+.wand.hot {
+  transform: rotate(7deg);
+}
+
+.potion.hot {
+  filter: drop-shadow(0 0 9px rgb(176 106 216 / 85%));
+}
+
+.spark path {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wand {
+    transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .potion {
+    transition: filter 0.4s;
+  }
+
+  .spark {
+    animation: appear 0.3s;
+  }
+
+  .spark path {
+    animation: twinkle 0.5s ease-in-out infinite alternate;
+  }
+
+  .spark path:nth-child(2) {
+    animation-delay: 0.25s;
+  }
+}

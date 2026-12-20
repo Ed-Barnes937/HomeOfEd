@@ -1,5 +1,6 @@
 import { INK, stroke } from '../ink.ts'
-import type { Toy } from '../toy.ts'
+import type { Toy, ToyArtProps } from '../toy.ts'
+import styles from './boop.module.scss'
 
 const PADS = [
   { x: 60, y: 28, rx: 19, ry: 6.5, top: '#e0533f', side: '#a83526' },
@@ -12,9 +13,19 @@ const SPEAKER_HOLES = [0, 1, 2, 3].flatMap((row) =>
   [0, 1, 2, 3, 4].map((column) => ({ cx: 28 + column * 7, cy: 70 + row * 7 })),
 )
 
-function Pad({ x, y, rx, ry, top, side }: (typeof PADS)[number]) {
+interface PadProps {
+  pad: (typeof PADS)[number]
+  beat: number
+  hot: boolean
+}
+
+function Pad({ pad: { x, y, rx, ry, top, side }, beat, hot }: PadProps) {
   return (
-    <g data-part="pad">
+    <g
+      data-part="pad"
+      className={hot ? `${styles.pad} ${styles.hot}` : styles.pad}
+      style={{ animationDelay: `${beat * 0.3}s` }}
+    >
       <ellipse cx={x} cy={y + 2.5} rx={rx} ry={ry} fill={side} {...stroke(1.6)} />
       <ellipse cx={x} cy={y} rx={rx - 1} ry={ry - 1} fill={top} {...stroke(1.6)} />
       <ellipse
@@ -29,7 +40,7 @@ function Pad({ x, y, rx, ry, top, side }: (typeof PADS)[number]) {
   )
 }
 
-function DrumMachine() {
+function DrumMachine({ hot = false }: ToyArtProps) {
   return (
     <>
       <rect x="22" y="104" width="20" height="10" rx="4" fill={INK} />
@@ -44,8 +55,8 @@ function DrumMachine() {
         fill="#53b2a8"
         {...stroke()}
       />
-      {PADS.map((pad) => (
-        <Pad key={pad.top} {...pad} />
+      {PADS.map((pad, beat) => (
+        <Pad key={pad.top} pad={pad} beat={beat} hot={hot} />
       ))}
       <g fill={INK} opacity=".55">
         {SPEAKER_HOLES.map(({ cx, cy }) => (

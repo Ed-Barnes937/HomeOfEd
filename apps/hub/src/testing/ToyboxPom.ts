@@ -318,12 +318,56 @@ export class ToyboxPom extends BasePage {
     const still = this.toyNamed(name).locator(`[data-part="${part}"]`)
     await expect
       .poll(() =>
-        still.evaluate(
-          (el) =>
-            el.getAnimations().filter((animation) => animation.playState !== 'finished').length,
+        still.evaluateAll(
+          (parts) =>
+            parts
+              .flatMap((el) => el.getAnimations())
+              .filter((animation) => animation.playState !== 'finished').length,
         ),
       )
       .toBe(0)
+  }
+
+  async verifyPartKeepsMoving(name: string, part: string): Promise<void> {
+    await this.verifyKeepsMoving(this.toyNamed(name).locator(`[data-part="${part}"]`), name, part)
+  }
+
+  async verifyPartDrawn(name: string, part: string, drawn: boolean): Promise<void> {
+    await expect(this.toyNamed(name).locator(`[data-part="${part}"]`)).toHaveCount(drawn ? 1 : 0)
+  }
+
+  async verifyCardToyKeepsMoving(part: string): Promise<void> {
+    await this.verifyKeepsMoving(this.card().locator(`[data-part="${part}"]`), 'the card', part)
+  }
+
+  async verifyCardToyDrawnStill(part: string): Promise<void> {
+    await expect(this.card().locator(`[data-part="${part}"]`)).toHaveCount(1)
+    expect(
+      await this.card().evaluate(
+        (card) =>
+          card
+            .getAnimations({ subtree: true })
+            .filter((animation) => animation.playState !== 'finished').length,
+      ),
+    ).toBe(0)
+  }
+
+  private async verifyKeepsMoving(moving: Locator, name: string, part: string): Promise<void> {
+    await expect
+      .poll(
+        () =>
+          moving.evaluateAll(
+            (parts) =>
+              parts.length > 0 &&
+              parts.every((el) =>
+                el
+                  .getAnimations({ subtree: true })
+                  .some((animation) => animation.effect?.getTiming().iterations === Infinity),
+              ),
+          ),
+        { message: `${name}'s ${part} keeps moving while hot` },
+      )
+      .toBe(true)
   }
 
   async toyPlace(name: string): Promise<{ body: Point; label: Point }> {

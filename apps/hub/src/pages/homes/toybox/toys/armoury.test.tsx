@@ -6,12 +6,12 @@ import { toyFor } from '../toyFor.ts'
 
 const armoury = appById('armoury')!
 
-function drawn(copies = 1): string {
+function drawn(copies = 1, hot = false): string {
   const { Art } = toyFor(armoury).toy
   return renderToStaticMarkup(
     <svg>
       {Array.from({ length: copies }, (_, copy) => (
-        <Art key={copy} app={armoury} />
+        <Art key={copy} app={armoury} hot={hot} />
       ))}
     </svg>,
   )
@@ -30,11 +30,21 @@ describe("Armoury's toy", () => {
 
   it('lays the wand behind the potion, each a part of its own, with no spark at rest', () => {
     const markup = drawn()
-    const wand = markup.indexOf('<g data-part="wand">')
-    const potion = markup.indexOf('<g data-part="potion">')
+    const wand = markup.indexOf('<g data-part="wand"')
+    const potion = markup.indexOf('<g data-part="potion"')
     expect(wand).toBeGreaterThan(0)
     expect(potion).toBeGreaterThan(wand)
     expect(markup).not.toContain('data-part="spark"')
+  })
+
+  it('draws the spark at the wand tip only while hot', () => {
+    const markup = drawn(1, true)
+    const wand = markup.indexOf('<g data-part="wand"')
+    const spark = markup.indexOf('<g data-part="spark"')
+    const potion = markup.indexOf('<g data-part="potion"')
+    expect(spark).toBeGreaterThan(wand)
+    expect(potion).toBeGreaterThan(spark)
+    expect(markup.match(/<g data-part="spark".*?<\/g>/)![0].match(/<path /g)).toHaveLength(3)
   })
 
   it('fills each copy of the potion with its own purple, clipped to its own flask', () => {

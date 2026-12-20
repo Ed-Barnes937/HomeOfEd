@@ -393,6 +393,99 @@ test('hovering Silt rattles its jar, and hovering boing tips its barrel and roll
   await toybox.verifyPartStill('boing', 'marble')
 })
 
+test('hovering Armoury tips its wand, sets a spark twinkling at its tip and makes the potion glow, the spark going when the pointer leaves', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+  await toybox.verifyPartDrawn('Armoury', 'spark', false)
+
+  await toybox.hoverToy('Armoury')
+  await toybox.verifyPartReacts('Armoury', 'wand')
+  await toybox.verifyPartReacts('Armoury', 'potion')
+  await toybox.verifyPartReacts('Armoury', 'spark')
+  await toybox.verifyPartKeepsMoving('Armoury', 'spark')
+  await toybox.moveMouseOffTheToys()
+  await toybox.verifyPartDrawn('Armoury', 'spark', false)
+  await toybox.verifyPartStill('Armoury', 'wand')
+  await toybox.verifyPartStill('Armoury', 'potion')
+})
+
+test('hovering boop sets its pads pulsing, and they go still when the pointer leaves', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.hoverToy('boop')
+  await toybox.verifyPartKeepsMoving('boop', 'pad')
+  await toybox.moveMouseOffTheToys()
+  await toybox.verifyPartStill('boop', 'pad')
+})
+
+test('hovering Fleet lifts its ship on a flickering flame, and the flame goes when the pointer leaves', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+  await toybox.verifyPartDrawn('Fleet', 'flame', false)
+
+  await toybox.hoverToy('Fleet')
+  await toybox.verifyPartReacts('Fleet', 'ship')
+  await toybox.verifyPartKeepsMoving('Fleet', 'flame')
+  await toybox.moveMouseOffTheToys()
+  await toybox.verifyPartDrawn('Fleet', 'flame', false)
+  await toybox.verifyPartStill('Fleet', 'ship')
+})
+
+test('hovering the not-yet-released parcel rattles it and pops a question mark, which goes when the pointer leaves', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+  const parcel = unreleasedApps()[0]!.name
+  await toybox.verifyPartDrawn(parcel, 'question', false)
+
+  await toybox.hoverToy(parcel)
+  await toybox.verifyPartReacts(parcel, 'parcel')
+  await toybox.verifyPartReacts(parcel, 'question')
+  await toybox.verifyPartStill(parcel, 'parcel')
+  await toybox.moveMouseOffTheToys()
+  await toybox.verifyPartDrawn(parcel, 'question', false)
+})
+
+test('the toy on a card is drawn hot, its reaction playing while the card is open', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.openCardByKeyboard('Fleet', 'Enter')
+  await toybox.verifyCardToyKeepsMoving('flame')
+  await toybox.closeCardWithEscape()
+  await toybox.verifyCardClosedAndFocusBackOn('Fleet')
+})
+
 test('under reduced motion a hot toy animates nothing and schedules nothing', async ({
   page,
   mountApp,
@@ -410,10 +503,21 @@ test('under reduced motion a hot toy animates nothing and schedules nothing', as
   await toybox.hoverToy('boing')
   await toybox.verifyHot('boing', true)
   await toybox.verifyAtRest()
+  for (const name of ['Armoury', 'boop', 'Fleet', unreleasedApps()[0]!.name]) {
+    await toybox.hoverToy(name)
+    await toybox.verifyHot(name, true)
+    await toybox.verifyAtRest()
+  }
+  await toybox.verifyPartDrawn('Fleet', 'flame', false)
+  await toybox.verifyPartDrawn('Armoury', 'spark', false)
   await toybox.moveMouseOffTheToys()
   await toybox.focusToyByKeyboard('Silt')
   await toybox.verifyHot('Silt', true)
   await toybox.verifyAtRest()
+  await toybox.openCardByKeyboard('Fleet', 'Enter')
+  await toybox.verifyCardToyDrawnStill('flame')
+  await toybox.closeCardWithEscape()
+  await toybox.verifyCardClosedAndFocusBackOn('Fleet')
   expect(await scheduled()).toBe(0)
 })
 
