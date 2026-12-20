@@ -22,7 +22,7 @@ export const APPS: AppEntry[] = [
     kind: 'boids',
     href: 'https://boids.homeofed.com',
     pkg: 'boids',
-    blurb: 'A flock that wanders on its own. Nudge it and watch it settle again.',
+    blurb: 'A flock of birds that flies together and scatters at a touch.',
   },
   {
     id: 'fridge',
@@ -31,7 +31,7 @@ export const APPS: AppEntry[] = [
     kind: 'magnets',
     href: 'https://fridge.homeofed.com',
     pkg: 'fridge',
-    blurb: 'Loose letters on a fridge door, waiting for you to rearrange them.',
+    blurb: 'Arrange letter magnets to write messages.',
   },
   {
     id: 'wotd',
@@ -40,7 +40,7 @@ export const APPS: AppEntry[] = [
     kind: 'word',
     href: 'https://wotd.homeofed.com',
     pkg: 'wotd',
-    blurb: 'One good word a day, typed out slowly, to turn over in your head.',
+    blurb: 'A new word every day, with its meaning.',
   },
   {
     id: 'espy',
@@ -49,7 +49,7 @@ export const APPS: AppEntry[] = [
     kind: 'ink',
     href: 'https://espy.homeofed.com',
     pkg: 'espy',
-    blurb: 'Scribble a doodle and see what it turns out to be.',
+    blurb: 'Scribble a doodle to see what it turns into.',
   },
   {
     id: 'karesansui',
@@ -58,7 +58,7 @@ export const APPS: AppEntry[] = [
     kind: 'garden',
     href: 'https://karesansui.homeofed.com',
     pkg: 'karesansui',
-    blurb: 'Rake patterns into quiet sand and let your shoulders drop.',
+    blurb: 'Rake patterns into a sand garden.',
   },
   {
     id: 'boop',
@@ -67,7 +67,7 @@ export const APPS: AppEntry[] = [
     kind: 'boop',
     href: 'https://boop.homeofed.com',
     pkg: 'boop',
-    blurb: 'Tap out a little beat, then loop it and add a tune on top.',
+    blurb: 'Tap out a beat, loop it and add a tune.',
   },
   {
     id: 'silt',
@@ -76,7 +76,7 @@ export const APPS: AppEntry[] = [
     kind: 'silt',
     href: 'https://silt.homeofed.com',
     pkg: 'silt',
-    blurb: 'Pour sand, water and fire into a tiny world and watch what happens.',
+    blurb: 'Pour sand, water and fire into a tiny world.',
   },
   {
     id: 'armoury',
@@ -85,7 +85,7 @@ export const APPS: AppEntry[] = [
     kind: 'armoury',
     href: 'https://armoury.homeofed.com',
     pkg: 'armoury',
-    blurb: 'A little shop of wands, swords and potions, all yours to browse and make.',
+    blurb: 'Browse and make wands, swords and potions.',
   },
   {
     id: 'fleet',
@@ -94,7 +94,7 @@ export const APPS: AppEntry[] = [
     kind: 'fleet',
     href: 'https://fleet.homeofed.com',
     pkg: 'fleet',
-    blurb: 'Send ships between planets and outwit a rival, one move at a time.',
+    blurb: 'Send ships between planets to outwit a rival.',
   },
   {
     id: 'boing',
@@ -103,7 +103,7 @@ export const APPS: AppEntry[] = [
     kind: 'boing',
     href: 'https://boing.homeofed.com',
     pkg: 'boing',
-    blurb: 'Fire marbles from a cannon and see where they bounce.',
+    blurb: 'Fire marbles from a cannon and watch them bounce.',
   },
   {
     id: 'heig',
@@ -111,7 +111,7 @@ export const APPS: AppEntry[] = [
     status: 'SOON',
     kind: 'idle',
     href: null,
-    blurb: 'Something new is quietly taking shape here.',
+    blurb: 'Something new, coming soon.',
   },
 ]
 

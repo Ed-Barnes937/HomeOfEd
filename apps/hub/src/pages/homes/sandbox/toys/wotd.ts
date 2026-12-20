@@ -3,8 +3,10 @@ import type { Slot, Toy } from '../toy.ts'
 const SAMPLE_WORDS = ['petrichor', 'gossamer', 'susurrus', 'limerence']
 const TICK_MS = 120
 const HOLD_TICKS = 60
-const BLINK_MS = 450
 const LABEL_GAP = 12
+const CAPTION = 'do you know the meaning of'
+const CAPTION_SCALE = 0.62
+const CAPTION_LEAD = 1.05
 
 type Phase = 'type' | 'hold' | 'erase'
 
@@ -16,10 +18,12 @@ export const toy: Toy = {
     let phase: Phase = reducedMotion ? 'hold' : 'type'
     let hold = 0
     let lastTick: number | null = null
-    let cursorOn = false
 
     const word = (): string => SAMPLE_WORDS[wordIndex]!
     const fontSize = (): number => Math.max(world.phone ? 22 : 24, world.wordmark.fontSize * 0.15)
+    let top = room.y - fontSize()
+    const fitted = (ctx: CanvasRenderingContext2D, size: number, text: string): number =>
+      size * Math.min(1, room.size / widthAt(ctx, size, text))
 
     const tick = (): void => {
       if (phase === 'type') {
@@ -37,7 +41,6 @@ export const toy: Toy = {
 
     return {
       step(now) {
-        cursorOn = Math.floor(now / BLINK_MS) % 2 === 0
         if (lastTick === null) lastTick = now
         if (now - lastTick >= TICK_MS) {
           lastTick = now
@@ -47,20 +50,34 @@ export const toy: Toy = {
 
       draw(ctx, palette) {
         ctx.save()
-        ctx.font = `italic 400 ${fontSize()}px "Instrument Serif", serif`
         ctx.textAlign = 'left'
+        const wordSize = fitted(ctx, fontSize(), longestLine(ctx, fontSize()))
+        const captionSize = fitted(ctx, wordSize * CAPTION_SCALE, CAPTION)
+        const lineWidth = widthAt(ctx, wordSize, quoted(word()))
+        const captionWidth = widthAt(ctx, captionSize, CAPTION)
+        const gap = captionSize * 0.3
+        const oneLine =
+          captionWidth + gap + widthAt(ctx, wordSize, longestLine(ctx, wordSize)) <= room.size
+        const captionY = oneLine ? room.y : room.y - wordSize * CAPTION_LEAD
+        const captionX = oneLine
+          ? room.x - (captionWidth + gap + lineWidth) / 2
+          : room.x - captionWidth / 2
+        const lineX = oneLine ? captionX + captionWidth + gap : room.x - lineWidth / 2
+        top = Math.min(captionY - captionSize * 0.8, room.y - wordSize)
+
+        ctx.font = fontAt(captionSize)
+        ctx.fillStyle = palette.muted
+        ctx.fillText(CAPTION, captionX, captionY)
+        ctx.font = fontAt(wordSize)
         ctx.fillStyle = palette.fg
-        const start = room.x - ctx.measureText(word()).width / 2
-        const cursor = !reducedMotion && cursorOn ? '_' : ''
-        ctx.fillText(word().slice(0, letters) + cursor, start, room.y)
+        const cursor = phase === 'hold' ? '' : '_'
+        ctx.fillText(quoted(word().slice(0, letters) + cursor), lineX, room.y)
         ctx.restore()
       },
 
       hits(x, y) {
         const size = fontSize()
-        return (
-          Math.abs(x - room.x) < room.size / 2 && Math.abs(y - room.y + size * 0.3) < size * 0.7
-        )
+        return Math.abs(x - room.x) < room.size / 2 && y > top && y < room.y + size * 0.4
       },
 
       poke() {
@@ -79,4 +96,19 @@ export const toy: Toy = {
       },
     }
   },
+}
+
+const quoted = (text: string): string => `"${text}"?`
+
+const fontAt = (size: number): string => `italic 400 ${size}px "Instrument Serif", serif`
+
+function widthAt(ctx: CanvasRenderingContext2D, size: number, text: string): number {
+  ctx.font = fontAt(size)
+  return ctx.measureText(text).width
+}
+
+function longestLine(ctx: CanvasRenderingContext2D, size: number): string {
+  return SAMPLE_WORDS.map(quoted).reduce((longest, line) =>
+    widthAt(ctx, size, line) > widthAt(ctx, size, longest) ? line : longest,
+  )
 }

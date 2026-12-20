@@ -43,8 +43,20 @@ export function createToy(
 
 export type DrawCall = { name: string; args: unknown[] }
 
-export function drawnFrame(instance: ToyInstance, palette: Palette = PALETTE): DrawCall[] {
+export type TextMeasure = (text: string, fontSize: number) => number
+
+export const evenGlyphs: TextMeasure = (text, fontSize) => text.length * fontSize * 0.5
+
+export const fontSizeOf = (font: string): number =>
+  Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? 20)
+
+export function drawnFrame(
+  instance: ToyInstance,
+  palette: Palette = PALETTE,
+  measure: TextMeasure = evenGlyphs,
+): DrawCall[] {
   const calls: DrawCall[] = []
+  let font = ''
   const ctx = new Proxy(
     {},
     {
@@ -52,10 +64,13 @@ export function drawnFrame(instance: ToyInstance, palette: Palette = PALETTE): D
         (_, name: string) =>
         (...args: unknown[]) => {
           calls.push({ name, args })
-          return name === 'measureText' ? { width: String(args[0]).length * 10 } : undefined
+          return name === 'measureText'
+            ? { width: measure(String(args[0]), fontSizeOf(font)) }
+            : undefined
         },
       set: (_, name: string, value: unknown) => {
         calls.push({ name: `set ${name}`, args: [value] })
+        if (name === 'font') font = String(value)
         return true
       },
     },

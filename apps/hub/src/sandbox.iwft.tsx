@@ -1,6 +1,7 @@
 import { expect } from '@playwright/experimental-ct-react'
 
 import { releasedApps, unreleasedApps } from './pages/appRegistry.ts'
+import { wotdRoom } from './pages/homes/sandbox/slots.ts'
 import { playAs } from './testing/familySession.ts'
 import { HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
@@ -388,6 +389,31 @@ test('poking the word of the day shows the next word, under reduced motion so no
   await expect.poll(async () => (await sandbox.roomLook(room)).checksum).not.toBe(before.checksum)
   expect(await sandbox.inkSpan(room)).toBeGreaterThan(WORD_WIDE)
 })
+
+for (const { name, width, height, room } of [
+  { name: 'desktop', width: 1440, height: 800, room: wotdRoom(false) },
+  { name: 'phone', width: 390, height: 844, room: wotdRoom(true) },
+]) {
+  test(`the word of the day asks if you know the meaning of its word, inside its room, and keeps asking after a poke, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await HomePagePom.givenSavedHome(page, 'sandbox')
+    await SandboxPom.recordCanvasText(page)
+    await mountApp()
+    const sandbox = new SandboxPom(page)
+
+    await sandbox.verifyWordOfTheDayKeepsToItsRoom(room)
+    await sandbox.verifyWordOfTheDayAsks('petrichor')
+
+    await sandbox.pokeToyIn(await sandbox.roomAboveLabel('WOTD', { width: 200, height: 44 }))
+
+    await sandbox.verifyWordOfTheDayAsks('gossamer')
+    await sandbox.verifyWordOfTheDayKeepsToItsRoom(room)
+  })
+}
 
 test('karesansui and the word of the day switched off in the store leave their rooms empty', async ({
   page,

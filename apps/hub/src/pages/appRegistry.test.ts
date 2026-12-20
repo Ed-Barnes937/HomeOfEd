@@ -26,6 +26,22 @@ describe('app registry', () => {
     expect(appById('nope')).toBeUndefined()
   })
 
+  it('describes each app in a declarative blurb', () => {
+    expect(Object.fromEntries(APPS.map((app) => [app.id, app.blurb]))).toEqual({
+      boids: 'A flock of birds that flies together and scatters at a touch.',
+      fridge: 'Arrange letter magnets to write messages.',
+      wotd: 'A new word every day, with its meaning.',
+      espy: 'Scribble a doodle to see what it turns into.',
+      karesansui: 'Rake patterns into a sand garden.',
+      boop: 'Tap out a beat, loop it and add a tune.',
+      silt: 'Pour sand, water and fire into a tiny world.',
+      armoury: 'Browse and make wands, swords and potions.',
+      fleet: 'Send ships between planets to outwit a rival.',
+      boing: 'Fire marbles from a cannon and watch them bounce.',
+      heig: 'Something new, coming soon.',
+    })
+  })
+
   it('gives every app a non-empty blurb with no long dash', () => {
     for (const app of APPS) {
       expect(app.blurb.trim()).not.toBe('')
