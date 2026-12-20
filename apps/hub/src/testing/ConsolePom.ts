@@ -33,6 +33,23 @@ export class ConsolePom {
       )
   }
 
+  static async countScrollIntoView(page: Page): Promise<() => Promise<number>> {
+    await page.evaluate(() => {
+      const scope = globalThis as unknown as { __scrollIntoViewCalls: number }
+      scope.__scrollIntoViewCalls = 0
+      const scrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView')!
+        .value as Element['scrollIntoView']
+      Element.prototype.scrollIntoView = function (this: Element, ...args) {
+        scope.__scrollIntoViewCalls += 1
+        scrollIntoView.apply(this, args)
+      }
+    })
+    return () =>
+      page.evaluate(
+        () => (globalThis as unknown as { __scrollIntoViewCalls: number }).__scrollIntoViewCalls,
+      )
+  }
+
   async verifyIsShown(): Promise<void> {
     await expect(this.home()).toBeVisible()
     await expect(this.tiles().first()).toBeVisible()
@@ -114,7 +131,7 @@ export class ConsolePom {
   }
 
   async verifyRowStaysPutWithTheFocusedTileWhole(): Promise<void> {
-    await this.page.waitForTimeout(700)
+    await this.waitForRowToSettle()
     const { scrolled, whole } = await this.row().evaluate((row) => {
       const box = row.getBoundingClientRect()
       const tile = row.querySelector('[aria-current="true"]')!.getBoundingClientRect()
@@ -295,6 +312,19 @@ export class ConsolePom {
                 animation instanceof CSSTransition && animation.transitionProperty === 'opacity',
             ),
         ),
+      )
+      .toBe(true)
+  }
+
+  private async waitForRowToSettle(): Promise<void> {
+    const samples: number[] = []
+    await expect
+      .poll(
+        async () => {
+          samples.push(await this.row().evaluate((row) => row.scrollLeft))
+          return samples.length >= 4 && new Set(samples.slice(-4)).size === 1
+        },
+        { intervals: [100] },
       )
       .toBe(true)
   }

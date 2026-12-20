@@ -154,6 +154,30 @@ test('on a desktop the row stays put while arrows and the wheel step to tiles al
   await console.verifyRowStaysPutWithTheFocusedTileWhole()
 })
 
+test('on a desktop arrows and the wheel never ask the row to bring a tile already whole in view into view', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  const console = await mountConsole(mountApp, page)
+  const scrollIntoViewCalls = await ConsolePom.countScrollIntoView(page)
+
+  await console.press('ArrowRight')
+  await console.verifyFocused(second!)
+  await console.press('ArrowRight')
+  await console.verifyFocused(third!)
+  await console.press('ArrowLeft')
+  await console.verifyFocused(second!)
+  await console.turnWheelOverRow(100)
+  await console.verifyFocused(third!)
+  await page.waitForTimeout(250)
+  await console.turnWheelOverRow(-100)
+  await console.verifyFocused(second!)
+  await console.verifyRowStaysPutWithTheFocusedTileWhole()
+
+  expect(await scrollIntoViewCalls()).toBe(0)
+})
+
 const KITE: AppEntry = {
   id: 'kite',
   name: 'Kites on the hill',
