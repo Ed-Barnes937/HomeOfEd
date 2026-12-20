@@ -1,6 +1,6 @@
 # 15 - Toy box: drag and throw with inertia
 
-Status: ready-for-agent
+Status: done (PR #278, merged into homepage-homes)
 Blocked by: 14
 Model: Opus
 Gate: tests green; a short screen recording or frame strip of a throw

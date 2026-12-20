@@ -1,6 +1,6 @@
 # 06 - Sandbox: the stage, labels and fallback toy
 
-Status: ready-for-agent
+Status: done (PR #263, merged into homepage-homes)
 Blocked by: 03
 Model: Opus
 Gate: iwft green; stage screenshots at four views

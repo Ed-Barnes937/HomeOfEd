@@ -1,6 +1,6 @@
 # 12 - Console home: hero, tile row and every input
 
-Status: ready-for-agent
+Status: done (PR #274, merged into homepage-homes)
 Blocked by: 03
 Model: Opus
 Gate: iwft green; screenshots match kid-b.html at four views

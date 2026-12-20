@@ -1,6 +1,6 @@
 # 05 - Polish home: the tidied look
 
-Status: ready-for-agent
+Status: done (PR #262, merged into homepage-homes)
 Blocked by: 03
 Model: Opus
 Gate: screenshots match evo-a.html at four views

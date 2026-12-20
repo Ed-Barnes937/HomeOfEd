@@ -1,6 +1,6 @@
 # 19 - ADR and docs for the homes
 
-Status: ready-for-agent
+Status: done (PR #260, merged into homepage-homes)
 Blocked by: 03
 Model: Sonnet
 Gate: docs reviewed against the spec

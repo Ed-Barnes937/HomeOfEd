@@ -1,6 +1,6 @@
 # 07 - Sandbox toys: Silt sand, Boids, boing cannon
 
-Status: ready-for-agent
+Status: done (PR #267, merged into homepage-homes)
 Blocked by: 06
 Model: Opus
 Gate: screenshots match toy-a.html for these toys

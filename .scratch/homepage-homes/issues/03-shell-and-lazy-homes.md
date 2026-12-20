@@ -1,6 +1,6 @@
 # 03 - Eager shell and lazy-loaded homes
 
-Status: ready-for-agent
+Status: done (PR #259, merged into homepage-homes)
 Blocked by: 01, 02
 Model: Sonnet
 Gate: iwft green; today's page unchanged to the eye

@@ -1,6 +1,6 @@
 # 02 - Home preferences store
 
-Status: ready-for-agent
+Status: done (PR #257, merged into homepage-homes)
 Blocked by: none
 Model: Sonnet
 Gate: unit tests green

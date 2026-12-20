@@ -1,6 +1,6 @@
 # 13 - Last opened: the shell stamps it, Console orders by it
 
-Status: ready-for-agent
+Status: done (PR #279, merged into homepage-homes)
 Blocked by: 12
 Model: Sonnet
 Gate: iwft green

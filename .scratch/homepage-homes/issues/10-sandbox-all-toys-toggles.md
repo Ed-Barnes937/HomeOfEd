@@ -1,6 +1,6 @@
 # 10 - Sandbox: the "all toys" list and its toggles
 
-Status: ready-for-agent
+Status: done (PR #264, merged into homepage-homes)
 Blocked by: 02, 06
 Model: Opus
 Gate: iwft green; list screenshots at four views

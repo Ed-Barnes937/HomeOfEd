@@ -1,6 +1,6 @@
 # 14 - Toy box: the rug, the box, the card and the fallback toy
 
-Status: ready-for-agent
+Status: done (PR #275, merged into homepage-homes)
 Blocked by: 03
 Model: Opus
 Gate: iwft green; stage screenshots at four views

@@ -1,6 +1,6 @@
 # 08 - Sandbox toys: fridge magnets, espy, karesansui, WOTD
 
-Status: ready-for-agent
+Status: done (PR #265, merged into homepage-homes)
 Blocked by: 06
 Model: Opus
 Gate: screenshots match toy-a.html for these toys
