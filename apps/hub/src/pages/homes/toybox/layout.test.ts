@@ -11,6 +11,8 @@ const SIZES = [
   { name: 'phone', width: 390, height: 844, corner: { x: 64, y: 16, width: 310, height: 52 } },
 ]
 
+const TOGGLE = { x: 16, y: 11, width: 34, height: 34 }
+
 const MORE_APPS: AppEntry[] = ['kite', 'yoyo', 'spinning-top'].map((id) => ({
   id,
   name: `${id} with a longer name`,
@@ -61,7 +63,7 @@ describe('where the toys come to rest', () => {
       for (const toys of TOY_SETS) {
         it(`keeps ${count} toys and their labels apart and clear of the corner on a ${name}, with ${toys.name}`, () => {
           const apps = [...APPS, ...MORE_APPS].slice(0, count)
-          const scene = sceneFor({ width, height }, corner)
+          const scene = sceneFor({ width, height }, [corner, TOGGLE])
           const { places } = layoutToys(toysToPlace(apps, toys.sizeOf, scene.phone), scene)
 
           expect(places.map((place) => place.id)).toEqual(apps.map((app) => app.id))
@@ -72,6 +74,7 @@ describe('where the toys come to rest', () => {
           for (const [i, a] of boxes.entries()) {
             expect(inside(a.box, { width, height }), `${a.owner} is on screen`).toBe(true)
             expect(intersects(a.box, corner), `${a.owner} clears the corner`).toBe(false)
+            expect(intersects(a.box, TOGGLE), `${a.owner} clears the theme toggle`).toBe(false)
             for (const b of boxes.slice(i + 1)) {
               expect(intersects(a.box, b.box), `${a.owner} and ${b.owner} overlap`).toBe(false)
             }
@@ -82,7 +85,7 @@ describe('where the toys come to rest', () => {
   }
 
   it('keeps the toys at full size on a desktop when they fit', () => {
-    const scene = sceneFor({ width: 1440, height: 800 }, SIZES[0]!.corner)
+    const scene = sceneFor({ width: 1440, height: 800 }, [SIZES[0]!.corner, TOGGLE])
     const layout = layoutToys(
       toysToPlace(APPS, (app) => toyFor(app).toy.size, false),
       scene,
@@ -91,7 +94,7 @@ describe('where the toys come to rest', () => {
   })
 
   it('puts a toy only where its label still fits under it', () => {
-    const scene = sceneFor({ width: 1440, height: 800 }, SIZES[0]!.corner)
+    const scene = sceneFor({ width: 1440, height: 800 }, [SIZES[0]!.corner, TOGGLE])
     const { places } = layoutToys(
       toysToPlace(APPS, (app) => toyFor(app).toy.size, false),
       scene,
@@ -103,17 +106,18 @@ describe('where the toys come to rest', () => {
   })
 
   it('rests the not-yet-released app in the toy box', () => {
-    const scene = sceneFor({ width: 1440, height: 800 }, SIZES[0]!.corner)
+    const scene = sceneFor({ width: 1440, height: 800 }, [SIZES[0]!.corner, TOGGLE])
     const { places } = layoutToys(
       toysToPlace(APPS, (app) => toyFor(app).toy.size, false),
       scene,
     )
     const heig = places.find((place) => place.id === 'heig')!
     expect(intersects(heig.toy, scene.box)).toBe(true)
+    expect(places.filter((place) => place.nested).map((place) => place.id)).toEqual(['heig'])
   })
 
   it('lays out the same toys the same way every time', () => {
-    const scene = sceneFor({ width: 390, height: 844 }, SIZES[1]!.corner)
+    const scene = sceneFor({ width: 390, height: 844 }, [SIZES[1]!.corner, TOGGLE])
     const toys = toysToPlace(APPS, (app) => toyFor(app).toy.size, true)
     expect(layoutToys(toys, scene)).toEqual(layoutToys(toys, scene))
   })

@@ -1,20 +1,31 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import type { AppEntry } from '../../appRegistry.ts'
 import { useApps } from '../../useApps.ts'
 import type { HomeProps } from '../homes.ts'
 import type { ToyLayout } from './layout.ts'
+import { Playroom } from './Playroom.tsx'
 import { createToyPointer, ToyPointerProvider } from './pointer.ts'
 import { useToyPositions } from './positions.ts'
+import type { Point } from './scene.ts'
 import { toyFor } from './toyFor.ts'
 import styles from './ToyboxHome.module.scss'
 import { ToyOnRug } from './ToyOnRug.tsx'
+import { useTumble } from './tumble.ts'
 import { useRestingPlaces } from './useRestingPlaces.ts'
 
-function ToysOnRug({ apps, layout }: { apps: readonly AppEntry[]; layout: ToyLayout }) {
+interface ToysOnRugProps {
+  apps: readonly AppEntry[]
+  layout: ToyLayout
+  mouth: Point
+}
+
+function ToysOnRug({ apps, layout, mouth }: ToysOnRugProps) {
   const positions = useToyPositions(layout)
+  const toys = useRef<HTMLElement>(null)
+  useTumble(toys, layout, positions, mouth)
   return (
-    <nav className={styles.toys} aria-label="apps">
+    <nav ref={toys} className={styles.toys} aria-label="apps">
       {apps.map((app, i) => {
         const { toy, kind } = toyFor(app)
         return (
@@ -33,9 +44,10 @@ function ToysOnRug({ apps, layout }: { apps: readonly AppEntry[]; layout: ToyLay
   )
 }
 
-export default function ToyboxHome({ theme }: HomeProps) {
+export default function ToyboxHome({ theme, setTheme }: HomeProps) {
   const apps = useApps()
-  const resting = useRestingPlaces(apps)
+  const chrome = useRef<HTMLDivElement>(null)
+  const resting = useRestingPlaces(apps, chrome)
   const [pointer] = useState(createToyPointer)
 
   return (
@@ -47,8 +59,19 @@ export default function ToyboxHome({ theme }: HomeProps) {
       onPointerLeave={() => pointer.leave()}
     >
       <h1 className={styles.visuallyHidden}>home of ed</h1>
+      {resting && <Playroom scene={resting.scene} />}
+      <div ref={chrome} className={styles.chrome}>
+        <button
+          type="button"
+          className={styles.toggle}
+          aria-label="Toggle light/dark theme"
+          onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        >
+          <span className={theme === 'dark' ? styles.sun : styles.moon} aria-hidden="true" />
+        </button>
+      </div>
       <ToyPointerProvider value={pointer}>
-        {resting && <ToysOnRug apps={apps} layout={resting.layout} />}
+        {resting && <ToysOnRug apps={apps} layout={resting.layout} mouth={resting.scene.mouth} />}
       </ToyPointerProvider>
     </main>
   )

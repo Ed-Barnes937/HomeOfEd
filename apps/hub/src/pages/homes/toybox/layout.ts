@@ -21,6 +21,7 @@ export interface RestingPlace {
   x: number
   y: number
   rotation: number
+  nested: boolean
   toy: Box
   label: Box
 }
@@ -105,15 +106,16 @@ function placeAt(
   art: ToySize,
   label: ToySize,
   rotation: number,
-  labelAbove: boolean,
+  nested: boolean,
 ): RestingPlace {
   const toy = { x: centre.x - art.width / 2, y: centre.y - art.height / 2, ...art }
-  const labelY = labelAbove ? toy.y - label.height : toy.y + toy.height
+  const labelY = nested ? toy.y - label.height : toy.y + toy.height
   return {
     id,
     x: centre.x,
     y: centre.y,
     rotation,
+    nested,
     toy,
     label: { x: centre.x - label.width / 2, y: labelY, ...label },
   }

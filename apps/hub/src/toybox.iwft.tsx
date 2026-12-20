@@ -1,3 +1,5 @@
+import { expect } from '@playwright/experimental-ct-react'
+
 import { releasedApps, unreleasedApps } from './pages/appRegistry.ts'
 import { HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
@@ -68,3 +70,36 @@ test('an app added to the registry with no toy of its own gets the fallback toy 
 
   await toybox.verifyFallbackToyWithWorkingLink('Kite', 'https://kite.homeofed.com')
 })
+
+test('under reduced motion the toy box starts at rest, schedules nothing and repaints on a theme toggle', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  const scheduled = await ToyboxPom.countScheduledMotion(page)
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.verifyAtRest()
+  await toybox.verifyThemeToggleRepaints()
+  await toybox.verifyAtRest()
+  expect(await scheduled()).toBe(0)
+})
+
+for (const { name, width, height } of SIZES) {
+  test(`the toys tumble out of the box and come to rest at their resting places, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await HomePagePom.givenSavedHome(page, 'toybox')
+    await mountApp()
+    const toybox = new ToyboxPom(page)
+
+    await toybox.verifyToysStartInTheBox(releasedApps().length)
+    await toybox.verifyTumbleEndsAtRest()
+  })
+}

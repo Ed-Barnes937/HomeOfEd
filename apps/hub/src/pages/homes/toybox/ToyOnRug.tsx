@@ -18,7 +18,12 @@ export function ToyOnRug({ app, toy, kind, place, position, scale }: ToyOnRugPro
   const { Art, size } = toy
   const tag = <span className={styles.tag}>{labelText(app)}</span>
   return (
-    <div className={styles.toy} data-app-id={app.id} data-toy={kind} style={toyAt(position)}>
+    <div
+      className={`${styles.toy} ${place.nested ? styles.nested : ''}`}
+      data-app-id={app.id}
+      data-toy={kind}
+      style={toyAt(position)}
+    >
       <div className={styles.body} data-toy-body="" style={bodyAt(size, scale, position)}>
         <svg className={styles.art} viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true">
           <Art app={app} />

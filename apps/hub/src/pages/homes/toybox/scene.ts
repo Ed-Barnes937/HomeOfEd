@@ -21,6 +21,7 @@ export interface Scene {
   mouth: Point
   nest: Point
   rug: Point & { diameter: number }
+  sun: Box
 }
 
 const BOX_ART = { width: 380, height: 300, rotation: -5 }
@@ -52,7 +53,7 @@ export function rotatedBounds(width: number, height: number, degrees: number) {
   return { width: width * cos + height * sin, height: width * sin + height * cos }
 }
 
-export function sceneFor(viewport: Viewport, corner: Box | null): Scene {
+export function sceneFor(viewport: Viewport, chrome: readonly Box[]): Scene {
   const { width: vw, height: vh } = viewport
   const phone = isPhone(viewport)
   const baseScale = phone ? 0.6 : clamp(Math.min(vw / 1440, vh / 800), 0.7, 1.15)
@@ -83,16 +84,12 @@ export function sceneFor(viewport: Viewport, corner: Box | null): Scene {
     ? { x: vw * 0.55, y: vh * 0.6, diameter }
     : { x: vw * 0.66, y: vh * 0.53, diameter }
 
-  const keepClear = corner
-    ? [
-        {
-          x: corner.x - CORNER_PAD,
-          y: corner.y - CORNER_PAD,
-          width: corner.width + 2 * CORNER_PAD,
-          height: corner.height + 2 * CORNER_PAD,
-        },
-      ]
-    : []
+  const keepClear = chrome.map((box) => ({
+    x: box.x - CORNER_PAD,
+    y: box.y - CORNER_PAD,
+    width: box.width + 2 * CORNER_PAD,
+    height: box.height + 2 * CORNER_PAD,
+  }))
 
   return {
     viewport,
@@ -105,5 +102,8 @@ export function sceneFor(viewport: Viewport, corner: Box | null): Scene {
     mouth: inBox(190, 140),
     nest: inBox(196, 116),
     rug,
+    sun: phone
+      ? { x: vw * 0.35, y: vh * 0.3, width: vw * 0.7, height: vh * 0.28 }
+      : { x: vw * 0.5, y: -20, width: vw * 0.36, height: vh * 0.52 },
   }
 }
