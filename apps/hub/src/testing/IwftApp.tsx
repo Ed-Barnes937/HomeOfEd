@@ -40,17 +40,10 @@ import { appRouter } from '../server/router.ts'
 import { hubSchema } from '../server/schema.ts'
 import { DrizzleHealthStore } from '../server/store.ts'
 
-import { HOMES, type HomeEntry } from '../pages/homes/homes.ts'
+import { HOMES } from '../pages/homes/homes.ts'
 import { SandboxToysProvider } from '../pages/homes/sandbox/SandboxToysProvider.ts'
 
-import { FAKE_HOMES } from './fakeHomes.tsx'
-import {
-  EXTRA_APPS_KEY,
-  EXTRA_HOMES_KEY,
-  HOME_CHOSEN_KEY,
-  PROBE_TOYS_KEY,
-  SANDBOX_OFF_KEY,
-} from './homeFixture.ts'
+import { EXTRA_APPS_KEY, HOME_CHOSEN_KEY, PROBE_TOYS_KEY, SANDBOX_OFF_KEY } from './homeFixture.ts'
 import { PROBE_TOYS } from './probeToys.ts'
 import {
   FAMILY_DOWN_KEY,
@@ -213,21 +206,16 @@ function harnessHomePreferences(): HomePreferences {
 
 const harnessToys = pageGlobals[PROBE_TOYS_KEY] === true ? PROBE_TOYS : new Map()
 
-function harnessHomes(): readonly HomeEntry[] {
-  return pageGlobals[EXTRA_HOMES_KEY] === true ? [...HOMES, ...FAKE_HOMES] : HOMES
-}
-
 export function IwftApp() {
   const [ready, setReady] = useState(seeded === null)
   useEffect(() => {
     void seeded?.then(() => setReady(true))
   }, [])
   const [homePreferences] = useState(harnessHomePreferences)
-  const [homes] = useState(harnessHomes)
   return ready ? (
     <AppsProvider value={harnessApps}>
       <SandboxToysProvider value={harnessToys}>
-        <App familyClient={familyClient} homePreferences={homePreferences} homes={homes} />
+        <App familyClient={familyClient} homePreferences={homePreferences} homes={HOMES} />
       </SandboxToysProvider>
     </AppsProvider>
   ) : null

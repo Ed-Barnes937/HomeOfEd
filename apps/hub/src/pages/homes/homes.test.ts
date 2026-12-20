@@ -23,6 +23,12 @@ describe('the homes registry', () => {
     expect(sandbox?.thumbnail).not.toBeNull()
   })
 
+  it('registers the console home as "Console" with its own thumbnail', () => {
+    const consoleHome = HOMES.find((home) => home.id === 'console')
+    expect(consoleHome?.label).toBe('Console')
+    expect(consoleHome?.thumbnail).not.toBeNull()
+  })
+
   it('registers the toy box home as "Toy box" with its own thumbnail', () => {
     const toybox = HOMES.find((home) => home.id === 'toybox')
     expect(toybox?.label).toBe('Toy box')

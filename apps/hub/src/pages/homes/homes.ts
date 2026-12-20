@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 
+import { ConsoleThumbnail } from './console/ConsoleThumbnail.tsx'
 import { CardsThumbnail } from './polish/CardsThumbnail.tsx'
 import type { Theme } from '../useColourTheme.ts'
 import { SandboxThumbnail } from './sandbox/SandboxThumbnail.tsx'
@@ -29,6 +30,12 @@ export const HOMES: readonly HomeEntry[] = [
     label: 'Sandbox',
     load: () => import('./sandbox/SandboxHome.tsx'),
     thumbnail: SandboxThumbnail,
+  },
+  {
+    id: 'console',
+    label: 'Console',
+    load: () => import('./console/ConsoleHome.tsx'),
+    thumbnail: ConsoleThumbnail,
   },
   {
     id: 'toybox',
