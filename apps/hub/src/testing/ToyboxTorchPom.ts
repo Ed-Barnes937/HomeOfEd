@@ -1,0 +1,216 @@
+import { BasePage } from '@hoe/test-kit'
+import { expect } from '@playwright/experimental-ct-react'
+import type { Locator } from '@playwright/test'
+
+type Point = { x: number; y: number }
+
+type Box = Point & { width: number; height: number }
+
+const FAR = 520
+
+export class ToyboxTorchPom extends BasePage {
+  async verifyIsShown(): Promise<void> {
+    await expect(this.home()).toBeVisible()
+  }
+
+  async verifyBeamFollowsThePointer(by: 'mouse' | 'finger' = 'mouse'): Promise<void> {
+    const point = (at: Point) =>
+      by === 'mouse' ? this.pointAt(at) : this.page.touchscreen.tap(at.x, at.y)
+    const [spot, away] = await this.floorSpotsApart()
+    await point(spot)
+    const lit = await this.brightnessAt(spot)
+    await point(away)
+    await expect.poll(() => this.brightnessAt(spot)).toBeLessThan(lit * 0.7)
+    const dark = await this.brightnessAt(spot)
+    await point(spot)
+    await expect.poll(() => this.brightnessAt(spot)).toBeGreaterThan(dark / 0.7)
+  }
+
+  async verifyRoomEvenlyLit(): Promise<void> {
+    const [spot, away] = await this.floorSpotsApart()
+    await this.pointAt(spot)
+    const near = await this.settledBrightnessAt(spot)
+    await this.pointAt(away)
+    expect(Math.abs((await this.settledBrightnessAt(spot)) - near)).toBeLessThan(1)
+  }
+
+  private async settledBrightnessAt(at: Point): Promise<number> {
+    let last = await this.brightnessAt(at)
+    for (let i = 0; i < 20; i++) {
+      await this.page.waitForTimeout(200)
+      const now = await this.brightnessAt(at)
+      if (Math.abs(now - last) < 0.5) return now
+      last = now
+    }
+    throw new Error('the light never settled')
+  }
+
+  async switchTorchOffByKeyboard(): Promise<void> {
+    const torch = this.torch()
+    await expect(torch).toHaveAttribute('aria-pressed', 'true')
+    await torch.focus()
+    await this.page.keyboard.press('Enter')
+    await expect(torch).toHaveAttribute('aria-pressed', 'false')
+  }
+
+  async switchTorchOn(): Promise<void> {
+    await this.torch().click()
+    await expect(this.torch()).toHaveAttribute('aria-pressed', 'true')
+  }
+
+  async verifyEveryLabelReadsAtLeast(ratio: number): Promise<void> {
+    const labels = await this.apps().evaluate((apps) =>
+      [...apps.querySelectorAll('[data-toy-label] > span')].map((tag) => {
+        const style = getComputedStyle(tag)
+        return { text: tag.textContent, ink: style.color, paper: style.backgroundColor }
+      }),
+    )
+    expect(labels.length).toBeGreaterThan(0)
+    for (const { text, ink, paper } of labels)
+      expect(contrast(ink, paper), `"${text}" ink ${ink} on ${paper}`).toBeGreaterThanOrEqual(ratio)
+  }
+
+  async switchToDark(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Toggle light/dark theme' }).click()
+    await expect(this.home()).toHaveAttribute('data-theme', 'dark')
+  }
+
+  async verifyNoTorchButton(): Promise<void> {
+    await expect(this.torch()).toBeHidden()
+  }
+
+  async verifyKeyboardFocusLightsAToyInTheDark(): Promise<void> {
+    const name = await this.toyFarthestFrom(this.beamRestingAt())
+    const centre = await this.centreOf(this.toyButton(name))
+    const unlit = await this.brightnessAt(centre)
+    await this.tabTo(this.toyButton(name))
+    await expect.poll(() => this.brightnessAt(centre)).toBeGreaterThan(unlit / 0.7)
+  }
+
+  async settledBrightnessOfChrome(): Promise<number[]> {
+    await this.page.waitForTimeout(900)
+    return this.brightnessOfChrome()
+  }
+
+  private async brightnessOfChrome(): Promise<number[]> {
+    const shell = this.page.locator('[data-shell-corner]').getByRole('link').first()
+    const toggle = this.page.getByRole('button', { name: 'Toggle light/dark theme' })
+    const hint = this.home().getByText('drag the toys about - tap one to play', { exact: true })
+    return [
+      await this.brightnessAt(await this.centreOf(toggle)),
+      Math.max(...(await this.lumas((await hint.boundingBox())!))),
+      await this.brightnessAt(await this.centreOf(shell)),
+    ]
+  }
+
+  async pointFarFromTheChrome(): Promise<void> {
+    const { width, height } = this.page.viewportSize()!
+    await this.pointAt({ x: width / 2, y: height - 40 })
+  }
+
+  private torch(): Locator {
+    return this.page.getByRole('button', { name: 'Torch', exact: true })
+  }
+
+  private async tabTo(target: Locator): Promise<void> {
+    for (let i = 0; i < 60; i++) {
+      await this.page.keyboard.press('Tab')
+      if (await target.evaluate((element) => element === document.activeElement)) return
+    }
+    throw new Error('Tab never reached the toy')
+  }
+
+  private beamRestingAt(): Point {
+    const { width, height } = this.page.viewportSize()!
+    return { x: width * 0.3, y: height * 0.4 }
+  }
+
+  private async toyFarthestFrom(from: Point): Promise<string> {
+    return this.apps().evaluate((apps, from) => {
+      let best = { name: '', distance: -1 }
+      for (const body of apps.querySelectorAll<HTMLElement>('[data-toy-body]')) {
+        const rect = body.getBoundingClientRect()
+        const distance = Math.hypot(
+          rect.x + rect.width / 2 - from.x,
+          rect.y + rect.height / 2 - from.y,
+        )
+        const name = body.getAttribute('aria-label')!.replace(/^About /, '')
+        if (distance > best.distance) best = { name, distance }
+      }
+      return best.name
+    }, from)
+  }
+
+  private async floorSpotsApart(): Promise<[Point, Point]> {
+    const spots = await this.home().evaluate((home) => {
+      const onFloor: { x: number; y: number }[] = []
+      for (let y = 120; y < innerHeight - 40; y += 40)
+        for (let x = 40; x < innerWidth - 40; x += 40) {
+          const hit = document.elementFromPoint(x, y)
+          if (hit && home.contains(hit) && !hit.closest('[data-app-id]')) onFloor.push({ x, y })
+        }
+      return onFloor
+    })
+    for (const spot of spots)
+      for (const away of spots.slice().reverse())
+        if (Math.hypot(spot.x - away.x, spot.y - away.y) > FAR) return [spot, away]
+    throw new Error('no two floor spots far enough apart')
+  }
+
+  private async pointAt(at: Point): Promise<void> {
+    await this.page.mouse.move(at.x, at.y, { steps: 4 })
+  }
+
+  private async centreOf(locator: Locator): Promise<Point> {
+    const box = (await locator.boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+
+  private async brightnessAt(at: Point): Promise<number> {
+    const lumas = await this.lumas({ x: at.x - 3, y: at.y - 3, width: 6, height: 6 })
+    return lumas.reduce((sum, luma) => sum + luma, 0) / lumas.length
+  }
+
+  private async lumas(clip: Box): Promise<number[]> {
+    const png = await this.page.screenshot({ clip })
+    return this.page.evaluate(async (base64) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+      const context = canvas.getContext('2d')!
+      context.drawImage(bitmap, 0, 0)
+      const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height)
+      const lumas: number[] = []
+      for (let i = 0; i < data.length; i += 4)
+        lumas.push(0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!)
+      return lumas
+    }, png.toString('base64'))
+  }
+
+  private toyButton(name: string): Locator {
+    return this.apps().getByRole('button', { name: `About ${name}`, exact: true })
+  }
+
+  private home(): Locator {
+    return this.page.locator('[data-home="toybox"]')
+  }
+
+  private apps(): Locator {
+    return this.home().getByRole('navigation', { name: 'apps' })
+  }
+}
+
+function contrast(a: string, b: string): number {
+  const luminance = (css: string) => {
+    const [r, g, b] = css
+      .match(/\d+(\.\d+)?/g)!
+      .slice(0, 3)
+      .map((channel) => {
+        const c = Number(channel) / 255
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      }) as [number, number, number]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
+  return (hi + 0.05) / (lo + 0.05)
+}
