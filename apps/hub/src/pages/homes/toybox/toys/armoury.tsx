@@ -1,14 +1,25 @@
 import { useId } from 'react'
 
 import { INK, stroke } from '../ink.ts'
-import type { Toy } from '../toy.ts'
+import type { Toy, ToyArtProps } from '../toy.ts'
+import styles from './armoury.module.scss'
 
 const FLASK =
   'M56 40 L56 74 Q22 86 22 120 Q22 158 48 166 L96 166 Q118 158 118 120 Q118 86 84 74 L84 40 Z'
 
-function Wand() {
+function Spark() {
   return (
-    <g data-part="wand">
+    <g data-part="spark" className={styles.spark} fill="#f2c230">
+      <path d="M128 10 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" />
+      <path d="M84 6 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5z" />
+      <path d="M134 40 l1.4 3.5 3.5 1.4 -3.5 1.4 -1.4 3.5 -1.4 -3.5 -3.5 -1.4 3.5 -1.4z" />
+    </g>
+  )
+}
+
+function Wand({ hot }: { hot: boolean }) {
+  return (
+    <g data-part="wand" className={hot ? `${styles.wand} ${styles.hot}` : styles.wand}>
       <line
         x1="138"
         y1="172"
@@ -38,15 +49,16 @@ function Wand() {
         fill="#f2c230"
         {...stroke(1.8)}
       />
+      {hot && <Spark />}
     </g>
   )
 }
 
-function Potion() {
+function Potion({ hot }: { hot: boolean }) {
   const flask = useId()
   const liquid = useId()
   return (
-    <g data-part="potion">
+    <g data-part="potion" className={hot ? `${styles.potion} ${styles.hot}` : styles.potion}>
       <defs>
         <clipPath id={flask}>
           <path d={FLASK} />
@@ -88,11 +100,11 @@ function Potion() {
   )
 }
 
-function PotionAndWand() {
+function PotionAndWand({ hot = false }: ToyArtProps) {
   return (
     <>
-      <Wand />
-      <Potion />
+      <Wand hot={hot} />
+      <Potion hot={hot} />
     </>
   )
 }

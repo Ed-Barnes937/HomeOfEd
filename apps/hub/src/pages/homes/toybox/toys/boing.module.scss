@@ -1,0 +1,27 @@
+.barrel {
+  transform-box: view-box;
+  transform-origin: 78px 90px;
+}
+
+.marble {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+.barrel.hot {
+  transform: rotate(-9deg);
+}
+
+.marble.hot {
+  transform: translateX(-9px) rotate(-70deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barrel {
+    transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  .marble {
+    transition: transform 0.7s cubic-bezier(0.25, 1.3, 0.5, 1);
+  }
+}

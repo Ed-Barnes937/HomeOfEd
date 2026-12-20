@@ -1,12 +1,12 @@
 import { INK, stroke } from '../ink.ts'
-import type { Toy } from '../toy.ts'
+import type { Toy, ToyArtProps } from '../toy.ts'
 import styles from './wotd.module.scss'
 
 const WORD = 'susurrus'
 const QUESTION = `do you know the meaning of "${WORD}"?`
 const SECOND_LINE = QUESTION.indexOf('meaning')
 
-function DeskCalendar() {
+function DeskCalendar({ hot = false }: ToyArtProps) {
   const today = new Date()
   const month = today.toLocaleString('en-GB', { month: 'short' }).toUpperCase()
   return (
@@ -14,7 +14,11 @@ function DeskCalendar() {
       <path d="M20 34 L100 34 L110 148 L10 148 Z" fill="#cdbd9e" {...stroke()} />
       <rect x="14" y="28" width="92" height="116" rx="4" fill="#efe6d2" {...stroke()} />
       <path d="M17 138 H103 M17 141 H103" stroke={INK} strokeWidth=".8" opacity=".35" />
-      <g data-calendar-page="" className={styles.page}>
+      <g
+        data-calendar-page=""
+        data-part="page"
+        className={hot ? `${styles.page} ${styles.hot}` : styles.page}
+      >
         <rect x="14" y="28" width="92" height="106" rx="4" fill="#fbf7ee" {...stroke()} />
         <path d="M14 32 Q14 28 18 28 H102 Q106 28 106 32 V50 H14Z" fill="#c8443a" {...stroke()} />
         <text
@@ -65,7 +69,8 @@ function DeskCalendar() {
           {WORD}
         </text>
         <path
-          className={styles.curl}
+          data-part="curl"
+          className={hot ? `${styles.curl} ${styles.hot}` : styles.curl}
           d="M106 114 Q96 120 88 134 L102 134 Q106 134 106 130 Z"
           fill="#e6d9be"
           {...stroke(1.4)}

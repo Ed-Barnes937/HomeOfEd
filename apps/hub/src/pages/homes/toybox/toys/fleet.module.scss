@@ -1,0 +1,36 @@
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes flick {
+  from {
+    transform: scaleY(0.8);
+  }
+
+  to {
+    transform: scaleY(1.15);
+  }
+}
+
+.ship.hot {
+  transform: translateY(-9px);
+}
+
+.flame {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ship {
+    transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .flame {
+    animation:
+      appear 0.2s,
+      flick 0.1s linear infinite alternate;
+  }
+}

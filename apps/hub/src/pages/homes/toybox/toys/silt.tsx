@@ -1,7 +1,8 @@
 import { useId } from 'react'
 
 import { INK, stroke } from '../ink.ts'
-import type { Toy } from '../toy.ts'
+import type { Toy, ToyArtProps } from '../toy.ts'
+import styles from './silt.module.scss'
 
 const JAR =
   'M26 34 Q14 40 14 60 L14 148 Q14 162 30 162 L90 162 Q106 162 106 148 L106 60 Q106 40 94 34 Z'
@@ -25,10 +26,10 @@ const GRAINS = [
   [66, 113],
 ] as const
 
-function SandJar() {
+function SandJar({ hot }: ToyArtProps) {
   const inside = useId()
   return (
-    <g data-part="jar">
+    <g data-part="jar" className={hot ? `${styles.jar} ${styles.hot}` : styles.jar}>
       <defs>
         <clipPath id={inside}>
           <path d={INSIDE} />

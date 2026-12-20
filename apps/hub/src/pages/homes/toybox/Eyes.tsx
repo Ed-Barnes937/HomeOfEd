@@ -65,6 +65,7 @@ export function Eye({ cx, cy, r, pupil, rest, strokeWidth = 2, className }: EyeP
     <>
       <circle
         data-eye=""
+        data-part="eye"
         className={className}
         cx={cx}
         cy={cy}

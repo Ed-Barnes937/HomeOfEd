@@ -1,7 +1,8 @@
 import { useId } from 'react'
 
 import { INK, stroke } from '../ink.ts'
-import type { Toy } from '../toy.ts'
+import type { Toy, ToyArtProps } from '../toy.ts'
+import styles from './fleet.module.scss'
 
 const HULL = 'M60 8 C84 30 88 80 84 148 L36 148 C32 80 36 30 60 8 Z'
 
@@ -43,15 +44,24 @@ function Planet() {
   )
 }
 
-function Ship() {
+function Ship({ hot }: { hot: boolean }) {
   const hull = useId()
   return (
-    <g data-part="ship">
+    <g data-part="ship" className={hot ? `${styles.ship} ${styles.hot}` : styles.ship}>
       <defs>
         <clipPath id={hull}>
           <path d={HULL} />
         </clipPath>
       </defs>
+      {hot && (
+        <path
+          data-part="flame"
+          className={styles.flame}
+          d="M46 158 Q60 196 74 158 Q60 168 46 158Z"
+          fill="#f2a03a"
+          {...stroke(1.4)}
+        />
+      )}
       <path d="M38 108 Q14 128 12 168 L40 152 Z" fill="#d2483d" {...stroke()} />
       <path d="M82 108 Q106 128 108 168 L80 152 Z" fill="#d2483d" {...stroke()} />
       <path d="M43 146 L77 146 L72 160 L48 160 Z" fill="#8d8a86" {...stroke()} />
@@ -89,11 +99,11 @@ function Ship() {
   )
 }
 
-function RocketAndPlanet() {
+function RocketAndPlanet({ hot = false }: ToyArtProps) {
   return (
     <>
       <Planet />
-      <Ship />
+      <Ship hot={hot} />
     </>
   )
 }

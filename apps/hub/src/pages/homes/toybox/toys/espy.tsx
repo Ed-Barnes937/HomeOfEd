@@ -2,14 +2,15 @@ import { useId } from 'react'
 
 import { Eye } from '../Eyes.tsx'
 import { INK, stroke } from '../ink.ts'
-import type { Toy } from '../toy.ts'
+import type { Toy, ToyArtProps } from '../toy.ts'
 import styles from './espy.module.scss'
 
 const BOTTLE =
   'M50 30 L80 30 L80 46 Q108 50 110 70 L110 120 Q110 134 96 134 L34 134 Q20 134 20 120 L20 70 Q22 50 50 46 Z'
 
-function InkBottle() {
+function InkBottle({ hot = false }: ToyArtProps) {
   const clip = useId()
+  const eye = hot ? `${styles.eye} ${styles.hot}` : styles.eye
   return (
     <>
       <defs>
@@ -17,7 +18,7 @@ function InkBottle() {
           <path d={BOTTLE} />
         </clipPath>
       </defs>
-      <g>
+      <g className={styles.blot}>
         <path
           d="M92 134 Q96 122 110 126 Q122 118 130 126 Q138 134 128 138 Q110 142 96 139 Q90 138 92 134Z"
           fill="#20244a"
@@ -30,7 +31,7 @@ function InkBottle() {
           pupil={1.6}
           rest={{ x: 0.5, y: 0.5 }}
           strokeWidth={1}
-          className={styles.eye}
+          className={eye}
         />
         <Eye
           cx={118}
@@ -39,7 +40,7 @@ function InkBottle() {
           pupil={1.6}
           rest={{ x: 0.5, y: 0.5 }}
           strokeWidth={1}
-          className={styles.eye}
+          className={eye}
         />
       </g>
       <g>
@@ -82,8 +83,8 @@ function InkBottle() {
         >
           ink
         </text>
-        <Eye cx={50} cy={82} r={13} pupil={6} rest={{ x: 2, y: 2 }} className={styles.eye} />
-        <Eye cx={81} cy={80} r={14} pupil={6.5} rest={{ x: 2, y: 2 }} className={styles.eye} />
+        <Eye cx={50} cy={82} r={13} pupil={6} rest={{ x: 2, y: 2 }} className={eye} />
+        <Eye cx={81} cy={80} r={14} pupil={6.5} rest={{ x: 2, y: 2 }} className={eye} />
       </g>
     </>
   )

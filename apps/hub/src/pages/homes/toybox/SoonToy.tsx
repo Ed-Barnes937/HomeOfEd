@@ -1,9 +1,14 @@
 import { stroke } from './ink.ts'
-import type { Toy } from './toy.ts'
+import styles from './SoonToy.module.scss'
+import type { Toy, ToyArtProps } from './toy.ts'
 
-function WrappedParcel() {
+function WrappedParcel({ hot = false }: ToyArtProps) {
   return (
-    <g data-soon-toy="">
+    <g
+      data-soon-toy=""
+      data-part="parcel"
+      className={hot ? `${styles.parcel} ${styles.hot}` : styles.parcel}
+    >
       <path d="M22 40 L92 40 L118 24 L48 24 Z" fill="#dcb787" {...stroke()} />
       <rect x="22" y="40" width="70" height="68" fill="#c79e6c" {...stroke()} />
       <path d="M92 40 L118 24 L118 92 L92 108 Z" fill="#a8804f" {...stroke()} />
@@ -52,6 +57,20 @@ function WrappedParcel() {
           soon
         </text>
       </g>
+      {hot && (
+        <text
+          data-part="question"
+          className={styles.question}
+          x="122"
+          y="18"
+          fontFamily="Caveat, cursive"
+          fontWeight="700"
+          fontSize="22"
+          fill="#c07a35"
+        >
+          ?
+        </text>
+      )}
     </g>
   )
 }
