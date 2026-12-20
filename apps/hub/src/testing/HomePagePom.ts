@@ -4,7 +4,7 @@ import { expect } from '@playwright/experimental-ct-react'
 import type { Locator, Page } from '@playwright/test'
 
 import type { AppEntry } from '../pages/appRegistry.ts'
-import { EXTRA_APPS_KEY, EXTRA_HOMES_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
+import { EXTRA_APPS_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
 
 /** What one preview canvas is showing: how much is painted, and what. */
 type PreviewSignature = { painted: number; checksum: number }
@@ -51,12 +51,6 @@ export class HomePagePom extends BasePage {
       },
       { key: EXTRA_APPS_KEY, value: app },
     )
-  }
-
-  static async givenExtraHomes(page: Page): Promise<void> {
-    await page.evaluate((key) => {
-      ;(globalThis as unknown as Record<string, unknown>)[key] = true
-    }, EXTRA_HOMES_KEY)
   }
 
   static collectPageErrors(page: Page): Error[] {

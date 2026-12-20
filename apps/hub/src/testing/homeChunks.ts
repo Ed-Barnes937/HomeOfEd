@@ -1,9 +1,9 @@
 import { expect } from '@playwright/experimental-ct-react'
 import type { Page } from '@playwright/test'
 
-export type HomeChunk = 'PolishHome' | 'SandboxHome'
+export type HomeChunk = 'PolishHome' | 'SandboxHome' | 'ConsoleHome'
 
-const CHUNKS: readonly HomeChunk[] = ['PolishHome', 'SandboxHome']
+const CHUNKS: readonly HomeChunk[] = ['PolishHome', 'SandboxHome', 'ConsoleHome']
 
 export interface WatchedHomeChunks {
   release(): void
