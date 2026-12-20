@@ -549,6 +549,34 @@ export class ToyboxPom extends BasePage {
     await this.page.mouse.up()
   }
 
+  async dragToyThenComeBackWithNoButtonHeld(name: string, by: Point): Promise<Point> {
+    const from = (await this.toyPlace(name)).body
+    await this.page.mouse.move(from.x, from.y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(from.x + by.x, from.y + by.y, { steps: 12 })
+    await this.page.waitForTimeout(150)
+    const released = (await this.toyPlace(name)).body
+    await this.toyNamed(name)
+      .locator('[data-toy-body]')
+      .evaluate(
+        (body, at) =>
+          body.dispatchEvent(
+            new PointerEvent('pointermove', {
+              bubbles: true,
+              pointerId: 1,
+              pointerType: 'mouse',
+              isPrimary: true,
+              buttons: 0,
+              clientX: at.x,
+              clientY: at.y,
+            }),
+          ),
+        { x: released.x + by.x, y: released.y + by.y },
+      )
+    await this.page.mouse.up()
+    return released
+  }
+
   async dragToyByTouch(name: string, by: Point): Promise<void> {
     const from = (await this.toyPlace(name)).body
     const touch = await this.page.context().newCDPSession(this.page)

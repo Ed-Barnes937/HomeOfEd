@@ -248,6 +248,23 @@ test('under reduced motion a thrown toy stops where it is let go and nothing is 
   expect(await scheduled()).toBe(0)
 })
 
+test('a toy dragged by mouse is let go when the mouse comes back with no button held, as after a release outside the window', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+  const by = await toybox.towardsTheMiddle('Boids', 100)
+
+  const released = await toybox.dragToyThenComeBackWithNoButtonHeld('Boids', by)
+  await toybox.verifyToyStaysAt('Boids', released)
+  await toybox.moveMouseOffTheToys()
+  await toybox.verifyHot('Boids', false)
+})
+
 test('a toy let go on top of another stays on top, its label clear', async ({ page, mountApp }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await HomePagePom.givenSavedHome(page, 'toybox')

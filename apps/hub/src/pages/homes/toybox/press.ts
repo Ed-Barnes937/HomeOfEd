@@ -103,6 +103,12 @@ export function useToyPress(
       onPointerMove(event) {
         const holding = hold.current
         if (!holding || holding.pointer !== event.pointerId) return
+        if (event.buttons === 0) {
+          if (event.currentTarget.hasPointerCapture(event.pointerId))
+            event.currentTarget.releasePointerCapture(event.pointerId)
+          letGo(STILL)
+          return
+        }
         press.move(event.clientX, event.clientY)
         if (!press.dragging()) return
         holding.samples.push({ x: event.clientX, y: event.clientY, time: event.timeStamp })
