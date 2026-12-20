@@ -2,6 +2,10 @@ import { INK, stroke } from '../ink.ts'
 import type { Toy } from '../toy.ts'
 import styles from './wotd.module.scss'
 
+const WORD = 'susurrus'
+const QUESTION = `do you know the meaning of "${WORD}"?`
+const SECOND_LINE = QUESTION.indexOf('meaning')
+
 function DeskCalendar() {
   const today = new Date()
   const month = today.toLocaleString('en-GB', { month: 'short' }).toUpperCase()
@@ -27,24 +31,38 @@ function DeskCalendar() {
         </text>
         <text
           x="60"
-          y="98"
+          y="80"
           fill={INK}
           fontFamily="'Instrument Serif', serif"
-          fontSize="52"
+          fontSize="34"
           textAnchor="middle"
         >
           {today.getDate()}
         </text>
         <text
+          y="94"
+          fill={INK}
+          opacity=".62"
+          fontFamily="'Instrument Serif', serif"
+          fontStyle="italic"
+          fontSize="9.5"
+          textAnchor="middle"
+        >
+          <tspan x="60">{QUESTION.slice(0, SECOND_LINE)}</tspan>
+          <tspan x="60" dy="10">
+            {QUESTION.slice(SECOND_LINE)}
+          </tspan>
+        </text>
+        <text
           x="60"
-          y="118"
+          y="122"
           fill="#c07a35"
           fontFamily="'Instrument Serif', serif"
           fontStyle="italic"
           fontSize="15"
           textAnchor="middle"
         >
-          susurrus
+          {WORD}
         </text>
         <path
           className={styles.curl}

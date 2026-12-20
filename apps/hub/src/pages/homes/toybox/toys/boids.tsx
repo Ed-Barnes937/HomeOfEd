@@ -15,7 +15,7 @@ function Bird({ x, y, top, body, shade, className }: BirdProps) {
   return (
     <g
       data-bird=""
-      className={`${styles.bird} ${className}`}
+      className={[styles.bird, className].filter(Boolean).join(' ')}
       style={{ transformOrigin: `${x}px ${top}px` }}
     >
       <line x1={x} y1={top} x2={x} y2={y - 6} stroke={INK} strokeWidth="1" opacity=".7" />

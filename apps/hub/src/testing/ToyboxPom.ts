@@ -51,7 +51,7 @@ export class ToyboxPom extends BasePage {
 
   async verifyToysStartInTheBox(tumbling: number): Promise<void> {
     await expect(this.labels().first()).toBeAttached()
-    expect(await this.runningAnimations()).toBe(tumbling)
+    expect(await this.runningToyAnimations()).toBe(tumbling)
     await this.page.evaluate(() =>
       [...document.querySelectorAll('[data-app-id]')]
         .flatMap((toy) => toy.getAnimations())
@@ -87,7 +87,7 @@ export class ToyboxPom extends BasePage {
         .flatMap((toy) => toy.getAnimations())
         .forEach((animation) => animation.finish()),
     )
-    expect(await this.runningAnimations()).toBe(0)
+    expect(await this.runningToyAnimations()).toBe(0)
     const resting = await this.centres('[data-toy-body]')
     expect(Object.keys(ending)).toEqual(Object.keys(resting))
     for (const [id, at] of Object.entries(resting)) {
@@ -278,6 +278,15 @@ export class ToyboxPom extends BasePage {
   private runningAnimations(): Promise<number> {
     return this.home().evaluate(
       (home) =>
+        home
+          .getAnimations({ subtree: true })
+          .filter((animation) => animation.playState !== 'finished').length,
+    )
+  }
+
+  private runningToyAnimations(): Promise<number> {
+    return this.home().evaluate(
+      (home) =>
         [...home.querySelectorAll('[data-app-id]')]
           .flatMap((toy) => toy.getAnimations())
           .filter((animation) => animation.playState !== 'finished').length,
@@ -285,7 +294,7 @@ export class ToyboxPom extends BasePage {
   }
 
   private async waitForToysAtRest(): Promise<void> {
-    await expect.poll(() => this.runningAnimations(), { timeout: 5000 }).toBe(0)
+    await expect.poll(() => this.runningToyAnimations(), { timeout: 5000 }).toBe(0)
   }
 
   private centres(selector: string): Promise<Centres> {
