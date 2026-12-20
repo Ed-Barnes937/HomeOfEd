@@ -8,7 +8,8 @@
   --shelf-cross: #d8483b;
   --shelf-pad: calc(var(--arena-height) * 0.04);
   --shelf-gap: calc(var(--arena-height) * 0.035);
-  --bin-size: calc(var(--arena-height) * 0.085);
+  --bin-size: calc(var(--arena-height) * 0.1);
+  --bin-inset: calc(var(--bin-size) * 0.12);
 
   position: absolute;
   inset: 0;
@@ -27,13 +28,26 @@
   }
 }
 
+.band {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--shelf-gap) * 0.5);
+}
+
+.heading {
+  margin: 0;
+  font-size: calc(var(--arena-height) * 0.05);
+  line-height: 1.1;
+  color: var(--shelf-ink);
+}
+
 .row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--shelf-gap);
 }
 
-.row + .row {
+.band + .band {
   padding-top: calc(var(--shelf-gap) * 0.8);
   border-top: calc(var(--furniture-outline) * 1.2) solid rgb(from var(--shelf-ink) r g b / 35%);
 }
@@ -120,8 +134,8 @@
   @extend %round;
 
   position: absolute;
-  top: calc(var(--bin-size) * -0.3);
-  right: calc(var(--bin-size) * -0.3);
+  top: var(--bin-inset);
+  right: var(--bin-inset);
   width: var(--bin-size);
   height: var(--bin-size);
   color: var(--shelf-ink);
@@ -136,8 +150,8 @@
   @extend %round;
 
   position: absolute;
-  top: calc(var(--bin-size) * -0.3);
-  left: calc(var(--bin-size) * -0.3);
+  top: var(--bin-inset);
+  left: var(--bin-inset);
   width: var(--bin-size);
   height: var(--bin-size);
   color: var(--shelf-ink);

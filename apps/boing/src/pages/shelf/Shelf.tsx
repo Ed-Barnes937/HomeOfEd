@@ -8,6 +8,8 @@ import { ArrowInIcon, ArrowOutIcon, BinIcon, CrossIcon, NewIcon, TickIcon } from
 import styles from './Shelf.module.scss'
 
 export const SHELF_ID = 'shelf'
+const STARTERS_HEADING_ID = 'shelf-premade-maps'
+const OWN_HEADING_ID = 'shelf-saves'
 
 export interface ShelfStarter {
   readonly name: string
@@ -59,115 +61,125 @@ export function Shelf({
       data-refused={refused || undefined}
       className={styles.shelf}
     >
-      <div className={styles.row}>
-        {starters.map(({ name, map }) => (
-          <button
-            key={name}
-            type="button"
-            aria-label={name}
-            className={styles.map}
-            onClick={() => onStart(map)}
-          >
-            <Picture map={map} paint={paint} />
-          </button>
-        ))}
-      </div>
-      <div className={styles.row}>
-        {own.map(({ id, map }, at) => (
-          <div key={id} className={styles.slot}>
-            {map ? (
-              <button
-                type="button"
-                aria-label={`Map ${at + 1}`}
-                aria-current={id === openId || undefined}
-                className={styles.map}
-                onClick={() => onOpen({ id, map })}
-              >
-                <Picture map={map} paint={paint} />
-              </button>
-            ) : (
-              <span className={styles.map} />
-            )}
-            {map && (
-              <button
-                type="button"
-                aria-label={`Save map ${at + 1}`}
-                className={styles.save}
-                onClick={() => {
-                  onPress()
-                  onSave(map, at + 1)
-                }}
-              >
-                <ArrowOutIcon className={styles.icon} />
-              </button>
-            )}
-            {id !== openId &&
-              (asking === id ? (
-                <div className={styles.ask}>
-                  <button
-                    type="button"
-                    aria-label="Bin it"
-                    className={styles.tick}
-                    onClick={() => {
-                      setAsking(null)
-                      onBin(id)
-                    }}
-                  >
-                    <TickIcon className={styles.icon} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Keep it"
-                    className={styles.cross}
-                    onClick={() => {
-                      onPress()
-                      setAsking(null)
-                    }}
-                  >
-                    <CrossIcon className={styles.icon} />
-                  </button>
-                </div>
-              ) : (
+      <section aria-labelledby={STARTERS_HEADING_ID} className={styles.band}>
+        <h2 id={STARTERS_HEADING_ID} className={styles.heading}>
+          Premade maps
+        </h2>
+        <div className={styles.row}>
+          {starters.map(({ name, map }) => (
+            <button
+              key={name}
+              type="button"
+              aria-label={name}
+              className={styles.map}
+              onClick={() => onStart(map)}
+            >
+              <Picture map={map} paint={paint} />
+            </button>
+          ))}
+        </div>
+      </section>
+      <section aria-labelledby={OWN_HEADING_ID} className={styles.band}>
+        <h2 id={OWN_HEADING_ID} className={styles.heading}>
+          Saves
+        </h2>
+        <div className={styles.row}>
+          {own.map(({ id, map }, at) => (
+            <div key={id} className={styles.slot}>
+              {map ? (
                 <button
                   type="button"
-                  aria-label={`Bin map ${at + 1}`}
-                  className={styles.bin}
+                  aria-label={`Map ${at + 1}`}
+                  aria-current={id === openId || undefined}
+                  className={styles.map}
+                  onClick={() => onOpen({ id, map })}
+                >
+                  <Picture map={map} paint={paint} />
+                </button>
+              ) : (
+                <span className={styles.map} />
+              )}
+              {map && asking !== id && (
+                <button
+                  type="button"
+                  aria-label={`Save map ${at + 1}`}
+                  className={styles.save}
                   onClick={() => {
                     onPress()
-                    setAsking(id)
+                    onSave(map, at + 1)
                   }}
                 >
-                  <BinIcon className={styles.icon} />
+                  <ArrowOutIcon className={styles.icon} />
                 </button>
-              ))}
-          </div>
-        ))}
-        <button type="button" aria-label="New map" className={styles.new} onClick={onNew}>
-          <NewIcon className={styles.newIcon} />
-        </button>
-        <button
-          type="button"
-          aria-label="Load maps"
-          className={styles.new}
-          onClick={() => {
-            onPress()
-            picker.current?.click()
-          }}
-        >
-          <ArrowInIcon className={styles.newIcon} />
-        </button>
-        <input
-          ref={picker}
-          type="file"
-          multiple
-          accept=".json,application/json"
-          hidden
-          onChange={(event) => {
-            onLoad([...(event.target.files ?? [])])
-            event.target.value = ''
-          }}
-        />
-      </div>
+              )}
+              {id !== openId &&
+                (asking === id ? (
+                  <div className={styles.ask}>
+                    <button
+                      type="button"
+                      aria-label="Bin it"
+                      className={styles.tick}
+                      onClick={() => {
+                        setAsking(null)
+                        onBin(id)
+                      }}
+                    >
+                      <TickIcon className={styles.icon} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Keep it"
+                      className={styles.cross}
+                      onClick={() => {
+                        onPress()
+                        setAsking(null)
+                      }}
+                    >
+                      <CrossIcon className={styles.icon} />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`Bin map ${at + 1}`}
+                    className={styles.bin}
+                    onClick={() => {
+                      onPress()
+                      setAsking(id)
+                    }}
+                  >
+                    <BinIcon className={styles.icon} />
+                  </button>
+                ))}
+            </div>
+          ))}
+          <button type="button" aria-label="New map" className={styles.new} onClick={onNew}>
+            <NewIcon className={styles.newIcon} />
+          </button>
+          <button
+            type="button"
+            aria-label="Load maps"
+            className={styles.new}
+            onClick={() => {
+              onPress()
+              picker.current?.click()
+            }}
+          >
+            <ArrowInIcon className={styles.newIcon} />
+          </button>
+          <input
+            ref={picker}
+            type="file"
+            multiple
+            accept=".json,application/json"
+            hidden
+            onChange={(event) => {
+              onLoad([...(event.target.files ?? [])])
+              event.target.value = ''
+            }}
+          />
+        </div>
+      </section>
     </div>
   )
 }

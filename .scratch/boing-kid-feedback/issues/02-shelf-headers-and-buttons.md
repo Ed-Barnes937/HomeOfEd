@@ -1,6 +1,6 @@
 # 02 - Shelf: headings and save-tile buttons that do not overlap
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 
 Files: `apps/boing/src/pages/shelf/Shelf.tsx`, `Shelf.module.scss`, `shelf.iwft.tsx`.

@@ -1,9 +1,10 @@
 import { expect } from '@playwright/experimental-ct-react'
 
 import { DOUBLER_LOOP_STARTER, FORTRESS_STARTER } from './maps/index.ts'
+import { type Box } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
 
-test('the shelf shows the three starters, the empty arena, the open map and new, each named and with no words', async ({
+test('the shelf shows the three starters, the empty arena, the open map and new, each named, under two headings and with no other words', async ({
   mountApp,
 }) => {
   const { root } = await mountApp()
@@ -23,7 +24,8 @@ test('the shelf shows the three starters, the empty arena, the open map and new,
     'New map',
     'Load maps',
   ])
-  await expect(root.shelf).toHaveText('')
+  await expect(root.shelf).toHaveText('Premade mapsSaves')
+  await expect(root.shelf.getByRole('heading', { level: 2 })).toHaveText(['Premade maps', 'Saves'])
   await expect(root.shelfMap('Map 1')).toHaveAttribute('aria-current', 'true')
 })
 
@@ -239,3 +241,46 @@ test('with six maps, new, the starter and the empty arena are refused: the shelf
     await expect.poll(() => root.motionsNow(root.shelf)).toEqual([])
   }
 })
+
+const SHELF_VIEWPORTS = [
+  { width: 1440, height: 900 },
+  { width: 844, height: 390 },
+]
+
+function overlapping(boxes: readonly Box[]): [number, number][] {
+  const pairs: [number, number][] = []
+  boxes.forEach((a, i) =>
+    boxes.slice(i + 1).forEach((b, j) => {
+      if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+        pairs.push([i, i + 1 + j])
+    }),
+  )
+  return pairs
+}
+
+for (const viewport of SHELF_VIEWPORTS) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport })
+
+    test('the save and bin buttons of neighbouring own maps never overlap, nor do the tick and cross', async ({
+      mountApp,
+    }) => {
+      const { root } = await mountApp()
+      await root.verifyIsShown()
+      await root.openShelf()
+      for (let made = 2; made <= 4; made++) {
+        await root.shelfMap('New map').click()
+        await expect.poll(() => root.ownMapIds()).toHaveLength(made)
+        await root.openShelf()
+      }
+
+      const own = await root.shelfRoundButtonBoxes()
+      expect(own).toHaveLength(7)
+      expect(overlapping(own)).toEqual([])
+
+      await root.shelfMap('Bin map 1').click()
+      await expect(root.shelfMap('Bin it')).toBeVisible()
+      expect(overlapping(await root.shelfRoundButtonBoxes())).toEqual([])
+    })
+  })
+}

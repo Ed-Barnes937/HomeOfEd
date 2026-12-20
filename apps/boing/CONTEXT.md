@@ -137,7 +137,7 @@ One of up to six maps of the child's own, saved as they are built. The open map 
 Arrow out saves one as a single file in the saved shape; arrow in takes several files, each checked by the map loader, and adds as many as fit.
 
 **Shelf**:
-The pictures of the starters, the empty arena and the own maps, and the interface over the maps kept on the device, one localStorage entry each, with a device-state entry beside them.
+Two rows under two headings, "Premade maps" over the starters and the empty arena and "Saves" over the own maps, with the pictures, and the interface over the maps kept on the device, one localStorage entry each, with a device-state entry beside them.
 
 **Map**:
 A saved document of whole numbers: a format number, its mode, whether its mirror link is on, and a list of parts. It holds no side, tuning, theme, colour, name, seed or picture.
