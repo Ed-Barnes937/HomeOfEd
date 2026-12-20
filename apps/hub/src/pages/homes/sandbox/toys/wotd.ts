@@ -52,7 +52,7 @@ export const toy: Toy = {
         ctx.save()
         ctx.textAlign = 'left'
         const wordSize = fitted(ctx, fontSize(), longestLine(ctx, fontSize()))
-        const captionSize = fitted(ctx, fontSize() * CAPTION_SCALE, CAPTION)
+        const captionSize = fitted(ctx, wordSize * CAPTION_SCALE, CAPTION)
         const lineWidth = widthAt(ctx, wordSize, quoted(word()))
         const captionWidth = widthAt(ctx, captionSize, CAPTION)
         const gap = captionSize * 0.3
@@ -63,7 +63,7 @@ export const toy: Toy = {
           ? room.x - (captionWidth + gap + lineWidth) / 2
           : room.x - captionWidth / 2
         const lineX = oneLine ? captionX + captionWidth + gap : room.x - lineWidth / 2
-        top = captionY - captionSize * 0.8
+        top = Math.min(captionY - captionSize * 0.8, room.y - wordSize)
 
         ctx.font = fontAt(captionSize)
         ctx.fillStyle = palette.muted

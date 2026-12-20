@@ -1,6 +1,7 @@
 import { expect } from '@playwright/experimental-ct-react'
 
 import { releasedApps, unreleasedApps } from './pages/appRegistry.ts'
+import { wotdRoom } from './pages/homes/sandbox/slots.ts'
 import { playAs } from './testing/familySession.ts'
 import { HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
@@ -390,8 +391,8 @@ test('poking the word of the day shows the next word, under reduced motion so no
 })
 
 for (const { name, width, height, room } of [
-  { name: 'desktop', width: 1440, height: 800, room: 300 },
-  { name: 'phone', width: 390, height: 844, room: 240 },
+  { name: 'desktop', width: 1440, height: 800, room: wotdRoom(false) },
+  { name: 'phone', width: 390, height: 844, room: wotdRoom(true) },
 ]) {
   test(`the word of the day asks if you know the meaning of its word, inside its room, and keeps asking after a poke, on a ${name}`, async ({
     page,

@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { createToy, type DrawCall, drawnFrame, PALETTE } from '../../../../testing/fakeToyWorld.ts'
+import {
+  createToy,
+  type DrawCall,
+  drawnFrame,
+  evenGlyphs,
+  PALETTE,
+  type TextMeasure,
+} from '../../../../testing/fakeToyWorld.ts'
 import { toy } from './wotd.ts'
 
 const SLOT = { x: 720, y: 520, size: 300 }
@@ -55,6 +62,44 @@ describe('wotd', () => {
     expect(textAt(roomy, 'do you know the meaning of').x).toBeLessThan(
       textAt(roomy, '"petrichor"?').x,
     )
+  })
+
+  it('shrinks each line to keep both inside a room too narrow for them', () => {
+    const narrow = { ...SLOT, size: 120 }
+    const frame = drawnFrame(createToy(toy, 'wotd', narrow, { reducedMotion: true }))
+
+    for (const text of ['do you know the meaning of', '"petrichor"?']) {
+      const left = textAt(frame, text).x
+      expect(left).toBeGreaterThanOrEqual(narrow.x - narrow.size / 2)
+      expect(left + evenGlyphs(text, styleOf(frame, text).size)).toBeLessThanOrEqual(
+        narrow.x + narrow.size / 2 + 0.001,
+      )
+    }
+  })
+
+  it('keeps the caption about 0.62 of the word size when only the word is too wide for its room', () => {
+    const wideWords: TextMeasure = (text, size) =>
+      text.startsWith('"') ? text.length * size : text.length * size * 0.3
+    const room = { ...SLOT, size: 250 }
+    const frame = drawnFrame(
+      createToy(toy, 'wotd', room, { reducedMotion: true }),
+      PALETTE,
+      wideWords,
+    )
+    const word = styleOf(frame, '"petrichor"?').size
+
+    expect(word).toBeLessThan(24)
+    expect(styleOf(frame, 'do you know the meaning of').size / word).toBeCloseTo(0.62, 2)
+  })
+
+  it('on one line is poked a full word size above its baseline', () => {
+    const wide = { ...SLOT, size: 800 }
+    const word = createToy(toy, 'wotd', wide, { reducedMotion: true })
+    const frame = drawnFrame(word)
+    expect(textAt(frame, 'do you know the meaning of').y).toBe(wide.y)
+
+    expect(word.hits(wide.x, wide.y - 0.5 * 24)).toBe(true)
+    expect(word.hits(wide.x, wide.y - 0.95 * 24)).toBe(true)
   })
 
   it('types one letter per tick of its own clock, holds the word, erases it and types the next', () => {
