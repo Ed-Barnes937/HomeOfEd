@@ -20,8 +20,10 @@ export {
 } from './savedMap.ts'
 export {
   createShelf,
+  DEVICE_KEY,
   type DeviceState,
   type KeyValueStorage,
+  MAP_KEY_PREFIX,
   type OpenMap,
   openOnShelf,
   OWN_MAP_ROOM,

@@ -2,8 +2,8 @@ import { loadMapText } from './loadMap.ts'
 import { type Loading, type MapContext, type SavedMap, type Unreadable } from './savedMap.ts'
 import { CURRENT_LOADING } from './upgradeSteps.ts'
 
-const MAP_KEY_PREFIX = 'boing.map.'
-const DEVICE_KEY = 'boing.device'
+export const MAP_KEY_PREFIX = 'boing.map.'
+export const DEVICE_KEY = 'boing.device'
 
 export const OWN_MAP_ROOM = 6
 

@@ -107,6 +107,10 @@ export class HomePagePom extends BasePage {
       .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')))
   }
 
+  async ownMapNames(): Promise<(string | null)[]> {
+    return (await this.shelfNames()).filter((name) => /^Map \d+$/.test(name ?? ''))
+  }
+
   async shelfRoundButtonBoxes(): Promise<Box[]> {
     return this.shelf.getByRole('button').evaluateAll((buttons) =>
       buttons

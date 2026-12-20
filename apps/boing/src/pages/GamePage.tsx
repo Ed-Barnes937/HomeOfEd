@@ -1,3 +1,4 @@
+import { readFamilySession, reloadOnPlayerChange } from '@hoe/accounts'
 import { type PointerEvent, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type MapPart, type Point, type Snapshot } from '../engine/index.ts'
@@ -82,8 +83,10 @@ export function GamePage() {
   const speedRef = useRef<Speed>(1)
   const pausedRef = useRef(false)
   const nextSeed = useContext(SeedContext)
+  const [session] = useState(readFamilySession)
+  const player = session?.sub ?? null
   const injectedShelf = useContext(ShelfContext)
-  const [shelf] = useState(() => injectedShelf ?? browserShelf())
+  const [shelf] = useState(() => injectedShelf ?? browserShelf(player))
   const injectedSound = useContext(SoundContext)
   const [sound] = useState(() => injectedSound ?? browserSound())
   const [muted, setMuted] = useState(() => shelf.device().muted)
@@ -205,6 +208,8 @@ export function GamePage() {
     },
     [],
   )
+
+  useEffect(() => reloadOnPlayerChange(player), [player])
 
   useEffect(() => sound.setMuted(muted), [sound, muted])
 

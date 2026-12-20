@@ -43,7 +43,13 @@ function seedsFrom(first: number): () => number {
   return () => next++
 }
 
-export function IwftApp({ withTestTheme = false }: { withTestTheme?: boolean }) {
+export function IwftApp({
+  withTestTheme = false,
+  shelfOnDevice = false,
+}: {
+  withTestTheme?: boolean
+  shelfOnDevice?: boolean
+}) {
   const [nextSeed] = useState(() => seedsFrom(FIRST_SEED))
   const [visit, setVisit] = useState(0)
   useEffect(() => {
@@ -63,7 +69,7 @@ export function IwftApp({ withTestTheme = false }: { withTestTheme?: boolean }) 
   const hook: BoingSoundHook = { output: heard.output }
   ;(globalThis as unknown as Record<string, unknown>)[BOING_SOUND_KEY] = hook
   return (
-    <ShelfContext value={shelf}>
+    <ShelfContext value={shelfOnDevice ? undefined : shelf}>
       <SoundContext value={heard.layer}>
         <SeedContext value={nextSeed}>
           <ThemesContext value={withTestTheme ? [...THEMES, TEST_THEME] : THEMES}>
