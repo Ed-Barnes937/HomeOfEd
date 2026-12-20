@@ -1,6 +1,8 @@
-import { useMemo, type CSSProperties } from 'react'
+import { type CSSProperties, useEffect, useMemo, useSyncExternalStore } from 'react'
 
-import type { RestingPlace, ToyLayout } from './layout.ts'
+import type { Box, RestingPlace, ToyLayout } from './layout.ts'
+import { animationFrames, createToyMotion, type FrameScheduler, type ToyMotion } from './motion.ts'
+import { roomFor } from './physics.ts'
 import type { ToySize } from './toy.ts'
 
 export interface ToyPosition {
@@ -9,11 +11,32 @@ export interface ToyPosition {
   rotation: number
 }
 
-export function useToyPositions(layout: ToyLayout): ReadonlyMap<string, ToyPosition> {
-  return useMemo(
-    () => new Map(layout.places.map(({ id, x, y, rotation }) => [id, { x, y, rotation }])),
-    [layout],
-  )
+export interface LiveToys {
+  motion: ToyMotion
+  positions: ReadonlyMap<string, ToyPosition>
+}
+
+export function useLiveToys(
+  layout: ToyLayout,
+  floor: Box,
+  frames: FrameScheduler = animationFrames,
+): LiveToys {
+  const motion = useMemo(() => {
+    const rooms = new Map(layout.places.map((place) => [place.id, roomFor(floor, place)]))
+    return createToyMotion({
+      frames,
+      roomOf: (id) => rooms.get(id) ?? floor,
+      bodies: new Map(
+        layout.places.map(({ id, x, y, rotation }) => [
+          id,
+          { x, y, rotation, vx: 0, vy: 0, spin: 0 },
+        ]),
+      ),
+    })
+  }, [layout, floor, frames])
+  useEffect(() => () => motion.dispose(), [motion])
+  const positions = useSyncExternalStore(motion.subscribe, motion.snapshot)
+  return { motion, positions }
 }
 
 export function toyAt(position: ToyPosition): CSSProperties {

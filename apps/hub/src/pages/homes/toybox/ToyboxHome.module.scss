@@ -37,8 +37,35 @@
   position: absolute;
   top: 11px;
   left: 16px;
-  z-index: 5;
+  z-index: 6;
   display: flex;
+  gap: 14px;
+  align-items: center;
+
+  @media (max-width: 760px) {
+    flex-direction: column;
+    gap: 22px;
+    align-items: flex-start;
+  }
+}
+
+.hint {
+  margin: 0;
+  color: #5a4636;
+  font:
+    600 23px 'Caveat',
+    cursive;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+  transform: rotate(-2deg);
+
+  [data-theme='dark'] & {
+    color: #c9bca4;
+    text-shadow: none;
+  }
+
+  @media (max-width: 760px) {
+    font-size: 20px;
+  }
 }
 
 .toggle {
@@ -102,6 +129,10 @@
   z-index: 2;
 }
 
+.lifted {
+  z-index: 5;
+}
+
 .body {
   position: absolute;
   top: 0;
@@ -110,12 +141,17 @@
   border: 0;
   border-radius: 8px;
   background: none;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
   filter: drop-shadow(4px 7px 3px var(--toy-shadow));
 
   &:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 4px;
+  }
+
+  .held & {
+    cursor: grabbing;
   }
 }
 

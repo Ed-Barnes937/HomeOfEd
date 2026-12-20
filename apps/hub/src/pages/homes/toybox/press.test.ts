@@ -31,6 +31,25 @@ describe('a press on a toy', () => {
     expect(press.opens()).toBe(true)
   })
 
+  it('opens from the keyboard after a drag that was let go off the toy, with no click', () => {
+    const press = createToyPress()
+    press.down(0, 0)
+    press.move(0, 20)
+    press.up()
+    expect(press.opens({ keyboard: true })).toBe(true)
+  })
+
+  it('knows a drag from a tap while the press is down, and forgets it once let go', () => {
+    const press = createToyPress()
+    press.down(0, 0)
+    press.move(3, 0)
+    expect(press.dragging()).toBe(false)
+    press.move(0, 20)
+    expect(press.dragging()).toBe(true)
+    press.up()
+    expect(press.dragging()).toBe(false)
+  })
+
   it('ignores moves when no press is down', () => {
     const press = createToyPress()
     press.move(500, 500)

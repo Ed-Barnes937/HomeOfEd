@@ -6,8 +6,8 @@ import type { HomeProps } from '../homes.ts'
 import type { ToyLayout } from './layout.ts'
 import { Playroom } from './Playroom.tsx'
 import { createToyPointer, ToyPointerProvider } from './pointer.ts'
-import { useToyPositions } from './positions.ts'
-import type { Point } from './scene.ts'
+import { useLiveToys } from './positions.ts'
+import type { Scene } from './scene.ts'
 import { ToyCard } from './ToyCard.tsx'
 import { toyFor } from './toyFor.ts'
 import styles from './ToyboxHome.module.scss'
@@ -18,7 +18,7 @@ import { useRestingPlaces } from './useRestingPlaces.ts'
 interface ToysOnRugProps {
   apps: readonly AppEntry[]
   layout: ToyLayout
-  mouth: Point
+  scene: Scene
   theme: string
 }
 
@@ -27,11 +27,12 @@ interface OpenCard {
   opener: HTMLElement
 }
 
-function ToysOnRug({ apps, layout, mouth, theme }: ToysOnRugProps) {
-  const positions = useToyPositions(layout)
+function ToysOnRug({ apps, layout, scene, theme }: ToysOnRugProps) {
+  const { motion, positions } = useLiveToys(layout, scene.floor)
   const toys = useRef<HTMLElement>(null)
   const [card, setCard] = useState<OpenCard | null>(null)
-  useTumble(toys, layout, positions, mouth)
+  const [lifted, setLifted] = useState<string | null>(null)
+  useTumble(toys, layout, scene.mouth)
 
   const open = (id: string, opener: HTMLElement) => {
     const app = apps.find((each) => each.id === id)
@@ -58,6 +59,9 @@ function ToysOnRug({ apps, layout, mouth, theme }: ToysOnRugProps) {
               place={layout.places[i]!}
               position={positions.get(app.id)!}
               scale={layout.scale}
+              motion={motion}
+              lifted={lifted === app.id}
+              onGrab={setLifted}
               onOpen={open}
             />
           )
@@ -93,15 +97,11 @@ export default function ToyboxHome({ theme, setTheme }: HomeProps) {
         >
           <span className={theme === 'dark' ? styles.sun : styles.moon} aria-hidden="true" />
         </button>
+        <p className={styles.hint}>drag the toys about - tap one to play</p>
       </div>
       <ToyPointerProvider value={pointer}>
         {resting && (
-          <ToysOnRug
-            apps={apps}
-            layout={resting.layout}
-            mouth={resting.scene.mouth}
-            theme={theme}
-          />
+          <ToysOnRug apps={apps} layout={resting.layout} scene={resting.scene} theme={theme} />
         )}
       </ToyPointerProvider>
     </main>

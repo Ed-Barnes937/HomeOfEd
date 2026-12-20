@@ -60,16 +60,37 @@ export function sceneFor(viewport: Viewport, chrome: readonly Box[]): Scene {
 
   const boxWidth = BOX_ART.width * (phone ? 0.74 : 1.05 * baseScale)
   const boxHeight = BOX_ART.height * (boxWidth / BOX_ART.width)
+  const keepClear = chrome.map((box) => ({
+    x: box.x - CORNER_PAD,
+    y: box.y - CORNER_PAD,
+    width: box.width + 2 * CORNER_PAD,
+    height: box.height + 2 * CORNER_PAD,
+  }))
+
+  const bounds = rotatedBounds(boxWidth, boxHeight, BOX_ART.rotation)
+  const artX = vw * (phone ? -0.03 : 0.035)
+  const artY = vh * (phone ? 0.075 : 0.16)
+  const natural = {
+    x: artX + (boxWidth - bounds.width) / 2,
+    y: artY + (boxHeight - bounds.height) / 2,
+    width: bounds.width,
+    height: bounds.height,
+  }
+  const drop = Math.max(
+    0,
+    ...keepClear
+      .filter((clear) => overlaps(clear, natural))
+      .map((clear) => clear.y + clear.height - natural.y),
+  )
   const boxArt = {
-    x: vw * (phone ? -0.03 : 0.035),
-    y: vh * (phone ? 0.075 : 0.16),
+    x: artX,
+    y: artY + drop,
     width: boxWidth,
     height: boxHeight,
     rotation: BOX_ART.rotation,
   }
   const centre = { x: boxArt.x + boxWidth / 2, y: boxArt.y + boxHeight / 2 }
   const k = boxWidth / BOX_ART.width
-  const bounds = rotatedBounds(boxWidth, boxHeight, BOX_ART.rotation)
   const box = {
     x: centre.x - bounds.width / 2,
     y: centre.y - bounds.height / 2,
@@ -83,13 +104,6 @@ export function sceneFor(viewport: Viewport, chrome: readonly Box[]): Scene {
   const rug = phone
     ? { x: vw * 0.55, y: vh * 0.6, diameter }
     : { x: vw * 0.66, y: vh * 0.53, diameter }
-
-  const keepClear = chrome.map((box) => ({
-    x: box.x - CORNER_PAD,
-    y: box.y - CORNER_PAD,
-    width: box.width + 2 * CORNER_PAD,
-    height: box.height + 2 * CORNER_PAD,
-  }))
 
   return {
     viewport,
@@ -106,4 +120,8 @@ export function sceneFor(viewport: Viewport, chrome: readonly Box[]): Scene {
       ? { x: vw * 0.35, y: vh * 0.3, width: vw * 0.7, height: vh * 0.28 }
       : { x: vw * 0.5, y: -20, width: vw * 0.36, height: vh * 0.52 },
   }
+}
+
+function overlaps(a: Box, b: Box): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 }

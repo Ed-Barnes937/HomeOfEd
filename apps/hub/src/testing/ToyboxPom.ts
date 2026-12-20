@@ -7,7 +7,11 @@ type Box = { x: number; y: number; width: number; height: number }
 const intersects = (a: Box, b: Box): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
-type Centres = Record<string, { x: number; y: number }>
+type Point = { x: number; y: number }
+
+type Centres = Record<string, Point>
+
+const centreOf = (box: Box): Point => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
 
 export class ToyboxPom extends BasePage {
   static async countScheduledMotion(page: Page): Promise<() => Promise<number>> {
@@ -235,6 +239,28 @@ export class ToyboxPom extends BasePage {
     await expect(this.card()).toBeVisible()
   }
 
+  async pauseTumbleMidway(): Promise<void> {
+    await this.page.evaluate(() =>
+      document.getAnimations().forEach((animation) => {
+        animation.pause()
+        animation.currentTime = 600
+      }),
+    )
+  }
+
+  async restingSpot(name: string): Promise<Point> {
+    const [x, y] = (await this.toyNamed(name).evaluate((toy: HTMLElement) => toy.style.transform))
+      .match(/-?[\d.]+/g)!
+      .map(Number)
+    return { x: x!, y: y! }
+  }
+
+  async verifyToyCarriedFrom(name: string, spot: Point, by: Point): Promise<void> {
+    const { body } = await this.toyPlace(name)
+    expect(body.x - spot.x, `${name} is carried across from its spot`).toBeCloseTo(by.x, -1)
+    expect(body.y - spot.y, `${name} is carried down from its spot`).toBeCloseTo(by.y, -1)
+  }
+
   async verifyToyAtRest(name: string): Promise<void> {
     const running = await this.toyNamed(name).evaluate(
       (toy) => toy.getAnimations().filter((animation) => animation.playState !== 'finished').length,
@@ -242,12 +268,164 @@ export class ToyboxPom extends BasePage {
     expect(running).toBe(0)
   }
 
+  async toyPlace(name: string): Promise<{ body: Point; label: Point }> {
+    const toy = this.toyNamed(name)
+    return {
+      body: centreOf((await toy.locator('[data-toy-body]').boundingBox())!),
+      label: centreOf((await toy.locator('[data-toy-label]').boundingBox())!),
+    }
+  }
+
+  async towardsTheMiddle(name: string, distance: number): Promise<Point> {
+    const { body } = await this.toyPlace(name)
+    const viewport = this.page.viewportSize()!
+    return {
+      x: Math.sign(viewport.width / 2 - body.x) * distance,
+      y: Math.sign(viewport.height / 2 - body.y) * distance * 0.5,
+    }
+  }
+
+  async dragToy(name: string, by: Point): Promise<void> {
+    const from = (await this.toyPlace(name)).body
+    await this.page.mouse.move(from.x, from.y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(from.x + by.x, from.y + by.y, { steps: 12 })
+    await this.page.waitForTimeout(150)
+    await this.page.mouse.up()
+  }
+
+  async dragToyByTouch(name: string, by: Point): Promise<void> {
+    const from = (await this.toyPlace(name)).body
+    const touch = await this.page.context().newCDPSession(this.page)
+    const at = (x: number, y: number) => [{ x, y, id: 1 }]
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: at(from.x, from.y),
+    })
+    for (let step = 1; step <= 12; step++)
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: at(from.x + (by.x * step) / 12, from.y + (by.y * step) / 12),
+      })
+    await this.page.waitForTimeout(150)
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await touch.detach()
+  }
+
+  async dragToyLabelOnto(name: string, other: string): Promise<void> {
+    const { label } = await this.toyPlace(name)
+    const { body } = await this.toyPlace(other)
+    await this.dragToy(name, { x: body.x - label.x, y: body.y - label.y })
+  }
+
+  async verifyLabelOnTop(name: string): Promise<void> {
+    const label = this.toyNamed(name).locator('[data-toy-label]')
+    const at = centreOf((await label.boundingBox())!)
+    const onTop = await label.evaluate(
+      (label, at) => label.contains(document.elementFromPoint(at.x, at.y)),
+      at,
+    )
+    expect(onTop, `${name}'s label sits on top`).toBe(true)
+  }
+
+  async holdToyOverThemeToggle(name: string): Promise<void> {
+    const from = (await this.toyPlace(name)).body
+    const to = centreOf((await this.themeToggle().boundingBox())!)
+    await this.page.mouse.move(from.x, from.y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(to.x, to.y, { steps: 12 })
+  }
+
+  async verifyThemeToggleOnTop(): Promise<void> {
+    const toggle = this.themeToggle()
+    const at = centreOf((await toggle.boundingBox())!)
+    const onTop = await toggle.evaluate(
+      (toggle, at) => toggle.contains(document.elementFromPoint(at.x, at.y)),
+      at,
+    )
+    expect(onTop, 'the theme toggle sits on top').toBe(true)
+  }
+
+  async letGo(): Promise<void> {
+    await this.page.mouse.up()
+  }
+
+  async pressToyBarelyMoving(name: string): Promise<void> {
+    const from = (await this.toyPlace(name)).body
+    await this.page.mouse.move(from.x, from.y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(from.x + 3, from.y + 2, { steps: 3 })
+    await this.page.mouse.up()
+  }
+
+  async throwToy(name: string, by: Point): Promise<Point> {
+    const from = (await this.toyPlace(name)).body
+    await this.page.mouse.move(from.x, from.y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(from.x + by.x, from.y + by.y, { steps: 6 })
+    const released = (await this.toyPlace(name)).body
+    await this.page.mouse.up()
+    return released
+  }
+
+  async verifyToyMovedBy(name: string, before: { body: Point; label: Point }, by: Point) {
+    const after = await this.toyPlace(name)
+    for (const part of ['body', 'label'] as const) {
+      expect(after[part].x - before[part].x, `${name}'s ${part} moves across`).toBeCloseTo(by.x, -1)
+      expect(after[part].y - before[part].y, `${name}'s ${part} moves down`).toBeCloseTo(by.y, -1)
+    }
+  }
+
+  async verifyNoCard(): Promise<void> {
+    await this.page.waitForTimeout(200)
+    await expect(this.card()).toHaveCount(0)
+  }
+
+  async verifyCardOpen(): Promise<void> {
+    await expect(this.card()).toBeVisible()
+  }
+
+  async pressEnterOnToy(name: string): Promise<void> {
+    await this.toyButton(name).focus()
+    await this.page.keyboard.press('Enter')
+  }
+
+  async verifyToyGlidedOnPast(name: string, released: Point, by: Point): Promise<void> {
+    const along = (at: Point) => (at.x * by.x + at.y * by.y) / Math.hypot(by.x, by.y)
+    let last = released
+    for (let i = 0; i < 40; i++) {
+      await this.page.waitForTimeout(100)
+      const now = (await this.toyPlace(name)).body
+      const settled = Math.hypot(now.x - last.x, now.y - last.y) < 0.5
+      last = now
+      if (settled) break
+    }
+    expect(
+      along(last) - along(released),
+      `${name} glides on past where it was let go`,
+    ).toBeGreaterThan(30)
+  }
+
+  async verifyToyStaysAt(name: string, released: Point): Promise<void> {
+    await this.page.waitForTimeout(400)
+    const { body } = await this.toyPlace(name)
+    expect(Math.hypot(body.x - released.x, body.y - released.y), `${name} stays put`).toBeLessThan(
+      0.5,
+    )
+  }
+
   async verifyToysAndLabelsKeepClear(): Promise<void> {
     await expect(this.labels().first()).toBeVisible()
     const boxes = [...(await this.boxes(this.labels())), ...(await this.boxes(this.toyBodies()))]
+    const hint = this.home().getByText('drag the toys about - tap one to play', { exact: true })
+    await expect(hint).toBeInViewport({ ratio: 1 })
+    const shell = await this.shellCorner()
+    for (const control of shell)
+      expect(intersects((await hint.boundingBox())!, control)).toBe(false)
     const corner = [
-      ...(await this.shellCorner()),
+      ...shell,
       ...(await this.boxes(this.page.getByRole('button', { name: 'Toggle light/dark theme' }))),
+      ...(await this.boxes(hint)),
     ]
     for (const box of boxes)
       for (const control of corner) expect(intersects(box, control)).toBe(false)
@@ -308,6 +486,10 @@ export class ToyboxPom extends BasePage {
     return this.apps()
       .locator('[data-app-id]')
       .filter({ has: this.page.getByRole('button', { name: `About ${name}`, exact: true }) })
+  }
+
+  private themeToggle(): Locator {
+    return this.page.getByRole('button', { name: 'Toggle light/dark theme' })
   }
 
   private toyButton(name: string): Locator {

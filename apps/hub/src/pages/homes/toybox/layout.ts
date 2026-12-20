@@ -41,6 +41,7 @@ const CANDIDATES = 32
 const SHRINK = 0.94
 const MIN_SCALE = 0.3
 const SEED = 0x70b0c5
+const SEEDS = 12
 
 export function labelText(app: Pick<AppEntry, 'name' | 'href'>): string {
   return app.href === null ? `${app.name} - soon` : app.name
@@ -149,8 +150,13 @@ function roominess(place: RestingPlace, floor: Box, taken: readonly Box[]): numb
   return taken.reduce((least, box) => Math.min(least, distance(unit, box)), edge * 1.5)
 }
 
-function attempt(toys: readonly ToyToPlace[], scene: Scene, scale: number): RestingPlace[] | null {
-  const random = seededRandom(SEED)
+function attempt(
+  toys: readonly ToyToPlace[],
+  scene: Scene,
+  scale: number,
+  seed: number,
+): RestingPlace[] | null {
+  const random = seededRandom(seed)
   const screen = { x: 0, y: 0, ...scene.viewport }
   const taken: Box[] = [...scene.keepClear]
   const placed = new Map<string, RestingPlace>()
@@ -211,8 +217,10 @@ function attempt(toys: readonly ToyToPlace[], scene: Scene, scale: number): Rest
 
 export function layoutToys(toys: readonly ToyToPlace[], scene: Scene): ToyLayout {
   for (let scale = scene.baseScale; scale >= MIN_SCALE; scale *= SHRINK) {
-    const places = attempt(toys, scene, scale)
-    if (places) return { scale, places }
+    for (let i = 0; i < SEEDS; i++) {
+      const places = attempt(toys, scene, scale, SEED + i * 0x9e37)
+      if (places) return { scale, places }
+    }
   }
   const scale = MIN_SCALE
   return {
