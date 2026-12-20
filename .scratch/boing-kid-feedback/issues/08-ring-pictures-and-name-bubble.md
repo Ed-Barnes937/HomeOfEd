@@ -1,6 +1,6 @@
 # 08 - The ring: clearer pictures, and a bubble that names the button
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 
 Ed chose "C with D" from ticket 05's exploration (2026-12-20): clearer pictures with no

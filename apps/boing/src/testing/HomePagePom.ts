@@ -18,7 +18,7 @@ const PICTURE_SIDES = [
 
 export type Side = 'Left' | 'Right'
 
-const MOTIONS = ['shake', 'wiggle'] as const
+const MOTIONS = ['shake', 'wiggle', 'pop'] as const
 
 export type Motion = (typeof MOTIONS)[number]
 
@@ -80,6 +80,7 @@ export class HomePagePom extends BasePage {
   readonly resultMark = this.result.getByTestId('result-mark')
   readonly tray = this.page.getByRole('group', { name: 'Parts' })
   readonly ring = this.page.getByRole('group', { name: 'Ring' })
+  readonly ringBubble = this.ring.getByTestId('ring-bubble')
   readonly shelfButton = this.page.getByRole('button', { name: 'Shelf', exact: true })
   readonly shelf = this.page.getByRole('group', { name: 'Shelf' })
   readonly undo = this.page.getByRole('button', { name: 'Undo', exact: true })
@@ -351,6 +352,12 @@ export class HomePagePom extends BasePage {
   async ringButtonCentre(name: RingButtonName): Promise<{ x: number; y: number }> {
     const box = (await this.ringButton(name).boundingBox())!
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+
+  async touchRingButton(name: RingButtonName): Promise<void> {
+    const centre = await this.ringButtonCentre(name)
+    this.pointer = centre
+    await this.touchEvent('touchStart', centre)
   }
 
   async tapScreenSpot(spot: { x: number; y: number }, times = 1): Promise<void> {

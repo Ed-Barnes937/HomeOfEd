@@ -73,3 +73,27 @@
 .button[data-refused] .icon {
   @include motion.shake;
 }
+
+.bubble {
+  position: absolute;
+  top: var(--by, 0);
+  left: var(--bx, 0);
+  padding: 0.3em 0.6em;
+  border: var(--furniture-outline) solid var(--ring-edge);
+  border-radius: 0.8em;
+  color: color-mix(in srgb, var(--ring-edge) 75%, black);
+  background: var(--ring-face);
+  box-shadow: 0 calc(var(--furniture-lift) * 4) 0 var(--ring-edge);
+  font:
+    700 max(16px, calc(var(--ring-button) * 0.36)) / 1 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+
+  &:not([data-placed]) {
+    visibility: hidden;
+  }
+
+  @include motion.pop;
+}
