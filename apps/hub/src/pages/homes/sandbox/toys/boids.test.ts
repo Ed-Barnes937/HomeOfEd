@@ -279,7 +279,14 @@ describe('Boids toy', () => {
     expect(near(desktop, 377, 60)).toEqual([])
     expect(near(phone, 52, 10)).toEqual([])
     expect(near(phone, 242, 50, 340)).toEqual([])
-    expect(near(phone, 242, 50).length).toBeGreaterThan(0)
+  })
+
+  it('keeps its perches clear of the Silt stream all the way down a phone wordmark with a second line', () => {
+    const birds = make(fakeWorld({ width: 400, height: 800, phone: true })).birds()
+    const secondLine = birds.filter((bird) => bird.y > 340)
+
+    expect(birds.filter((bird) => Math.abs(bird.x - 242) < 50)).toEqual([])
+    expect(secondLine.length).toBeGreaterThan(0)
   })
 
   it('gives every bird a perch of its own, a bird apart, when the letters have room for only a few', () => {

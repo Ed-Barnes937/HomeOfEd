@@ -69,7 +69,7 @@ const keepOutOf = (world: World, birdWidth: number): KeepOut[] => {
       left: spout.x - spout.size * PILE_REACH,
       right: spout.x + spout.size * PILE_REACH,
       top: spout.y,
-      bottom: world.wordmark.segments[0]!.baseline,
+      bottom: world.wordmark.lastBaseline,
     },
   ]
 }
