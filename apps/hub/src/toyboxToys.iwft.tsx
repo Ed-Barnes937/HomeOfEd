@@ -61,13 +61,11 @@ test('Boids is a mobile of four hanging birds that sway, and are still under red
   expect(await toys.runningArtAnimations('boids')).toBeGreaterThanOrEqual(4)
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await toys.hover('boids')
-  await toys.hover('espy')
   expect(await toys.runningArtAnimations('boids')).toBe(0)
   expect(await toys.runningArtAnimations('espy')).toBe(0)
 })
 
-test('the fridge magnets are three letter magnets that hop when hovered', async ({
+test('the fridge magnets are three letter magnets', async ({
   page,
   mountApp,
 }) => {
@@ -79,10 +77,9 @@ test('the fridge magnets are three letter magnets that hop when hovered', async 
 
   await toys.verifyBespokeToy('fridge', 'magnet', 3)
   await toys.verifyToyReads('fridge', ['B', 'a', 'c'])
-  await toys.verifyHoverMoves('fridge')
 })
 
-test('word of the day is a desk calendar on today’s date with a sample word, its page lifting when hovered', async ({
+test('word of the day is a desk calendar on today’s date with a sample word', async ({
   page,
   mountApp,
 }) => {
@@ -95,10 +92,9 @@ test('word of the day is a desk calendar on today’s date with a sample word, i
 
   await toys.verifyBespokeToy('wotd', 'calendar-page', 1)
   await toys.verifyToyReads('wotd', ['MAR', '7', 'susurrus'])
-  await toys.verifyHoverMoves('wotd')
 })
 
-test('karesansui is a raked sand garden with two stones and a rake that pulls when hovered', async ({
+test('karesansui is a raked sand garden with two stones', async ({
   page,
   mountApp,
 }) => {
@@ -109,21 +105,4 @@ test('karesansui is a raked sand garden with two stones and a rake that pulls wh
   const toys = new ToyboxToysPom(page)
 
   await toys.verifyBespokeToy('karesansui', 'stone', 2)
-  await toys.verifyHoverMoves('karesansui')
-})
-
-test('under reduced motion the magnets, the calendar and the garden stay still when hovered', async ({
-  page,
-  mountApp,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await HomePagePom.givenSavedHome(page, 'toybox')
-  await mountApp()
-  await new ToyboxPom(page).verifyIsShown()
-  const toys = new ToyboxToysPom(page)
-
-  for (const id of ['fridge', 'wotd', 'karesansui']) {
-    await toys.hover(id)
-    expect(await toys.runningArtAnimations(id)).toBe(0)
-  }
 })

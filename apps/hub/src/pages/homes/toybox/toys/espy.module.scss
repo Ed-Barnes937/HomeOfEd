@@ -1,26 +1,4 @@
-@keyframes blink {
-  0%,
-  100% {
-    transform: scaleY(1);
-  }
-
-  45%,
-  55% {
-    transform: scaleY(0.08);
-  }
-}
-
 .eye {
   transform-box: fill-box;
   transform-origin: 50% 50%;
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :global([data-toy-body]:hover) .eye {
-    animation: blink 0.35s ease;
-  }
-
-  :global([data-toy-body]:hover) .late {
-    animation-delay: 0.2s;
-  }
 }

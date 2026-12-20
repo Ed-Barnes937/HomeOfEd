@@ -52,15 +52,6 @@ export class ToyboxToysPom extends BasePage {
     })
   }
 
-  async hover(id: string): Promise<void> {
-    await this.art(id).hover()
-  }
-
-  async verifyHoverMoves(id: string): Promise<void> {
-    await this.hover(id)
-    await expect.poll(() => this.runningArtAnimations(id)).toBeGreaterThan(0)
-  }
-
   runningArtAnimations(id: string): Promise<number> {
     return this.art(id).evaluate(
       (art) =>

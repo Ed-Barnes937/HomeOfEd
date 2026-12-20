@@ -30,7 +30,7 @@ function InkBottle() {
           pupil={1.6}
           rest={{ x: 0.5, y: 0.5 }}
           strokeWidth={1}
-          className={`${styles.eye} ${styles.late}`}
+          className={styles.eye}
         />
         <Eye
           cx={118}
@@ -39,7 +39,7 @@ function InkBottle() {
           pupil={1.6}
           rest={{ x: 0.5, y: 0.5 }}
           strokeWidth={1}
-          className={`${styles.eye} ${styles.late}`}
+          className={styles.eye}
         />
       </g>
       <g>

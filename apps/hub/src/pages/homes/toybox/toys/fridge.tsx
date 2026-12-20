@@ -9,12 +9,11 @@ interface MagnetProps {
   tilt: number
   face: string
   shade: string
-  className?: string
 }
 
-function Magnet({ letter, x, y, tilt, face, shade, className }: MagnetProps) {
+function Magnet({ letter, x, y, tilt, face, shade }: MagnetProps) {
   return (
-    <g data-magnet="" className={`${styles.magnet} ${className ?? ''}`}>
+    <g data-magnet="" className={styles.magnet}>
       <g transform={`rotate(${tilt} ${x + 20} ${y})`}>
         <text x={x + 3} y={y + 4} fill={shade} {...stroke()} paintOrder="stroke">
           {letter}
@@ -43,24 +42,8 @@ function Magnets() {
       fontSize="74"
     >
       <Magnet letter="B" x={8} y={100} tilt={-4} face="#f2c230" shade="#b78d17" />
-      <Magnet
-        letter="a"
-        x={60}
-        y={102}
-        tilt={9}
-        face="#e0433a"
-        shade="#a12b24"
-        className={styles.m2}
-      />
-      <Magnet
-        letter="c"
-        x={112}
-        y={100}
-        tilt={-10}
-        face="#3a7bd5"
-        shade="#24539a"
-        className={styles.m3}
-      />
+      <Magnet letter="a" x={60} y={102} tilt={9} face="#e0433a" shade="#a12b24" />
+      <Magnet letter="c" x={112} y={100} tilt={-10} face="#3a7bd5" shade="#24539a" />
     </g>
   )
 }
