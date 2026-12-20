@@ -312,6 +312,44 @@ export class ToyboxPom extends BasePage {
     await touch.detach()
   }
 
+  async dragToyLabelOnto(name: string, other: string): Promise<void> {
+    const { label } = await this.toyPlace(name)
+    const { body } = await this.toyPlace(other)
+    await this.dragToy(name, { x: body.x - label.x, y: body.y - label.y })
+  }
+
+  async verifyLabelOnTop(name: string): Promise<void> {
+    const label = this.toyNamed(name).locator('[data-toy-label]')
+    const at = centreOf((await label.boundingBox())!)
+    const onTop = await label.evaluate(
+      (label, at) => label.contains(document.elementFromPoint(at.x, at.y)),
+      at,
+    )
+    expect(onTop, `${name}'s label sits on top`).toBe(true)
+  }
+
+  async holdToyOverThemeToggle(name: string): Promise<void> {
+    const from = (await this.toyPlace(name)).body
+    const to = centreOf((await this.themeToggle().boundingBox())!)
+    await this.page.mouse.move(from.x, from.y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(to.x, to.y, { steps: 12 })
+  }
+
+  async verifyThemeToggleOnTop(): Promise<void> {
+    const toggle = this.themeToggle()
+    const at = centreOf((await toggle.boundingBox())!)
+    const onTop = await toggle.evaluate(
+      (toggle, at) => toggle.contains(document.elementFromPoint(at.x, at.y)),
+      at,
+    )
+    expect(onTop, 'the theme toggle sits on top').toBe(true)
+  }
+
+  async letGo(): Promise<void> {
+    await this.page.mouse.up()
+  }
+
   async pressToyBarelyMoving(name: string): Promise<void> {
     const from = (await this.toyPlace(name)).body
     await this.page.mouse.move(from.x, from.y)
@@ -448,6 +486,10 @@ export class ToyboxPom extends BasePage {
     return this.apps()
       .locator('[data-app-id]')
       .filter({ has: this.page.getByRole('button', { name: `About ${name}`, exact: true }) })
+  }
+
+  private themeToggle(): Locator {
+    return this.page.getByRole('button', { name: 'Toggle light/dark theme' })
   }
 
   private toyButton(name: string): Locator {

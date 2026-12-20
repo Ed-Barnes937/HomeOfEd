@@ -31,6 +31,7 @@ function ToysOnRug({ apps, layout, scene, theme }: ToysOnRugProps) {
   const { motion, positions } = useLiveToys(layout, scene.floor)
   const toys = useRef<HTMLElement>(null)
   const [card, setCard] = useState<OpenCard | null>(null)
+  const [lifted, setLifted] = useState<string | null>(null)
   useTumble(toys, layout, scene.mouth)
 
   const open = (id: string, opener: HTMLElement) => {
@@ -59,6 +60,8 @@ function ToysOnRug({ apps, layout, scene, theme }: ToysOnRugProps) {
               position={positions.get(app.id)!}
               scale={layout.scale}
               motion={motion}
+              lifted={lifted === app.id}
+              onGrab={setLifted}
               onOpen={open}
             />
           )

@@ -51,6 +51,7 @@ export interface ToyPressHandlers {
 export interface HeldToy {
   motion: ToyMotion
   id: string
+  onGrab: () => void
 }
 
 interface Hold {
@@ -64,7 +65,7 @@ const STILL: Velocity = { vx: 0, vy: 0, spin: 0 }
 
 export function useToyPress(
   open: (body: HTMLElement) => void,
-  { motion, id }: HeldToy,
+  { motion, id, onGrab }: HeldToy,
 ): { held: boolean; handlers: ToyPressHandlers } {
   const [press] = useState(createToyPress)
   const [held, setHeld] = useState(false)
@@ -88,6 +89,7 @@ export function useToyPress(
         event.currentTarget.setPointerCapture(event.pointerId)
         finishTumble(event.currentTarget.closest('[data-app-id]'))
         motion.grab(id)
+        onGrab()
         const from = { x: event.clientX, y: event.clientY }
         hold.current = {
           pointer: event.pointerId,

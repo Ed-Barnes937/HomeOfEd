@@ -37,7 +37,7 @@
   position: absolute;
   top: 11px;
   left: 16px;
-  z-index: 5;
+  z-index: 6;
   display: flex;
   gap: 14px;
   align-items: center;
@@ -129,7 +129,7 @@
   z-index: 2;
 }
 
-.held {
+.lifted {
   z-index: 5;
 }
 

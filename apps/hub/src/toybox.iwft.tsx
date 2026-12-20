@@ -234,6 +234,29 @@ test('under reduced motion a thrown toy stops where it is let go and nothing is 
   expect(await scheduled()).toBe(0)
 })
 
+test('a toy let go on top of another stays on top, its label clear', async ({ page, mountApp }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.dragToyLabelOnto('Boids', 'Silt')
+  await toybox.verifyLabelOnTop('Boids')
+})
+
+test('a held toy passes under the theme toggle, never over it', async ({ page, mountApp }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.holdToyOverThemeToggle('Boids')
+  await toybox.verifyThemeToggleOnTop()
+  await toybox.letGo()
+})
+
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true })
 

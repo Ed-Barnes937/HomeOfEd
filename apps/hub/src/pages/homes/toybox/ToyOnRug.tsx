@@ -15,6 +15,8 @@ interface ToyOnRugProps {
   position: ToyPosition
   scale: number
   motion: ToyMotion
+  lifted: boolean
+  onGrab: (id: string) => void
   onOpen: (id: string, body: HTMLElement) => void
 }
 
@@ -26,10 +28,16 @@ export function ToyOnRug({
   position,
   scale,
   motion,
+  lifted,
+  onGrab,
   onOpen,
 }: ToyOnRugProps) {
   const { Art, size } = toy
-  const { held, handlers } = useToyPress((body) => onOpen(app.id, body), { motion, id: app.id })
+  const { held, handlers } = useToyPress((body) => onOpen(app.id, body), {
+    motion,
+    id: app.id,
+    onGrab: () => onGrab(app.id),
+  })
   const tag = (
     <span className={styles.tag} style={{ rotate: `${place.tilt}deg` }}>
       {labelText(app)}
@@ -37,7 +45,7 @@ export function ToyOnRug({
   )
   return (
     <div
-      className={`${styles.toy} ${place.nested ? styles.nested : ''} ${held ? styles.held : ''}`}
+      className={`${styles.toy} ${place.nested ? styles.nested : ''} ${lifted ? styles.lifted : ''} ${held ? styles.held : ''}`}
       data-app-id={app.id}
       data-toy={kind}
       style={toyAt(position)}
