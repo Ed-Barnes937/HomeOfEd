@@ -316,9 +316,22 @@ describe('Boids toy', () => {
   it('keeps its perches clear of the Silt stream all the way down a phone wordmark with a second line', () => {
     const birds = make(fakeWorld({ width: 400, height: 800, phone: true })).birds()
     const secondLine = birds.filter((bird) => bird.y > 340)
+    const underTheSpout = make(
+      fakeWorld({
+        width: 400,
+        height: 800,
+        phone: true,
+        wordmark: {
+          segments: PHONE_WORDMARK.segments,
+          letters: [...PHONE_WORDMARK.letters.slice(0, 2), [60, 395, 380, 450]],
+        },
+      }),
+    ).birds()
 
     expect(birds.filter((bird) => Math.abs(bird.x - 242) < 50)).toEqual([])
     expect(secondLine.length).toBeGreaterThan(0)
+    expect(underTheSpout.filter((bird) => bird.y > 340 && Math.abs(bird.x - 242) < 62)).toEqual([])
+    expect(underTheSpout.filter((bird) => bird.y > 340 && bird.x > 304).length).toBeGreaterThan(0)
   })
 
   it('gives every bird a perch of its own, a bird apart, when the letters have room for only a few', () => {

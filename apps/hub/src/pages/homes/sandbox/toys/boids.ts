@@ -58,6 +58,8 @@ const keepOutOf = (world: World, birdWidth: number): KeepOut[] => {
   const sword = standOnLetter(slots.get('armoury')!, world)
   const spout = slots.get('silt')!
   const swordReach = BLADE_HALF_WIDTH * sword.s + birdWidth / 2
+  const pileReach = spout.size * PILE_REACH
+  const firstBaseline = world.wordmark.segments[0]!.baseline
   return [
     {
       left: sword.x - swordReach,
@@ -66,9 +68,15 @@ const keepOutOf = (world: World, birdWidth: number): KeepOut[] => {
       bottom: sword.y + world.cell,
     },
     {
-      left: spout.x - spout.size * PILE_REACH,
-      right: spout.x + spout.size * PILE_REACH,
+      left: spout.x - pileReach,
+      right: spout.x + pileReach,
       top: spout.y,
+      bottom: firstBaseline,
+    },
+    {
+      left: spout.x - pileReach - birdWidth,
+      right: spout.x + pileReach + birdWidth,
+      top: firstBaseline,
       bottom: world.wordmark.lastBaseline,
     },
   ]
