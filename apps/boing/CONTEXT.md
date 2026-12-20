@@ -30,7 +30,7 @@ _Avoid_: Score, points
 A side's shared store of marble value, drawn on by its cannons.
 
 **Collector**:
-A part that eats a marble and adds its value to its own side's pool.
+A part that eats a marble and adds its value to the pool of the side the collector sits in, whichever side the marble came from.
 
 **Doubler**:
 A part that doubles a marble and sends it back to the dropper it started from.

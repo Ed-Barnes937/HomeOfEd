@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Type: task
-Blocked by: 03
+Blocked by: 06
 
 Three notes from the kids, probably one cause plus one more:
 
@@ -12,7 +12,10 @@ Three notes from the kids, probably one cause plus one more:
 
 Files: `apps/boing/src/pages/editor/Ring.tsx`, `ringLayout.ts`, `build.ts`, `ring.iwft.tsx`.
 
-## Hypothesis to prove or kill first (do not skip the reproduction)
+Ed confirmed the fix on 2026-12-20: "let's just make the menu not rotate with the item". The
+hold below is decided; the reproduction is still the failing test you start from.
+
+## Reproduce first
 
 A turn is 15 degrees (`TURNS_PER_CIRCLE = 24`), so 90 degrees is six taps. `Ring` re-runs
 `ringLayout` on every change to the part, so as the wall turns the buttons re-flow around
@@ -34,8 +37,8 @@ Find which case escapes before changing anything.
 - Tapping one screen spot repeatedly on a turn button turns the wall each time and never
   hits another button: the ring's buttons hold their places while the ring stays open on a
   part that has not moved (turn, resize and setting changes do not re-flow it; reopening
-  the ring or moving the part lays it out afresh). If the reproduction shows a different
-  cause, fix that cause instead and say so.
+  the ring or moving the part lays it out afresh). If the reproduction shows a second
+  cause as well, fix it too and say so.
 - A wall can be brought to exactly 90 degrees from its stamped angle by the turn buttons
   alone, wherever it stands, and stays the same length. If a wall near an edge is pushed
   by `keepInside` when it turns, the ring follows the part and the tap spot still works,
@@ -45,4 +48,4 @@ Find which case escapes before changing anything.
 - Turn and resize tests in iwft tap fixed screen points where that is the behaviour under
   test. A unit property test over `ringLayout` covers the inside-the-arena rule across a
   grid of positions, turns and button sizes.
-- ADR `docs/adr/0148-boing-ring-holds-its-places.md` if the hold is what you build.
+- ADR `docs/adr/0148-boing-ring-holds-its-places.md`.

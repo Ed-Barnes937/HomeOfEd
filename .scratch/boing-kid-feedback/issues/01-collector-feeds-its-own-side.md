@@ -1,6 +1,6 @@
 # 01 - A collector feeds its own side
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 
 Today `Engine.#collect` (`apps/boing/src/engine/engine.ts`) adds a marble's value to the

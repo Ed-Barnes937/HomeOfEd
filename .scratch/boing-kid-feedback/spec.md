@@ -14,14 +14,20 @@ notes, grouped into four build tickets and one exploration. Vocabulary: `apps/bo
 | 7 | we don't show who's logged in, a home button or a way to change who's logged in | 03 |
 | 8 | the action buttons on a save in the saves list overlap each other | 02 |
 | 9 | headers in the shelf for "premade maps" and "saves" | 02 |
+| 10 | (follow-up) allow naming a save file | 06 |
+| 11 | (follow-up) grey out tray parts at their build limit | 07 |
 
 ## Decisions (orchestrator's, for Ed to overrule)
 
 - A collector feeds the pool of the side whose half it sits in, whichever side's marble it
   eats. This reverses "a collected marble raises the marble's own side's pool" (core-clash
   ticket 26). ADR 0147.
-- The ring's buttons do not move while the ring stays open on a part that has not moved
-  (if reproduction confirms that the re-flow is what sends a second tap to "Shorter"). ADR 0148.
+- The ring's buttons do not move while the ring stays open on a part that has not moved.
+  Confirmed by Ed. ADR 0148.
+- A map carries an optional name in its saved shape, so it travels with the file. ADR 0150.
+- A used-up tray part is greyed but still tappable, so the shake still answers.
+- Build order: 01, 02, 07, 03, 06, 04, 05. Ed approved the plan on 2026-12-20, including the
+  collector rule and existing saves being copied to each child.
 - boing's maps and device state are kept per signed-in profile through `profileStorage`
   (ADR 0094), like every other gated app. ADR 0149.
 - ADR numbers 0145 and 0146 are taken by an unmerged branch; do not use them.

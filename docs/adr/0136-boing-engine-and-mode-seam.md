@@ -36,7 +36,8 @@ modes, themes, runner. Nothing moves to a package until a second app wants it.
 - Each step the engine gives out a list of moments (each with a side and a place) and a
   snapshot to draw. Sound and effects only listen; nothing reaches back in.
 - The pools belong to the engine, because the shot rules draw from them. A collected marble
-  raises the pool of the marble's own side, which it keeps wherever it rolls.
+  raises the pool of the marble's own side, which it keeps wherever it rolls
+  (superseded by [ADR 0147](0147-boing-collector-feeds-its-own-side.md): the collector's side).
 - A doubled marble leaves the arena and waits in a per-dropper queue in the engine, carrying
   its identity, side and a value one step up (1, 2, 4, 8; 8 stays 8). Its dropper takes it in
   place of the next fresh marble, so the dropper's rate never changes. The snapshot lists the
