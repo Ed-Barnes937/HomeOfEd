@@ -166,6 +166,21 @@ export class ConsolePom {
     expect(running).toEqual([])
   }
 
+  async verifyRowJumpsStraightToFocus(key: string): Promise<void> {
+    await this.row().evaluate((row) => {
+      const scope = globalThis as unknown as { __rowLefts: number[] }
+      scope.__rowLefts = []
+      row.addEventListener('scroll', () => scope.__rowLefts.push(Math.round(row.scrollLeft)))
+    })
+    await this.press(key)
+    await this.page.waitForTimeout(600)
+    const lefts = await this.page.evaluate(
+      () => (globalThis as unknown as { __rowLefts: number[] }).__rowLefts,
+    )
+    expect(lefts.length).toBeGreaterThan(0)
+    expect(new Set(lefts).size).toBe(1)
+  }
+
   async verifyPreviewsSettledAndPainted(): Promise<void> {
     await this.waitForPaintedPreviews()
     const before = await this.canvasSignatures()

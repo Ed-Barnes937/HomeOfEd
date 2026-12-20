@@ -209,6 +209,20 @@ for (const { name, width, height } of SIZES) {
   })
 }
 
+for (const { name, width, height } of SIZES) {
+  test(`under reduced motion the row jumps straight to the focused tile without smooth scrolling, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const console = await mountConsole(mountApp, page)
+
+    await console.verifyRowJumpsStraightToFocus('End')
+    await console.verifyFocused(last)
+  })
+}
+
 test('without reduced motion the hero preview loops and the screen crossfades to the next colour', async ({
   page,
   mountApp,
