@@ -121,15 +121,115 @@ export class ToyboxPom extends BasePage {
     await expect(this.page).toHaveURL(`${href}/`)
   }
 
+  async openCardByTapping(name: string): Promise<void> {
+    await this.toyButton(name).click()
+    await expect(this.card()).toBeVisible()
+  }
+
+  async verifyCardFor(app: { name: string; blurb: string; href: string | null }): Promise<void> {
+    const card = this.card()
+    await expect(card.getByRole('heading', { name: app.name, exact: true })).toBeVisible()
+    await expect(card.getByText(app.blurb, { exact: true })).toBeVisible()
+    if (app.href)
+      await expect(card.getByRole('link', { name: `Play ${app.name}` })).toHaveAttribute(
+        'href',
+        app.href,
+      )
+    else {
+      await expect(card.getByRole('link')).toHaveCount(0)
+      await expect(card.getByText(/play/i)).toHaveCount(0)
+    }
+  }
+
+  async verifyCardShowsPill(pill: 'New' | 'Updated'): Promise<void> {
+    await expect(this.card().getByText(pill, { exact: true })).toBeVisible()
+  }
+
+  async closeCardWithEscape(): Promise<void> {
+    await this.page.keyboard.press('Escape')
+  }
+
+  async tapOutsideTheCard(): Promise<void> {
+    const viewport = this.page.viewportSize()!
+    await this.page.mouse.click(viewport.width / 2, 40)
+  }
+
+  async verifyCardClosedAndFocusBackOn(name: string): Promise<void> {
+    await expect(this.card()).toHaveCount(0)
+    await expect(this.toyButton(name)).toBeFocused()
+  }
+
+  async verifyCardFitsOnScreenClearOf(corner: readonly Box[]): Promise<void> {
+    const card = this.page.locator('[data-toy-card-body]')
+    await expect(card).toBeInViewport({ ratio: 1 })
+    await expect
+      .poll(() =>
+        card.evaluate(
+          (body) =>
+            body.getAnimations().filter((animation) => animation.playState !== 'finished').length,
+        ),
+      )
+      .toBe(0)
+    const box = (await card.boundingBox())!
+    for (const control of corner) expect(intersects(box, control)).toBe(false)
+  }
+
+  async shellCorner(): Promise<Box[]> {
+    const corner = [
+      ...(await this.boxes(this.page.getByRole('link', { name: /^Sign in$|^Playing as / }))),
+      ...(await this.boxes(this.page.getByRole('button', { name: 'homes', exact: true }))),
+    ]
+    expect(corner).toHaveLength(2)
+    return corner
+  }
+
+  async openCardByKeyboard(name: string, key: 'Enter' | ' '): Promise<void> {
+    const toy = this.toyButton(name)
+    for (let i = 0; i < 60 && !(await toy.evaluate((el) => el === document.activeElement)); i++)
+      await this.page.keyboard.press('Tab')
+    await expect(toy).toBeFocused()
+    await this.page.keyboard.press(key)
+    await expect(this.card()).toBeVisible()
+  }
+
+  async verifyTabReachesPlay(name: string): Promise<void> {
+    const play = this.card().getByRole('link', { name: `Play ${name}` })
+    for (let i = 0; i < 4 && !(await play.evaluate((el) => el === document.activeElement)); i++)
+      await this.page.keyboard.press('Tab')
+    await expect(play).toBeFocused()
+  }
+
+  async verifyToyAndLinkNamedApart(name: string): Promise<void> {
+    await expect(this.apps().getByRole('link', { name, exact: true })).toHaveCount(1)
+    await expect(this.apps().getByRole('button', { name, exact: true })).toHaveCount(0)
+    await expect(this.toyButton(name)).toHaveCount(1)
+  }
+
+  async tapToyMidTumble(name: string): Promise<void> {
+    await this.page.evaluate(() =>
+      document.getAnimations().forEach((animation) => {
+        animation.pause()
+        animation.currentTime = 600
+      }),
+    )
+    await this.toyButton(name).dispatchEvent('click')
+    await expect(this.card()).toBeVisible()
+  }
+
+  async verifyToyAtRest(name: string): Promise<void> {
+    const running = await this.toyNamed(name).evaluate(
+      (toy) => toy.getAnimations().filter((animation) => animation.playState !== 'finished').length,
+    )
+    expect(running).toBe(0)
+  }
+
   async verifyToysAndLabelsKeepClear(): Promise<void> {
     await expect(this.labels().first()).toBeVisible()
     const boxes = [...(await this.boxes(this.labels())), ...(await this.boxes(this.toyBodies()))]
     const corner = [
-      ...(await this.boxes(this.page.getByRole('link', { name: /^Sign in$|^Playing as / }))),
-      ...(await this.boxes(this.page.getByRole('button', { name: 'homes', exact: true }))),
+      ...(await this.shellCorner()),
       ...(await this.boxes(this.page.getByRole('button', { name: 'Toggle light/dark theme' }))),
     ]
-    expect(corner).toHaveLength(3)
     for (const box of boxes)
       for (const control of corner) expect(intersects(box, control)).toBe(false)
     const labels = await this.boxes(this.labels())
@@ -139,7 +239,7 @@ export class ToyboxPom extends BasePage {
 
   async verifyReachableByKeyboard(names: readonly string[]): Promise<void> {
     const reached: string[] = []
-    for (let i = 0; i < names.length + 6; i++) {
+    for (let i = 0; i < names.length * 2 + 8; i++) {
       await this.page.keyboard.press('Tab')
       reached.push(
         await this.page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''),
@@ -188,7 +288,15 @@ export class ToyboxPom extends BasePage {
   private toyNamed(name: string): Locator {
     return this.apps()
       .locator('[data-app-id]')
-      .filter({ has: this.page.getByRole('link', { name, exact: true }) })
+      .filter({ has: this.page.getByRole('button', { name: `About ${name}`, exact: true }) })
+  }
+
+  private toyButton(name: string): Locator {
+    return this.apps().getByRole('button', { name: `About ${name}`, exact: true })
+  }
+
+  private card(): Locator {
+    return this.page.getByRole('dialog')
   }
 
   private async boxes(locator: Locator): Promise<Box[]> {

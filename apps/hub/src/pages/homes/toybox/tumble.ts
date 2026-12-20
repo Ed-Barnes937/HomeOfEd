@@ -47,6 +47,10 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
 
+export function finishTumble(toy: Element | null): void {
+  toy?.getAnimations().forEach((animation) => animation.finish())
+}
+
 export function useTumble(
   toys: RefObject<HTMLElement | null>,
   layout: ToyLayout,

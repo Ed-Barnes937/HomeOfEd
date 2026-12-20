@@ -106,7 +106,17 @@
   position: absolute;
   top: 0;
   left: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
   filter: drop-shadow(4px 7px 3px var(--toy-shadow));
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 4px;
+  }
 }
 
 .art {

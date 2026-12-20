@@ -8,10 +8,11 @@ import { Playroom } from './Playroom.tsx'
 import { createToyPointer, ToyPointerProvider } from './pointer.ts'
 import { useToyPositions } from './positions.ts'
 import type { Point } from './scene.ts'
+import { ToyCard } from './ToyCard.tsx'
 import { toyFor } from './toyFor.ts'
 import styles from './ToyboxHome.module.scss'
 import { ToyOnRug } from './ToyOnRug.tsx'
-import { useTumble } from './tumble.ts'
+import { finishTumble, useTumble } from './tumble.ts'
 import { useRestingPlaces } from './useRestingPlaces.ts'
 
 interface ToysOnRugProps {
@@ -20,27 +21,49 @@ interface ToysOnRugProps {
   mouth: Point
 }
 
+interface OpenCard {
+  app: AppEntry
+  opener: HTMLElement
+}
+
 function ToysOnRug({ apps, layout, mouth }: ToysOnRugProps) {
   const positions = useToyPositions(layout)
   const toys = useRef<HTMLElement>(null)
+  const [card, setCard] = useState<OpenCard | null>(null)
   useTumble(toys, layout, positions, mouth)
+
+  const open = (id: string, opener: HTMLElement) => {
+    const app = apps.find((each) => each.id === id)
+    if (!app) return
+    finishTumble(opener.closest('[data-app-id]'))
+    setCard({ app, opener })
+  }
+  const close = () => {
+    card?.opener.focus()
+    setCard(null)
+  }
+
   return (
-    <nav ref={toys} className={styles.toys} aria-label="apps">
-      {apps.map((app, i) => {
-        const { toy, kind } = toyFor(app)
-        return (
-          <ToyOnRug
-            key={app.id}
-            app={app}
-            toy={toy}
-            kind={kind}
-            place={layout.places[i]!}
-            position={positions.get(app.id)!}
-            scale={layout.scale}
-          />
-        )
-      })}
-    </nav>
+    <>
+      <nav ref={toys} className={styles.toys} aria-label="apps">
+        {apps.map((app, i) => {
+          const { toy, kind } = toyFor(app)
+          return (
+            <ToyOnRug
+              key={app.id}
+              app={app}
+              toy={toy}
+              kind={kind}
+              place={layout.places[i]!}
+              position={positions.get(app.id)!}
+              scale={layout.scale}
+              onOpen={open}
+            />
+          )
+        })}
+      </nav>
+      {card && <ToyCard app={card.app} toy={toyFor(card.app).toy} onClose={close} />}
+    </>
   )
 }
 
