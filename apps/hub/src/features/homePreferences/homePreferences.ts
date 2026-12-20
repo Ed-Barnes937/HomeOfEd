@@ -22,7 +22,9 @@ const parseJson = (raw: string | null): unknown => {
 
 const readIdList = (raw: string | null): string[] => {
   const parsed = parseJson(raw)
-  return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+  return Array.isArray(parsed)
+    ? parsed.filter((item): item is string => typeof item === 'string')
+    : []
 }
 
 const readStamps = (raw: string | null): Record<string, number> => {
@@ -41,6 +43,7 @@ export interface HomePreferences {
   isOn(appId: string): boolean
   setOn(appId: string, on: boolean): boolean
   stamp(appId: string, now: number): void
+  lastOpened(appId: string): number | undefined
   orderByLastOpened<T extends { id: string }>(apps: readonly T[]): T[]
 }
 
@@ -89,9 +92,15 @@ export const createHomePreferences = (options: {
       storage.setItem(LAST_OPENED_KEY, JSON.stringify(stamps))
     },
 
+    lastOpened(appId) {
+      return readStamps(storage.getItem(LAST_OPENED_KEY))[appId]
+    },
+
     orderByLastOpened(apps) {
       const stamps = readStamps(storage.getItem(LAST_OPENED_KEY))
-      const opened = apps.filter((app) => app.id in stamps).sort((a, b) => stamps[b.id]! - stamps[a.id]!)
+      const opened = apps
+        .filter((app) => app.id in stamps)
+        .sort((a, b) => stamps[b.id]! - stamps[a.id]!)
       return [...opened, ...apps.filter((app) => !(app.id in stamps))]
     },
   }

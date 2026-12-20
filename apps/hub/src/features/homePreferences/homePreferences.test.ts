@@ -151,11 +151,27 @@ describe('last opened', () => {
     const prefs = build()
     prefs.stamp('fleet', 100)
     prefs.stamp('boop', 200)
-    expect(prefs.orderByLastOpened(apps).map((app) => app.id)).toEqual(['boop', 'fleet', 'silt', 'heig'])
+    expect(prefs.orderByLastOpened(apps).map((app) => app.id)).toEqual([
+      'boop',
+      'fleet',
+      'silt',
+      'heig',
+    ])
   })
 
   it('keeps registry order when nothing was ever opened', () => {
-    expect(build().orderByLastOpened(apps).map((app) => app.id)).toEqual(['silt', 'boop', 'fleet', 'heig'])
+    expect(
+      build()
+        .orderByLastOpened(apps)
+        .map((app) => app.id),
+    ).toEqual(['silt', 'boop', 'fleet', 'heig'])
+  })
+
+  it('reads back the time an app was stamped, and nothing for an app never stamped', () => {
+    const prefs = build()
+    prefs.stamp('boop', 200)
+    expect(prefs.lastOpened('boop')).toBe(200)
+    expect(prefs.lastOpened('silt')).toBeUndefined()
   })
 
   it('moves an app to the front when it is stamped again', () => {
@@ -163,7 +179,12 @@ describe('last opened', () => {
     prefs.stamp('silt', 100)
     prefs.stamp('boop', 200)
     prefs.stamp('silt', 300)
-    expect(prefs.orderByLastOpened(apps).map((app) => app.id)).toEqual(['silt', 'boop', 'fleet', 'heig'])
+    expect(prefs.orderByLastOpened(apps).map((app) => app.id)).toEqual([
+      'silt',
+      'boop',
+      'fleet',
+      'heig',
+    ])
   })
 
   it('persists across a new instance on the same storage', () => {
@@ -175,13 +196,21 @@ describe('last opened', () => {
   it('reads registry order when the stored stamps are corrupt', () => {
     const storage = new InMemoryPreferenceStorage()
     storage.setItem('hoe.home.lastOpened', 'nope')
-    expect(build(storage).orderByLastOpened(apps).map((app) => app.id)).toEqual(['silt', 'boop', 'fleet', 'heig'])
+    expect(
+      build(storage)
+        .orderByLastOpened(apps)
+        .map((app) => app.id),
+    ).toEqual(['silt', 'boop', 'fleet', 'heig'])
   })
 
   it('ignores stored stamps that are not numbers', () => {
     const storage = new InMemoryPreferenceStorage()
     storage.setItem('hoe.home.lastOpened', JSON.stringify({ fleet: 'yesterday', boop: 50 }))
-    expect(build(storage).orderByLastOpened(apps).map((app) => app.id)).toEqual(['boop', 'silt', 'fleet', 'heig'])
+    expect(
+      build(storage)
+        .orderByLastOpened(apps)
+        .map((app) => app.id),
+    ).toEqual(['boop', 'silt', 'fleet', 'heig'])
   })
 })
 

@@ -50,6 +50,18 @@ export class ConsolePom {
     }
   }
 
+  async verifyCarryOn(text: string): Promise<void> {
+    await expect(this.hero().getByText(/^Carry on/)).toHaveText(text)
+  }
+
+  async verifyNoCarryOn(): Promise<void> {
+    await expect(this.hero().getByText(/^Carry on/)).toHaveCount(0)
+  }
+
+  async releaseKeyboardFocusToTheHome(): Promise<void> {
+    await this.page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  }
+
   async press(key: string): Promise<void> {
     await this.page.keyboard.press(key)
   }

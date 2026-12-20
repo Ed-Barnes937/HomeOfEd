@@ -53,6 +53,11 @@ export class HomePagePom extends BasePage {
     )
   }
 
+  /** Before clicking: links record the click but stay on the page, so the session carries on. */
+  static async givenLinksStayOnThePage(page: Page): Promise<void> {
+    await page.evaluate(() => document.addEventListener('click', (event) => event.preventDefault()))
+  }
+
   static collectPageErrors(page: Page): Error[] {
     const errors: Error[] = []
     page.on('pageerror', (error) => errors.push(error))
@@ -68,6 +73,14 @@ export class HomePagePom extends BasePage {
 
   async verifyPolishHomeIsShown(): Promise<void> {
     await expect(this.page.locator('[data-home="polish"]')).toBeVisible()
+  }
+
+  async followLinkTo(app: AppEntry): Promise<void> {
+    await this.page.locator(`a[href="${app.href}"]:visible`).first().click()
+  }
+
+  async followLinkInNewTabTo(app: AppEntry): Promise<void> {
+    await this.page.locator(`a[href="${app.href}"]:visible`).first().click({ button: 'middle' })
   }
 
   async openHomePicker(): Promise<void> {
