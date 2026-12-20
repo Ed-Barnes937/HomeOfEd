@@ -1,3 +1,5 @@
+import { expect } from '@playwright/experimental-ct-react'
+
 import { HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
 import { ToyboxPom } from './testing/ToyboxPom.ts'
@@ -35,3 +37,23 @@ test('a toy reached by keyboard is lit, however dark the room', async ({ page, m
 
   await new ToyboxTorchPom(page).verifyKeyboardFocusLightsAToyInTheDark()
 })
+
+for (const { name, width, height } of [
+  { name: 'desktop', width: 1440, height: 800 },
+  { name: 'phone', width: 390, height: 844 },
+]) {
+  test(`the theme toggle, hint and shell corner are not dimmed by the torch, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await mountApp()
+    await new ToyboxPom(page).verifyIsShown()
+    const torch = new ToyboxTorchPom(page)
+
+    await torch.pointFarFromTheChrome()
+    const withTorch = await torch.settledBrightnessOfChrome()
+    await torch.switchTorchOffByKeyboard()
+    expect(await torch.settledBrightnessOfChrome()).toEqual(withTorch)
+  })
+}

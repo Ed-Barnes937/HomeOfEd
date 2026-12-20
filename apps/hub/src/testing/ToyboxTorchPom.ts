@@ -4,6 +4,8 @@ import type { Locator } from '@playwright/test'
 
 type Point = { x: number; y: number }
 
+type Box = Point & { width: number; height: number }
+
 const FAR = 520
 
 export class ToyboxTorchPom extends BasePage {
@@ -58,14 +60,20 @@ export class ToyboxTorchPom extends BasePage {
     await expect.poll(() => this.brightnessAt(centre)).toBeGreaterThan(unlit / 0.7)
   }
 
-  async brightnessOfChrome(): Promise<number[]> {
+  async settledBrightnessOfChrome(): Promise<number[]> {
+    await this.page.waitForTimeout(900)
+    return this.brightnessOfChrome()
+  }
+
+  private async brightnessOfChrome(): Promise<number[]> {
     const shell = this.page.locator('[data-shell-corner]').getByRole('link').first()
-    const parts = [
-      this.page.getByRole('button', { name: 'Toggle light/dark theme' }),
-      this.home().getByText('drag the toys about - tap one to play', { exact: true }),
-      shell,
+    const toggle = this.page.getByRole('button', { name: 'Toggle light/dark theme' })
+    const hint = this.home().getByText('drag the toys about - tap one to play', { exact: true })
+    return [
+      await this.brightnessAt(await this.centreOf(toggle)),
+      Math.max(...(await this.lumas((await hint.boundingBox())!))),
+      await this.brightnessAt(await this.centreOf(shell)),
     ]
-    return Promise.all(parts.map(async (part) => this.brightnessAt(await this.centreOf(part))))
   }
 
   async pointFarFromTheChrome(): Promise<void> {
@@ -132,9 +140,12 @@ export class ToyboxTorchPom extends BasePage {
   }
 
   private async brightnessAt(at: Point): Promise<number> {
-    const png = await this.page.screenshot({
-      clip: { x: at.x - 3, y: at.y - 3, width: 6, height: 6 },
-    })
+    const lumas = await this.lumas({ x: at.x - 3, y: at.y - 3, width: 6, height: 6 })
+    return lumas.reduce((sum, luma) => sum + luma, 0) / lumas.length
+  }
+
+  private async lumas(clip: Box): Promise<number[]> {
+    const png = await this.page.screenshot({ clip })
     return this.page.evaluate(async (base64) => {
       const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
       const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
@@ -142,10 +153,10 @@ export class ToyboxTorchPom extends BasePage {
       const context = canvas.getContext('2d')!
       context.drawImage(bitmap, 0, 0)
       const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height)
-      let sum = 0
+      const lumas: number[] = []
       for (let i = 0; i < data.length; i += 4)
-        sum += 0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!
-      return sum / (data.length / 4)
+        lumas.push(0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!)
+      return lumas
     }, png.toString('base64'))
   }
 
