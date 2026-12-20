@@ -38,10 +38,13 @@ const MAX_TILT = 14
 const NEST_TILT = -1
 const TRIES = 900
 const CANDIDATES = 32
-const SHRINK = 0.94
+const SHRINK = 0.97
 const MIN_SCALE = 0.3
 const SEED = 0x70b0c5
 const SEEDS = 12
+const LABEL_TARGET = 44
+const CAPITAL_EM = 0.6
+const LETTER_EM = 0.42
 
 export function labelText(app: Pick<AppEntry, 'name' | 'href'>): string {
   return app.href === null ? `${app.name} - soon` : app.name
@@ -49,10 +52,11 @@ export function labelText(app: Pick<AppEntry, 'name' | 'href'>): string {
 
 export function labelSize(text: string, phone: boolean): ToySize {
   const fontSize = phone ? 15 : 17
-  return {
-    width: Math.ceil(28 + text.length * fontSize * 0.6),
-    height: Math.ceil(fontSize * 1.05 + 8),
-  }
+  const ems = [...text].reduce(
+    (sum, char) => sum + (/[A-Z]/.test(char) ? CAPITAL_EM : LETTER_EM),
+    0,
+  )
+  return { width: Math.ceil(28 + ems * fontSize), height: LABEL_TARGET }
 }
 
 export function toysToPlace(
@@ -155,6 +159,7 @@ function attempt(
   scene: Scene,
   scale: number,
   seed: number,
+  snug: boolean,
 ): RestingPlace[] | null {
   const random = seededRandom(seed)
   const screen = { x: 0, y: 0, ...scene.viewport }
@@ -188,20 +193,20 @@ function attempt(
     }
 
     if (!place) {
-      const rotation = (random() * 2 - 1) * MAX_TILT
-      const art = rotatedBounds(scaled.width, scaled.height, rotation)
-      const unitWidth = Math.max(art.width, toy.label.width)
-      const unitHeight = art.height + toy.label.height
       const obstacles = [...taken, scene.box]
       let best: { place: RestingPlace; room: number } | null = null
       let found = 0
       for (let i = 0; i < TRIES && found < CANDIDATES; i++) {
+        const rotation = (random() * 2 - 1) * MAX_TILT
+        const art = rotatedBounds(scaled.width, scaled.height, rotation)
+        const unitWidth = Math.max(art.width, toy.label.width)
+        const unitHeight = art.height + toy.label.height
         const x = scene.floor.x + unitWidth / 2 + random() * (scene.floor.width - unitWidth)
         const y = scene.floor.y + art.height / 2 + random() * (scene.floor.height - unitHeight)
         const candidate = placeAt(toy, { x, y }, art, toy.label, rotation, false)
         if (!fits(candidate, scene.floor, obstacles)) continue
         found++
-        const room = roominess(candidate, scene.floor, obstacles)
+        const room = roominess(candidate, scene.floor, obstacles) * (snug ? -1 : 1)
         if (!best || room > best.room) best = { place: candidate, room }
       }
       if (!best) return null
@@ -218,7 +223,7 @@ function attempt(
 export function layoutToys(toys: readonly ToyToPlace[], scene: Scene): ToyLayout {
   for (let scale = scene.baseScale; scale >= MIN_SCALE; scale *= SHRINK) {
     for (let i = 0; i < SEEDS; i++) {
-      const places = attempt(toys, scene, scale, SEED + i * 0x9e37)
+      const places = attempt(toys, scene, scale, SEED + i * 0x9e37, i % 2 === 1)
       if (places) return { scale, places }
     }
   }

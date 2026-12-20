@@ -49,6 +49,19 @@ for (const { name, width, height } of SIZES) {
   })
 }
 
+test('on a 390x844 phone every app label is a whole 44px target, on screen and apart from the others', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.verifyLabelTargetsWholeAndApart(releasedApps().length + unreleasedApps().length)
+})
+
 test('every released app link in the toy box is reachable by keyboard', async ({
   page,
   mountApp,

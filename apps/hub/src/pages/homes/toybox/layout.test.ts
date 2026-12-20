@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { APPS, type AppEntry } from '../../appRegistry.ts'
-import { type Box, layoutToys, toysToPlace } from './layout.ts'
+import { type Box, labelSize, layoutToys, toysToPlace } from './layout.ts'
 import { sceneFor } from './scene.ts'
 import type { ToySize } from './toy.ts'
 import { toyFor } from './toyFor.ts'
@@ -115,6 +115,41 @@ describe('where the toys come to rest', () => {
       }
     })
   }
+
+  for (const { name, width, height, corner } of SIZES) {
+    it(`reserves a whole 44px-tall target for every label on a ${name}`, () => {
+      const apps = [...APPS, ...MORE_APPS]
+      const scene = sceneFor({ width, height }, [corner, TOGGLE])
+      const { places } = layoutToys(
+        toysToPlace(apps, (app) => toyFor(app).toy.size, scene.phone),
+        scene,
+      )
+      for (const place of places) expect(place.label.height, place.id).toBeGreaterThanOrEqual(44)
+    })
+  }
+
+  it('keeps eleven of today’s toys at 0.53 of their size or more on a 390x844 phone', () => {
+    const phone = { width: 390, height: 844 }
+    const toggleAndHint = { x: 16, y: 11, width: 253, height: 86 }
+    const corner = { x: phone.width - 326, y: 16, width: 310, height: 52 }
+    const scene = sceneFor(phone, [corner, toggleAndHint])
+    const { scale } = layoutToys(
+      toysToPlace(APPS, (app) => toyFor(app).toy.size, true),
+      scene,
+    )
+    expect(scale).toBeGreaterThanOrEqual(0.53)
+  })
+
+  it('reserves each label at least the width its pill measures in Caveat', () => {
+    const measured = {
+      phone: { Boids: 54, 'fridge magnets': 102, WOTD: 60, karesansui: 81, 'HEIG - soon': 92 },
+      desktop: { Boids: 57, 'fridge magnets': 112, WOTD: 64, karesansui: 88, 'HEIG - soon': 100 },
+    }
+    for (const [text, width] of Object.entries(measured.phone))
+      expect(labelSize(text, true).width, text).toBeGreaterThanOrEqual(width)
+    for (const [text, width] of Object.entries(measured.desktop))
+      expect(labelSize(text, false).width, text).toBeGreaterThanOrEqual(width)
+  })
 
   it('hangs each label at its own small tilt, as the prototype tags do', () => {
     const scene = sceneFor({ width: 1440, height: 800 }, [SIZES[0]!.corner, TOGGLE])

@@ -442,6 +442,21 @@ export class ToyboxPom extends BasePage {
       for (const other of labels.slice(i + 1)) expect(intersects(label, other)).toBe(false)
   }
 
+  async verifyLabelTargetsWholeAndApart(count: number): Promise<void> {
+    await expect(this.labels()).toHaveCount(count)
+    const screen = this.page.viewportSize()!
+    const labels = await this.boxes(this.labels())
+    for (const [i, label] of labels.entries()) {
+      expect(Math.round(label.height), `label ${i} is a 44px target`).toBeGreaterThanOrEqual(44)
+      expect(label.x, `label ${i} is on screen`).toBeGreaterThanOrEqual(0)
+      expect(label.y, `label ${i} is on screen`).toBeGreaterThanOrEqual(0)
+      expect(label.x + label.width, `label ${i} is on screen`).toBeLessThanOrEqual(screen.width)
+      expect(label.y + label.height, `label ${i} is on screen`).toBeLessThanOrEqual(screen.height)
+      for (const [j, other] of labels.slice(i + 1).entries())
+        expect(intersects(label, other), `labels ${i} and ${i + 1 + j} overlap`).toBe(false)
+    }
+  }
+
   async verifyReachableByKeyboard(names: readonly string[]): Promise<void> {
     const reached: string[] = []
     for (let i = 0; i < names.length * 2 + 8; i++) {
