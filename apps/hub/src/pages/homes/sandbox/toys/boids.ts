@@ -270,7 +270,7 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
       const y = flock.y[i]!
       const surface = surfaceAt(perch)
       if (Math.abs(x - perch.x) <= DROP_REACH && y <= surface) return [perch.x, surface]
-      if (y <= cruise + DROP_REACH) return [perch.x, cruise]
+      if (Math.abs(y - cruise) <= DROP_REACH) return [perch.x, cruise]
       if (world.occupied(x, y) || clearAbove(x, y, cruise)) {
         flock.vx[i] = 0
         return [x, cruise]

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { APPS } from '../../../appRegistry.ts'
 import type { Palette, Slot, World } from '../toy.ts'
-import type { WordmarkSegment } from '../wordmark.ts'
+import { type WordmarkSegment, layoutWordmark } from '../wordmark.ts'
 import { seededRandom } from '../seededRandom.ts'
+import { slotsFor } from '../slots.ts'
 import { type BoidsInstance, createBoidsToy } from './boids.ts'
 
 const CELL = 4
@@ -73,7 +74,7 @@ interface FakeWorldOptions {
   width?: number
   height?: number
   phone?: boolean
-  wordmark?: { segments: WordmarkSegment[]; letters: Box[] }
+  wordmark?: { segments: readonly WordmarkSegment[]; letters: Box[]; fontSize?: number }
 }
 
 const fakeWorld = ({
@@ -85,13 +86,13 @@ const fakeWorld = ({
   const floorY = height - 64
   const columns = width / CELL
   const rows = floorY / CELL
-  const { segments, letters } = wordmark
+  const { segments, letters, fontSize = 100 } = wordmark
   const world: World = {
     width,
     height,
     phone,
     floorY,
-    wordmark: { phone, fontSize: 100, segments, lastBaseline: segments.at(-1)!.baseline },
+    wordmark: { phone, fontSize, segments, lastBaseline: segments.at(-1)!.baseline },
     cell: CELL,
     columns,
     rows,
@@ -116,6 +117,37 @@ const fakeWorld = ({
       for (let x = left; x < right; x += CELL) world.solid[world.cellAt(x, y)] = 1
   return world
 }
+
+const GLYPH_WIDTH = { bold: 0.62, serif: 0.46 }
+const TALL_LETTERS = new Set(['h', 'd', 'f'])
+const onGrid = (value: number): number => Math.round(value / CELL) * CELL
+
+const stageWordmark = (width: number, height: number) => {
+  const layout = layoutWordmark(
+    width,
+    height,
+    (text, style, fontSize) => text.length * GLYPH_WIDTH[style] * fontSize,
+  )
+  const letters = layout.segments.flatMap(({ text, x, baseline, width: wide }) =>
+    [...text].map((letter, i): Box => {
+      const advance = wide / text.length
+      const top = baseline - layout.fontSize * (TALL_LETTERS.has(letter) ? 0.72 : 0.52)
+      const left = x + i * advance + advance * 0.08
+      return [onGrid(left), onGrid(top), onGrid(left + advance * 0.84), onGrid(baseline)]
+    }),
+  )
+  return { ...layout, letters }
+}
+
+const BIRD_REACH = 6
+
+const roomsOfOtherToys = (world: World): Map<string, Box> =>
+  new Map(
+    [...slotsFor(['fridge', 'espy', 'karesansui', 'wotd'], world)].map(([id, { x, y, size }]) => {
+      const halfHeight = id === 'wotd' ? world.wordmark.fontSize * 0.2 : size / 2
+      return [id, [x - size / 2, y - halfHeight, x + size / 2, y + halfHeight]]
+    }),
+  )
 
 const STEP_MS = 1000 / 60
 
@@ -458,6 +490,48 @@ describe('Boids toy', () => {
       expect(instance.state()).toBe('perched')
       for (const bird of instance.birds()) expect(onTopEdge(world, bird)).toBe(true)
       expect(closestPair(instance.birds())).toBeGreaterThanOrEqual(BIRD_WIDTH)
+    }
+  })
+
+  it('landing never enters the rooms of other toys, after a lift from its home, on a desktop and a phone', () => {
+    for (const [width, height] of [
+      [1440, 800],
+      [390, 844],
+    ] as const) {
+      const wordmark = stageWordmark(width, height)
+      const world = fakeWorld({ width, height, phone: wordmark.phone, wordmark })
+      const home = slotsFor(['boids'], world).get('boids')!
+      const instance = createBoidsToy(unitRandom()).create({
+        app: boids,
+        slot: home,
+        world,
+        reducedMotion: false,
+      })
+      const rooms = roomsOfOtherToys(world)
+      const intruders: string[] = []
+      let landed = false
+
+      moveOver(world, home, 0)
+      for (let frame = 0; frame < 900; frame++) {
+        instance.step(frame * STEP_MS, 1)
+        if (instance.state() === 'flying') continue
+        landed = true
+        for (const bird of instance.birds())
+          for (const [id, [left, top, right, bottom]] of rooms)
+            if (
+              bird.x > left - BIRD_REACH &&
+              bird.x < right + BIRD_REACH &&
+              bird.y > top - BIRD_REACH &&
+              bird.y < bottom + BIRD_REACH
+            )
+              intruders.push(
+                `${width}x${height} ${id} frame ${frame} at ${Math.round(bird.x)},${Math.round(bird.y)}`,
+              )
+      }
+
+      expect(landed).toBe(true)
+      expect(intruders.slice(0, 5)).toEqual([])
+      expect(instance.state()).toBe('perched')
     }
   })
 
