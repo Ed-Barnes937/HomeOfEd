@@ -137,7 +137,7 @@ test('the wheel over the row steps focus once per turn', async ({ page, mountApp
 
 const KITE: AppEntry = {
   id: 'kite',
-  name: 'Kites over the windy hilltops',
+  name: 'Kites on the hill',
   status: 'LIVE',
   kind: 'boids',
   href: 'https://kite.homeofed.com',
