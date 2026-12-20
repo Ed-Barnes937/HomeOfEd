@@ -34,7 +34,7 @@ export class ToyboxPom extends BasePage {
   }
 
   static async holdTumbleAtStart(page: Page): Promise<void> {
-    await page.addInitScript(() => {
+    await page.evaluate(() => {
       const animate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')!
         .value as Element['animate']
       Element.prototype.animate = function (...args) {
