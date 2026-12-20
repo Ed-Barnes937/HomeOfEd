@@ -85,7 +85,12 @@ export function createToyMotion({ frames, roomOf, bodies: initial }: ToyMotionOp
       wake()
     },
     drag(id, to) {
-      change(id, (body) => dragTo(body, to))
+      const room = roomOf(id)
+      const held = {
+        x: Math.min(Math.max(to.x, room.x), room.x + room.width),
+        y: Math.min(Math.max(to.y, room.y), room.y + room.height),
+      }
+      change(id, (body) => dragTo(body, held))
     },
     release(id, velocity) {
       if (change(id, (body) => ({ ...body, ...velocity })) && !isResting(bodies.get(id)!)) {

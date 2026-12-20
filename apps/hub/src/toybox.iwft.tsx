@@ -172,6 +172,85 @@ test('a tap on a toy mid-tumble finishes its tumble and opens its card', async (
   await toybox.verifyToyAtRest('Boids')
 })
 
+test('dragging a toy carries it and its link along, opens no card, and Enter still opens it', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+  const before = await toybox.toyPlace('Boids')
+  const by = await toybox.towardsTheMiddle('Boids', 120)
+
+  await toybox.dragToy('Boids', by)
+  await toybox.verifyToyMovedBy('Boids', before, by)
+  await toybox.verifyNoCard()
+  await toybox.pressEnterOnToy('Boids')
+  await toybox.verifyCardOpen()
+})
+
+test('a press that barely moves is a tap and opens the card', async ({ page, mountApp }) => {
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.pressToyBarelyMoving('Boids')
+  await toybox.verifyCardFor(appById('boids')!)
+})
+
+test('a thrown toy glides on past where it was let go, then rests', async ({ page, mountApp }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+  const by = await toybox.towardsTheMiddle('Boids', 100)
+
+  const released = await toybox.throwToy('Boids', by)
+  await toybox.verifyToyGlidedOnPast('Boids', released, by)
+  await toybox.verifyNoCard()
+})
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true })
+
+  test('a toy dragged by a finger moves with it and opens no card', async ({ page, mountApp }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await HomePagePom.givenSavedHome(page, 'toybox')
+    await mountApp()
+    const toybox = new ToyboxPom(page)
+    await toybox.verifyIsShown()
+    const before = await toybox.toyPlace('Boids')
+    const by = await toybox.towardsTheMiddle('Boids', 120)
+
+    await toybox.dragToyByTouch('Boids', by)
+    await toybox.verifyToyMovedBy('Boids', before, by)
+    await toybox.verifyNoCard()
+  })
+})
+
+test('a toy grabbed mid-tumble finishes its tumble and is carried from its resting spot', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyToysStartInTheBox(releasedApps().length)
+  await toybox.pauseTumbleMidway()
+  const spot = await toybox.restingSpot('Boids')
+  const by = { x: 60, y: 40 }
+
+  await toybox.dragToy('Boids', by)
+  await toybox.verifyToyAtRest('Boids')
+  await toybox.verifyToyCarriedFrom('Boids', spot, by)
+  await toybox.verifyNoCard()
+})
+
 test('the open card runs a live preview of the app, which stops when the card closes', async ({
   page,
   mountApp,

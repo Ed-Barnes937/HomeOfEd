@@ -102,6 +102,10 @@
   z-index: 2;
 }
 
+.held {
+  z-index: 5;
+}
+
 .body {
   position: absolute;
   top: 0;
@@ -110,12 +114,17 @@
   border: 0;
   border-radius: 8px;
   background: none;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
   filter: drop-shadow(4px 7px 3px var(--toy-shadow));
 
   &:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 4px;
+  }
+
+  .held & {
+    cursor: grabbing;
   }
 }
 

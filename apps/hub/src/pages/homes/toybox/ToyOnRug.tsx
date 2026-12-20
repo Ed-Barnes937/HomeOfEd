@@ -1,6 +1,7 @@
 import type { AppEntry } from '../../appRegistry.ts'
 import { labelText, type RestingPlace } from './layout.ts'
 import { bodyAt, labelAt, toyAt, type ToyPosition } from './positions.ts'
+import type { ToyMotion } from './motion.ts'
 import { useToyPress } from './press.ts'
 import type { Toy } from './toy.ts'
 import type { ToyKind } from './toyFor.ts'
@@ -13,12 +14,22 @@ interface ToyOnRugProps {
   place: RestingPlace
   position: ToyPosition
   scale: number
+  motion: ToyMotion
   onOpen: (id: string, body: HTMLElement) => void
 }
 
-export function ToyOnRug({ app, toy, kind, place, position, scale, onOpen }: ToyOnRugProps) {
+export function ToyOnRug({
+  app,
+  toy,
+  kind,
+  place,
+  position,
+  scale,
+  motion,
+  onOpen,
+}: ToyOnRugProps) {
   const { Art, size } = toy
-  const press = useToyPress((body) => onOpen(app.id, body))
+  const { held, handlers } = useToyPress((body) => onOpen(app.id, body), { motion, id: app.id })
   const tag = (
     <span className={styles.tag} style={{ rotate: `${place.tilt}deg` }}>
       {labelText(app)}
@@ -26,7 +37,7 @@ export function ToyOnRug({ app, toy, kind, place, position, scale, onOpen }: Toy
   )
   return (
     <div
-      className={`${styles.toy} ${place.nested ? styles.nested : ''}`}
+      className={`${styles.toy} ${place.nested ? styles.nested : ''} ${held ? styles.held : ''}`}
       data-app-id={app.id}
       data-toy={kind}
       style={toyAt(position)}
@@ -38,7 +49,7 @@ export function ToyOnRug({ app, toy, kind, place, position, scale, onOpen }: Toy
         style={bodyAt(size, scale, position)}
         aria-label={`About ${app.name}`}
         aria-haspopup="dialog"
-        {...press}
+        {...handlers}
       >
         <svg className={styles.art} viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true">
           <Art app={app} />

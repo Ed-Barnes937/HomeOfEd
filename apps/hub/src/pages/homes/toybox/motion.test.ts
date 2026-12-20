@@ -131,6 +131,17 @@ describe('the toy box motion loop', () => {
     expect(frames.requested).toBe(0)
   })
 
+  it('holds a dragged toy at the edge of its room when the pointer goes past it', () => {
+    const frames = new FakeFrames()
+    const motion = motionWith(frames)
+
+    motion.grab('silt')
+    motion.drag('silt', { x: -300, y: 2600 })
+    motion.release('silt', { vx: 0, vy: 0, spin: 0 })
+
+    expect(motion.get('silt')).toMatchObject({ x: 0, y: 2000 })
+  })
+
   it('glides a throw to about the same place at 60Hz and 120Hz', () => {
     const landing = (frameMs: number) => {
       const frames = new FakeFrames()
