@@ -16,7 +16,7 @@ interface Sword {
 }
 
 const FULL_SIZE = 90
-const BLADE = 70
+export const BLADE = 70
 const GEM_RISE = 28
 const SEARCH_SPAN = 0.1
 const HIT_HALF_WIDTH = 22
@@ -58,7 +58,7 @@ const fly = (spark: Spark, frames = 1): void => {
   spark.life -= frames
 }
 
-const standOnLetter = (slot: Slot, world: World): Sword => {
+export const standOnLetter = (slot: Slot, world: World): Sword => {
   const { cell } = world
   const half = world.wordmark.fontSize * SEARCH_SPAN
   let top = Infinity

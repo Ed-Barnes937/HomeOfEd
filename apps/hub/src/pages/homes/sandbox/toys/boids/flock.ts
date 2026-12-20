@@ -39,6 +39,10 @@ const FLOOR_CLEARANCE = 6
 const FEELER_SPREAD = 0.7
 const SCATTER_REACH = 160
 const SCATTER_KICK = 6
+const ARRIVED = 1.5
+const LANDING_SPEED = 3.2
+const LANDING_EASE = 0.09
+const LANDING_STEER = 0.2
 
 export const createFlock = (count: number): Flock => ({
   count,
@@ -154,17 +158,24 @@ export function stepFlock(flock: Flock, field: Field, goal: Goal): void {
   }
 }
 
-export function fitAround(flock: Flock, at: { x: number; y: number }, reach: number): void {
-  const { count, x, y } = flock
-  const centre = centreOf(flock)
-  let spread = 0
-  for (let i = 0; i < count; i++)
-    spread = Math.max(spread, Math.abs(x[i]! - centre.x), Math.abs(y[i]! - centre.y))
-  const shrink = spread > reach ? reach / spread : 1
-  for (let i = 0; i < count; i++) {
-    x[i] = at.x + (x[i]! - centre.x) * shrink
-    y[i] = at.y + (y[i]! - centre.y) * shrink
+export function flyTo(flock: Flock, i: number, toX: number, toY: number): boolean {
+  const { x, y, vx, vy } = flock
+  const dx = toX - x[i]!
+  const dy = toY - y[i]!
+  const distance = Math.hypot(dx, dy)
+  if (distance < ARRIVED) {
+    x[i] = toX
+    y[i] = toY
+    vx[i] = 0
+    vy[i] = 0
+    return true
   }
+  const speed = Math.min(LANDING_SPEED, distance * LANDING_EASE)
+  vx[i]! += ((dx / distance) * speed - vx[i]!) * LANDING_STEER
+  vy[i]! += ((dy / distance) * speed - vy[i]!) * LANDING_STEER
+  x[i]! += vx[i]!
+  y[i]! += vy[i]!
+  return false
 }
 
 export function scatter(flock: Flock, fromX: number, fromY: number): void {
