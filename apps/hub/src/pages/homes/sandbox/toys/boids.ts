@@ -164,10 +164,12 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
     const perchPhase = random()
     const placeFor = (count: number): Perch[] =>
       placePerches(world, count, spacing, perchPhase, keepOutOf(world, spacing))
+    const flockSizeFor = (spots: Perch[]): number => Math.min(fullCount, spots.length || fullCount)
     let perches = placeFor(fullCount)
-    const flock = createFlock(perches.length || fullCount)
-    const perched = new Uint8Array(flock.count)
-    const perchOf = new Int16Array(flock.count)
+    const flock = createFlock(fullCount)
+    flock.count = flockSizeFor(perches)
+    const perched = new Uint8Array(fullCount)
+    const perchOf = new Int16Array(fullCount)
     const stepsFor = fixedSteps()
 
     const idleGoal = (): Goal => {
@@ -220,6 +222,14 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
         perched[i] = 1
       }
       state = 'perched'
+    }
+
+    const joinFlock = (bird: number, beside: number): void => {
+      flock.x[bird] = flock.x[beside]!
+      flock.y[bird] = flock.y[beside]!
+      flock.vx[bird] = flock.vx[beside]!
+      flock.vy[bird] = flock.vy[beside]!
+      perched[bird] = 0
     }
 
     const takeOff = (): void => {
@@ -368,8 +378,10 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
 
       resize(next) {
         home = next
-        perches = placeFor(flock.count)
-        if (perches.length > 0) flock.count = Math.min(flock.count, perches.length)
+        perches = placeFor(fullCount)
+        const before = flock.count
+        flock.count = flockSizeFor(perches)
+        for (let i = before; i < flock.count; i++) joinFlock(i, i % before)
         if (perches.length === 0) takeOff()
         else if (state === 'perched' || reducedMotion) settle()
         else if (state === 'landing') assignPerches()

@@ -436,6 +436,31 @@ describe('Boids toy', () => {
     expect(instance.label().x).toBe(156)
   })
 
+  it('grows back to its full flock when a resize that left few perches is undone, perched or flying', () => {
+    for (const lifted of [false, true]) {
+      const world = fakeWorld({ width: 1200, wordmark: ROOMY_WORDMARK })
+      const instance = make(world)
+      if (lifted) {
+        moveOver(world, { x: 600, y: 200 }, 0)
+        run(instance, 0, 300)
+      }
+
+      Object.assign(world, fakeWorld({ width: 1200, wordmark: FEW_PERCHES }))
+      instance.resize(FLOCK_HOME)
+      const few = instance.birds().length
+      Object.assign(world, fakeWorld({ width: 1200, wordmark: ROOMY_WORDMARK }))
+      instance.resize(FLOCK_HOME)
+      run(instance, 300, 12000)
+
+      expect(few).toBeLessThan(38)
+      expect(instance.birds()).toHaveLength(38)
+      expect(birdsDrawn(instance)).toHaveLength(38)
+      expect(instance.state()).toBe('perched')
+      for (const bird of instance.birds()) expect(onTopEdge(world, bird)).toBe(true)
+      expect(closestPair(instance.birds())).toBeGreaterThanOrEqual(BIRD_WIDTH)
+    }
+  })
+
   it('perches on top of sand piled on its letter', () => {
     const world = fakeWorld()
     const instance = make(world)
