@@ -49,16 +49,58 @@ export class ToyboxTorchPom extends BasePage {
 
   async verifyBeamRestsWhereThePrototypeRestsIt(): Promise<void> {
     const rest = this.beamRestingAt()
-    const spots = (await this.floorSpots()).sort(
-      (a, b) => Math.hypot(a.x - rest.x, a.y - rest.y) - Math.hypot(b.x - rest.x, b.y - rest.y),
-    )
-    const near = spots[0]!
-    const far = spots.at(-1)!
-    expect(Math.hypot(near.x - rest.x, near.y - rest.y)).toBeLessThan(140)
-    expect(await this.brightnessAt(near)).toBeGreaterThan((await this.brightnessAt(far)) / 0.7)
+    const spots = await this.floorSpots()
+    await this.page.waitForTimeout(900)
+    const torchlit = await this.brightnessAtEach(spots)
+    await this.page.emulateMedia({ reducedMotion: 'reduce' })
+    const evenlyLit = await this.brightnessAtEach(spots)
+    const lift = spots.map((spot, i) => ({ ...spot, lift: torchlit[i]! / evenlyLit[i]! }))
+    const brightest = lift.reduce((best, spot) => (spot.lift > best.lift ? spot : best))
+    expect(
+      Math.hypot(brightest.x - rest.x, brightest.y - rest.y),
+      `the brightest floor spot (${brightest.x}, ${brightest.y}) from the rest spot (${rest.x}, ${rest.y})`,
+    ).toBeLessThan(60)
   }
 
-  async verifyHintSitsRightByTheToggle(): Promise<void> {
+  async verifyCornerKeepsClearOnlyTheToggleAndTheHint(): Promise<void> {
+    await this.page.evaluate(() => document.fonts.ready.then(() => undefined))
+    const corner = await this.hint().evaluate((hint) => {
+      const toggle = document.querySelector('[aria-label="Toggle light/dark theme"]') as HTMLElement
+      let corner = hint.parentElement!
+      while (!corner.contains(toggle)) corner = corner.parentElement!
+      const box = (element: HTMLElement) => {
+        let [left, top] = [0, 0]
+        for (let at: HTMLElement | null = element; at && at !== corner;) {
+          left += at.offsetLeft
+          top += at.offsetTop
+          at = at.offsetParent as HTMLElement | null
+        }
+        return [left, top, left + element.offsetWidth, top + element.offsetHeight]
+      }
+      const [toggleBox, hintBox] = [box(toggle), box(hint as HTMLElement)]
+      const { width, height } = corner.getBoundingClientRect()
+      return {
+        keptClear: [0, 0, width, height],
+        both: [
+          Math.min(toggleBox[0]!, hintBox[0]!),
+          Math.min(toggleBox[1]!, hintBox[1]!),
+          Math.max(toggleBox[2]!, hintBox[2]!),
+          Math.max(toggleBox[3]!, hintBox[3]!),
+        ],
+        controls: [...corner.querySelectorAll('a[href], button')]
+          .filter((control) => control.checkVisibility({ visibilityProperty: true }))
+          .map((control) => control.getAttribute('aria-label')),
+      }
+    })
+    corner.keptClear.forEach((edge, i) =>
+      expect(
+        Math.abs(edge - corner.both[i]!),
+        'the kept-clear corner against the toggle and the hint',
+      ).toBeLessThanOrEqual(1),
+    )
+    expect(corner.controls, 'the controls in the kept-clear corner').toEqual([
+      'Toggle light/dark theme',
+    ])
     const toggle = (await this.toggle().boundingBox())!
     const hint = (await this.hint().boundingBox())!
     const besideIt = hint.y < toggle.y + toggle.height
@@ -252,6 +294,17 @@ export class ToyboxTorchPom extends BasePage {
   private async brightnessAt(at: Point): Promise<number> {
     const lumas = await this.lumas({ x: at.x - 3, y: at.y - 3, width: 6, height: 6 })
     return lumas.reduce((sum, luma) => sum + luma, 0) / lumas.length
+  }
+
+  private async brightnessAtEach(spots: Point[]): Promise<number[]> {
+    const { width, height } = this.page.viewportSize()!
+    const lumas = await this.lumas({ x: 0, y: 0, width, height })
+    return spots.map((at) => {
+      let sum = 0
+      for (let y = at.y - 3; y < at.y + 3; y++)
+        for (let x = at.x - 3; x < at.x + 3; x++) sum += lumas[y * width + x]!
+      return sum / 36
+    })
   }
 
   private async lumas(clip: Box): Promise<number[]> {

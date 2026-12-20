@@ -20,15 +20,21 @@ test('in the dark a torch beam follows the pointer, with no control pressed', as
   await new ToyboxTorchPom(page).verifyBeamFollowsThePointer()
 })
 
-test('before any pointer the beam rests where the prototype rests it, so the room is readable', async ({
-  page,
-  mountApp,
-}) => {
-  await mountApp()
-  await new ToyboxPom(page).verifyIsShown()
+for (const { name, width, height } of [
+  { name: 'desktop', width: 1440, height: 800 },
+  { name: 'phone', width: 390, height: 844 },
+]) {
+  test(`before any pointer the beam rests where the prototype rests it, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await mountApp()
+    await new ToyboxPom(page).verifyIsShown()
 
-  await new ToyboxTorchPom(page).verifyBeamRestsWhereThePrototypeRestsIt()
-})
+    await new ToyboxTorchPom(page).verifyBeamRestsWhereThePrototypeRestsIt()
+  })
+}
 
 test('there is no Torch button, in the dark or the light', async ({ page, mountApp }) => {
   await mountApp()
@@ -87,7 +93,7 @@ for (const { name, width, height } of [
     await mountApp()
     await new ToyboxPom(page).verifyIsShown()
 
-    await new ToyboxTorchPom(page).verifyHintSitsRightByTheToggle()
+    await new ToyboxTorchPom(page).verifyCornerKeepsClearOnlyTheToggleAndTheHint()
   })
 }
 
