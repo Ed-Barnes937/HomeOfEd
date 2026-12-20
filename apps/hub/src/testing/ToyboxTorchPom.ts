@@ -47,17 +47,23 @@ export class ToyboxTorchPom extends BasePage {
     throw new Error('the light never settled')
   }
 
-  async switchTorchOffByKeyboard(): Promise<void> {
-    const torch = this.torch()
-    await expect(torch).toHaveAttribute('aria-pressed', 'true')
-    await torch.focus()
-    await this.page.keyboard.press('Enter')
-    await expect(torch).toHaveAttribute('aria-pressed', 'false')
+  async verifyBeamRestsWhereThePrototypeRestsIt(): Promise<void> {
+    const rest = this.beamRestingAt()
+    const spots = (await this.floorSpots()).sort(
+      (a, b) => Math.hypot(a.x - rest.x, a.y - rest.y) - Math.hypot(b.x - rest.x, b.y - rest.y),
+    )
+    const near = spots[0]!
+    const far = spots.at(-1)!
+    expect(Math.hypot(near.x - rest.x, near.y - rest.y)).toBeLessThan(140)
+    expect(await this.brightnessAt(near)).toBeGreaterThan((await this.brightnessAt(far)) / 0.7)
   }
 
-  async switchTorchOn(): Promise<void> {
-    await this.torch().click()
-    await expect(this.torch()).toHaveAttribute('aria-pressed', 'true')
+  async verifyHintSitsRightByTheToggle(): Promise<void> {
+    const toggle = (await this.toggle().boundingBox())!
+    const hint = (await this.hint().boundingBox())!
+    const besideIt = hint.y < toggle.y + toggle.height
+    const gap = besideIt ? hint.x - (toggle.x + toggle.width) : hint.y - (toggle.y + toggle.height)
+    expect(gap, 'the space between the toggle and the hint').toBeLessThanOrEqual(24)
   }
 
   async verifyEveryLabelReadsAtLeast(ratio: number): Promise<void> {
@@ -73,12 +79,19 @@ export class ToyboxTorchPom extends BasePage {
   }
 
   async switchToDark(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Toggle light/dark theme' }).click()
+    await this.toggle().click()
     await expect(this.home()).toHaveAttribute('data-theme', 'dark')
   }
 
+  async switchToLight(): Promise<void> {
+    await this.toggle().click()
+    await expect(this.home()).toHaveAttribute('data-theme', 'light')
+  }
+
   async verifyNoTorchButton(): Promise<void> {
-    await expect(this.torch()).toBeHidden()
+    await expect(
+      this.page.getByRole('button', { name: /torch/i, includeHidden: true }),
+    ).toHaveCount(0)
   }
 
   async verifyKeyboardFocusLightsAToyInTheDark(): Promise<void> {
@@ -96,11 +109,9 @@ export class ToyboxTorchPom extends BasePage {
 
   private async brightnessOfChrome(): Promise<number[]> {
     const shell = this.page.locator('[data-shell-corner]').getByRole('link').first()
-    const toggle = this.page.getByRole('button', { name: 'Toggle light/dark theme' })
-    const hint = this.home().getByText('drag the toys about - tap one to play', { exact: true })
     return [
-      await this.brightnessAt(await this.centreOf(toggle)),
-      Math.max(...(await this.lumas((await hint.boundingBox())!))),
+      await this.brightnessAt(await this.centreOf(this.toggle())),
+      Math.max(...(await this.lumas((await this.hint().boundingBox())!))),
       await this.brightnessAt(await this.centreOf(shell)),
     ]
   }
@@ -110,8 +121,12 @@ export class ToyboxTorchPom extends BasePage {
     await this.pointAt({ x: width / 2, y: height - 40 })
   }
 
-  private torch(): Locator {
-    return this.page.getByRole('button', { name: 'Torch', exact: true })
+  private toggle(): Locator {
+    return this.page.getByRole('button', { name: 'Toggle light/dark theme' })
+  }
+
+  private hint(): Locator {
+    return this.home().getByText('drag the toys about - tap one to play', { exact: true })
   }
 
   private async tabTo(target: Locator): Promise<void> {
@@ -144,7 +159,15 @@ export class ToyboxTorchPom extends BasePage {
   }
 
   private async floorSpotsApart(): Promise<[Point, Point]> {
-    const spots = await this.home().evaluate((home, fingertip) => {
+    const spots = await this.floorSpots()
+    for (const spot of spots)
+      for (const away of spots.slice().reverse())
+        if (Math.hypot(spot.x - away.x, spot.y - away.y) > FAR) return [spot, away]
+    throw new Error('no two floor spots far enough apart')
+  }
+
+  private async floorSpots(): Promise<Point[]> {
+    return this.home().evaluate((home, fingertip) => {
       const tappable = [...document.querySelectorAll('a[href], button')].map((element) =>
         element.getBoundingClientRect(),
       )
@@ -165,10 +188,6 @@ export class ToyboxTorchPom extends BasePage {
         }
       return onFloor
     }, FINGERTIP)
-    for (const spot of spots)
-      for (const away of spots.slice().reverse())
-        if (Math.hypot(spot.x - away.x, spot.y - away.y) > FAR) return [spot, away]
-    throw new Error('no two floor spots far enough apart')
   }
 
   private async pointAt(at: Point): Promise<void> {
