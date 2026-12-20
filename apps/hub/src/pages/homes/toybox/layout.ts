@@ -45,9 +45,13 @@ const CANDIDATES = 32
 const SETTLE_AFTER = 150
 const PROBE_TRIES = 8000
 const PRECISION = 0.01
+const STEP_UP = 0.01
+const STEPS_UP = 3
 const MIN_SCALE = 0.3
 const SEED = 0x70b0c5
 const SEEDS = 12
+const ROOMY_ENOUGH = 0.6
+const ROW_SLACK = 12
 const LABEL_TARGET = 44
 const CAPITAL_EM = 0.6
 const LETTER_EM = 0.42
@@ -165,6 +169,21 @@ function roominess(place: RestingPlace, floor: Box, taken: readonly Box[]): numb
   return taken.reduce((least, box) => Math.min(least, distance(unit, box)), edge * 1.5)
 }
 
+interface Candidate {
+  place: RestingPlace
+  room: number
+}
+
+function tightest(candidates: readonly Candidate[]): RestingPlace {
+  return candidates.reduce((best, next) => (next.room < best.room ? next : best)).place
+}
+
+function roomyEnough(candidates: readonly Candidate[], random: () => number): Candidate {
+  const most = Math.max(...candidates.map((candidate) => candidate.room))
+  const roomy = candidates.filter((candidate) => candidate.room >= most * ROOMY_ENOUGH)
+  return roomy[Math.floor(random() * roomy.length)]!
+}
+
 function attempt(
   toys: readonly ToyToPlace[],
   scene: Scene,
@@ -182,6 +201,10 @@ function attempt(
   const order = [...toys].sort(
     (a, b) => Number(b.nest) - Number(a.nest) || footprint(b) - footprint(a),
   )
+  const feet: number[] = []
+  const foot = (place: RestingPlace) => place.label.y + place.label.height
+  const inRow = (place: RestingPlace) =>
+    feet.filter((other) => Math.abs(other - foot(place)) <= ROW_SLACK).length >= 2
   let nested = false
 
   for (const toy of order) {
@@ -206,10 +229,9 @@ function attempt(
 
     if (!place) {
       const obstacles = [...taken, scene.box]
-      let best: { place: RestingPlace; room: number } | null = null
-      let found = 0
-      for (let i = 0; i < TRIES && found < CANDIDATES && work.tries < work.limit; i++) {
-        if (found > 0 && i >= SETTLE_AFTER) break
+      const candidates: Candidate[] = []
+      for (let i = 0; i < TRIES && candidates.length < CANDIDATES && work.tries < work.limit; i++) {
+        if (candidates.length > 0 && i >= SETTLE_AFTER) break
         work.tries++
         const rotation = (random() * 2 - 1) * MAX_TILT
         const art = rotatedBounds(scaled.width, scaled.height, rotation)
@@ -218,14 +240,12 @@ function attempt(
         const x = scene.floor.x + unitWidth / 2 + random() * (scene.floor.width - unitWidth)
         const y = scene.floor.y + art.height / 2 + random() * (scene.floor.height - unitHeight)
         const candidate = placeAt(toy, { x, y }, art, toy.label, rotation, false)
-        if (!fits(candidate, scene.floor, obstacles)) continue
-        found++
-        const room = roominess(candidate, scene.floor, obstacles)
-        if (!best || (tight ? room < best.room : room > best.room))
-          best = { place: candidate, room }
+        if (!fits(candidate, scene.floor, obstacles) || (!scene.phone && inRow(candidate))) continue
+        candidates.push({ place: candidate, room: roominess(candidate, scene.floor, obstacles) })
       }
-      if (!best) return null
-      place = best.place
+      if (candidates.length === 0) return null
+      place = tight ? tightest(candidates) : roomyEnough(candidates, random).place
+      feet.push(foot(place))
     }
 
     taken.push(place.toy, place.label)
@@ -264,6 +284,13 @@ export function layoutToys(toys: readonly ToyToPlace[], scene: Scene): LaidOutTo
     const places = settleAt(toys, scene, scale, work)
     if (places) settled = { scale, places }
     else tooBig = scale
+  }
+  const bisected = settled.scale
+  for (let step = 1; settled.places && step <= STEPS_UP; step++) {
+    const scale = bisected + step * STEP_UP
+    if (scale >= scene.baseScale) break
+    const places = settleAt(toys, scene, scale, work)
+    if (places) settled = { scale, places }
   }
   if (settled.places) return { scale: settled.scale, places: settled.places, tries: work.tries }
   const scale = MIN_SCALE
