@@ -88,6 +88,7 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
     let perches: Perch[] = []
     let idleSteps = 0
     let seenMovedAt = world.pointer.movedAt
+    const perchPhase = random()
     const stepsFor = fixedSteps()
 
     const idleGoal = (): Goal => {
@@ -143,7 +144,7 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
     }
 
     const placeAndSettle = (): void => {
-      perches = placePerches(world, flock.count, spacing, random)
+      perches = placePerches(world, flock.count, spacing, perchPhase)
       if (perches.length > 0) settle()
     }
 
@@ -178,8 +179,9 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
       if (waiting === 0) state = 'perched'
     }
 
-    const stayPerched = (): void => {
-      for (let i = 0; i < flock.count; i++) flock.y[i] = surfaceAt(perches[perchOf[i]!]!)
+    const sitOnSurface = (): void => {
+      for (let i = 0; i < flock.count; i++)
+        if (perched[i]) flock.y[i] = surfaceAt(perches[perchOf[i]!]!)
     }
 
     seed(flock, home, world, random)
@@ -192,12 +194,14 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
 
       state: () => state,
 
-      birds: () =>
-        Array.from({ length: flock.count }, (_, i) => ({
+      birds: () => {
+        sitOnSurface()
+        return Array.from({ length: flock.count }, (_, i) => ({
           x: flock.x[i]!,
           y: flock.y[i]!,
           perched: perched[i] === 1,
-        })),
+        }))
+      },
 
       step(now, frames) {
         if (world.pointer.movedAt !== seenMovedAt) {
@@ -208,11 +212,11 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
           frame++
           if (state === 'flying') fly(now)
           else if (state === 'landing') land()
-          else stayPerched()
         }
       },
 
       draw(ctx, palette) {
+        sitOnSurface()
         ctx.fillStyle = palette.fg
         drawBirds(ctx, flock, perched, scale)
       },
@@ -232,7 +236,7 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
 
       resize(next) {
         home = next
-        perches = placePerches(world, flock.count, spacing, random)
+        perches = placePerches(world, flock.count, spacing, perchPhase)
         if (perches.length === 0) takeOff()
         else if (state === 'perched' || reducedMotion) settle()
         else if (state === 'landing') assignPerches()

@@ -43,12 +43,11 @@ export function placePerches(
   field: PerchField,
   count: number,
   spacing: number,
-  random: () => number,
+  phase: number,
 ): Perch[] {
   const edges = topEdges(field)
   if (edges.length === 0 || count === 0) return []
   const stride = edges.length / Math.min(count, edges.length)
-  const phase = random()
   const perches: Perch[] = []
   const roomy = (edge: Perch): boolean =>
     perches.every((perch) => Math.hypot(perch.x - edge.x, perch.y - edge.y) >= spacing)

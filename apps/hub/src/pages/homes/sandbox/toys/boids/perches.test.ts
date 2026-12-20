@@ -75,14 +75,11 @@ const isSolid = (field: PerchField, x: number, y: number): boolean =>
 const within = (perch: Perch, [left, top, right, bottom]: Box): boolean =>
   perch.x >= left && perch.x < right && perch.y >= top && perch.y < bottom
 
-const random = (seed: string): (() => number) => {
-  const next = seededRandom(seed)
-  return () => next(0, 1)
-}
+const phaseOf = (seed: string): number => seededRandom(seed)(0, 1)
 
 describe('placePerches', () => {
   it('puts every perch on the top edge of a letter, never on the floor of a letter hole', () => {
-    const perches = placePerches(desktop, 38, 12, random('perches'))
+    const perches = placePerches(desktop, 38, 12, phaseOf('perches'))
 
     expect(perches).toHaveLength(38)
     for (const perch of perches) {
@@ -95,7 +92,7 @@ describe('placePerches', () => {
 
   it('keeps every two perches at least a bird apart', () => {
     for (const seed of ['a', 'b', 'c', 'd', 'e']) {
-      const perches = placePerches(desktop, 38, 12, random(seed))
+      const perches = placePerches(desktop, 38, 12, phaseOf(seed))
       for (const [i, a] of perches.entries())
         for (const b of perches.slice(i + 1))
           expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(12)
@@ -103,7 +100,7 @@ describe('placePerches', () => {
   })
 
   it('spreads the birds along every letter', () => {
-    const perches = placePerches(desktop, 38, 12, random('perches'))
+    const perches = placePerches(desktop, 38, 12, phaseOf('perches'))
 
     for (const letter of [H, O, M, E, D])
       expect(
@@ -111,15 +108,15 @@ describe('placePerches', () => {
       ).toBeGreaterThan(1)
   })
 
-  it('places the same perches for the same seed, and others for another seed', () => {
-    const once = placePerches(desktop, 38, 12, random('one'))
+  it('places the same perches for the same phase, and others for another phase', () => {
+    const once = placePerches(desktop, 38, 12, phaseOf('one'))
 
-    expect(placePerches(desktop, 38, 12, random('one'))).toEqual(once)
-    expect(placePerches(desktop, 38, 12, random('two'))).not.toEqual(once)
+    expect(placePerches(desktop, 38, 12, phaseOf('one'))).toEqual(once)
+    expect(placePerches(desktop, 38, 12, phaseOf('two'))).not.toEqual(once)
   })
 
   it('perches on the tops of both lines of a two-line wordmark', () => {
-    const perches = placePerches(phone, 22, 10, random('phone'))
+    const perches = placePerches(phone, 22, 10, phaseOf('phone'))
 
     expect(perches).toHaveLength(22)
     expect(perches.filter((perch) => perch.y < 260).length).toBeGreaterThan(4)
@@ -133,7 +130,7 @@ describe('placePerches', () => {
   it('gives fewer perches than birds when the letters have no room for them all', () => {
     const narrow = fieldOf(400, 400, [segment('i', 100, 40, 300)], [[100, 200, 140, 300]])
 
-    const perches = placePerches(narrow, 22, 12, random('narrow'))
+    const perches = placePerches(narrow, 22, 12, phaseOf('narrow'))
 
     expect(perches.length).toBeGreaterThan(0)
     expect(perches.length).toBeLessThanOrEqual(4)
@@ -142,6 +139,6 @@ describe('placePerches', () => {
   it('has no perches without a wordmark', () => {
     const blank = { ...desktop, wordmark: { ...desktop.wordmark, segments: [] } }
 
-    expect(placePerches(blank, 38, 12, random('blank'))).toEqual([])
+    expect(placePerches(blank, 38, 12, phaseOf('blank'))).toEqual([])
   })
 })

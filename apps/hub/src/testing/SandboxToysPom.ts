@@ -18,6 +18,8 @@ const SAND_GRAINS = ['#d4934f', '#a9682b', '#e2ad6c']
 const BIRD_AREA = { least: 8, most: 80 }
 const SPOUT_REACH = 24
 const FLOCK_AT_LEAST = 20
+const STIR_FROM = { x: 0.3, y: 0.66 }
+const STIR_TO = { x: 0.7, y: 0.66 }
 
 type Poke = { at: Point; crowdBefore: number }
 type Blob = { x: number; y: number; area: number }
@@ -43,15 +45,15 @@ export class SandboxToysPom extends SandboxPom {
     await expect(label).toBeVisible()
     const box = (await label.boundingBox())!
     const guess = { x: box.x + box.width / 2, y: box.y + box.height + BOIDS_LABEL_LIFT }
-    const at = await this.nearestInk(guess, FLOCK_SEARCH)
-    const crowdBefore = await this.inkWithin(at, CROWD_REACH)
-    await this.page.mouse.click(at.x, at.y)
+    const at = await this.nearestBird(guess, FLOCK_SEARCH)
+    const crowdBefore = await this.birdsWithin(at, CROWD_REACH)
+    await this.page.touchscreen.tap(at.x, at.y)
     return { at, crowdBefore }
   }
 
   async verifyFlockScatteredFrom({ at, crowdBefore }: Poke): Promise<void> {
-    expect(crowdBefore).toBeGreaterThan(0)
-    await expect.poll(() => this.inkWithin(at, CROWD_REACH)).toBeLessThan(crowdBefore / 2)
+    expect(crowdBefore).toBeGreaterThan(1)
+    await expect.poll(() => this.birdsWithin(at, CROWD_REACH)).toBeLessThan(crowdBefore / 2)
   }
 
   async sandPixels(): Promise<number> {
@@ -164,10 +166,13 @@ export class SandboxToysPom extends SandboxPom {
       .toBeGreaterThan(FLOCK_AT_LEAST)
   }
 
-  async verifyBirdsFly(): Promise<void> {
+  async verifyBirdsFlyWhenStirred(): Promise<void> {
     await this.waitForSettledStage()
     const label = this.page.getByRole('link', { name: 'Boids', exact: true })
     const before = await label.boundingBox()
+    const { width, height } = this.page.viewportSize()!
+    await this.page.mouse.move(width * STIR_FROM.x, height * STIR_FROM.y)
+    await this.page.mouse.move(width * STIR_TO.x, height * STIR_TO.y, { steps: 8 })
     await expect.poll(() => label.boundingBox()).not.toEqual(before)
   }
 
@@ -218,43 +223,27 @@ export class SandboxToysPom extends SandboxPom {
     })
   }
 
-  private inkPoints(around: Point, reach: number): Promise<Point[]> {
-    return this.page.evaluate(
-      ({ around, reach }) => {
-        const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
-        const scale = canvas.width / canvas.getBoundingClientRect().width
-        const left = Math.max(0, Math.round((around.x - reach) * scale))
-        const top = Math.max(0, Math.round((around.y - reach) * scale))
-        const size = Math.round(reach * 2 * scale)
-        const { data, width, height } = canvas.getContext('2d')!.getImageData(left, top, size, size)
-        const ink: Point[] = []
-        for (let y = 0; y < height; y++)
-          for (let x = 0; x < width; x++) {
-            const i = (y * width + x) * 4
-            if (data[i + 3] === 255 && data[i]! < 90 && data[i + 1]! < 90 && data[i + 2]! < 90)
-              ink.push({ x: (left + x) / scale, y: (top + y) / scale })
-          }
-        return ink
-      },
-      { around, reach },
+  private async birdBlobs(): Promise<Blob[]> {
+    return (await this.inkBlobs()).filter(
+      ({ area }) => area >= BIRD_AREA.least && area <= BIRD_AREA.most,
     )
   }
 
-  private async nearestInk(around: Point, reach: number): Promise<Point> {
-    const ink = await this.page.evaluate(
+  private async nearestBird(around: Point, reach: number): Promise<Point> {
+    const distance = (p: Point) => Math.hypot(p.x - around.x, p.y - around.y)
+    const birds = await this.page.evaluate(
       (points) =>
         points.filter(({ x, y }) => document.elementFromPoint(x, y)?.tagName === 'CANVAS'),
-      await this.inkPoints(around, reach),
+      (await this.birdBlobs()).filter((bird) => distance(bird) < reach),
     )
-    expect(ink.length).toBeGreaterThan(0)
-    const distance = (p: Point) => Math.hypot(p.x - around.x, p.y - around.y)
-    const nearest = ink.reduce((best, p) => (distance(p) < distance(best) ? p : best))
+    expect(birds.length).toBeGreaterThan(0)
+    const nearest = birds.reduce((best, p) => (distance(p) < distance(best) ? p : best))
     return { x: Math.round(nearest.x), y: Math.round(nearest.y) }
   }
 
-  private async inkWithin(at: Point, reach: number): Promise<number> {
-    const ink = await this.inkPoints(at, reach)
-    return ink.filter((p) => Math.hypot(p.x - at.x, p.y - at.y) < reach).length
+  private async birdsWithin(at: Point, reach: number): Promise<number> {
+    const birds = await this.birdBlobs()
+    return birds.filter((bird) => Math.hypot(bird.x - at.x, bird.y - at.y) < reach).length
   }
 
   private async siltSpout(): Promise<Point> {
