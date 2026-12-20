@@ -176,6 +176,7 @@ test('a tap on a toy mid-tumble finishes its tumble and opens its card', async (
   mountApp,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await ToyboxPom.holdTumbleAtStart(page)
   await HomePagePom.givenSavedHome(page, 'toybox')
   await mountApp()
   const toybox = new ToyboxPom(page)
@@ -293,6 +294,7 @@ test('a toy grabbed mid-tumble finishes its tumble and is carried from its resti
   mountApp,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await ToyboxPom.holdTumbleAtStart(page)
   await HomePagePom.givenSavedHome(page, 'toybox')
   await mountApp()
   const toybox = new ToyboxPom(page)
@@ -370,6 +372,7 @@ for (const { name, width, height } of SIZES) {
   }) => {
     await page.setViewportSize({ width, height })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await ToyboxPom.holdTumbleAtStart(page)
     await HomePagePom.givenSavedHome(page, 'toybox')
     await mountApp()
     const toybox = new ToyboxPom(page)
