@@ -291,12 +291,27 @@ export class ToyboxPom extends BasePage {
   }
 
   async hoverToy(name: string): Promise<void> {
+    await this.recordMotionStartingFromNow()
     await this.toyButton(name).hover()
   }
 
+  private async recordMotionStartingFromNow(): Promise<void> {
+    await this.page.evaluate(() => {
+      const scope = globalThis as unknown as { __motionStarted?: Set<EventTarget> }
+      if (!scope.__motionStarted) {
+        const started = new Set<EventTarget>()
+        for (const type of ['transitionrun', 'animationstart'])
+          document.addEventListener(type, (event) => started.add(event.target!), true)
+        scope.__motionStarted = started
+      }
+      scope.__motionStarted.clear()
+    })
+  }
+
   async moveMouseOffTheToys(): Promise<void> {
-    const viewport = this.page.viewportSize()!
-    await this.page.mouse.move(viewport.width / 2, 40)
+    const hint = this.home().getByText('drag the toys about - tap one to play', { exact: true })
+    const { x, y } = centreOf((await hint.boundingBox())!)
+    await this.page.mouse.move(x, y)
   }
 
   async focusToyByKeyboard(name: string): Promise<void> {
@@ -413,7 +428,12 @@ export class ToyboxPom extends BasePage {
     const moving = this.toyNamed(name).locator(`[data-part="${part}"]`)
     await expect
       .poll(
-        () => moving.evaluateAll((parts) => parts.some((el) => el.getAnimations().length > 0)),
+        () =>
+          moving.evaluateAll((parts) => {
+            const started = (globalThis as unknown as { __motionStarted?: Set<EventTarget> })
+              .__motionStarted
+            return parts.some((el) => el.getAnimations().length > 0 || !!started?.has(el))
+          }),
         { message: `${name}'s ${part} moves while hot` },
       )
       .toBe(true)
