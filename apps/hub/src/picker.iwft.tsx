@@ -13,14 +13,14 @@ test('choosing a home swaps it in place, and the choice survives a remount', asy
   await root.markThePageAsLoaded()
 
   await root.openHomePicker()
-  await root.chooseHome('Toy box')
-  await root.verifyHomeIsShown('test-toybox')
+  await root.chooseHome('Console')
+  await root.verifyHomeIsShown('test-console')
   await root.verifyPageWasNotReloaded()
 
   await root.openWhosPlayingChip('Sign in')
   await root.verifyOnAccountPage()
   await root.goBackInHistory()
-  await root.verifyHomeIsShown('test-toybox')
+  await root.verifyHomeIsShown('test-console')
 })
 
 test('the picker lists every registered home and marks the current one for a screen reader', async ({

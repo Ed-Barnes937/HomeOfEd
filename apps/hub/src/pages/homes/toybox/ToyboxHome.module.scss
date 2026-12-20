@@ -1,0 +1,106 @@
+.toybox {
+  --floor: #d7b48a;
+  --toy-shadow: rgba(60, 35, 15, 0.42);
+  --paper: #fbf6ea;
+  --tag-ink: #3a2e27;
+  --tag-hole: #b08a5c;
+  --soon-ink: #8a7d70;
+  --focus: #c07a35;
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--floor);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &[data-theme='dark'] {
+    --floor: #3a2e26;
+    --toy-shadow: rgba(0, 0, 0, 0.6);
+    --paper: #ece2cd;
+  }
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.toys {
+  position: absolute;
+  inset: 0;
+}
+
+.toy {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+.body {
+  position: absolute;
+  top: 0;
+  left: 0;
+  filter: drop-shadow(4px 7px 3px var(--toy-shadow));
+}
+
+.art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border-radius: 6px;
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+  }
+}
+
+.tag {
+  position: relative;
+  padding: 3px 10px 3px 16px;
+  border-radius: 2px 6px 6px 2px;
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%);
+  background: var(--paper);
+  color: var(--tag-ink);
+  font:
+    700 17px/1.05 'Caveat',
+    cursive;
+  white-space: nowrap;
+  filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.3));
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 2.5px);
+    left: 6px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--tag-hole);
+  }
+
+  @media (max-width: 760px) {
+    font-size: 15px;
+  }
+}
+
+.soon .tag {
+  color: var(--soon-ink);
+}
