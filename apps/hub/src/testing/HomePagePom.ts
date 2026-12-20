@@ -4,7 +4,7 @@ import { expect } from '@playwright/experimental-ct-react'
 import type { Locator, Page } from '@playwright/test'
 
 import type { AppEntry } from '../pages/appRegistry.ts'
-import { EXTRA_APPS_KEY, HOME_CHOSEN_KEY } from './homeFixture.ts'
+import { EXTRA_APPS_KEY, HOME_CHOSEN_KEY, LAST_OPENED_KEY } from './homeFixture.ts'
 
 /** What one preview canvas is showing: how much is painted, and what. */
 type PreviewSignature = { painted: number; checksum: number }
@@ -43,6 +43,17 @@ export class HomePagePom extends BasePage {
     )
   }
 
+  static async givenOpenedDaysAgo(page: Page, app: AppEntry, days: number): Promise<void> {
+    await page.evaluate(
+      ({ key, id, daysAgo }) => {
+        ;(globalThis as unknown as Record<string, unknown>)[key] = {
+          [id]: Date.now() - daysAgo * 24 * 60 * 60 * 1000,
+        }
+      },
+      { key: LAST_OPENED_KEY, id: app.id, daysAgo: days },
+    )
+  }
+
   static async givenAnotherApp(page: Page, app: AppEntry): Promise<void> {
     await page.evaluate(
       ({ key, value }) => {
@@ -51,6 +62,11 @@ export class HomePagePom extends BasePage {
       },
       { key: EXTRA_APPS_KEY, value: app },
     )
+  }
+
+  /** Before clicking: links record the click but stay on the page, so the session carries on. */
+  static async givenLinksStayOnThePage(page: Page): Promise<void> {
+    await page.evaluate(() => document.addEventListener('click', (event) => event.preventDefault()))
   }
 
   static collectPageErrors(page: Page): Error[] {
@@ -68,6 +84,18 @@ export class HomePagePom extends BasePage {
 
   async verifyPolishHomeIsShown(): Promise<void> {
     await expect(this.page.locator('[data-home="polish"]')).toBeVisible()
+  }
+
+  async followLinkTo(app: AppEntry): Promise<void> {
+    await this.page.locator(`a[href="${app.href}"]:visible`).first().click()
+  }
+
+  async followPlayLinkTo(app: AppEntry): Promise<void> {
+    await this.page.getByRole('link', { name: `Play ${app.name}` }).click()
+  }
+
+  async followLinkInNewTabTo(app: AppEntry): Promise<void> {
+    await this.page.locator(`a[href="${app.href}"]:visible`).first().click({ button: 'middle' })
   }
 
   async openHomePicker(): Promise<void> {

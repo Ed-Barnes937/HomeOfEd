@@ -158,6 +158,13 @@ describe('last opened', () => {
     expect(build().orderByLastOpened(apps).map((app) => app.id)).toEqual(['silt', 'boop', 'fleet', 'heig'])
   })
 
+  it('reads back the time an app was stamped, and nothing for an app never stamped', () => {
+    const prefs = build()
+    prefs.stamp('boop', 200)
+    expect(prefs.lastOpened('boop')).toBe(200)
+    expect(prefs.lastOpened('silt')).toBeUndefined()
+  })
+
   it('moves an app to the front when it is stamped again', () => {
     const prefs = build()
     prefs.stamp('silt', 100)

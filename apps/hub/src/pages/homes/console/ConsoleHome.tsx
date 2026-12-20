@@ -11,6 +11,8 @@ import {
 import { appDates } from '../../appDates.ts'
 import type { AppEntry } from '../../appRegistry.ts'
 import { pillFor } from '../../pillFor.ts'
+import { useHomePreferences } from '../../../features/homePreferences/HomePreferencesProvider.tsx'
+import { timeAgo } from '../../../features/account/timeAgo.ts'
 import { useApps } from '../../useApps.ts'
 import type { Theme } from '../../useColourTheme.ts'
 import type { HomeProps } from '../homes.ts'
@@ -98,11 +100,14 @@ function useFittedName(name: { current: HTMLElement | null }, appId: string, lay
 }
 
 export default function ConsoleHome({ theme, setTheme }: HomeProps) {
-  const apps = useApps()
+  const preferences = useHomePreferences()
+  const registry = useApps()
+  const [apps] = useState(() => preferences.orderByLastOpened(registry))
   const [focus, dispatch] = useReducer(moveFocus, apps.length, initialFocus)
   const focused = apps[focus.index]!
   const released = focused.href !== null
   const now = new Date()
+  const lastOpened = preferences.lastOpened(focused.id)
 
   const homeRef = useRef<HTMLElement>(null)
   const rowRef = useRef<HTMLElement>(null)
@@ -265,7 +270,12 @@ export default function ConsoleHome({ theme, setTheme }: HomeProps) {
         </button>
       </header>
 
-      <section className={styles.hero} data-hero="" data-soon={released ? undefined : ''}>
+      <section
+        className={styles.hero}
+        data-hero=""
+        data-soon={released ? undefined : ''}
+        data-carry-on={lastOpened === undefined ? undefined : ''}
+      >
         <div className={styles.text}>
           {!released && <p className={styles.chip}>Shh... it&apos;s asleep</p>}
           <h1 key={focused.id} ref={nameRef} className={styles.name}>
@@ -273,6 +283,9 @@ export default function ConsoleHome({ theme, setTheme }: HomeProps) {
             {!released && <small aria-hidden="true">coming soon</small>}
           </h1>
           <p className={styles.blurb}>{focused.blurb}</p>
+          {lastOpened !== undefined && (
+            <p className={styles.carryOn}>Carry on, {timeAgo(lastOpened, now.getTime())}</p>
+          )}
           {focused.href ? (
             <a
               ref={playRef}

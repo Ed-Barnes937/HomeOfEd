@@ -50,6 +50,30 @@ export class ConsolePom {
     }
   }
 
+  async verifyCarryOn(text: string): Promise<void> {
+    await expect(this.hero().getByText(/^Carry on/)).toHaveText(text)
+  }
+
+  async verifyHeroClearOfTheTileRow(): Promise<void> {
+    await expect(async () => {
+      const row = (await this.row().boundingBox())!
+      const window = (await this.hero().locator('[data-hero-window]').boundingBox())!
+      expect(window.height).toBeGreaterThan(200)
+      for (const part of [this.hero().getByRole('heading'), this.hero().getByText(/^Carry on/)]) {
+        const box = (await part.boundingBox())!
+        expect(box.y + box.height).toBeLessThanOrEqual(row.y + 1)
+      }
+    }).toPass()
+  }
+
+  async verifyNoCarryOn(): Promise<void> {
+    await expect(this.hero().getByText(/^Carry on/)).toHaveCount(0)
+  }
+
+  async releaseKeyboardFocusToTheHome(): Promise<void> {
+    await this.page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  }
+
   async press(key: string): Promise<void> {
     await this.page.keyboard.press(key)
   }
