@@ -1,6 +1,6 @@
 import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
-import type { Locator, Page } from '@playwright/test'
+import type { CDPSession, Locator, Page } from '@playwright/test'
 
 type Box = { x: number; y: number; width: number; height: number }
 
@@ -14,6 +14,8 @@ type Centres = Record<string, Point>
 const centreOf = (box: Box): Point => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
 
 export class ToyboxPom extends BasePage {
+  private finger: CDPSession | undefined
+
   static async countScheduledMotion(page: Page): Promise<() => Promise<number>> {
     await page.evaluate(() => {
       const scope = globalThis as unknown as { __scheduled: number }
@@ -288,6 +290,129 @@ export class ToyboxPom extends BasePage {
     expect(running).toBe(0)
   }
 
+  async hoverToy(name: string): Promise<void> {
+    await this.toyButton(name).hover()
+  }
+
+  async moveMouseOffTheToys(): Promise<void> {
+    const viewport = this.page.viewportSize()!
+    await this.page.mouse.move(viewport.width / 2, 40)
+  }
+
+  async focusToyByKeyboard(name: string): Promise<void> {
+    const toy = this.toyButton(name)
+    for (let i = 0; i < 60 && !(await toy.evaluate((el) => el === document.activeElement)); i++)
+      await this.page.keyboard.press('Tab')
+    await expect(toy).toBeFocused()
+  }
+
+  async tabAwayFrom(name: string): Promise<void> {
+    const toy = this.toyNamed(name)
+    for (let i = 0; i < 4 && (await toy.evaluate((el) => el.contains(document.activeElement))); i++)
+      await this.page.keyboard.press('Tab')
+    expect(await toy.evaluate((el) => el.contains(document.activeElement))).toBe(false)
+  }
+
+  async verifyHot(name: string, hot: boolean): Promise<void> {
+    const toy = this.toyNamed(name)
+    if (hot) await expect(toy).toHaveAttribute('data-hot', '')
+    else await expect(toy).not.toHaveAttribute('data-hot')
+  }
+
+  async verifyPartReacts(name: string, part: string): Promise<void> {
+    const moving = this.toyNamed(name).locator(`[data-part="${part}"]`)
+    await expect
+      .poll(
+        () => moving.evaluateAll((parts) => parts.some((el) => el.getAnimations().length > 0)),
+        { message: `${name}'s ${part} moves while hot` },
+      )
+      .toBe(true)
+  }
+
+  async verifyNoReactionRunning(): Promise<void> {
+    const running = await this.apps().evaluate((apps) =>
+      [...apps.querySelectorAll('[data-app-id] [data-part]')].flatMap((part) =>
+        part
+          .getAnimations()
+          .filter((animation) => animation.playState !== 'finished')
+          .map(() => part.getAttribute('data-part')),
+      ),
+    )
+    expect(running.filter((part) => part !== 'bird')).toEqual([])
+  }
+
+  async verifyPartLoopsEvery(name: string, part: string, periods: number[]): Promise<void> {
+    const looping = this.toyNamed(name).locator(`[data-part="${part}"]`)
+    await expect
+      .poll(() =>
+        looping.evaluateAll((parts) =>
+          parts
+            .flatMap((el) => el.getAnimations())
+            .map((animation) => animation.effect!.getTiming())
+            .filter((timing) => timing.iterations === Infinity)
+            .map((timing) => Number(timing.duration))
+            .sort((a, b) => a - b),
+        ),
+      )
+      .toEqual(periods)
+  }
+
+  async verifyPartStill(name: string, part: string): Promise<void> {
+    const still = this.toyNamed(name).locator(`[data-part="${part}"]`)
+    await expect
+      .poll(() =>
+        still.evaluateAll(
+          (parts) =>
+            parts
+              .flatMap((el) => el.getAnimations())
+              .filter((animation) => animation.playState !== 'finished').length,
+        ),
+      )
+      .toBe(0)
+  }
+
+  async verifyPartKeepsMoving(name: string, part: string): Promise<void> {
+    await this.verifyKeepsMoving(this.toyNamed(name).locator(`[data-part="${part}"]`), name, part)
+  }
+
+  async verifyPartDrawn(name: string, part: string, drawn: boolean): Promise<void> {
+    await expect(this.toyNamed(name).locator(`[data-part="${part}"]`)).toHaveCount(drawn ? 1 : 0)
+  }
+
+  async verifyCardToyKeepsMoving(part: string): Promise<void> {
+    await this.verifyKeepsMoving(this.card().locator(`[data-part="${part}"]`), 'the card', part)
+  }
+
+  async verifyCardToyDrawnStill(part: string): Promise<void> {
+    await expect(this.card().locator(`[data-part="${part}"]`)).toHaveCount(1)
+    expect(
+      await this.card().evaluate(
+        (card) =>
+          card
+            .getAnimations({ subtree: true })
+            .filter((animation) => animation.playState !== 'finished').length,
+      ),
+    ).toBe(0)
+  }
+
+  private async verifyKeepsMoving(moving: Locator, name: string, part: string): Promise<void> {
+    await expect
+      .poll(
+        () =>
+          moving.evaluateAll(
+            (parts) =>
+              parts.length > 0 &&
+              parts.every((el) =>
+                el
+                  .getAnimations({ subtree: true })
+                  .some((animation) => animation.effect?.getTiming().iterations === Infinity),
+              ),
+          ),
+        { message: `${name}'s ${part} keeps moving while hot` },
+      )
+      .toBe(true)
+  }
+
   async toyPlace(name: string): Promise<{ body: Point; label: Point }> {
     const toy = this.toyNamed(name)
     return {
@@ -330,6 +455,21 @@ export class ToyboxPom extends BasePage {
     await this.page.waitForTimeout(150)
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await touch.detach()
+  }
+
+  async pressToyByTouch(name: string): Promise<void> {
+    const from = (await this.toyPlace(name)).body
+    this.finger = await this.page.context().newCDPSession(this.page)
+    await this.finger.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: from.x, y: from.y, id: 1 }],
+    })
+  }
+
+  async liftFinger(): Promise<void> {
+    await this.finger!.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await this.finger!.detach()
+    this.finger = undefined
   }
 
   async dragToyLabelOnto(name: string, other: string): Promise<void> {

@@ -23,7 +23,7 @@ describe("boop's toy", () => {
   })
 
   it('has four pads, red, yellow, blue and pink, each a part of its own', () => {
-    const pads = drawn().match(/<g data-part="pad">.*?<\/g>/g) ?? []
+    const pads = drawn().match(/<g data-part="pad"[^>]*>.*?<\/g>/g) ?? []
     expect(pads).toHaveLength(4)
     expect(pads.map((pad) => pad.match(/fill="(#[0-9a-f]{6})"/g)?.[1])).toEqual([
       'fill="#e0533f"',

@@ -30,9 +30,9 @@ describe("boing's toy", () => {
 
   it('tilts the barrel behind its wheel and rests the marble beside it, each a part of its own', () => {
     const markup = drawn()
-    const barrel = markup.indexOf('<g data-part="barrel">')
+    const barrel = markup.indexOf('<g data-part="barrel"')
     const wheel = markup.indexOf('<circle cx="80" cy="110" r="22"')
-    const marble = markup.indexOf('<g data-part="marble">')
+    const marble = markup.indexOf('<g data-part="marble"')
     expect(barrel).toBeGreaterThan(0)
     expect(wheel).toBeGreaterThan(barrel)
     expect(marble).toBeGreaterThan(wheel)

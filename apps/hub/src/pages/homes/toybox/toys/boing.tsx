@@ -1,11 +1,12 @@
 import { useId } from 'react'
 
 import { INK, stroke } from '../ink.ts'
-import type { Toy } from '../toy.ts'
+import type { Toy, ToyArtProps } from '../toy.ts'
+import styles from './boing.module.scss'
 
-function Barrel() {
+function Barrel({ hot }: { hot: boolean }) {
   return (
-    <g data-part="barrel">
+    <g data-part="barrel" className={hot ? `${styles.barrel} ${styles.hot}` : styles.barrel}>
       <g transform="rotate(-28 78 90)">
         <rect x="58" y="76" width="96" height="28" rx="12" fill="#45405a" {...stroke()} />
         <rect x="140" y="71" width="18" height="38" rx="6" fill="#5a5474" {...stroke()} />
@@ -17,10 +18,10 @@ function Barrel() {
   )
 }
 
-function Marble() {
+function Marble({ hot }: { hot: boolean }) {
   const glass = useId()
   return (
-    <g data-part="marble">
+    <g data-part="marble" className={hot ? `${styles.marble} ${styles.hot}` : styles.marble}>
       <defs>
         <radialGradient id={glass} cx=".35" cy=".32" r=".75">
           <stop offset="0" stopColor="#f2fbff" />
@@ -46,13 +47,13 @@ function Marble() {
   )
 }
 
-function CannonAndMarble() {
+function CannonAndMarble({ hot = false }: ToyArtProps) {
   return (
     <>
       <ellipse cx="88" cy="131" rx="58" ry="3" fill={INK} opacity=".12" />
       <path d="M38 124 L58 86 L106 86 L120 124 Z" fill="#b5653b" {...stroke()} />
       <path d="M48 116 L112 116" stroke="#8c4a29" strokeWidth="2" />
-      <Barrel />
+      <Barrel hot={hot} />
       <circle cx="80" cy="110" r="22" fill="#d9a441" {...stroke()} />
       <circle cx="80" cy="110" r="15" fill="#b5653b" {...stroke(1.4)} />
       <path
@@ -63,7 +64,7 @@ function CannonAndMarble() {
       <circle cx="80" cy="110" r="5" fill="#5a5474" {...stroke(1.4)} />
       <circle cx="138" cy="125" r="7" fill="#7fc49a" {...stroke(1.6)} />
       <circle cx="136" cy="122" r="2" fill="#fff" opacity=".8" />
-      <Marble />
+      <Marble hot={hot} />
     </>
   )
 }

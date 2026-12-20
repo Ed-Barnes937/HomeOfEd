@@ -39,7 +39,7 @@ export function ToyCard({ app, toy, theme, onClose }: ToyCardProps) {
       <div className={styles.scrim} onClick={close} />
       <div className={styles.card} data-toy-card-body="">
         <svg className={styles.pic} viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true">
-          <Art app={app} />
+          <Art app={app} hot />
         </svg>
         <p className={styles.meta}>
           {app.href && <small>{new URL(app.href).host}</small>}
