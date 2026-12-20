@@ -274,6 +274,22 @@ test.describe('on a touch screen', () => {
     await toybox.verifyToyMovedBy('Boids', before, by)
     await toybox.verifyNoCard()
   })
+
+  test('a toy pressed by a finger is hot while held, and not once the finger lifts', async ({
+    page,
+    mountApp,
+  }) => {
+    await HomePagePom.givenSavedHome(page, 'toybox')
+    await mountApp()
+    const toybox = new ToyboxPom(page)
+    await toybox.verifyIsShown()
+    await toybox.verifyHot('Silt', false)
+
+    await toybox.pressToyByTouch('Silt')
+    await toybox.verifyHot('Silt', true)
+    await toybox.liftFinger()
+    await toybox.verifyHot('Silt', false)
+  })
 })
 
 test('a toy grabbed mid-tumble finishes its tumble and is carried from its resting spot', async ({
@@ -371,6 +387,22 @@ test('a toy is hot while hovered or focused by keyboard, and leaving ends it', a
   await toybox.verifyHot('boing', true)
   await toybox.tabAwayFrom('boing')
   await toybox.verifyHot('boing', false)
+})
+
+test('a toy clicked open by mouse is not hot once its card is closed by mouse and the pointer leaves', async ({
+  page,
+  mountApp,
+}) => {
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.openCardByTapping('Silt')
+  await toybox.tapOutsideTheCard()
+  await toybox.verifyNoCard()
+  await toybox.moveMouseOffTheToys()
+  await toybox.verifyHot('Silt', false)
 })
 
 test('hovering Silt rattles its jar, and hovering boing tips its barrel and rolls its marble, each going still after', async ({

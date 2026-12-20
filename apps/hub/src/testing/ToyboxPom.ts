@@ -1,6 +1,6 @@
 import { BasePage } from '@hoe/test-kit'
 import { expect } from '@playwright/experimental-ct-react'
-import type { Locator, Page } from '@playwright/test'
+import type { CDPSession, Locator, Page } from '@playwright/test'
 
 type Box = { x: number; y: number; width: number; height: number }
 
@@ -14,6 +14,8 @@ type Centres = Record<string, Point>
 const centreOf = (box: Box): Point => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
 
 export class ToyboxPom extends BasePage {
+  private finger: CDPSession | undefined
+
   static async countScheduledMotion(page: Page): Promise<() => Promise<number>> {
     await page.evaluate(() => {
       const scope = globalThis as unknown as { __scheduled: number }
@@ -453,6 +455,21 @@ export class ToyboxPom extends BasePage {
     await this.page.waitForTimeout(150)
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await touch.detach()
+  }
+
+  async pressToyByTouch(name: string): Promise<void> {
+    const from = (await this.toyPlace(name)).body
+    this.finger = await this.page.context().newCDPSession(this.page)
+    await this.finger.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: from.x, y: from.y, id: 1 }],
+    })
+  }
+
+  async liftFinger(): Promise<void> {
+    await this.finger!.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await this.finger!.detach()
+    this.finger = undefined
   }
 
   async dragToyLabelOnto(name: string, other: string): Promise<void> {
