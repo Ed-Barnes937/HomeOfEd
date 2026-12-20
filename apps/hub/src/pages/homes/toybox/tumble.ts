@@ -11,20 +11,25 @@ export interface TumbleStep {
   duration: number
 }
 
-const FIRST_DELAY = 250
+const FIRST_DELAY = 325
 const STAGGER = 75
 const DURATION = 950
+const FADE = 200
 const SPIN = -160
 const SHRINK = 0.4
-const SEEN_BY = 0.35
 export const TUMBLE_EASING = 'cubic-bezier(0.18, 0.95, 0.3, 1.12)'
 
 export function tumbleOut(layout: ToyLayout, mouth: Point): TumbleStep[] {
-  return layout.places.flatMap((place, i) =>
-    place.nested
-      ? []
-      : [{ id: place.id, from: mouth, delay: FIRST_DELAY + i * STAGGER, duration: DURATION }],
-  )
+  const fromMouth = (place: Point) => Math.hypot(place.x - mouth.x, place.y - mouth.y)
+  return layout.places
+    .filter((place) => !place.nested)
+    .sort((a, b) => fromMouth(a) - fromMouth(b))
+    .map((place, i) => ({
+      id: place.id,
+      from: mouth,
+      delay: FIRST_DELAY + i * STAGGER,
+      duration: DURATION,
+    }))
 }
 
 export function tumbleKeyframes(step: TumbleStep, rest: Pick<ToyPosition, 'x' | 'y'>): Keyframe[] {
@@ -32,15 +37,20 @@ export function tumbleKeyframes(step: TumbleStep, rest: Pick<ToyPosition, 'x' | 
     {
       offset: 0,
       transform: `translate(${step.from.x}px, ${step.from.y}px) rotate(${SPIN}deg) scale(${SHRINK})`,
-      opacity: 0,
+      easing: TUMBLE_EASING,
     },
-    { offset: SEEN_BY, opacity: 1 },
+    { offset: 0, opacity: 0, easing: 'ease' },
+    { offset: FADE / step.duration, opacity: 1 },
     {
       offset: 1,
       transform: `translate(${rest.x}px, ${rest.y}px) rotate(0deg) scale(1)`,
       opacity: 1,
     },
   ]
+}
+
+export function tumbleTiming(step: TumbleStep): KeyframeAnimationOptions {
+  return { delay: step.delay, duration: step.duration, fill: 'backwards' }
 }
 
 export function prefersReducedMotion(): boolean {
@@ -66,14 +76,7 @@ export function useTumble(
       const toy = toys.current!.querySelector<HTMLElement>(`[data-app-id="${CSS.escape(step.id)}"]`)
       const rest = layout.places.find((place) => place.id === step.id)
       if (!toy || !rest) return []
-      return [
-        toy.animate(tumbleKeyframes(step, rest), {
-          delay: step.delay,
-          duration: step.duration,
-          easing: TUMBLE_EASING,
-          fill: 'backwards',
-        }),
-      ]
+      return [toy.animate(tumbleKeyframes(step, rest), tumbleTiming(step))]
     })
     return () => running.forEach((animation) => animation.cancel())
   }, [toys, layout, mouth])
