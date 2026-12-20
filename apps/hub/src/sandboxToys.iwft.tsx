@@ -36,6 +36,24 @@ test('Boids keeps its label link, now drawn by its own toy', async ({ page, moun
   await sandbox.verifyToyLink('Boids', 'https://boids.homeofed.com', 'bespoke')
 })
 
+for (const [width, height, flock] of [
+  [1440, 800, 38],
+  [390, 844, 22],
+]) {
+  test(`under reduced motion the whole Boids flock sits perched on the wordmark at ${width}x${height}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width: width!, height: height! })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await HomePagePom.givenSavedHome(page, 'sandbox')
+    await mountApp()
+    const sandbox = new SandboxToysPom(page)
+
+    await sandbox.verifyWholeFlockPerchedOnWordmark(flock!)
+  })
+}
+
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true })
 

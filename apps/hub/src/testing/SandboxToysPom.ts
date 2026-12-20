@@ -1,5 +1,6 @@
 import { expect } from '@playwright/experimental-ct-react'
 
+import { APPS } from '../pages/appRegistry.ts'
 import { SandboxPom } from './SandboxPom.ts'
 
 type Point = { x: number; y: number }
@@ -20,6 +21,7 @@ const SPOUT_REACH = 24
 const FLOCK_AT_LEAST = 20
 const STIR_FROM = { x: 0.3, y: 0.66 }
 const STIR_TO = { x: 0.7, y: 0.66 }
+const LETTER_BELOW_BIRD = 16
 
 type Poke = { at: Point; crowdBefore: number }
 type Blob = { x: number; y: number; area: number }
@@ -52,6 +54,7 @@ export class SandboxToysPom extends SandboxPom {
   }
 
   async verifyFlockScatteredFrom({ at, crowdBefore }: Poke): Promise<void> {
+    await this.verifyBlurb(APPS.find((app) => app.id === 'boids')!.blurb)
     expect(crowdBefore).toBeGreaterThan(1)
     await expect.poll(() => this.birdsWithin(at, CROWD_REACH)).toBeLessThan(crowdBefore / 2)
   }
@@ -164,6 +167,32 @@ export class SandboxToysPom extends SandboxPom {
     await expect
       .poll(async () => birds(await this.inkBlobs()) - birdsBefore)
       .toBeGreaterThan(FLOCK_AT_LEAST)
+  }
+
+  async verifyWholeFlockPerchedOnWordmark(flock: number): Promise<void> {
+    await this.waitForSettledStage()
+    const birds = await this.birdBlobs()
+    const onLetters = await this.page.evaluate(
+      ({ birds, reach }) => {
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-home="sandbox"] canvas')!
+        const scale = canvas.width / canvas.getBoundingClientRect().width
+        const ctx = canvas.getContext('2d')!
+        const pixel = (x: number, y: number) =>
+          ctx.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data
+        const ink = (x: number, y: number) => {
+          const [r, g, b, a] = pixel(x, y)
+          return a === 255 && ((r! < 90 && g! < 90 && b! < 90) || (r! > 150 && b! < 90))
+        }
+        return birds.filter(({ x, y }) => {
+          let below = y
+          while (below < y + reach && ink(x, below)) below += 0.5
+          while (below < y + reach && !ink(x, below)) below += 0.5
+          return below < y + reach
+        }).length
+      },
+      { birds, reach: LETTER_BELOW_BIRD },
+    )
+    expect(onLetters).toBeGreaterThanOrEqual(flock)
   }
 
   async verifyBirdsFlyWhenStirred(): Promise<void> {
