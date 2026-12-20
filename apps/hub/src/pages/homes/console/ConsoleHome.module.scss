@@ -11,15 +11,15 @@
   --pill-ink: #3a332c;
   --win-mix: #fbf6ec;
   --win-amt: 20%;
-  --tile-c: var(--c);
-  --decor: linear-gradient(transparent, transparent);
+  --chrome: #efe6d8;
 
+  position: relative;
   display: grid;
   grid-template-rows: var(--bar) minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
-  background: var(--decor), var(--tile-c);
+  background: var(--chrome);
   color: var(--ink);
   font-family: 'Fredoka', 'Space Grotesk', system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
@@ -30,24 +30,48 @@
     --pill-ink: #f1e8da;
     --win-mix: #1b1c18;
     --win-amt: 26%;
+    --chrome: #1f1e1a;
+  }
+}
+
+.backdrops {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.backdrop {
+  --tile-c: var(--c);
+  --decor: linear-gradient(transparent, transparent);
+
+  position: absolute;
+  inset: 0;
+  background: var(--decor), var(--tile-c);
+  opacity: 0;
+
+  &[data-on] {
+    opacity: 1;
+  }
+
+  [data-theme='dark'] & {
     --tile-c: color-mix(in oklab, var(--c) 72%, #0d0c0a);
   }
 }
 
-.console[data-skin='boids'] {
+.backdrop[data-skin='boids'] {
   --decor:
     radial-gradient(ellipse 80px 28px at 78% 12%, rgba(255, 255, 255, 0.5) 96%, transparent),
     radial-gradient(ellipse 50px 20px at 70% 14%, rgba(255, 255, 255, 0.5) 96%, transparent),
     radial-gradient(ellipse 140px 40px at 6% 60%, rgba(255, 255, 255, 0.3) 96%, transparent);
 }
 
-.console[data-skin='fridge'] {
+.backdrop[data-skin='fridge'] {
   --decor:
     radial-gradient(circle at 94% 8%, rgba(255, 255, 255, 0.18) 0 90px, transparent 91px),
     radial-gradient(circle at 3% 70%, rgba(255, 255, 255, 0.14) 0 120px, transparent 121px);
 }
 
-.console[data-skin='wotd'] {
+.backdrop[data-skin='wotd'] {
   --decor: repeating-conic-gradient(
     from 0deg at 50% 40%,
     rgba(255, 255, 255, 0.18) 0 5deg,
@@ -55,14 +79,14 @@
   );
 }
 
-.console[data-skin='espy'] {
+.backdrop[data-skin='espy'] {
   --decor:
     radial-gradient(circle at 92% 10%, rgba(70, 15, 45, 0.18) 0 60px, transparent 61px),
     radial-gradient(circle at 84% 20%, rgba(70, 15, 45, 0.18) 0 14px, transparent 15px),
     radial-gradient(circle at 4% 64%, rgba(255, 255, 255, 0.2) 0 90px, transparent 91px);
 }
 
-.console[data-skin='karesansui'] {
+.backdrop[data-skin='karesansui'] {
   --decor: repeating-radial-gradient(
     circle at 100% 100%,
     rgba(255, 255, 255, 0.13) 0 4px,
@@ -70,7 +94,7 @@
   );
 }
 
-.console[data-skin='boop'] {
+.backdrop[data-skin='boop'] {
   --decor:
     radial-gradient(circle at 4% 6%, #ff7a6b 0 18%, transparent 46%),
     radial-gradient(circle at 98% 10%, #ffc93c 0 18%, transparent 44%),
@@ -78,38 +102,41 @@
     radial-gradient(circle at 100% 100%, #ff8fc4 0 16%, transparent 42%);
 }
 
-.console[data-skin='silt'] {
+.backdrop[data-skin='silt'] {
   --decor:
     radial-gradient(ellipse 120% 30% at 20% 104%, rgba(255, 255, 255, 0.28) 0 60%, transparent 61%),
     radial-gradient(ellipse 90% 24% at 92% 106%, rgba(120, 70, 20, 0.18) 0 60%, transparent 61%),
     radial-gradient(circle at 90% 12%, rgba(255, 250, 230, 0.5) 0 40px, transparent 41px);
 }
 
-.console[data-skin='armoury'] {
+.backdrop[data-skin='armoury'] {
   --decor:
     radial-gradient(circle at 88% 10%, #f6c94f 0 3px, transparent 4px),
     radial-gradient(circle at 80% 18%, #f6c94f 0 2px, transparent 3px),
     radial-gradient(circle at 8% 70%, #f6c94f 0 2.5px, transparent 3.5px),
     radial-gradient(circle at 16% 78%, #f6c94f 0 1.5px, transparent 2.5px),
     radial-gradient(circle at 50% 0%, rgba(246, 201, 79, 0.25), transparent 60%);
+}
+
+.console[data-skin='armoury'] {
   --btn: #f6c94f;
   --btn-ink: #4a2a78;
 }
 
-.console[data-skin='fleet'] {
+.backdrop[data-skin='fleet'] {
   --decor:
     radial-gradient(circle, rgba(255, 255, 255, 0.9) 0 1.3px, transparent 2px) 0 0 / 53px 61px,
     radial-gradient(circle, rgba(255, 255, 255, 0.5) 0 1px, transparent 1.6px) 21px 33px / 37px 43px,
     radial-gradient(circle at 94% 22%, #e0573a 0 46px, transparent 47px);
 }
 
-.console[data-skin='boing'] {
+.backdrop[data-skin='boing'] {
   --decor:
     radial-gradient(circle, rgba(255, 138, 61, 0.95) 0 8px, transparent 9px) 0 0 / 96px 96px,
     radial-gradient(circle, rgba(255, 255, 255, 0.2) 0 5px, transparent 6px) 48px 48px / 96px 96px;
 }
 
-.console[data-skin='heig'] {
+.backdrop[data-skin='heig'] {
   --decor:
     radial-gradient(
       circle at calc(88% + 14px) calc(14% - 10px),
@@ -128,9 +155,34 @@
 }
 
 .bar {
+  z-index: 2;
   display: flex;
   align-items: center;
+  gap: 12px;
   padding: 0 var(--side);
+}
+
+.toggle {
+  position: absolute;
+  top: calc(100% + 16px);
+  right: calc(var(--side) + 16px);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pill-bg);
+  color: var(--pill-ink);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 .mark {
@@ -292,11 +344,26 @@
     height: 44px;
   }
 
+  &[data-down] {
+    box-shadow:
+      0 2px 0 color-mix(in oklab, var(--c) 42%, #000),
+      0 8px 14px -8px rgba(0, 0, 0, 0.5);
+  }
+
   [data-soon] & {
     background: color-mix(in oklab, var(--c) 40%, #fffaf0);
     box-shadow: 0 8px 0 color-mix(in oklab, var(--c) 50%, #000);
     cursor: default;
   }
+}
+
+.ring {
+  position: absolute;
+  inset: -5px;
+  border: 5px solid var(--btn, #fffaf0);
+  border-radius: 50px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .shelf {
@@ -349,9 +416,6 @@
     0 0 0 3px rgba(255, 250, 240, 0.55),
     0 8px 0 rgba(0, 0, 0, 0.14);
   filter: saturate(0.9);
-  transition:
-    transform 0.5s var(--spring),
-    box-shadow 0.3s ease;
 
   .tile[aria-current='true'] & {
     box-shadow:
@@ -403,7 +467,6 @@
   font-weight: 600;
   white-space: nowrap;
   opacity: 0.85;
-  transition: transform 0.5s var(--spring);
 
   .tile[aria-current='true'] & {
     font-weight: 700;
@@ -417,6 +480,17 @@
     --bar: 104px;
     --side: 56px;
     --tile: 168px;
+  }
+
+  .toggle {
+    position: static;
+    width: 58px;
+    height: 58px;
+
+    svg {
+      width: 28px;
+      height: 28px;
+    }
   }
 
   .mark {
@@ -496,5 +570,139 @@
 @media (min-width: 900px) and (max-height: 720px) {
   .console {
     --tile: 140px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .console {
+    transition: color 0.4s ease;
+  }
+
+  .backdrop {
+    transition: opacity 0.55s ease;
+  }
+
+  .name {
+    animation: pop 0.55s var(--spring);
+    transition: color 0.4s ease;
+  }
+
+  .window {
+    transition:
+      transform 0.55s var(--spring),
+      background 0.5s ease,
+      box-shadow 0.5s ease;
+
+    &:is(a):active {
+      transform: scale(0.97);
+      transition-duration: 0.08s;
+    }
+  }
+
+  [data-poked] {
+    animation: pop 0.55s var(--spring);
+  }
+
+  .play {
+    transition:
+      transform 0.55s var(--spring),
+      box-shadow 0.2s ease,
+      background 0.4s ease,
+      color 0.4s ease;
+
+    &[data-down],
+    &:is(a):active {
+      transform: translateY(6px) scale(0.92);
+      transition-duration: 0.08s;
+    }
+  }
+
+  .ring {
+    animation: ring 1.5s ease-out 2;
+  }
+
+  .square {
+    transition:
+      transform 0.5s var(--spring),
+      box-shadow 0.3s ease,
+      filter 0.3s ease;
+
+    .tile:active & {
+      transform: scale(0.9);
+      transition-duration: 0.08s;
+    }
+
+    .tile[aria-current='true']:active & {
+      transform: translateY(2px) scale(1.04);
+    }
+  }
+
+  .label {
+    transition:
+      transform 0.5s var(--spring),
+      opacity 0.3s;
+  }
+
+  .console[data-arriving] {
+    .hero {
+      animation:
+        rise 0.7s var(--spring) backwards,
+        appear 0.4s ease backwards;
+    }
+
+    .play {
+      animation: grow 0.55s var(--spring) 0.35s backwards;
+    }
+
+    .tile {
+      --arrive: calc(var(--i) * 45ms + 0.15s);
+
+      animation:
+        slide 0.7s var(--spring) var(--arrive) backwards,
+        appear 0.4s ease var(--arrive) backwards;
+    }
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0.2;
+    transform: scale(0.82) translateY(8px);
+  }
+}
+
+@keyframes ring {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.2, 1.4);
+  }
+}
+
+@keyframes rise {
+  0% {
+    transform: translateY(24px);
+  }
+}
+
+@keyframes appear {
+  0% {
+    opacity: 0;
+  }
+}
+
+@keyframes grow {
+  0% {
+    transform: scale(0.3);
+  }
+}
+
+@keyframes slide {
+  0% {
+    transform: translateX(80px);
   }
 }

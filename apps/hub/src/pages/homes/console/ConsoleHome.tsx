@@ -14,7 +14,7 @@ import { pillFor } from '../../pillFor.ts'
 import { useApps } from '../../useApps.ts'
 import type { Theme } from '../../useColourTheme.ts'
 import type { HomeProps } from '../homes.ts'
-import { MoonIcon, PlayIcon, SleepyFace } from './ConsoleArt.tsx'
+import { MoonIcon, PlayIcon, SleepyFace, SunIcon } from './ConsoleArt.tsx'
 import styles from './ConsoleHome.module.scss'
 import { fittedNameSize, largestNameSize } from './fitName.ts'
 import { type FocusMove, initialFocus, moveFocus } from './focus.ts'
@@ -34,6 +34,8 @@ const KEY_MOVES: Record<string, FocusMove> = {
 }
 
 const RELAYOUT_MS = 200
+const SQUASH_MS = 160
+const ARRIVAL_MS = 1400
 const PILL_TEXT = { new: 'New', updated: 'Updated' } as const
 
 const isWide = (): boolean => window.matchMedia(WIDE).matches
@@ -43,6 +45,16 @@ const prefersReducedMotion = (): boolean =>
 function screenColours(app: AppEntry): CSSProperties {
   const look = lookFor(app)
   return { '--c': look.c, '--ink': look.ink } as CSSProperties
+}
+
+function useArriving(): boolean {
+  const [arriving, setArriving] = useState(() => !prefersReducedMotion())
+  useEffect(() => {
+    if (!arriving) return
+    const timer = setTimeout(() => setArriving(false), ARRIVAL_MS)
+    return () => clearTimeout(timer)
+  }, [arriving])
+  return arriving
 }
 
 function windowColours(app: AppEntry, theme: Theme): CSSProperties {
@@ -85,7 +97,7 @@ function useFittedName(name: { current: HTMLElement | null }, appId: string, lay
   }, [name, appId, layout])
 }
 
-export default function ConsoleHome({ theme }: HomeProps) {
+export default function ConsoleHome({ theme, setTheme }: HomeProps) {
   const apps = useApps()
   const [focus, dispatch] = useReducer(moveFocus, apps.length, initialFocus)
   const focused = apps[focus.index]!
@@ -101,6 +113,10 @@ export default function ConsoleHome({ theme }: HomeProps) {
   const shownIndex = useRef(focus.index)
   const followingRow = useRef(false)
   const steeringUntil = useRef(0)
+  const squashTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const [squashed, setSquashed] = useState(false)
+  const [sleepyPokes, setSleepyPokes] = useState(0)
+  const arriving = useArriving()
 
   const layout = useLayoutKey()
   useFittedName(nameRef, focused.id, layout)
@@ -142,11 +158,31 @@ export default function ConsoleHome({ theme }: HomeProps) {
       }
       if ((event.key === 'Enter' || event.key === ' ') && !target.closest('a[href], button')) {
         event.preventDefault()
-        playRef.current?.click()
+        launch()
       }
     }
+    const launch = () => {
+      const play = playRef.current
+      if (!play) {
+        setSleepyPokes((pokes) => pokes + 1)
+        return
+      }
+      if (prefersReducedMotion()) {
+        play.click()
+        return
+      }
+      setSquashed(true)
+      clearTimeout(squashTimer.current)
+      squashTimer.current = setTimeout(() => {
+        setSquashed(false)
+        play.click()
+      }, SQUASH_MS)
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      clearTimeout(squashTimer.current)
+      window.removeEventListener('keydown', onKey)
+    }
   }, [])
 
   useEffect(() => {
@@ -200,18 +236,38 @@ export default function ConsoleHome({ theme }: HomeProps) {
       data-theme={theme}
       data-home="console"
       data-skin={focused.id}
+      data-arriving={arriving ? '' : undefined}
       style={screenColours(focused)}
     >
+      <div className={styles.backdrops} aria-hidden="true">
+        {apps.map((app, i) => (
+          <span
+            key={app.id}
+            className={styles.backdrop}
+            data-skin={app.id}
+            data-on={i === focus.index ? '' : undefined}
+            style={{ '--c': lookFor(app).c } as CSSProperties}
+          />
+        ))}
+      </div>
       <header className={styles.bar}>
         <span className={styles.mark} aria-label="home of ed">
           home <i>of</i> ed
         </span>
+        <button
+          type="button"
+          className={styles.toggle}
+          aria-label="Toggle light/dark theme"
+          onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        >
+          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+        </button>
       </header>
 
       <section className={styles.hero} data-hero="" data-soon={released ? undefined : ''}>
         <div className={styles.text}>
           {!released && <p className={styles.chip}>Shh... it&apos;s asleep</p>}
-          <h1 ref={nameRef} className={styles.name}>
+          <h1 key={focused.id} ref={nameRef} className={styles.name}>
             {focused.name}
             {!released && <small aria-hidden="true">coming soon</small>}
           </h1>
@@ -222,7 +278,9 @@ export default function ConsoleHome({ theme }: HomeProps) {
               className={styles.play}
               href={focused.href}
               aria-label={`Play ${focused.name}`}
+              data-down={squashed ? '' : undefined}
             >
+              <span key={focused.id} className={styles.ring} aria-hidden="true" />
               <PlayIcon />
               Play
             </a>
@@ -246,7 +304,11 @@ export default function ConsoleHome({ theme }: HomeProps) {
           </a>
         ) : (
           <div className={styles.window} data-hero-window="">
-            <span className={styles.snooze}>
+            <span
+              key={sleepyPokes}
+              className={styles.snooze}
+              data-poked={sleepyPokes > 0 ? '' : undefined}
+            >
               <SleepyFace snoring />
             </span>
           </div>
@@ -259,7 +321,7 @@ export default function ConsoleHome({ theme }: HomeProps) {
             const pill = pillFor(appDates(app.pkg), now)
             const shared = {
               className: styles.tile,
-              style: windowColours(app, theme),
+              style: { ...windowColours(app, theme), '--i': i } as CSSProperties,
               'data-app': app.id,
               'aria-current': i === focus.index ? ('true' as const) : undefined,
               ref: (el: HTMLElement | null) => {

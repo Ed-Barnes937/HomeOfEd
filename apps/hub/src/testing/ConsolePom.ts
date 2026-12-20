@@ -3,8 +3,35 @@ import type { Locator, Page } from '@playwright/test'
 
 import type { AppEntry } from '../pages/appRegistry.ts'
 
+type CanvasSignature = { painted: number; checksum: number }
+
 export class ConsolePom {
   constructor(private readonly page: Page) {}
+
+  static async countScheduled(
+    page: Page,
+  ): Promise<() => Promise<{ frames: number; intervals: number }>> {
+    await page.evaluate(() => {
+      const scope = globalThis as unknown as { __scheduled: { frames: number; intervals: number } }
+      scope.__scheduled = { frames: 0, intervals: 0 }
+      const request = window.requestAnimationFrame.bind(window)
+      const every = window.setInterval.bind(window)
+      window.requestAnimationFrame = (callback) => {
+        scope.__scheduled.frames += 1
+        return request(callback)
+      }
+      window.setInterval = ((...args: Parameters<typeof setInterval>) => {
+        scope.__scheduled.intervals += 1
+        return every(...args)
+      }) as typeof setInterval
+    })
+    return () =>
+      page.evaluate(
+        () =>
+          (globalThis as unknown as { __scheduled: { frames: number; intervals: number } })
+            .__scheduled,
+      )
+  }
 
   async verifyIsShown(): Promise<void> {
     await expect(this.home()).toBeVisible()
@@ -125,8 +152,86 @@ export class ConsolePom {
     await expect(this.tile(app).getByText(other, { exact: true })).toHaveCount(0)
   }
 
+  async verifyNothingAnimates(): Promise<void> {
+    const running = await this.page.evaluate(() =>
+      document.getAnimations().map((animation) => (animation.effect as KeyframeEffect).target),
+    )
+    expect(running).toEqual([])
+  }
+
+  async verifyPreviewsSettledAndPainted(): Promise<void> {
+    await this.waitForPaintedPreviews()
+    const before = await this.canvasSignatures()
+    await this.page.waitForTimeout(400)
+    expect(await this.canvasSignatures()).toEqual(before)
+  }
+
+  async verifyThemeToggleRepaints(): Promise<void> {
+    await this.waitForPaintedPreviews()
+    const before = await this.canvasSignatures()
+    await this.page.getByRole('button', { name: 'Toggle light/dark theme' }).click()
+    await expect
+      .poll(async () => (await this.canvasSignatures()).map((s) => s.checksum))
+      .not.toEqual(before.map((s) => s.checksum))
+    const repainted = await this.canvasSignatures()
+    await this.page.waitForTimeout(400)
+    expect(await this.canvasSignatures()).toEqual(repainted)
+  }
+
+  async verifyHeroPreviewMoves(): Promise<void> {
+    await this.waitForPaintedPreviews()
+    const hero = async () => (await this.canvasSignatures(this.hero()))[0]
+    const before = await hero()
+    await expect.poll(hero, { timeout: 5000 }).not.toEqual(before)
+  }
+
+  async verifyScreenCrossfades(): Promise<void> {
+    await expect
+      .poll(() =>
+        this.page.evaluate(() =>
+          document
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation instanceof CSSTransition && animation.transitionProperty === 'opacity',
+            ),
+        ),
+      )
+      .toBe(true)
+  }
+
+  private async waitForPaintedPreviews(): Promise<void> {
+    await this.page.evaluate(() => document.fonts.ready.then(() => undefined))
+    await expect(async () => {
+      const signatures = await this.canvasSignatures()
+      expect(signatures.length).toBeGreaterThan(1)
+      expect(signatures.every((s) => s.painted > 0)).toBe(true)
+    }).toPass()
+  }
+
+  private canvasSignatures(within: Locator = this.home()): Promise<CanvasSignature[]> {
+    return within.evaluate((root) =>
+      Array.from(root.querySelectorAll<HTMLCanvasElement>('canvas[data-kind]')).map((cv) => {
+        const ctx = cv.getContext('2d')
+        if (!ctx || cv.width === 0 || cv.height === 0) return { painted: 0, checksum: 0 }
+        const { data } = ctx.getImageData(0, 0, cv.width, cv.height)
+        let painted = 0
+        let checksum = 0
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] === 0) continue
+          painted++
+          const px = data[i]! + data[i + 1]! * 3 + data[i + 2]! * 7 + data[i + 3]! * 11
+          checksum = (checksum * 31 + px * (i + 1)) % 2147483647
+        }
+        return { painted, checksum }
+      }),
+    )
+  }
+
   private screenColour(): Promise<string> {
-    return this.home().evaluate((el) => getComputedStyle(el).backgroundColor)
+    return this.home()
+      .locator('[data-skin][data-on]')
+      .evaluate((el) => getComputedStyle(el).backgroundColor)
   }
 
   async givenAppPagesAnswer(apps: readonly AppEntry[]): Promise<void> {

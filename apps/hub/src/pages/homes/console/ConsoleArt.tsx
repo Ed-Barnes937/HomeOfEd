@@ -17,6 +17,20 @@ export function MoonIcon() {
   )
 }
 
+export function SunIcon() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="9" fill="currentColor" />
+      <path
+        d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"
+        stroke="currentColor"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 export function SleepyFace({ snoring }: { snoring: boolean }) {
   return (
     <svg viewBox="0 0 320 260" aria-hidden="true">

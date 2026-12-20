@@ -56,13 +56,23 @@ export function useConsolePreviews(
   }, [refs.row, layout])
 
   useEffect(() => {
-    const drive: Drive = prefersReducedMotion() ? 'still' : 'motion'
+    const hero = refs.hero.current
+    if (!hero || !prefersReducedMotion()) return
+    const still = start(hero, HERO_SCENE, dark, 'still')
+    live.current.add(still)
+    return () => {
+      live.current.delete(still)
+    }
+  }, [refs.hero, focusId, layout])
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return
     const running: Preview[] = []
     const settle = setTimeout(() => {
       const tile = refs.row.current!.querySelectorAll('[data-app]')[focusIndex]
       const tileCanvas = tile?.querySelector<HTMLCanvasElement>('canvas[data-kind]')
-      if (tileCanvas) running.push(start(tileCanvas, TILE_SCENE, dark, drive))
-      if (refs.hero.current) running.push(start(refs.hero.current, HERO_SCENE, dark, drive))
+      if (tileCanvas) running.push(start(tileCanvas, TILE_SCENE, dark, 'motion'))
+      if (refs.hero.current) running.push(start(refs.hero.current, HERO_SCENE, dark, 'motion'))
       for (const preview of running) live.current.add(preview)
     }, SETTLE_MS)
     return () => {

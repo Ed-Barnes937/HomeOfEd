@@ -1,3 +1,5 @@
+import { expect } from '@playwright/experimental-ct-react'
+
 import { appDates } from './pages/appDates.ts'
 import { APPS, type AppEntry, releasedApps, unreleasedApps } from './pages/appRegistry.ts'
 import { ConsolePom } from './testing/ConsolePom.ts'
@@ -186,6 +188,37 @@ test('a tile wears the Updated pill after a later deploy', async ({ page, mountA
   await page.clock.setFixedTime(daysAfter(silt.updatedAt, 1))
   const console = await mountConsole(mountApp, page)
   await console.verifyTileWearsPill(siltApp, 'Updated')
+})
+
+for (const { name, width, height } of SIZES) {
+  test(`under reduced motion the console schedules nothing, shows settled previews and repaints them on a theme toggle, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const scheduled = await ConsolePom.countScheduled(page)
+    const console = await mountConsole(mountApp, page)
+
+    await console.press('ArrowRight')
+    await console.verifyFocused(second!)
+    await console.verifyNothingAnimates()
+    await console.verifyPreviewsSettledAndPainted()
+    await console.verifyThemeToggleRepaints()
+    expect(await scheduled()).toEqual({ frames: 0, intervals: 0 })
+  })
+}
+
+test('without reduced motion the hero preview loops and the screen crossfades to the next colour', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const console = await mountConsole(mountApp, page)
+
+  await console.verifyHeroPreviewMoves()
+  await console.press('ArrowRight')
+  await console.verifyScreenCrossfades()
 })
 
 test.describe('on a touch phone', () => {
