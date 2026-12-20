@@ -112,6 +112,17 @@ test('every label reads at 4.5:1 or better in the light', async ({ page, mountAp
   await new ToyboxTorchPom(page).verifyEveryLabelReadsAtLeast(4.5)
 })
 
+test('the hint reads at 4.5:1 or better on every floor board in the light', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await mountApp()
+  await new ToyboxPom(page).verifyIsShown()
+
+  await new ToyboxTorchPom(page).verifyHintReadsAtLeastOnEveryBoard(4.5)
+})
+
 test.describe('under reduced motion', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
@@ -136,5 +147,16 @@ test.describe('on a touch screen', () => {
     await new ToyboxPom(page).verifyIsShown()
 
     await new ToyboxTorchPom(page).verifyBeamFollowsThePointer('finger')
+  })
+
+  test('the torch beam follows a finger dragged across the floor, which the page never takes for a scroll', async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await mountApp()
+    await new ToyboxPom(page).verifyIsShown()
+
+    await new ToyboxTorchPom(page).verifyAFingerDraggedAcrossTheFloorCarriesTheBeam()
   })
 })

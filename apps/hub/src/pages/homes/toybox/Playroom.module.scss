@@ -33,6 +33,7 @@
 .floor {
   position: absolute;
   inset: 0;
+  touch-action: none;
   background-color: var(--board-a);
   background-image:
     repeating-linear-gradient(90deg, transparent 0 109px, var(--seam) 109px 111px),
