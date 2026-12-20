@@ -35,10 +35,15 @@
 }
 
 .heading {
+  align-self: flex-start;
   margin: 0;
-  font-size: calc(var(--arena-height) * 0.05);
+  padding: calc(var(--arena-height) * 0.003) calc(var(--arena-height) * 0.025);
+  border: var(--furniture-outline) solid var(--shelf-ink);
+  border-radius: calc(var(--furniture-corner) * 0.7);
+  font-size: calc(var(--arena-height) * 0.04);
   line-height: 1.1;
-  color: var(--shelf-ink);
+  color: color-mix(in srgb, var(--shelf-ink) 75%, black);
+  background: var(--shelf-face);
 }
 
 .row {

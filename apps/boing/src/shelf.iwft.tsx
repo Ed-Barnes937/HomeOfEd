@@ -284,3 +284,64 @@ for (const viewport of SHELF_VIEWPORTS) {
     })
   })
 }
+
+const THEME_NAMES = ['Toy box', 'Cardboard and paper', 'Neon', 'Pixels']
+const READABLE = 4.5
+
+for (const viewport of SHELF_VIEWPORTS) {
+  for (const theme of THEME_NAMES) {
+    test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+      test.use({ viewport })
+
+      test(`${theme}: each shelf heading is readable on its own plate, and the shelf still fits the arena`, async ({
+        mountApp,
+        page,
+      }) => {
+        const { root } = await mountApp()
+        await root.verifyIsShown()
+        await root.paintbrush.click()
+        await root.themePicture(theme).check()
+        await root.paintbrush.click()
+        await root.openShelf()
+
+        const contrasts = await root.shelf
+          .getByRole('heading', { level: 2 })
+          .evaluateAll((headings) => {
+            const pixel = document
+              .createElement('canvas')
+              .getContext('2d', { willReadFrequently: true })!
+            const rgbOf = (colour: string) => {
+              pixel.clearRect(0, 0, 1, 1)
+              pixel.fillStyle = colour
+              pixel.fillRect(0, 0, 1, 1)
+              return Array.from(pixel.getImageData(0, 0, 1, 1).data)
+            }
+            const luminance = ([r, g, b]: number[]) => {
+              const [lr, lg, lb] = [r, g, b].map((channel) => {
+                const unit = channel! / 255
+                return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4
+              })
+              return 0.2126 * lr! + 0.7152 * lg! + 0.0722 * lb!
+            }
+            return headings.map((heading) => {
+              let behind: Element | null = heading
+              while (behind && rgbOf(getComputedStyle(behind).backgroundColor)[3] === 0)
+                behind = behind.parentElement
+              const text = luminance(rgbOf(getComputedStyle(heading).color))
+              const ground = luminance(rgbOf(getComputedStyle(behind!).backgroundColor))
+              return (Math.max(text, ground) + 0.05) / (Math.min(text, ground) + 0.05)
+            })
+          })
+        expect(contrasts).toHaveLength(2)
+        for (const contrast of contrasts) expect(contrast).toBeGreaterThanOrEqual(READABLE)
+
+        const arena = (await page.getByTestId('arena').boundingBox())!
+        const shelf = (await root.shelf.boundingBox())!
+        expect(shelf.height).toBeCloseTo(arena.height, 0)
+        expect(
+          await root.shelf.evaluate((el) => el.scrollHeight - el.clientHeight),
+        ).toBeLessThanOrEqual(0)
+      })
+    })
+  }
+}
