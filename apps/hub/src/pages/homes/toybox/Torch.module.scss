@@ -1,0 +1,28 @@
+.torch {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: radial-gradient(
+    circle at var(--beam-x, 30%) var(--beam-y, 40%),
+    rgba(255, 210, 140, 0.1) 0,
+    transparent 140px,
+    rgba(6, 8, 18, 0.5) 420px,
+    rgba(6, 8, 18, 0.62)
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s;
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+
+.lit {
+  opacity: 1;
+}
+
+.icon {
+  width: 22px;
+  height: 22px;
+}

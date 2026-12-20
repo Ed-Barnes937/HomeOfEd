@@ -9,6 +9,7 @@ import { createToyPointer, ToyPointerProvider } from './pointer.ts'
 import { useLiveToys } from './positions.ts'
 import type { Scene } from './scene.ts'
 import { ToyCard } from './ToyCard.tsx'
+import { Torch, TorchIcon } from './Torch.tsx'
 import { toyFor } from './toyFor.ts'
 import styles from './ToyboxHome.module.scss'
 import { ToyOnRug } from './ToyOnRug.tsx'
@@ -77,26 +78,41 @@ export default function ToyboxHome({ theme, setTheme }: HomeProps) {
   const chrome = useRef<HTMLDivElement>(null)
   const resting = useRestingPlaces(apps, chrome)
   const [pointer] = useState(createToyPointer)
+  const [torchOn, setTorchOn] = useState(true)
+  const dark = theme === 'dark'
 
   return (
     <main
       className={styles.toybox}
       data-theme={theme}
       data-home="toybox"
+      onPointerDown={(event) => pointer.move(event.clientX, event.clientY)}
       onPointerMove={(event) => pointer.move(event.clientX, event.clientY)}
       onPointerLeave={() => pointer.leave()}
     >
       <h1 className={styles.visuallyHidden}>home of ed</h1>
       {resting && <Playroom scene={resting.scene} />}
       <div ref={chrome} className={styles.chrome}>
-        <button
-          type="button"
-          className={styles.toggle}
-          aria-label="Toggle light/dark theme"
-          onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-        >
-          <span className={theme === 'dark' ? styles.sun : styles.moon} aria-hidden="true" />
-        </button>
+        <div className={styles.controls}>
+          <button
+            type="button"
+            className={styles.toggle}
+            aria-label="Toggle light/dark theme"
+            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+          >
+            <span className={dark ? styles.sun : styles.moon} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={`${styles.toggle} ${styles.torch}`}
+            aria-label="Torch"
+            aria-pressed={torchOn}
+            hidden={!dark}
+            onClick={() => setTorchOn((on) => !on)}
+          >
+            <TorchIcon />
+          </button>
+        </div>
         <p className={styles.hint}>drag the toys about - tap one to play</p>
       </div>
       <ToyPointerProvider value={pointer}>
@@ -104,6 +120,7 @@ export default function ToyboxHome({ theme, setTheme }: HomeProps) {
           <ToysOnRug apps={apps} layout={resting.layout} scene={resting.scene} theme={theme} />
         )}
       </ToyPointerProvider>
+      <Torch pointer={pointer} lit={dark && torchOn} />
     </main>
   )
 }
