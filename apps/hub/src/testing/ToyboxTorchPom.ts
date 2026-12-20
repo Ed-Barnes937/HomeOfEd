@@ -87,6 +87,56 @@ export class ToyboxTorchPom extends BasePage {
     await expect.poll(() => this.brightnessAt(centre)).toBeGreaterThan(unlit / 0.7)
   }
 
+  async verifyHotToyReactsAsPlainlyByTorchlight(
+    name: string,
+    by: 'hover' | 'keyboard',
+  ): Promise<void> {
+    const makeHot = () =>
+      by === 'hover' ? this.toyButton(name).hover() : this.tabTo(this.toyButton(name))
+    await makeHot()
+    const torchlit = await this.settledReactionContrast(name)
+    await this.switchTorchOffByKeyboard()
+    await makeHot()
+    const evenlyLit = await this.settledReactionContrast(name)
+    expect(evenlyLit).toBeGreaterThan(0)
+    expect(torchlit, `${name}'s reaction by torchlight`).toBeGreaterThan(evenlyLit * 0.8)
+  }
+
+  private async settledReactionContrast(name: string): Promise<number> {
+    await this.page.waitForTimeout(900)
+    const toy = this.apps()
+      .locator('[data-app-id]')
+      .filter({ has: this.page.getByRole('button', { name: `About ${name}`, exact: true }) })
+    await expect(toy).toHaveAttribute('data-hot', '')
+    const parts = toy.locator('[data-part]')
+    await expect
+      .poll(() => parts.evaluateAll((all) => all.some((part) => part.getAnimations().length > 0)))
+      .toBe(true)
+    const body = (await this.toyButton(name).boundingBox())!
+    const clip = {
+      x: body.x - 16,
+      y: body.y - 16,
+      width: body.width + 32,
+      height: body.height + 32,
+    }
+    const lumasAt = async (time: number) => {
+      await parts.evaluateAll(
+        (all, time) =>
+          all
+            .flatMap((part) => part.getAnimations())
+            .forEach((animation) => {
+              animation.pause()
+              animation.currentTime = time
+            }),
+        time,
+      )
+      return this.lumas(clip)
+    }
+    const start = await lumasAt(0)
+    const settled = await lumasAt(1500)
+    return start.reduce((sum, luma, i) => sum + Math.abs(luma - settled[i]!), 0)
+  }
+
   async settledBrightnessOfChrome(): Promise<number[]> {
     await this.page.waitForTimeout(900)
     return this.brightnessOfChrome()

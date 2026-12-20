@@ -596,6 +596,27 @@ test('under reduced motion a hot toy animates nothing and schedules nothing', as
   expect(await scheduled()).toBe(0)
 })
 
+test('no toy reacts while none is hot, through the tumble and at rest, save Boids swaying', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await ToyboxPom.holdTumbleAtStart(page)
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyToysStartInTheBox(releasedApps().length)
+
+  await toybox.verifyNoReactionRunning()
+  await toybox.verifyTumbleEndsAtRest()
+  await toybox.verifyNoReactionRunning()
+  await toybox.hoverToy('Fleet')
+  await toybox.verifyPartReacts('Fleet', 'ship')
+  await toybox.moveMouseOffTheToys()
+  await toybox.verifyPartStill('Fleet', 'ship')
+  await toybox.verifyNoReactionRunning()
+})
+
 for (const { name, width, height } of SIZES) {
   test(`the toys tumble out of the box and come to rest at their resting places, on a ${name}`, async ({
     page,

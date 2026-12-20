@@ -327,6 +327,18 @@ export class ToyboxPom extends BasePage {
       .toBe(true)
   }
 
+  async verifyNoReactionRunning(): Promise<void> {
+    const running = await this.apps().evaluate((apps) =>
+      [...apps.querySelectorAll('[data-app-id] [data-part]')].flatMap((part) =>
+        part
+          .getAnimations()
+          .filter((animation) => animation.playState !== 'finished')
+          .map(() => part.getAttribute('data-part')),
+      ),
+    )
+    expect(running.filter((part) => part !== 'bird')).toEqual([])
+  }
+
   async verifyPartLoopsEvery(name: string, part: string, periods: number[]): Promise<void> {
     const looping = this.toyNamed(name).locator(`[data-part="${part}"]`)
     await expect
