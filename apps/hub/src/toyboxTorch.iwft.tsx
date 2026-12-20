@@ -28,3 +28,10 @@ test('the torch switches off by keyboard, leaving the dark room evenly lit, and 
   await torch.switchTorchOn()
   await torch.verifyBeamFollowsThePointer()
 })
+
+test('a toy reached by keyboard is lit, however dark the room', async ({ page, mountApp }) => {
+  await mountApp()
+  await new ToyboxPom(page).verifyIsShown()
+
+  await new ToyboxTorchPom(page).verifyKeyboardFocusLightsAToyInTheDark()
+})
