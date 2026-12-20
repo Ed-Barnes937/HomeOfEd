@@ -3,7 +3,7 @@ import { type MouseEvent, type PointerEvent, useRef, useState } from 'react'
 import type { ToyMotion } from './motion.ts'
 import { type PointerSample, throwVelocity, type Velocity } from './physics.ts'
 import type { Point } from './scene.ts'
-import { finishTumble } from './tumble.ts'
+import { finishTumble, prefersReducedMotion } from './tumble.ts'
 
 export const TAP_SLOP = 6
 
@@ -111,7 +111,11 @@ export function useToyPress(
       },
       onPointerUp(event) {
         if (hold.current?.pointer !== event.pointerId) return
-        letGo(press.dragging() ? throwVelocity(hold.current.samples, event.timeStamp) : STILL)
+        letGo(
+          press.dragging() && !prefersReducedMotion()
+            ? throwVelocity(hold.current.samples, event.timeStamp)
+            : STILL,
+        )
       },
       onPointerCancel: () => letGo(STILL),
       onLostPointerCapture: () => letGo(STILL),

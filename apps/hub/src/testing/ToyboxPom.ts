@@ -368,6 +368,14 @@ export class ToyboxPom extends BasePage {
     ).toBeGreaterThan(30)
   }
 
+  async verifyToyStaysAt(name: string, released: Point): Promise<void> {
+    await this.page.waitForTimeout(400)
+    const { body } = await this.toyPlace(name)
+    expect(Math.hypot(body.x - released.x, body.y - released.y), `${name} stays put`).toBeLessThan(
+      0.5,
+    )
+  }
+
   async verifyToysAndLabelsKeepClear(): Promise<void> {
     await expect(this.labels().first()).toBeVisible()
     const boxes = [...(await this.boxes(this.labels())), ...(await this.boxes(this.toyBodies()))]

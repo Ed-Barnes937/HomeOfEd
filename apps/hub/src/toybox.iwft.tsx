@@ -214,6 +214,26 @@ test('a thrown toy glides on past where it was let go, then rests', async ({ pag
   await toybox.verifyNoCard()
 })
 
+test('under reduced motion a thrown toy stops where it is let go and nothing is scheduled', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  const scheduled = await ToyboxPom.countScheduledMotion(page)
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+  const before = await toybox.toyPlace('Boids')
+  const by = await toybox.towardsTheMiddle('Boids', 100)
+
+  const released = await toybox.throwToy('Boids', by)
+  await toybox.verifyToyStaysAt('Boids', released)
+  await toybox.verifyToyMovedBy('Boids', before, by)
+  await toybox.verifyNoCard()
+  expect(await scheduled()).toBe(0)
+})
+
 test.describe('on a touch screen', () => {
   test.use({ hasTouch: true })
 
