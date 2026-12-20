@@ -33,12 +33,18 @@ export interface ToyLayout {
   places: RestingPlace[]
 }
 
+export interface LaidOutToys extends ToyLayout {
+  tries: number
+}
+
 const GAP = 8
 const MAX_TILT = 14
 const NEST_TILT = -1
 const TRIES = 900
 const CANDIDATES = 32
-const SHRINK = 0.97
+const SETTLE_AFTER = 150
+const PROBE_TRIES = 8000
+const PRECISION = 0.01
 const MIN_SCALE = 0.3
 const SEED = 0x70b0c5
 const SEEDS = 12
@@ -71,6 +77,11 @@ export function toysToPlace(
     tilt: app.href === null ? -8 : ((i * 37) % 13) - 6,
     nest: app.href === null,
   }))
+}
+
+interface Effort {
+  tries: number
+  limit: number
 }
 
 function seededRandom(seed: number): () => number {
@@ -159,7 +170,8 @@ function attempt(
   scene: Scene,
   scale: number,
   seed: number,
-  snug: boolean,
+  tight: boolean,
+  work: Effort,
 ): RestingPlace[] | null {
   const random = seededRandom(seed)
   const screen = { x: 0, y: 0, ...scene.viewport }
@@ -196,7 +208,9 @@ function attempt(
       const obstacles = [...taken, scene.box]
       let best: { place: RestingPlace; room: number } | null = null
       let found = 0
-      for (let i = 0; i < TRIES && found < CANDIDATES; i++) {
+      for (let i = 0; i < TRIES && found < CANDIDATES && work.tries < work.limit; i++) {
+        if (found > 0 && i >= SETTLE_AFTER) break
+        work.tries++
         const rotation = (random() * 2 - 1) * MAX_TILT
         const art = rotatedBounds(scaled.width, scaled.height, rotation)
         const unitWidth = Math.max(art.width, toy.label.width)
@@ -206,8 +220,9 @@ function attempt(
         const candidate = placeAt(toy, { x, y }, art, toy.label, rotation, false)
         if (!fits(candidate, scene.floor, obstacles)) continue
         found++
-        const room = roominess(candidate, scene.floor, obstacles) * (snug ? -1 : 1)
-        if (!best || room > best.room) best = { place: candidate, room }
+        const room = roominess(candidate, scene.floor, obstacles)
+        if (!best || (tight ? room < best.room : room > best.room))
+          best = { place: candidate, room }
       }
       if (!best) return null
       place = best.place
@@ -220,16 +235,41 @@ function attempt(
   return toys.map((toy) => placed.get(toy.id)!)
 }
 
-export function layoutToys(toys: readonly ToyToPlace[], scene: Scene): ToyLayout {
-  for (let scale = scene.baseScale; scale >= MIN_SCALE; scale *= SHRINK) {
-    for (let i = 0; i < SEEDS; i++) {
-      const places = attempt(toys, scene, scale, SEED + i * 0x9e37, i % 2 === 1)
-      if (places) return { scale, places }
-    }
+function preferTight(scene: Scene, seedIndex: number): boolean {
+  return scene.phone || seedIndex % 2 === 1
+}
+
+function settleAt(
+  toys: readonly ToyToPlace[],
+  scene: Scene,
+  scale: number,
+  work: Effort,
+): RestingPlace[] | null {
+  work.limit = work.tries + PROBE_TRIES
+  for (let i = 0; i < SEEDS && work.tries < work.limit; i++) {
+    const places = attempt(toys, scene, scale, SEED + i * 0x9e37, preferTight(scene, i), work)
+    if (places) return places
   }
+  return null
+}
+
+export function layoutToys(toys: readonly ToyToPlace[], scene: Scene): LaidOutToys {
+  const work = { tries: 0, limit: 0 }
+  const full = settleAt(toys, scene, scene.baseScale, work)
+  if (full) return { scale: scene.baseScale, places: full, tries: work.tries }
+  let settled = { scale: MIN_SCALE, places: settleAt(toys, scene, MIN_SCALE, work) }
+  let tooBig = scene.baseScale
+  while (settled.places && tooBig - settled.scale > PRECISION) {
+    const scale = (settled.scale + tooBig) / 2
+    const places = settleAt(toys, scene, scale, work)
+    if (places) settled = { scale, places }
+    else tooBig = scale
+  }
+  if (settled.places) return { scale: settled.scale, places: settled.places, tries: work.tries }
   const scale = MIN_SCALE
   return {
     scale,
+    tries: work.tries,
     places: toys.map((toy) =>
       placeAt(
         toy,

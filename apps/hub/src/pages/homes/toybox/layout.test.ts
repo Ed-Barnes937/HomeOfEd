@@ -140,6 +140,26 @@ describe('where the toys come to rest', () => {
     expect(scale).toBeGreaterThanOrEqual(0.53)
   })
 
+  for (const phone of [
+    { width: 360, height: 740 },
+    { width: 375, height: 667 },
+    { width: 390, height: 844 },
+  ]) {
+    for (const count of [11, 14]) {
+      it(`settles ${count} toys on a ${phone.width}x${phone.height} phone within 60,000 tries`, () => {
+        const toggleAndHint = { x: 16, y: 11, width: 253, height: 86 }
+        const corner = { x: phone.width - 326, y: 16, width: 310, height: 52 }
+        const apps = [...APPS, ...MORE_APPS].slice(0, count)
+        const scene = sceneFor(phone, [corner, toggleAndHint])
+        const { tries } = layoutToys(
+          toysToPlace(apps, (app) => toyFor(app).toy.size, true),
+          scene,
+        )
+        expect(tries).toBeLessThanOrEqual(60_000)
+      })
+    }
+  }
+
   it('reserves each label at least the width its pill measures in Caveat', () => {
     const measured = {
       phone: { Boids: 54, 'fridge magnets': 102, WOTD: 60, karesansui: 81, 'HEIG - soon': 92 },
