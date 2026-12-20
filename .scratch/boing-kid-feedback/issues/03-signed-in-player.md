@@ -1,6 +1,6 @@
 # 03 - The signed-in player: their own maps, their name, home and switch
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: 02
 

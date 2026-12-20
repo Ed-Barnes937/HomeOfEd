@@ -252,3 +252,12 @@ export function ArrowInIcon(props: IconProps) {
     </Icon>
   )
 }
+
+export function HomeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3.5 11.5L12 4l8.5 7.5" fill="none" strokeWidth="2.6" />
+      <path d="M6 10.5V20h4.5v-5.5h3V20H18v-9.5L12 5.5z" strokeWidth="1.4" />
+    </Icon>
+  )
+}

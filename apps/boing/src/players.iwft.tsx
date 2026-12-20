@@ -5,7 +5,7 @@ import { type JSX } from 'react'
 
 import { PLAIN_STARTER } from './maps/index.ts'
 import { setFamilyCookie } from './testing/familySession.ts'
-import { HomePagePom } from './testing/HomePagePom.ts'
+import { type Box, HomePagePom } from './testing/HomePagePom.ts'
 import { IwftApp } from './testing/IwftApp.tsx'
 import { test } from './testing/iwftTest.tsx'
 
@@ -104,3 +104,69 @@ test('with storage refused, a signed-in child still builds on a shelf held in me
   await root.openShelf()
   expect(await root.ownMapNames()).toEqual(['Map 1'])
 })
+
+test('a signed-in child sees their initial and a home button, with no words', async ({
+  mountApp,
+  page,
+}) => {
+  await setFamilyCookie(page, ADA)
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  await expect(root.player).toHaveText('A')
+  await expect(root.player).toHaveAccessibleName('Playing as Ada')
+  await expect(root.home).toHaveAttribute('href', 'https://homeofed.com')
+  await expect(root.home).toHaveText('')
+})
+
+test('signed out, there is a home button and no player', async ({ mountApp }) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+
+  await expect(root.home).toBeVisible()
+  await expect(root.player).toHaveCount(0)
+})
+
+function overlaps(a: Box, b: Box): boolean {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+}
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 844, height: 390 },
+]) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport })
+
+    test('the home button and the player keep the arena its size and clear every other control', async ({
+      mount,
+      page,
+    }) => {
+      const signedOut = await openOnDevice(mount, page)
+      const arenaSignedOut = await signedOut.boxOf(signedOut.arena)
+
+      await switchTo(page, ADA)
+      const root = await openOnDevice(mount, page)
+      expect(await root.boxOf(root.arena)).toEqual(arenaSignedOut)
+
+      for (const phase of ['build', 'running']) {
+        if (phase === 'running') await root.press('Play')
+        const others = [root.arena, root.tray, root.shelfButton, root.runControls, root.editTools]
+        for (const mine of [root.home, root.player]) {
+          const box = await root.boxOf(mine)
+          expect(box.right - box.left).toBeGreaterThanOrEqual(44)
+          expect(box.bottom - box.top).toBeGreaterThanOrEqual(44)
+          expect(box.left).toBeGreaterThanOrEqual(0)
+          expect(box.bottom).toBeLessThanOrEqual(viewport.height)
+          for (const other of others) {
+            expect(
+              overlaps(box, await root.boxOf(other)),
+              `${phase}: clear of ${other.toString()}`,
+            ).toBe(false)
+          }
+        }
+        expect(overlaps(await root.boxOf(root.home), await root.boxOf(root.player))).toBe(false)
+      }
+    })
+  })
+}

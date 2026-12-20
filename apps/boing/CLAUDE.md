@@ -19,7 +19,7 @@ src/
   themes/           the WebGL2 renderer, the view, the sprite atlas and the themes (toy box, cardboard and paper)
   runner/headless/  the headless clock
   runner/onScreen/  the on-screen clock and the arena test hook
-  pages/            the game page and the hidden bench, sheet and sound board pages
+  pages/            the game page, its shelf storage and player bar, and the hidden bench, sheet and sound board pages
   pages/editor/     the build (the editor's list of parts) and the tray
   router.tsx        routes: / , /bench , /sheet , /sound-board
   server/           router.ts (createTRPC<void>), simulator.ts, main.ts (createAppServer,
@@ -44,3 +44,7 @@ eslint.boundaries.js  the folder boundaries, the determinism rule and the themes
   `src/boundaries.test.ts`.
 - Gated ([ADR 0093](../../docs/adr/0093-estate-gate.md)): in `ESTATE_APPS`, `fly.toml` sets
   `FAMILY_ACCOUNT_URL`, compose carries the two `FAMILY_*` lines.
+- Maps (`boing.map.<n>`) and device state (`boing.device`) are the signed-in child's: the page
+  reaches them only through `browserShelf(player)` in `pages/shelfContext.ts`, which wraps
+  `profileStorage` ([ADR 0149](../../docs/adr/0149-boing-per-profile-maps.md)). A new stored key
+  joins that profile list; never read `window.localStorage` anywhere else.

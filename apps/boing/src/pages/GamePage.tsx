@@ -52,6 +52,7 @@ import styles from './GamePage.module.scss'
 import { PaintbrushIcon, ShelfIcon } from './icons.tsx'
 import { MatchResult } from './MatchResult.tsx'
 import { PaintPanel } from './PaintPanel.tsx'
+import { PlayerBar } from './PlayerBar.tsx'
 import { type Phase, RunControls } from './RunControls.tsx'
 import { SeedContext } from './seed.ts'
 import { type OwnMap, Shelf, SHELF_ID, type ShelfStarter } from './shelf/Shelf.tsx'
@@ -594,6 +595,9 @@ export function GamePage() {
             onClearAll={onClearAll}
             onAnswer={onClearAnswer}
           />
+        </div>
+        <div className={styles.playerBar}>
+          <PlayerBar name={session?.name ?? null} />
         </div>
       </div>
     </main>

@@ -137,7 +137,11 @@ One of up to six maps of the child's own, saved as they are built. The open map 
 Arrow out saves one as a single file in the saved shape; arrow in takes several files, each checked by the map loader, and adds as many as fit.
 
 **Shelf**:
-Two rows under two headings, "Premade maps" over the starters and the empty arena and "Saves" over the own maps, with the pictures, and the interface over the maps kept on the device, one localStorage entry each, with a device-state entry beside them.
+Two rows under two headings, "Premade maps" over the starters and the empty arena and "Saves" over the own maps, with the pictures, and the interface over the signed-in child's maps, kept per child on the device, one localStorage entry each, with a device-state entry beside them (ADR 0149).
+
+**Signed-in child**:
+The family profile the page opened for. The shelf and the device state are theirs; the page reloads when another child signs in. Signed out (local dev without the gate), the shelf is the device's own.
+_Avoid_: Player (a side is never a player), user
 
 **Map**:
 A saved document of whole numbers: a format number, its mode, whether its mirror link is on, and a list of parts. It holds no side, tuning, theme, colour, name, seed or picture.
@@ -183,6 +187,9 @@ Everything a theme must supply (the `Theme` interface); no default for anything.
 
 **Page furniture**:
 The tray, ring, shelf and buttons: restyled by a theme, not drawn by it.
+
+**Home button and player circle**:
+Left of the run controls: the home button leads to hub, and the circle shows the signed-in child's initial and leads to hub's account page to switch child. Signed out, the home button alone.
 
 **Damage stage**:
 Whole, cracked or nearly gone: how a part that can be hurt is drawn as it takes damage.

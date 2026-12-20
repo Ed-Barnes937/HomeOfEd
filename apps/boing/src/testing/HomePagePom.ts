@@ -91,6 +91,15 @@ export class HomePagePom extends BasePage {
   readonly keepEverything = this.page.getByRole('button', { name: 'Keep everything', exact: true })
   readonly bareHalf = this.page.getByTestId('bare-half')
   readonly chain = this.page.getByRole('button', { name: 'Mirror link', exact: true })
+  readonly home = this.page.getByRole('link', { name: 'Home', exact: true })
+  readonly player = this.page.getByTestId('player')
+  readonly runControls = this.page.getByRole('group', { name: 'Run controls' })
+  readonly editTools = this.page.getByRole('group', { name: 'Edit' })
+
+  async boxOf(owner: Locator): Promise<Box> {
+    const { x, y, width, height } = (await owner.boundingBox())!
+    return { left: x, top: y, right: x + width, bottom: y + height }
+  }
 
   shelfMap(name: string) {
     return this.shelf.getByRole('button', { name, exact: true })
