@@ -58,6 +58,26 @@ for (const { name, width, height } of [
   })
 }
 
+test('with the torch off, every label reads at 4.5:1 or better in the dark', async ({
+  page,
+  mountApp,
+}) => {
+  await mountApp()
+  await new ToyboxPom(page).verifyIsShown()
+  const torch = new ToyboxTorchPom(page)
+
+  await torch.switchTorchOffByKeyboard()
+  await torch.verifyEveryLabelReadsAtLeast(4.5)
+})
+
+test('every label reads at 4.5:1 or better in the light', async ({ page, mountApp }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await mountApp()
+  await new ToyboxPom(page).verifyIsShown()
+
+  await new ToyboxTorchPom(page).verifyEveryLabelReadsAtLeast(4.5)
+})
+
 test.describe('under reduced motion', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })

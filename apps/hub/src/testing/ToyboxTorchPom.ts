@@ -58,6 +58,18 @@ export class ToyboxTorchPom extends BasePage {
     await expect(this.torch()).toHaveAttribute('aria-pressed', 'true')
   }
 
+  async verifyEveryLabelReadsAtLeast(ratio: number): Promise<void> {
+    const labels = await this.apps().evaluate((apps) =>
+      [...apps.querySelectorAll('[data-toy-label] > span')].map((tag) => {
+        const style = getComputedStyle(tag)
+        return { text: tag.textContent, ink: style.color, paper: style.backgroundColor }
+      }),
+    )
+    expect(labels.length).toBeGreaterThan(0)
+    for (const { text, ink, paper } of labels)
+      expect(contrast(ink, paper), `"${text}" ink ${ink} on ${paper}`).toBeGreaterThanOrEqual(ratio)
+  }
+
   async switchToDark(): Promise<void> {
     await this.page.getByRole('button', { name: 'Toggle light/dark theme' }).click()
     await expect(this.home()).toHaveAttribute('data-theme', 'dark')
@@ -186,4 +198,16 @@ export class ToyboxTorchPom extends BasePage {
   private apps(): Locator {
     return this.home().getByRole('navigation', { name: 'apps' })
   }
+}
+
+function contrast(a: string, b: string): number {
+  const luminance = (css: string) => {
+    const [r, g, b] = css.match(/\d+(\.\d+)?/g)!.slice(0, 3).map((channel) => {
+      const c = Number(channel) / 255
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    }) as [number, number, number]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
+  return (hi + 0.05) / (lo + 0.05)
 }
