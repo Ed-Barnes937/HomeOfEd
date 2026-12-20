@@ -2,9 +2,11 @@ import { APPS, releasedApps } from './pages/appRegistry.ts'
 import { ConsolePom } from './testing/ConsolePom.ts'
 import { HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
+import { ToyboxPom } from './testing/ToyboxPom.ts'
 
 const [first, second, third] = releasedApps()
 const opened = third!
+const [, , , fourth] = releasedApps()
 
 test('with nothing opened yet, Console is in registry order with no Carry on line', async ({
   page,
@@ -67,4 +69,54 @@ test('stamping never holds up the navigation to the app', async ({ page, mountAp
   await console.givenAppPagesAnswer(APPS)
   await root.followLinkTo(opened)
   await console.verifyOpened(opened)
+})
+
+test('in the Toy box, a rug link and the card Play link both count, and Console carries on from the later one', async ({
+  page,
+  mountApp,
+}) => {
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  const { root } = await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+  await HomePagePom.givenLinksStayOnThePage(page)
+  await root.followLinkTo(opened)
+  await toybox.openCardByTapping(fourth!.name)
+  await root.followPlayLinkTo(fourth!)
+  await toybox.closeCardWithEscape()
+
+  await root.openHomePicker()
+  await root.chooseHome('Console')
+  const console = new ConsolePom(page)
+  await console.verifyIsShown()
+  await console.verifyTileOrder([
+    fourth!,
+    opened,
+    ...APPS.filter((app) => app.id !== opened.id && app.id !== fourth!.id),
+  ])
+  await console.verifyFocused(fourth!)
+  await console.verifyCarryOn('Carry on, just now')
+})
+
+test('Console says how long ago the focused app was last opened', async ({ page, mountApp }) => {
+  await HomePagePom.givenSavedHome(page, 'console')
+  await HomePagePom.givenOpenedDaysAgo(page, opened, 2)
+  await mountApp()
+  const console = new ConsolePom(page)
+  await console.verifyIsShown()
+  await console.verifyFocused(opened)
+  await console.verifyCarryOn('Carry on, 2 days ago')
+})
+
+test('on a wide screen the Carry on line leaves the hero window and name clear of the tile row', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await HomePagePom.givenSavedHome(page, 'console')
+  await HomePagePom.givenOpenedDaysAgo(page, opened, 2)
+  await mountApp()
+  const console = new ConsolePom(page)
+  await console.verifyCarryOn('Carry on, 2 days ago')
+  await console.verifyHeroClearOfTheTileRow()
 })

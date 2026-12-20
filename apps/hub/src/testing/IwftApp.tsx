@@ -43,7 +43,13 @@ import { DrizzleHealthStore } from '../server/store.ts'
 import { HOMES } from '../pages/homes/homes.ts'
 import { SandboxToysProvider } from '../pages/homes/sandbox/SandboxToysProvider.ts'
 
-import { EXTRA_APPS_KEY, HOME_CHOSEN_KEY, PROBE_TOYS_KEY, SANDBOX_OFF_KEY } from './homeFixture.ts'
+import {
+  EXTRA_APPS_KEY,
+  HOME_CHOSEN_KEY,
+  LAST_OPENED_KEY,
+  PROBE_TOYS_KEY,
+  SANDBOX_OFF_KEY,
+} from './homeFixture.ts'
 import { PROBE_TOYS } from './probeToys.ts'
 import {
   FAMILY_DOWN_KEY,
@@ -201,6 +207,10 @@ function harnessHomePreferences(): HomePreferences {
   if (typeof saved === 'string') preferences.setHome(saved)
   for (const id of (pageGlobals[SANDBOX_OFF_KEY] as string[] | undefined) ?? [])
     preferences.setOn(id, false)
+  for (const [id, at] of Object.entries(
+    (pageGlobals[LAST_OPENED_KEY] as Record<string, number> | undefined) ?? {},
+  ))
+    preferences.stamp(id, at)
   return preferences
 }
 
