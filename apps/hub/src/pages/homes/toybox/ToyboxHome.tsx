@@ -9,6 +9,7 @@ import { createToyPointer, ToyPointerProvider } from './pointer.ts'
 import { useLiveToys } from './positions.ts'
 import type { Scene } from './scene.ts'
 import { ToyCard } from './ToyCard.tsx'
+import { Torch } from './Torch.tsx'
 import { toyFor } from './toyFor.ts'
 import styles from './ToyboxHome.module.scss'
 import { ToyOnRug } from './ToyOnRug.tsx'
@@ -104,6 +105,7 @@ export default function ToyboxHome({ theme, setTheme }: HomeProps) {
           <ToysOnRug apps={apps} layout={resting.layout} scene={resting.scene} theme={theme} />
         )}
       </ToyPointerProvider>
+      <Torch pointer={pointer} lit={theme === 'dark'} />
     </main>
   )
 }

@@ -1,0 +1,153 @@
+import { BasePage } from '@hoe/test-kit'
+import { expect } from '@playwright/experimental-ct-react'
+import type { Locator } from '@playwright/test'
+
+type Point = { x: number; y: number }
+
+const FAR = 520
+
+export class ToyboxTorchPom extends BasePage {
+  async verifyBeamFollowsThePointer(): Promise<void> {
+    const [spot, away] = await this.floorSpotsApart()
+    await this.pointAt(spot)
+    const lit = await this.brightnessAt(spot)
+    await this.pointAt(away)
+    await expect.poll(() => this.brightnessAt(spot)).toBeLessThan(lit * 0.7)
+    const dark = await this.brightnessAt(spot)
+    await this.pointAt(spot)
+    await expect.poll(() => this.brightnessAt(spot)).toBeGreaterThan(dark / 0.7)
+  }
+
+  async verifyRoomEvenlyLit(): Promise<void> {
+    const [spot, away] = await this.floorSpotsApart()
+    await this.pointAt(spot)
+    const near = await this.brightnessAt(spot)
+    await this.pointAt(away)
+    await this.page.waitForTimeout(100)
+    expect(Math.abs((await this.brightnessAt(spot)) - near)).toBeLessThan(1)
+  }
+
+  async switchTorchOffByKeyboard(): Promise<void> {
+    const torch = this.torch()
+    await expect(torch).toHaveAttribute('aria-pressed', 'true')
+    await torch.focus()
+    await this.page.keyboard.press('Enter')
+    await expect(torch).toHaveAttribute('aria-pressed', 'false')
+  }
+
+  async switchTorchOn(): Promise<void> {
+    await this.torch().click()
+    await expect(this.torch()).toHaveAttribute('aria-pressed', 'true')
+  }
+
+  async verifyKeyboardFocusLightsAToyInTheDark(): Promise<void> {
+    const name = await this.toyFarthestFrom(await this.beamRestingAt())
+    const centre = await this.centreOf(this.toyButton(name))
+    const unlit = await this.brightnessAt(centre)
+    await this.tabTo(this.toyButton(name))
+    await expect.poll(() => this.brightnessAt(centre)).toBeGreaterThan(unlit / 0.7)
+  }
+
+  async brightnessOfChrome(): Promise<number[]> {
+    const shell = this.page.locator('[data-shell-corner]').getByRole('link').first()
+    const parts = [
+      this.page.getByRole('button', { name: 'Toggle light/dark theme' }),
+      this.home().getByText('drag the toys about - tap one to play', { exact: true }),
+      shell,
+    ]
+    return Promise.all(parts.map(async (part) => this.brightnessAt(await this.centreOf(part))))
+  }
+
+  async pointFarFromTheChrome(): Promise<void> {
+    const { width, height } = this.page.viewportSize()!
+    await this.pointAt({ x: width / 2, y: height - 40 })
+  }
+
+  private torch(): Locator {
+    return this.page.getByRole('button', { name: 'Torch', exact: true })
+  }
+
+  private async tabTo(target: Locator): Promise<void> {
+    for (let i = 0; i < 60; i++) {
+      await this.page.keyboard.press('Tab')
+      if (await target.evaluate((element) => element === document.activeElement)) return
+    }
+    throw new Error('Tab never reached the toy')
+  }
+
+  private async beamRestingAt(): Promise<Point> {
+    const { width, height } = this.page.viewportSize()!
+    return { x: width * 0.3, y: height * 0.4 }
+  }
+
+  private async toyFarthestFrom(from: Point): Promise<string> {
+    return this.apps().evaluate((apps, from) => {
+      let best = { name: '', distance: -1 }
+      for (const body of apps.querySelectorAll<HTMLElement>('[data-toy-body]')) {
+        const rect = body.getBoundingClientRect()
+        const distance = Math.hypot(
+          rect.x + rect.width / 2 - from.x,
+          rect.y + rect.height / 2 - from.y,
+        )
+        const name = body.getAttribute('aria-label')!.replace(/^About /, '')
+        if (distance > best.distance) best = { name, distance }
+      }
+      return best.name
+    }, from)
+  }
+
+  private async floorSpotsApart(): Promise<[Point, Point]> {
+    const spots = await this.home().evaluate((home) => {
+      const onFloor: { x: number; y: number }[] = []
+      for (let y = 120; y < innerHeight - 40; y += 40)
+        for (let x = 40; x < innerWidth - 40; x += 40) {
+          const hit = document.elementFromPoint(x, y)
+          if (hit && home.contains(hit) && !hit.closest('[data-app-id]')) onFloor.push({ x, y })
+        }
+      return onFloor
+    })
+    for (const spot of spots)
+      for (const away of spots.slice().reverse())
+        if (Math.hypot(spot.x - away.x, spot.y - away.y) > FAR) return [spot, away]
+    throw new Error('no two floor spots far enough apart')
+  }
+
+  private async pointAt(at: Point): Promise<void> {
+    await this.page.mouse.move(at.x, at.y, { steps: 4 })
+  }
+
+  private async centreOf(locator: Locator): Promise<Point> {
+    const box = (await locator.boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+
+  private async brightnessAt(at: Point): Promise<number> {
+    const png = await this.page.screenshot({
+      clip: { x: at.x - 3, y: at.y - 3, width: 6, height: 6 },
+    })
+    return this.page.evaluate(async (base64) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+      const context = canvas.getContext('2d')!
+      context.drawImage(bitmap, 0, 0)
+      const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height)
+      let sum = 0
+      for (let i = 0; i < data.length; i += 4)
+        sum += 0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!
+      return sum / (data.length / 4)
+    }, png.toString('base64'))
+  }
+
+  private toyButton(name: string): Locator {
+    return this.apps().getByRole('button', { name: `About ${name}`, exact: true })
+  }
+
+  private home(): Locator {
+    return this.page.locator('[data-home="toybox"]')
+  }
+
+  private apps(): Locator {
+    return this.home().getByRole('navigation', { name: 'apps' })
+  }
+}

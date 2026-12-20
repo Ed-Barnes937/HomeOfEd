@@ -1,0 +1,16 @@
+import { HomePagePom } from './testing/HomePagePom.ts'
+import { test } from './testing/iwftTest.tsx'
+import { ToyboxPom } from './testing/ToyboxPom.ts'
+import { ToyboxTorchPom } from './testing/ToyboxTorchPom.ts'
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+})
+
+test('in the dark a torch beam follows the pointer', async ({ page, mountApp }) => {
+  await mountApp()
+  await new ToyboxPom(page).verifyIsShown()
+
+  await new ToyboxTorchPom(page).verifyBeamFollowsThePointer()
+})
