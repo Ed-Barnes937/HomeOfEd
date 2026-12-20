@@ -1,6 +1,6 @@
 # 07 - Grey out a tray part that is used up
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 
 Ed (2026-12-20): "Can we also grey out the map items if they're at build limit."

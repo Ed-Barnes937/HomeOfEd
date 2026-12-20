@@ -37,6 +37,7 @@ import {
   type RingButton,
   ringOf,
   stamp,
+  canStampAnywhere,
   supplyOf,
 } from './editor/build.ts'
 import { ChainButton } from './editor/ChainButton.tsx'
@@ -477,7 +478,11 @@ export function GamePage() {
     >
       <div className={styles.trayColumn}>
         <Tray
-          parts={mode.parts.map((kind) => ({ kind, supply: supplyOf(build, mode, kind) }))}
+          parts={mode.parts.map((kind) => ({
+            kind,
+            supply: supplyOf(build, mode, kind),
+            usedUp: !canStampAnywhere(build, mode, kind),
+          }))}
           icons={icons}
           sides={sides}
           armed={armed}

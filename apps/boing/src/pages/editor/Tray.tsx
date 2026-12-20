@@ -7,6 +7,7 @@ import styles from './Tray.module.scss'
 export interface TrayPart {
   readonly kind: string
   readonly supply: Supply | null
+  readonly usedUp: boolean
 }
 
 export interface Refusal {
@@ -41,14 +42,16 @@ export function Tray({
     <div className={styles.column}>
       <div className={styles.tools}>{tools}</div>
       <div role="group" aria-label="Parts" className={styles.tray}>
-        {parts.map(({ kind, supply }) => (
+        {parts.map(({ kind, supply, usedUp }) => (
           <button
             key={kind}
             type="button"
             aria-label={nameOf(kind)}
             aria-pressed={armed === kind}
             data-refused={refusal?.kind === kind || undefined}
-            data-hinted={(!locked && hinted.has(kind)) || undefined}
+            data-hinted={(!locked && !usedUp && hinted.has(kind)) || undefined}
+            data-used-up={usedUp || undefined}
+            aria-description={usedUp ? 'None left' : undefined}
             disabled={locked}
             className={styles.part}
             onClick={() => onPick(kind)}

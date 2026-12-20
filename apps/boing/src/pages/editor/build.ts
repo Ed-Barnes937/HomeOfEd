@@ -49,6 +49,11 @@ export function supplyOf(build: BoardMap, mode: Mode, kind: string): Supply | nu
   return { limit, left }
 }
 
+export function canStampAnywhere(build: BoardMap, mode: Mode, kind: string): boolean {
+  if (build.parts.length >= effectiveCaps(mode.rules.caps).parts) return false
+  return supplyOf(build, mode, kind)?.left.some((left) => left > 0) ?? true
+}
+
 export function stamp<Build extends BoardMap>(
   build: Build,
   kind: PartKind,
