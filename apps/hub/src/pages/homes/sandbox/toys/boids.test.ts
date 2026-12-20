@@ -221,7 +221,9 @@ describe('Boids toy', () => {
       expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(12.5)
       expect(Math.abs((Math.max(...xs) + Math.min(...xs)) / 2 - bird.x)).toBeLessThan(2)
       const own = legs.slice(i * 2, i * 2 + 2)
-      expect(own.every(({ points }) => points.every((p) => Math.abs(p.x - bird.x) < 1.5))).toBe(true)
+      expect(own.every(({ points }) => points.every((p) => Math.abs(p.x - bird.x) < 1.5))).toBe(
+        true,
+      )
       for (const { points } of own) {
         expect(Math.max(...points.map((p) => p.y))).toBeLessThan(bird.y)
         expect(Math.max(...points.map((p) => p.y))).toBeGreaterThan(bird.y - 1)
