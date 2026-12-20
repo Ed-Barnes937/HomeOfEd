@@ -45,6 +45,10 @@ const BIRD_LENGTH = 11
 
 const CRUISE_ABOVE = 24
 const DROP_REACH = 2
+const LABEL_LIFT = 34
+const LABEL_GLIDE = 2.5
+const PERCHED_HEIGHT = 11
+const LABEL_GAP = 4
 const SWORD_REACH = 0.35
 const PILE_REACH = 1.5
 
@@ -281,6 +285,27 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
       if (waiting === 0) state = 'perched'
     }
 
+    const labelTarget = (): { x: number; y: number } => {
+      if (state !== 'perched') {
+        const centre = centreOf(flock)
+        return { x: centre.x, y: centre.y - LABEL_LIFT }
+      }
+      sitOnSurface()
+      let highest = Infinity
+      for (let i = 0; i < flock.count; i++) highest = Math.min(highest, flock.y[i]!)
+      return { x: home.x, y: highest - PERCHED_HEIGHT * scale - LABEL_GAP }
+    }
+
+    const glideLabel = (): void => {
+      const target = labelTarget()
+      const dx = target.x - labelAt.x
+      const dy = target.y - labelAt.y
+      const distance = Math.hypot(dx, dy)
+      const step = Math.min(1, LABEL_GLIDE / (distance || 1))
+      labelAt.x += dx * step
+      labelAt.y += dy * step
+    }
+
     const sitOnSurface = (): void => {
       for (let i = 0; i < flock.count; i++)
         if (perched[i]) flock.y[i] = surfaceAt(perches[perchOf[i]!]!)
@@ -290,6 +315,8 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
     placeAndSettle()
     if (state === 'flying' && !reducedMotion)
       for (let i = 0; i < WARM_UP_FRAMES; i++) stepFlock(flock, world, idleGoal())
+
+    const labelAt = labelTarget()
 
     return {
       labelMoves: true,
@@ -314,6 +341,7 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
           frame++
           if (state === 'flying') fly(now)
           else if (state === 'landing') land()
+          glideLabel()
         }
       },
 
@@ -346,11 +374,11 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
         if (perches.length === 0) takeOff()
         else if (state === 'perched' || reducedMotion) settle()
         else if (state === 'landing') assignPerches()
+        Object.assign(labelAt, labelTarget())
       },
 
       label() {
-        const centre = centreOf(flock)
-        return { x: centre.x, y: centre.y - 34, side: 'above' }
+        return { ...labelAt, side: 'above' }
       },
     }
   },

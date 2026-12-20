@@ -366,7 +366,11 @@ describe('Boids toy', () => {
     instance.resize({ x: 156, y: 178, size: 120 })
 
     expect(instance.state()).toBe('perched')
-    for (const bird of instance.birds()) expect(onTopEdge(world, bird)).toBe(true)
+    for (const bird of instance.birds()) {
+      expect(onTopEdge(world, bird)).toBe(true)
+      expect(instance.label().y).toBeLessThan(bird.y - 12)
+    }
+    expect(instance.label().x).toBe(156)
   })
 
   it('perches on top of sand piled on its letter', () => {
@@ -506,6 +510,21 @@ describe('Boids toy', () => {
     expect(instance.state()).toBe('flying')
     expect(widest).toBeLessThan(50)
     expect(tallest).toBeLessThan(40)
+  })
+
+  it('labels a perched flock above its highest bird, on a phone, under reduced motion and after it resettles', () => {
+    const desktop = fakeWorld()
+    const phoneWorld = fakeWorld({ width: 400, height: 800, phone: true })
+    const lifted = make(desktop)
+    lifted.poke(lifted.birds()[0]!.x, lifted.birds()[0]!.y)
+    run(lifted, 0, 14000)
+
+    for (const instance of [make(desktop), make(phoneWorld), make(desktop, true), lifted]) {
+      const anchor = instance.label()
+      expect(instance.state()).toBe('perched')
+      expect(anchor.side).toBe('above')
+      for (const bird of instance.birds()) expect(anchor.y).toBeLessThan(bird.y - 12)
+    }
   })
 
   it('labels above its flock and glides with it, never jumping, even through a scatter', () => {
