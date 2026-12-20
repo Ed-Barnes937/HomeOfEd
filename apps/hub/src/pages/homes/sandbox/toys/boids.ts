@@ -41,7 +41,6 @@ const PHONE_PATCH = 18
 const BOB = 30
 const PHONE_BOB = 14
 const BIRD_LENGTH = 11
-const PERCHED_LIFT = 7
 
 const seed = (flock: Flock, home: Slot, world: World, random: () => number): void => {
   for (let i = 0; i < flock.count; i++) {
@@ -53,7 +52,7 @@ const seed = (flock: Flock, home: Slot, world: World, random: () => number): voi
   }
 }
 
-const drawBirds = (
+const drawFlying = (
   ctx: CanvasRenderingContext2D,
   flock: Flock,
   perched: Uint8Array,
@@ -61,9 +60,10 @@ const drawBirds = (
 ): void => {
   ctx.beginPath()
   for (let i = 0; i < flock.count; i++) {
+    if (perched[i]) continue
     const x = flock.x[i]!
-    const y = perched[i] ? flock.y[i]! - PERCHED_LIFT * scale : flock.y[i]!
-    const angle = perched[i] ? 0 : Math.atan2(flock.vy[i]!, flock.vx[i]!)
+    const y = flock.y[i]!
+    const angle = Math.atan2(flock.vy[i]!, flock.vx[i]!)
     const c = Math.cos(angle) * scale
     const s = Math.sin(angle) * scale
     ctx.moveTo(x + c * 7, y + s * 7)
@@ -73,6 +73,50 @@ const drawBirds = (
     ctx.closePath()
   }
   ctx.fill()
+}
+
+const drawSitting = (
+  ctx: CanvasRenderingContext2D,
+  flock: Flock,
+  perched: Uint8Array,
+  scale: number,
+): void => {
+  ctx.beginPath()
+  for (let i = 0; i < flock.count; i++) {
+    if (!perched[i]) continue
+    const facing = i % 3 === 0 ? -scale : scale
+    const x = flock.x[i]!
+    const y = flock.y[i]!
+    const at = (dx: number, dy: number): [number, number] => [x + dx * facing, y + dy * scale]
+    ctx.moveTo(...at(-5.8, -7.6))
+    ctx.lineTo(...at(-2.8, -5.4))
+    ctx.quadraticCurveTo(...at(-3, -2.2), ...at(0, -2.2))
+    ctx.quadraticCurveTo(...at(3.1, -2.2), ...at(3, -5.8))
+    ctx.lineTo(...at(2.8, -6.9))
+    ctx.lineTo(...at(5, -7.8))
+    ctx.lineTo(...at(3.1, -8.6))
+    ctx.quadraticCurveTo(...at(2.1, -10.6), ...at(0.4, -8.9))
+    ctx.quadraticCurveTo(...at(-1.8, -7), ...at(-5.8, -7.6))
+    ctx.closePath()
+  }
+  ctx.fill()
+}
+
+const drawLegs = (
+  ctx: CanvasRenderingContext2D,
+  flock: Flock,
+  perched: Uint8Array,
+  scale: number,
+): void => {
+  ctx.beginPath()
+  for (let i = 0; i < flock.count; i++) {
+    if (!perched[i]) continue
+    for (const side of [-0.8, 0.8]) {
+      ctx.moveTo(flock.x[i]! + side * scale, flock.y[i]! - 2.4 * scale)
+      ctx.lineTo(flock.x[i]! + side * scale, flock.y[i]! - 0.4 * scale)
+    }
+  }
+  ctx.stroke()
 }
 
 export const createBoidsToy = (random: () => number = Math.random): BoidsToy => ({
@@ -217,8 +261,12 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
 
       draw(ctx, palette) {
         sitOnSurface()
+        ctx.strokeStyle = palette.muted
+        ctx.lineWidth = 0.9 * scale
+        drawLegs(ctx, flock, perched, scale)
         ctx.fillStyle = palette.fg
-        drawBirds(ctx, flock, perched, scale)
+        drawFlying(ctx, flock, perched, scale)
+        drawSitting(ctx, flock, perched, scale)
       },
 
       hits(x, y) {

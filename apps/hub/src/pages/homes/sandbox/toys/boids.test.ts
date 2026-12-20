@@ -113,24 +113,53 @@ interface Bird {
   fill: string
 }
 
-const birdsDrawn = (instance: BoidsInstance): Bird[] => {
-  const birds: Bird[] = []
-  let fill = ''
+interface Shape {
+  paint: 'fill' | 'stroke'
+  style: string
+  points: { x: number; y: number }[]
+}
+
+const shapesDrawn = (instance: BoidsInstance): Shape[] => {
+  const shapes: Shape[] = []
+  let path: { x: number; y: number }[][] = []
+  const style = { fill: '', stroke: '' }
+  const at = (x: number, y: number) => path.at(-1)!.push({ x, y })
   const ctx = {
     set fillStyle(value: string) {
-      fill = value
+      style.fill = value
     },
-    beginPath() {},
+    set strokeStyle(value: string) {
+      style.stroke = value
+    },
+    lineWidth: 1,
+    lineCap: 'butt',
+    beginPath() {
+      path = []
+    },
     closePath() {},
-    lineTo() {},
-    fill() {},
     moveTo(x: number, y: number) {
-      birds.push({ x, y, fill })
+      path.push([{ x, y }])
+    },
+    lineTo: at,
+    quadraticCurveTo(cx: number, cy: number, x: number, y: number) {
+      at(cx, cy)
+      at(x, y)
+    },
+    fill() {
+      for (const points of path) shapes.push({ paint: 'fill', style: style.fill, points })
+    },
+    stroke() {
+      for (const points of path) shapes.push({ paint: 'stroke', style: style.stroke, points })
     },
   }
   instance.draw(ctx as unknown as CanvasRenderingContext2D, PALETTE)
-  return birds
+  return shapes
 }
+
+const birdsDrawn = (instance: BoidsInstance): Bird[] =>
+  shapesDrawn(instance)
+    .filter((shape) => shape.paint === 'fill')
+    .map(({ style, points: [first] }) => ({ x: first!.x, y: first!.y, fill: style }))
 
 const boids = APPS.find((app) => app.id === 'boids')!
 
@@ -170,6 +199,34 @@ describe('Boids toy', () => {
       expect(bird.perched).toBe(true)
       expect(onTopEdge(world, bird)).toBe(true)
     }
+  })
+
+  it('draws each perched bird sitting upright on its letter, on legs that stop short of the ink', () => {
+    const world = fakeWorld()
+    const instance = make(world)
+    const shapes = shapesDrawn(instance)
+    const bodies = shapes.filter((shape) => shape.paint === 'fill')
+    const legs = shapes.filter((shape) => shape.paint === 'stroke')
+
+    expect(new Set(legs.map((leg) => leg.style))).toEqual(new Set([PALETTE.muted]))
+    instance.birds().forEach((bird, i) => {
+      const body = bodies[i]!.points
+      const top = Math.min(...body.map((p) => p.y))
+      const bottom = Math.max(...body.map((p) => p.y))
+      const xs = body.map((p) => p.x)
+      expect(bottom).toBeLessThan(bird.y - 2)
+      expect(bottom).toBeGreaterThan(bird.y - 4)
+      expect(bird.y - top).toBeGreaterThan(9)
+      expect(bird.y - top).toBeLessThan(14)
+      expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(12.5)
+      expect(Math.abs((Math.max(...xs) + Math.min(...xs)) / 2 - bird.x)).toBeLessThan(2)
+      const own = legs.slice(i * 2, i * 2 + 2)
+      expect(own.every(({ points }) => points.every((p) => Math.abs(p.x - bird.x) < 1.5))).toBe(true)
+      for (const { points } of own) {
+        expect(Math.max(...points.map((p) => p.y))).toBeLessThan(bird.y)
+        expect(Math.max(...points.map((p) => p.y))).toBeGreaterThan(bird.y - 1)
+      }
+    })
   })
 
   it('never moves its perched birds under reduced motion, even when poked', () => {
