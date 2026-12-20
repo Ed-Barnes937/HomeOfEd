@@ -53,11 +53,39 @@ const PHONE_WORDMARK = {
   ] as Box[],
 }
 
-const fakeWorld = ({ width = 800, height = 600, phone = false } = {}): World => {
+const ROOMY_WORDMARK = {
+  segments: [segment('home', 100, 700, 420), segment('ed', 820, 260, 420)],
+  letters: [
+    [100, 340, 800, 420],
+    [820, 300, 1080, 420],
+  ] as Box[],
+}
+
+const FEW_PERCHES = {
+  segments: [segment('home', 100, 300, 420), segment('i', 600, 20, 420)],
+  letters: [
+    [100, 340, 196, 420],
+    [600, 340, 620, 420],
+  ] as Box[],
+}
+
+interface FakeWorldOptions {
+  width?: number
+  height?: number
+  phone?: boolean
+  wordmark?: { segments: WordmarkSegment[]; letters: Box[] }
+}
+
+const fakeWorld = ({
+  width = 800,
+  height = 600,
+  phone = false,
+  wordmark = phone ? PHONE_WORDMARK : DESKTOP_WORDMARK,
+}: FakeWorldOptions = {}): World => {
   const floorY = height - 64
   const columns = width / CELL
   const rows = floorY / CELL
-  const { segments, letters } = phone ? PHONE_WORDMARK : DESKTOP_WORDMARK
+  const { segments, letters } = wordmark
   const world: World = {
     width,
     height,
@@ -106,6 +134,16 @@ const tapElsewhere = (world: World, now: number): void => {
 
 const onTopEdge = (world: World, bird: { x: number; y: number }): boolean =>
   world.isSolid(bird.x, bird.y) && !world.occupied(bird.x, bird.y - 1)
+
+const BIRD_WIDTH = 12
+
+const closestPair = (birds: { x: number; y: number }[]): number => {
+  let closest = Infinity
+  for (const [i, a] of birds.entries())
+    for (const b of birds.slice(i + 1))
+      closest = Math.min(closest, Math.hypot(a.x - b.x, a.y - b.y))
+  return closest
+}
 
 interface Bird {
   x: number
@@ -180,8 +218,8 @@ const birdsWithin = (birds: Bird[], at: { x: number; y: number }, reach: number)
   birds.filter((bird) => Math.hypot(bird.x - at.x, bird.y - at.y) < reach).length
 
 describe('Boids toy', () => {
-  it('draws a flock of 38 birds in the foreground colour, 22 on a phone', () => {
-    const desktop = birdsDrawn(make(fakeWorld()))
+  it('draws a flock of 38 birds in the foreground colour, 22 on a phone, when the letters have room', () => {
+    const desktop = birdsDrawn(make(fakeWorld({ width: 1200, wordmark: ROOMY_WORDMARK })))
     const phone = birdsDrawn(make(fakeWorld({ width: 400, height: 800, phone: true })))
 
     expect(desktop).toHaveLength(38)
@@ -190,7 +228,7 @@ describe('Boids toy', () => {
   })
 
   it('starts with every bird perched on a top edge of the wordmark', () => {
-    const world = fakeWorld()
+    const world = fakeWorld({ width: 1200, wordmark: ROOMY_WORDMARK })
     const instance = make(world)
 
     expect(instance.state()).toBe('perched')
@@ -237,11 +275,27 @@ describe('Boids toy', () => {
     const near = (birds: { x: number; y: number }[], x: number, reach: number, below = Infinity) =>
       birds.filter((bird) => Math.abs(bird.x - x) < reach && bird.y < below)
 
-    expect(near(desktop, 690, 30)).toEqual([])
+    expect(near(desktop, 690, 12)).toEqual([])
     expect(near(desktop, 377, 60)).toEqual([])
-    expect(near(phone, 51, 20)).toEqual([])
+    expect(near(phone, 52, 10)).toEqual([])
     expect(near(phone, 242, 50, 340)).toEqual([])
     expect(near(phone, 242, 50).length).toBeGreaterThan(0)
+  })
+
+  it('gives every bird a perch of its own, a bird apart, when the letters have room for only a few', () => {
+    for (const reducedMotion of [false, true]) {
+      const world = fakeWorld({ wordmark: FEW_PERCHES })
+      const birds = make(world, reducedMotion).birds()
+
+      expect(birds.length).toBeGreaterThan(3)
+      expect(birds.length).toBeLessThan(38)
+      expect(birdsDrawn(make(world, reducedMotion))).toHaveLength(birds.length)
+      for (const bird of birds) {
+        expect(bird.perched).toBe(true)
+        expect(onTopEdge(world, bird)).toBe(true)
+      }
+      expect(closestPair(birds)).toBeGreaterThanOrEqual(BIRD_WIDTH)
+    }
   })
 
   it('never moves its perched birds under reduced motion, even when poked', () => {
@@ -386,19 +440,25 @@ describe('Boids toy', () => {
     expect(instance.birds()[0]).toEqual({ ...bird, y: bird.y - 3 * CELL })
   })
 
-  it('lands only on bare letter tops, never on sand piled there while it flew', () => {
-    const world = fakeWorld()
-    const instance = make(world)
-    const buried = instance.birds()[5]!
-    instance.poke(buried.x, buried.y)
-    for (let y = buried.y - 3 * CELL; y < buried.y; y += CELL)
-      for (let x = buried.x - 2 * CELL; x <= buried.x + 2 * CELL; x += CELL)
-        world.sand[world.cellAt(x, y)] = 1
+  it('lands every bird on a perch of its own, on top of sand piled there while it flew', () => {
+    for (const wordmark of [DESKTOP_WORDMARK, FEW_PERCHES]) {
+      const world = fakeWorld({ wordmark })
+      const instance = make(world)
+      const buried = instance.birds()[1]!
+      instance.poke(buried.x, buried.y)
+      for (let y = buried.y - 3 * CELL; y < buried.y; y += CELL)
+        for (let x = buried.x - 2 * CELL; x <= buried.x + 2 * CELL; x += CELL)
+          world.sand[world.cellAt(x, y)] = 1
 
-    run(instance, 0, 14000)
+      run(instance, 0, 14000)
 
-    expect(instance.state()).toBe('perched')
-    for (const bird of instance.birds()) expect(onTopEdge(world, bird)).toBe(true)
+      const birds = instance.birds()
+      expect(instance.state()).toBe('perched')
+      expect(birds.filter((bird) => !onTopEdge(world, bird))).toEqual([
+        expect.objectContaining({ x: buried.x, y: buried.y - 3 * CELL }),
+      ])
+      expect(closestPair(birds)).toBeGreaterThanOrEqual(BIRD_WIDTH)
+    }
   })
 
   it('lands from below the wordmark by flying round its letters, never into them', () => {
@@ -441,7 +501,7 @@ describe('Boids toy', () => {
     const near = birdsWithin(birdsDrawn(instance), pointer, 120)
     run(instance, 3000, 14000)
 
-    expect(near).toBeGreaterThanOrEqual(29)
+    expect(near).toBeGreaterThanOrEqual(instance.birds().length * 0.75)
     expect(instance.state()).toBe('perched')
   })
 

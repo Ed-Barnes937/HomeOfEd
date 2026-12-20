@@ -156,6 +156,47 @@ describe('placePerches', () => {
     }
   })
 
+  it('packs perches a bird apart along the letters when they have room for fewer than the birds', () => {
+    const bar = fieldOf(400, 400, [segment('l', 100, 100, 300)], [[100, 200, 200, 300]])
+
+    for (const seed of ['a', 'b', 'c']) {
+      const perches = placePerches(bar, 22, 12, phaseOf(seed))
+      expect(perches).toHaveLength(8)
+      for (const [i, a] of perches.entries())
+        for (const b of perches.slice(i + 1))
+          expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(12)
+    }
+  })
+
+  it('perches on round letter tops only once the flat tops run out', () => {
+    const steps: Box[] = Array.from({ length: 10 }, (_, k) => [
+      100 + k * CELL,
+      300 - k * 3 * CELL,
+      104 + k * CELL,
+      400,
+    ])
+    const roundOnly = fieldOf(400, 480, [segment('o', 100, 40, 400)], steps)
+    const flat: Box = [140, 180, 240, 400]
+    const round = fieldOf(400, 480, [segment('o', 100, 140, 400)], [...steps, flat])
+    const flatOnly = fieldOf(400, 480, [segment('o', 140, 100, 400)], [flat])
+
+    const onRound = placePerches(roundOnly, 10, 8, phaseOf('round'))
+    const crowded = placePerches(round, 40, 8, phaseOf('round'))
+
+    expect(onRound).toHaveLength(10)
+    for (const perch of [...onRound, ...crowded]) {
+      expect(isSolid(round, perch.x, perch.y)).toBe(true)
+      expect(isSolid(round, perch.x, perch.y - CELL)).toBe(false)
+    }
+    expect(crowded.filter((perch) => perch.y === 180)).toHaveLength(
+      placePerches(flatOnly, 40, 8, phaseOf('round')).length,
+    )
+    expect(crowded.filter((perch) => perch.x < 140).length).toBeGreaterThan(4)
+    for (const [i, a] of crowded.entries())
+      for (const b of crowded.slice(i + 1))
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(8)
+  })
+
   it('has no perches without a wordmark', () => {
     const blank = { ...desktop, wordmark: { ...desktop.wordmark, segments: [] } }
 

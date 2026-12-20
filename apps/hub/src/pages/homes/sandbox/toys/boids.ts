@@ -11,6 +11,7 @@ import {
 } from './boids/flock.ts'
 import { slotsFor } from '../slots.ts'
 import { type KeepOut, type Perch, placePerches } from './boids/perches.ts'
+import { BLADE, standOnLetter } from './armoury.ts'
 
 export type FlockState = 'perched' | 'flying' | 'landing'
 
@@ -49,19 +50,20 @@ const LABEL_LIFT = 34
 const LABEL_GLIDE = 2.5
 const PERCHED_HEIGHT = 11
 const LABEL_GAP = 4
-const SWORD_REACH = 0.35
-const PILE_REACH = 1.5
+const BLADE_HALF_WIDTH = 5
+const PILE_REACH = 1.35
 
-const keepOutOf = (world: World): KeepOut[] => {
+const keepOutOf = (world: World, birdWidth: number): KeepOut[] => {
   const slots = slotsFor(['armoury', 'silt'], world)
-  const sword = slots.get('armoury')!
+  const sword = standOnLetter(slots.get('armoury')!, world)
   const spout = slots.get('silt')!
+  const swordReach = BLADE_HALF_WIDTH * sword.s + birdWidth / 2
   return [
     {
-      left: sword.x - sword.size * SWORD_REACH,
-      right: sword.x + sword.size * SWORD_REACH,
-      top: sword.y - sword.size,
-      bottom: sword.y + sword.size,
+      left: sword.x - swordReach,
+      right: sword.x + swordReach,
+      top: sword.y - BLADE * sword.s,
+      bottom: sword.y + world.cell,
     },
     {
       left: spout.x - spout.size * PILE_REACH,
@@ -151,18 +153,21 @@ const drawLegs = (
 
 export const createBoidsToy = (random: () => number = Math.random): BoidsToy => ({
   create({ slot, world, reducedMotion }) {
-    const flock = createFlock(world.phone ? PHONE_COUNT : DESKTOP_COUNT)
+    const fullCount = world.phone ? PHONE_COUNT : DESKTOP_COUNT
     const scale = world.phone ? 0.9 : 1.1
     const spacing = Math.ceil(BIRD_LENGTH * scale)
-    const perched = new Uint8Array(flock.count)
-    const perchOf = new Int16Array(flock.count)
     let home = slot
     let frame = 0
     let state: FlockState = 'flying'
-    let perches: Perch[] = []
     let idleSteps = 0
     let seenMovedAt = world.pointer.movedAt
     const perchPhase = random()
+    const placeFor = (count: number): Perch[] =>
+      placePerches(world, count, spacing, perchPhase, keepOutOf(world, spacing))
+    let perches = placeFor(fullCount)
+    const flock = createFlock(perches.length || fullCount)
+    const perched = new Uint8Array(flock.count)
+    const perchOf = new Int16Array(flock.count)
     const stepsFor = fixedSteps()
 
     const idleGoal = (): Goal => {
@@ -198,9 +203,7 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
 
     const assignPerches = (): void => {
       const birds = [...Array(flock.count).keys()].sort((a, b) => flock.x[a]! - flock.x[b]!)
-      const all = [...perches.keys()]
-      const bare = all.filter((spot) => surfaceAt(perches[spot]!) === perches[spot]!.y)
-      const spots = (bare.length > 0 ? bare : all).sort((a, b) => perches[a]!.x - perches[b]!.x)
+      const spots = [...perches.keys()].sort((a, b) => perches[a]!.x - perches[b]!.x)
       birds.forEach((bird, rank) => {
         perchOf[bird] = spots[Math.floor((rank * spots.length) / flock.count)]!
       })
@@ -217,11 +220,6 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
         perched[i] = 1
       }
       state = 'perched'
-    }
-
-    const placeAndSettle = (): void => {
-      perches = placePerches(world, flock.count, spacing, perchPhase, keepOutOf(world))
-      if (perches.length > 0) settle()
     }
 
     const takeOff = (): void => {
@@ -312,7 +310,7 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
     }
 
     seed(flock, home, world, random)
-    placeAndSettle()
+    if (perches.length > 0) settle()
     if (state === 'flying' && !reducedMotion)
       for (let i = 0; i < WARM_UP_FRAMES; i++) stepFlock(flock, world, idleGoal())
 
@@ -370,7 +368,8 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
 
       resize(next) {
         home = next
-        perches = placePerches(world, flock.count, spacing, perchPhase, keepOutOf(world))
+        perches = placeFor(flock.count)
+        if (perches.length > 0) flock.count = Math.min(flock.count, perches.length)
         if (perches.length === 0) takeOff()
         else if (state === 'perched' || reducedMotion) settle()
         else if (state === 'landing') assignPerches()
