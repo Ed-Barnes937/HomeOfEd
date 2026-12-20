@@ -113,6 +113,17 @@ export class ConsolePom {
     await session.detach()
   }
 
+  async verifyRowStaysPutWithTheFocusedTileWhole(): Promise<void> {
+    await this.page.waitForTimeout(700)
+    const { scrolled, whole } = await this.row().evaluate((row) => {
+      const box = row.getBoundingClientRect()
+      const tile = row.querySelector('[aria-current="true"]')!.getBoundingClientRect()
+      return { scrolled: row.scrollLeft, whole: tile.left >= box.left && tile.right <= box.right }
+    })
+    expect(whole, 'the focused tile shown whole').toBe(true)
+    expect(scrolled, 'how far the row has scrolled').toBe(0)
+  }
+
   async verifyFocusMovedPastTheFirstTile(apps: readonly AppEntry[]): Promise<void> {
     await expect(this.focusedTile()).not.toHaveAttribute('data-app', apps[0]!.id)
   }

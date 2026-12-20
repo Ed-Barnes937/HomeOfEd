@@ -135,6 +135,25 @@ test('the wheel over the row steps focus once per turn', async ({ page, mountApp
   await console.verifyFocused(second!)
 })
 
+test('on a desktop the row stays put while arrows and the wheel step to tiles already in view', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 800 })
+  const console = await mountConsole(mountApp, page)
+
+  for (let step = 0; step < 3; step++) {
+    await console.press('ArrowRight')
+    await console.verifyRowStaysPutWithTheFocusedTileWhole()
+  }
+  await console.press('ArrowLeft')
+  await console.verifyRowStaysPutWithTheFocusedTileWhole()
+  await console.turnWheelOverRow(100)
+  await console.verifyRowStaysPutWithTheFocusedTileWhole()
+  await console.turnWheelOverRow(-100)
+  await console.verifyRowStaysPutWithTheFocusedTileWhole()
+})
+
 const KITE: AppEntry = {
   id: 'kite',
   name: 'Kites on the hill',
