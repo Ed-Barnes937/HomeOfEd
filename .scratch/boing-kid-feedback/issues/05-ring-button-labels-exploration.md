@@ -1,6 +1,6 @@
 # 05 - Explore: do the ring's buttons need labels?
 
-Status: ready-for-agent
+Status: resolved
 Type: prototype
 Blocked by: 04
 
@@ -25,3 +25,8 @@ and one other theme, at laptop and phone size:
 One contact sheet image plus a few lines on what each costs (room around the part, edge
 cases at the arena edge, reading age). Keep the code on a branch or in the scratchpad, not
 in the PR.
+
+## Answer
+
+Ed chose C with D on 2026-12-20: clearer pictures, no permanent words, and a bubble naming
+the button in use. Built in ticket 08.
