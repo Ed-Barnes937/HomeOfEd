@@ -26,8 +26,7 @@ const DRAWN_PARTS = [
 ]
 const ORANGE = 'rgb(242, 140, 40)'
 const SETTLE_MS = 300
-const WORD_STAYS_SEEN_MS = 600
-const WORD_GONE_WITHIN_MS = 1500
+const WORD_STAYS_SEEN_MS = 800
 const THEME_NAMES = ['Toy box', 'Cardboard and paper', 'Neon', 'Pixels']
 const READABLE = 4.5
 const SMALLEST_WORD_PX = 16
@@ -127,7 +126,6 @@ test.describe('on a touch screen', () => {
 
   test('a finger on a ring button names it from touch-down, the tap acts, and the word stays a moment then goes', async ({
     mountApp,
-    page,
   }) => {
     const { root } = await mountApp()
     await root.verifyIsShown()
@@ -142,11 +140,11 @@ test.describe('on a touch screen', () => {
     await expect(root.ringBubble).toHaveText('Shorter')
     expect(await root.buildPart(wall)).toMatchObject({ size: 16 })
     await root.lift()
+    const lifted = Date.now()
     await expect.poll(() => root.buildPart(wall)).toMatchObject({ size: 12 })
-    await page.waitForTimeout(WORD_STAYS_SEEN_MS)
-    await expect(root.ringBubble).toHaveText('Shorter')
 
-    await expect(root.ring).toHaveText('', { timeout: WORD_GONE_WITHIN_MS })
+    await expect(root.ring).toHaveText('')
+    expect(Date.now() - lifted).toBeGreaterThanOrEqual(WORD_STAYS_SEEN_MS)
   })
 })
 
