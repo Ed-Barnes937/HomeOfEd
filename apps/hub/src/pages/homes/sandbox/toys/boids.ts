@@ -12,6 +12,7 @@ import {
 import { slotsFor } from '../slots.ts'
 import { type KeepOut, type Perch, placePerches } from './boids/perches.ts'
 import { BLADE, standOnLetter } from './armoury.ts'
+import { type Route, type Traits, drawTraits, flyAlong, planRoute } from './boids/homing.ts'
 
 export type FlockState = 'perched' | 'flying' | 'landing'
 
@@ -52,6 +53,10 @@ const PERCHED_HEIGHT = 11
 const LABEL_GAP = 4
 const BLADE_HALF_WIDTH = 5
 const PILE_REACH = 1.35
+const ROUTE_SCALES = [1, 0.5, 0.25, 0]
+const ROUTE_CLEARANCE = 4
+const ROUTE_LANDING_ZONE = 6
+const ROUTE_TOUCHDOWN = 1.5
 
 const keepOutOf = (world: World, birdWidth: number): KeepOut[] => {
   const slots = slotsFor(['armoury', 'silt'], world)
@@ -179,6 +184,9 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
     const perched = new Uint8Array(fullCount)
     const perchOf = new Int16Array(fullCount)
     const stepsFor = fixedSteps()
+    const routes: (Route | null)[] = []
+    const travelled = new Int32Array(fullCount)
+    let traits: Traits[] = []
 
     const idleGoal = (): Goal => {
       const room = Math.max(0, Math.min(home.x, world.width - home.x) - EDGE)
@@ -250,6 +258,7 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
         flock.vx[i] = (random() - 0.5) * 2
         flock.vy[i] = -1.5 - random() * 1.5
       }
+      routes.length = 0
     }
 
     const fly = (now: number): void => {
@@ -258,6 +267,8 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
       if (perches.length === 0 || idleSteps < SETTLE_AFTER_STEPS) return
       state = 'landing'
       assignPerches()
+      routes.length = 0
+      traits = Array.from({ length: flock.count }, () => drawTraits(random))
     }
 
     const clearAbove = (x: number, y: number, cruise: number): boolean => {
@@ -287,12 +298,70 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
       return [climbFrom(x, y, cruise), y]
     }
 
+    const clearRoute = ({ points, dropsFrom }: Route, perch: Perch): boolean =>
+      points.every(({ x, y }, i) => {
+        if (i >= dropsFrom) return true
+        const fromPerch = Math.hypot(x - perch.x, y - perch.y)
+        if (fromPerch <= ROUTE_TOUCHDOWN) return true
+        if (x < 0 || x > world.width || world.occupied(x, y)) return false
+        if (fromPerch <= ROUTE_LANDING_ZONE) return true
+        return [
+          [0, ROUTE_CLEARANCE],
+          [-ROUTE_CLEARANCE, 0],
+          [ROUTE_CLEARANCE, 0],
+        ].every(([dx, dy]) => !world.occupied(x + dx!, y + dy!))
+      })
+
+    const routeHome = (i: number, cruise: number): Route | null => {
+      const perch = perches[perchOf[i]!]!
+      const to = { x: perch.x, y: surfaceAt(perch) }
+      const from = { x: flock.x[i]!, y: flock.y[i]! }
+      const heading = { x: flock.vx[i]!, y: flock.vy[i]! }
+      const { past } = traits[i]!
+      for (const scale of ROUTE_SCALES)
+        for (const side of [past, !past]) {
+          const route = planRoute(from, heading, to, cruise, { ...traits[i]!, past: side }, scale)
+          if (clearRoute(route, to)) return route
+        }
+      return null
+    }
+
+    const followRoute = (i: number, route: Route): boolean => {
+      const flight = {
+        x: flock.x[i]!,
+        y: flock.y[i]!,
+        vx: flock.vx[i]!,
+        vy: flock.vy[i]!,
+        along: travelled[i]!,
+      }
+      const arrived = flyAlong(route, flight, traits[i]!.pace)
+      flock.x[i] = flight.x
+      flock.y[i] = flight.y
+      flock.vx[i] = flight.vx
+      flock.vy[i] = flight.vy
+      travelled[i] = flight.along
+      if (!arrived) return false
+      routes[i] = null
+      const perch = perches[perchOf[i]!]!
+      return flight.x === perch.x && flight.y === surfaceAt(perch)
+    }
+
     const land = (): void => {
       const cruise = Math.min(...perches.map(surfaceAt)) - CRUISE_ABOVE
       let waiting = 0
       for (let i = 0; i < flock.count; i++) {
         if (perched[i]) continue
         const perch = perches[perchOf[i]!]!
+        if (!routes[i]) {
+          routes[i] = routeHome(i, cruise)
+          travelled[i] = 0
+        }
+        const route = routes[i]
+        if (route) {
+          if (followRoute(i, route)) perched[i] = 1
+          else waiting++
+          continue
+        }
         const [toX, toY] = waypoint(i, cruise)
         const final = toX === perch.x && toY === surfaceAt(perch)
         if (flyTo(flock, i, toX, toY) && final) perched[i] = 1
@@ -392,7 +461,11 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
         for (let i = before; i < flock.count; i++) joinFlock(i, i % before)
         if (perches.length === 0) takeOff()
         else if (state === 'perched' || reducedMotion) settle()
-        else if (state === 'landing') assignPerches()
+        else if (state === 'landing') {
+          assignPerches()
+          routes.length = 0
+          for (let i = traits.length; i < flock.count; i++) traits.push(drawTraits(random))
+        }
         Object.assign(labelAt, labelTarget())
       },
 
