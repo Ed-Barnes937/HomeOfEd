@@ -451,7 +451,7 @@ test('a hot toy’s tag grows to show its registry blurb while hovered or focuse
 })
 
 for (const { name, width, height } of SIZES) {
-  test(`a hot toy’s grown tag stays on screen for the toys nearest each edge, on a ${name}`, async ({
+  test(`a hot toy’s grown tag stays on screen for the toys nearest each edge and for HEIG’s upward-growing tag dragged to the top, on a ${name}`, async ({
     page,
     mountApp,
   }) => {
@@ -462,8 +462,28 @@ for (const { name, width, height } of SIZES) {
     await toybox.verifyIsShown()
 
     for (const toy of await toybox.toysNearestEachEdge()) await toybox.verifyGrownTagOnScreen(toy)
+
+    await toybox.dragToyTagToTopEdge('HEIG')
+    await toybox.tabAwayFrom('HEIG')
+    await toybox.focusToyByKeyboard('HEIG')
+    await toybox.verifyGrownTagInsideScreenBy('HEIG', 8)
   })
 }
+
+test.describe('on a touch phone, where nothing can hover', () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  test('a hot toy’s tag keeps its blurb hidden on a touch screen', async ({ page, mountApp }) => {
+    await HomePagePom.givenSavedHome(page, 'toybox')
+    await mountApp()
+    const toybox = new ToyboxPom(page)
+    await toybox.verifyIsShown()
+
+    await toybox.focusToyByKeyboard('Silt')
+    await toybox.verifyHot('Silt', true)
+    await toybox.verifyTagBlurbHidden('Silt')
+  })
+})
 
 test('on a 390x844 phone every hot toy’s grown tag is drawn above its neighbours', async ({
   page,

@@ -44,7 +44,7 @@ export function ToyOnRug({
   })
   const { hot, handlers: hotHandlers } = useHot(held)
   const tagRef = useRef<HTMLSpanElement>(null)
-  useTagOnScreen(tagRef, hot && !held, position)
+  useTagOnScreen(tagRef, hot && !held, place.nested, position)
   const tag = (
     <span
       ref={tagRef}

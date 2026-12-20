@@ -353,6 +353,10 @@ export class ToyboxPom extends BasePage {
 
   async verifyGrownTagOnScreen(name: string): Promise<void> {
     await this.toyNamed(name).locator('[data-toy-label]').hover()
+    await this.verifyGrownTagInsideScreenBy(name, 0)
+  }
+
+  async verifyGrownTagInsideScreenBy(name: string, margin: number): Promise<void> {
     await expect(this.tagBlurb(name)).toBeVisible()
     const tag = this.toyNamed(name).locator('[data-toy-tag]')
     await expect
@@ -360,12 +364,16 @@ export class ToyboxPom extends BasePage {
       .toBe(0)
     const box = (await tag.boundingBox())!
     const screen = this.page.viewportSize()!
-    expect(box.x, `${name}'s grown tag is on screen`).toBeGreaterThanOrEqual(0)
-    expect(box.y, `${name}'s grown tag is on screen`).toBeGreaterThanOrEqual(0)
-    expect(box.x + box.width, `${name}'s grown tag is on screen`).toBeLessThanOrEqual(screen.width)
-    expect(box.y + box.height, `${name}'s grown tag is on screen`).toBeLessThanOrEqual(
-      screen.height,
-    )
+    const onScreen = `${name}'s grown tag is at least ${margin}px inside the screen`
+    expect(box.x, onScreen).toBeGreaterThanOrEqual(margin)
+    expect(box.y, onScreen).toBeGreaterThanOrEqual(margin)
+    expect(box.x + box.width, onScreen).toBeLessThanOrEqual(screen.width - margin)
+    expect(box.y + box.height, onScreen).toBeLessThanOrEqual(screen.height - margin)
+  }
+
+  async dragToyTagToTopEdge(name: string): Promise<void> {
+    const tag = (await this.toyNamed(name).locator('[data-toy-tag]').boundingBox())!
+    await this.dragToy(name, { x: 0, y: 4 - tag.y })
   }
 
   async toyNames(): Promise<string[]> {
