@@ -418,6 +418,86 @@ test('a toy clicked open by mouse is not hot once its card is closed by mouse an
   await toybox.verifyHot('Silt', false)
 })
 
+test('a hot toy’s tag grows to show its registry blurb while hovered or focused by keyboard, never while held, and its link keeps its own name', async ({
+  page,
+  mountApp,
+}) => {
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+  await toybox.verifyTagBlurbHidden('Silt')
+
+  await toybox.hoverToy('Silt')
+  await toybox.verifyTagShowsBlurb('Silt', appById('silt')!.blurb)
+  await toybox.verifyToyAndLinkNamedApart('Silt')
+  await toybox.moveMouseOffTheToys()
+  await toybox.verifyTagBlurbHidden('Silt')
+
+  await toybox.focusToyByKeyboard('boing')
+  await toybox.verifyTagShowsBlurb('boing', appById('boing')!.blurb)
+  await toybox.tabAwayFrom('boing')
+  await toybox.verifyTagBlurbHidden('boing')
+
+  const parcel = unreleasedApps()[0]!.name
+  await toybox.hoverToy(parcel)
+  await toybox.verifyTagShowsBlurb(parcel, 'still wrapped up')
+  await toybox.moveMouseOffTheToys()
+
+  await toybox.holdToyOverThemeToggle('Boids')
+  await toybox.verifyHot('Boids', true)
+  await toybox.verifyTagBlurbHidden('Boids')
+  await toybox.letGo()
+})
+
+for (const { name, width, height } of SIZES) {
+  test(`a hot toy’s grown tag stays on screen for the toys nearest each edge and for HEIG’s upward-growing tag dragged to the top, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await HomePagePom.givenSavedHome(page, 'toybox')
+    await mountApp()
+    const toybox = new ToyboxPom(page)
+    await toybox.verifyIsShown()
+
+    for (const toy of await toybox.toysNearestEachEdge()) await toybox.verifyGrownTagOnScreen(toy)
+
+    await toybox.dragToyTagToTopEdge('HEIG')
+    await toybox.tabAwayFrom('HEIG')
+    await toybox.focusToyByKeyboard('HEIG')
+    await toybox.verifyGrownTagInsideScreenBy('HEIG', 8)
+  })
+}
+
+test.describe('on a touch phone, where nothing can hover', () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  test('a hot toy’s tag keeps its blurb hidden on a touch screen', async ({ page, mountApp }) => {
+    await HomePagePom.givenSavedHome(page, 'toybox')
+    await mountApp()
+    const toybox = new ToyboxPom(page)
+    await toybox.verifyIsShown()
+
+    await toybox.focusToyByKeyboard('Silt')
+    await toybox.verifyHot('Silt', true)
+    await toybox.verifyTagBlurbHidden('Silt')
+  })
+})
+
+test('on a 390x844 phone every hot toy’s grown tag is drawn above its neighbours', async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  for (const toy of await toybox.toyNames()) await toybox.verifyGrownTagOnTop(toy)
+})
+
 test('hovering Silt rattles its jar, and hovering boing tips its barrel and rolls its marble, each going still after', async ({
   page,
   mountApp,
@@ -609,6 +689,7 @@ test('under reduced motion a hot toy animates nothing and schedules nothing', as
 
   await toybox.hoverToy('Silt')
   await toybox.verifyHot('Silt', true)
+  await toybox.verifyTagShowsBlurb('Silt', appById('silt')!.blurb)
   await toybox.verifyAtRest()
   await toybox.hoverToy('boing')
   await toybox.verifyHot('boing', true)

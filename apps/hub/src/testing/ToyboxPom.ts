@@ -334,6 +334,96 @@ export class ToyboxPom extends BasePage {
     else await expect(toy).not.toHaveAttribute('data-hot')
   }
 
+  async verifyTagShowsBlurb(name: string, blurb: string): Promise<void> {
+    const shown = this.tagBlurb(name)
+    await expect(shown).toHaveText(blurb)
+    await expect(shown).toBeVisible()
+  }
+
+  async verifyTagBlurbHidden(name: string): Promise<void> {
+    await expect(this.tagBlurb(name)).toBeHidden()
+  }
+
+  async toysNearestEachEdge(): Promise<string[]> {
+    return this.apps().evaluate((apps) => {
+      const toys = [...apps.querySelectorAll<HTMLElement>('[data-app-id]')].map((toy) => ({
+        name: toy
+          .querySelector('[data-toy-body]')!
+          .getAttribute('aria-label')!
+          .slice('About '.length),
+        box: toy.querySelector('[data-toy-tag]')!.getBoundingClientRect(),
+      }))
+      const nearest = (gap: (box: DOMRect) => number) =>
+        toys.reduce((best, toy) => (gap(toy.box) < gap(best.box) ? toy : best)).name
+      return [
+        ...new Set([
+          nearest((box) => box.left),
+          nearest((box) => innerWidth - box.right),
+          nearest((box) => box.top),
+          nearest((box) => innerHeight - box.bottom),
+        ]),
+      ]
+    })
+  }
+
+  async verifyGrownTagOnScreen(name: string): Promise<void> {
+    await this.toyNamed(name).locator('[data-toy-label]').hover()
+    await this.verifyGrownTagInsideScreenBy(name, 0)
+  }
+
+  async verifyGrownTagInsideScreenBy(name: string, margin: number): Promise<void> {
+    await expect(this.tagBlurb(name)).toBeVisible()
+    const tag = this.toyNamed(name).locator('[data-toy-tag]')
+    await expect
+      .poll(() => tag.evaluate((el) => el.getAnimations({ subtree: true }).length))
+      .toBe(0)
+    const box = (await tag.boundingBox())!
+    const screen = this.page.viewportSize()!
+    const onScreen = `${name}'s grown tag is at least ${margin}px inside the screen`
+    expect(box.x, onScreen).toBeGreaterThanOrEqual(margin)
+    expect(box.y, onScreen).toBeGreaterThanOrEqual(margin)
+    expect(box.x + box.width, onScreen).toBeLessThanOrEqual(screen.width - margin)
+    expect(box.y + box.height, onScreen).toBeLessThanOrEqual(screen.height - margin)
+  }
+
+  async dragToyTagToTopEdge(name: string): Promise<void> {
+    const tag = (await this.toyNamed(name).locator('[data-toy-tag]').boundingBox())!
+    await this.dragToy(name, { x: 0, y: 4 - tag.y })
+  }
+
+  async toyNames(): Promise<string[]> {
+    const bodies = await this.toyBodies().all()
+    return Promise.all(
+      bodies.map(async (body) => (await body.getAttribute('aria-label'))!.slice('About '.length)),
+    )
+  }
+
+  async verifyGrownTagOnTop(name: string): Promise<void> {
+    await this.toyNamed(name).locator('[data-toy-label]').hover()
+    const blurb = this.tagBlurb(name)
+    await expect(blurb).toBeVisible()
+    await expect.poll(() => blurb.evaluate((el) => el.getAnimations().length)).toBe(0)
+    const covered = await blurb.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const [x, y, inset] = [box.left + box.width / 2, box.top + box.height / 2, 12]
+      const points = [
+        [x, y],
+        [box.left + inset, y],
+        [box.right - inset, y],
+        [x, box.top + inset],
+        [x, box.bottom - inset],
+      ] as const
+      return points.filter(
+        ([px, py]) => !el.parentElement!.contains(document.elementFromPoint(px, py)),
+      )
+    })
+    expect(covered, `${name}'s grown blurb is drawn above everything`).toEqual([])
+  }
+
+  private tagBlurb(name: string): Locator {
+    return this.toyNamed(name).locator('[data-toy-blurb]')
+  }
+
   async verifyPartReacts(name: string, part: string): Promise<void> {
     const moving = this.toyNamed(name).locator(`[data-part="${part}"]`)
     await expect
@@ -634,7 +724,11 @@ export class ToyboxPom extends BasePage {
     for (let i = 0; i < names.length * 2 + 8; i++) {
       await this.page.keyboard.press('Tab')
       reached.push(
-        await this.page.evaluate(() => document.activeElement?.textContent?.trim() ?? ''),
+        await this.page.evaluate(() => {
+          const spoken = document.activeElement?.cloneNode(true) as HTMLElement | undefined
+          spoken?.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove())
+          return spoken?.textContent?.trim() ?? ''
+        }),
       )
     }
     for (const name of names) expect(reached).toContain(name)
