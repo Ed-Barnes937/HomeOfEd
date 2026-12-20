@@ -106,6 +106,7 @@ export class ConsolePom {
     for (const app of apps.filter((entry) => entry.href !== null)) {
       const link = this.home().getByRole('link', { name: app.name, exact: true })
       await expect(link).toHaveAttribute('href', app.href!)
+      await expect(link, `${app.name} is in the tab order`).toHaveJSProperty('tabIndex', 0)
     }
   }
 
