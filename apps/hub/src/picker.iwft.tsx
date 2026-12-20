@@ -6,28 +6,26 @@ test('choosing a home swaps it in place, and the choice survives a remount', asy
   page,
   mountApp,
 }) => {
-  await HomePagePom.givenExtraHomes(page)
   await HomePagePom.givenSavedHome(page, 'polish')
   const { root } = await mountApp()
   await root.verifyHomeIsShown('polish')
   await root.markThePageAsLoaded()
 
   await root.openHomePicker()
-  await root.chooseHome('Toy box')
-  await root.verifyHomeIsShown('test-toybox')
+  await root.chooseHome('Console')
+  await root.verifyHomeIsShown('console')
   await root.verifyPageWasNotReloaded()
 
   await root.openWhosPlayingChip('Sign in')
   await root.verifyOnAccountPage()
   await root.goBackInHistory()
-  await root.verifyHomeIsShown('test-toybox')
+  await root.verifyHomeIsShown('console')
 })
 
 test('the picker lists every registered home and marks the current one for a screen reader', async ({
   page,
   mountApp,
 }) => {
-  await HomePagePom.givenExtraHomes(page)
   await HomePagePom.givenSavedHome(page, 'polish')
   const { root } = await mountApp()
   await root.verifyIsShown()
@@ -42,7 +40,6 @@ test('the picker works by keyboard alone, and Escape returns focus to the button
   page,
   mountApp,
 }) => {
-  await HomePagePom.givenExtraHomes(page)
   await HomePagePom.givenSavedHome(page, 'polish')
   const { root } = await mountApp()
   await root.verifyIsShown()
@@ -59,7 +56,7 @@ test('the picker works by keyboard alone, and Escape returns focus to the button
   await page.keyboard.press('ArrowLeft')
   await root.verifyHomeOptionHasFocus('Toy box')
   await page.keyboard.press('Space')
-  await root.verifyHomeIsShown('test-toybox')
+  await root.verifyHomeIsShown('toybox')
   await root.verifyHomeSheetIsClosed()
   await root.verifyHomesButtonHasFocus()
 
@@ -68,7 +65,7 @@ test('the picker works by keyboard alone, and Escape returns focus to the button
   await page.keyboard.press('Escape')
   await root.verifyHomeSheetIsClosed()
   await root.verifyHomesButtonHasFocus()
-  await root.verifyHomeIsShown('test-toybox')
+  await root.verifyHomeIsShown('toybox')
 })
 
 test('the sheet opens with no animation under reduced motion, and with one otherwise', async ({

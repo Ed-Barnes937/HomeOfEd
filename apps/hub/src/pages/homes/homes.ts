@@ -4,6 +4,7 @@ import { ConsoleThumbnail } from './console/ConsoleThumbnail.tsx'
 import { CardsThumbnail } from './polish/CardsThumbnail.tsx'
 import type { Theme } from '../useColourTheme.ts'
 import { SandboxThumbnail } from './sandbox/SandboxThumbnail.tsx'
+import { ToyboxThumbnail } from './toybox/ToyboxThumbnail.tsx'
 
 export interface HomeProps {
   theme: Theme
@@ -35,6 +36,12 @@ export const HOMES: readonly HomeEntry[] = [
     label: 'Console',
     load: () => import('./console/ConsoleHome.tsx'),
     thumbnail: ConsoleThumbnail,
+  },
+  {
+    id: 'toybox',
+    label: 'Toy box',
+    load: () => import('./toybox/ToyboxHome.tsx'),
+    thumbnail: ToyboxThumbnail,
   },
 ]
 
