@@ -19,6 +19,4 @@ function standIn(id: string, label: string, tint: string): HomeEntry {
   }
 }
 
-export const FAKE_HOMES: readonly HomeEntry[] = [
-  standIn('test-toybox', 'Toy box', '#c07a35'),
-]
+export const FAKE_HOMES: readonly HomeEntry[] = [standIn('test-toybox', 'Toy box', '#c07a35')]
