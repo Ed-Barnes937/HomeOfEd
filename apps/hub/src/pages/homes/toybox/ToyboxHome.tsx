@@ -94,6 +94,7 @@ export default function ToyboxHome({ theme, setTheme }: HomeProps) {
         >
           <span className={theme === 'dark' ? styles.sun : styles.moon} aria-hidden="true" />
         </button>
+        <p className={styles.hint}>drag the toys about - tap one to play</p>
       </div>
       <ToyPointerProvider value={pointer}>
         {resting && (

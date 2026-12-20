@@ -379,9 +379,15 @@ export class ToyboxPom extends BasePage {
   async verifyToysAndLabelsKeepClear(): Promise<void> {
     await expect(this.labels().first()).toBeVisible()
     const boxes = [...(await this.boxes(this.labels())), ...(await this.boxes(this.toyBodies()))]
+    const hint = this.home().getByText('drag the toys about - tap one to play', { exact: true })
+    await expect(hint).toBeInViewport({ ratio: 1 })
+    const shell = await this.shellCorner()
+    for (const control of shell)
+      expect(intersects((await hint.boundingBox())!, control)).toBe(false)
     const corner = [
-      ...(await this.shellCorner()),
+      ...shell,
       ...(await this.boxes(this.page.getByRole('button', { name: 'Toggle light/dark theme' }))),
+      ...(await this.boxes(hint)),
     ]
     for (const box of boxes)
       for (const control of corner) expect(intersects(box, control)).toBe(false)

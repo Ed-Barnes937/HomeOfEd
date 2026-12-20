@@ -14,4 +14,19 @@ describe('the toy box scene', () => {
       { x: 8, y: 3, width: 50, height: 50 },
     ])
   })
+
+  it('lowers the chest below any chrome it would sit under, and only then', () => {
+    const phone = { width: 390, height: 844 }
+    const toggleAndHint = { x: 16, y: 11, width: 253, height: 86 }
+
+    const clear = sceneFor(phone, [])
+    const lowered = sceneFor(phone, [toggleAndHint])
+
+    expect(lowered.box.y).toBeCloseTo(11 + 86 + 8)
+    expect(lowered.boxArt.y - clear.boxArt.y).toBeCloseTo(lowered.box.y - clear.box.y)
+    expect(lowered.box.x).toBe(clear.box.x)
+    expect(sceneFor({ width: 1440, height: 800 }, [toggleAndHint]).box).toEqual(
+      sceneFor({ width: 1440, height: 800 }, []).box,
+    )
+  })
 })

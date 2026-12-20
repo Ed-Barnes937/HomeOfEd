@@ -39,6 +39,33 @@
   left: 16px;
   z-index: 5;
   display: flex;
+  gap: 14px;
+  align-items: center;
+
+  @media (max-width: 760px) {
+    flex-direction: column;
+    gap: 22px;
+    align-items: flex-start;
+  }
+}
+
+.hint {
+  margin: 0;
+  color: #5a4636;
+  font:
+    600 23px 'Caveat',
+    cursive;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+  transform: rotate(-2deg);
+
+  [data-theme='dark'] & {
+    color: #c9bca4;
+    text-shadow: none;
+  }
+
+  @media (max-width: 760px) {
+    font-size: 20px;
+  }
 }
 
 .toggle {
