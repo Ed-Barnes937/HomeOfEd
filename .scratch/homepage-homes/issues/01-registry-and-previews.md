@@ -1,6 +1,6 @@
 # 01 - App registry and the previews module
 
-Status: ready-for-agent
+Status: done (PR #258, merged into homepage-homes)
 Blocked by: none
 Model: Sonnet
 Gate: tests green; today's page unchanged to the eye

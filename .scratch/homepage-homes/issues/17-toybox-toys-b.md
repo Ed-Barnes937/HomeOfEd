@@ -1,6 +1,6 @@
 # 17 - Toy box toys: boop, Silt, Armoury, Fleet, boing, and HEIG
 
-Status: ready-for-agent
+Status: done (PR #276, merged into homepage-homes)
 Blocked by: 14
 Model: Opus
 Gate: screenshots match shelf-b.html for these toys

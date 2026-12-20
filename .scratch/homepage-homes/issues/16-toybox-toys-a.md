@@ -1,6 +1,6 @@
 # 16 - Toy box toys: Boids, fridge magnets, WOTD, espy, karesansui
 
-Status: ready-for-agent
+Status: done (PR #277, merged into homepage-homes)
 Blocked by: 14
 Model: Opus
 Gate: screenshots match shelf-b.html for these toys

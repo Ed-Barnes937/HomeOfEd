@@ -1,6 +1,6 @@
 # 04 - The home picker
 
-Status: ready-for-agent
+Status: done (PR #261, merged into homepage-homes)
 Blocked by: 03
 Model: Sonnet
 Gate: iwft green; picker screenshots at four views
