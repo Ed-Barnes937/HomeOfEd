@@ -5,6 +5,7 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -82,15 +83,20 @@ export function Ring({ ref, openedOn, kind, buttons, settings, onPress }: RingPr
 
   const faces = buttons.map((button) => faceOf(button, settings))
   const perUnit = measured ? measured.arena / ARENA.width : 0
-  const spots =
-    measured && measured.button > 0
-      ? ringLayout({
-          at: openedOn,
-          button: measured.button / perUnit,
-          angles: faces.map((face) => face.slot * DEGREES_PER_SLOT),
-          gapToPart: (spot) => gapTo(kind, openedOn, spot),
-        })
-      : null
+  const button = perUnit > 0 ? measured!.button / perUnit : 0
+  const slots = faces.map((face) => face.slot).join()
+  const spots = useMemo(
+    () =>
+      button > 0
+        ? ringLayout({
+            at: openedOn,
+            button,
+            angles: slots.split(',').map((slot) => Number(slot) * DEGREES_PER_SLOT),
+            gapToPart: (spot) => gapTo(kind, openedOn, spot),
+          })
+        : null,
+    [openedOn, kind, button, slots],
+  )
 
   return (
     <div
