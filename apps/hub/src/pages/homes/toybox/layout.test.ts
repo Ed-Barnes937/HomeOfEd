@@ -84,6 +84,38 @@ describe('where the toys come to rest', () => {
     }
   }
 
+  for (const { count, phone } of [
+    { count: 11, phone: { width: 360, height: 740 } },
+    { count: 11, phone: { width: 375, height: 667 } },
+    { count: 14, phone: { width: 390, height: 844 } },
+    { count: 14, phone: { width: 393, height: 852 } },
+    { count: 14, phone: { width: 412, height: 915 } },
+    { count: 14, phone: { width: 430, height: 932 } },
+  ]) {
+    it(`keeps ${count} of today’s toys apart under the toggle and hint on a ${phone.width}x${phone.height} phone`, () => {
+      const toggleAndHint = { x: 16, y: 11, width: 253, height: 86 }
+      const corner = { x: phone.width - 326, y: 16, width: 310, height: 52 }
+      const apps = [...APPS, ...MORE_APPS].slice(0, count)
+      const scene = sceneFor(phone, [corner, toggleAndHint])
+      const { places } = layoutToys(
+        toysToPlace(apps, (app) => toyFor(app).toy.size, true),
+        scene,
+      )
+
+      const boxes = places.flatMap((place) => [
+        { owner: place.id, box: place.toy },
+        { owner: place.id, box: place.label },
+      ])
+      for (const [i, a] of boxes.entries()) {
+        expect(inside(a.box, phone), `${a.owner} is on screen`).toBe(true)
+        expect(intersects(a.box, toggleAndHint), `${a.owner} clears the hint`).toBe(false)
+        for (const b of boxes.slice(i + 1)) {
+          expect(intersects(a.box, b.box), `${a.owner} and ${b.owner} overlap`).toBe(false)
+        }
+      }
+    })
+  }
+
   it('hangs each label at its own small tilt, as the prototype tags do', () => {
     const scene = sceneFor({ width: 1440, height: 800 }, [SIZES[0]!.corner, TOGGLE])
     const { places } = layoutToys(
