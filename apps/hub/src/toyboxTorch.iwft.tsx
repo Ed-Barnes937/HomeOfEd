@@ -57,3 +57,15 @@ for (const { name, width, height } of [
     expect(await torch.settledBrightnessOfChrome()).toEqual(withTorch)
   })
 }
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true })
+
+  test('the torch beam goes where a finger touches', async ({ page, mountApp }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await mountApp()
+    await new ToyboxPom(page).verifyIsShown()
+
+    await new ToyboxTorchPom(page).verifyBeamFollowsThePointer('finger')
+  })
+})

@@ -86,6 +86,7 @@ export default function ToyboxHome({ theme, setTheme }: HomeProps) {
       className={styles.toybox}
       data-theme={theme}
       data-home="toybox"
+      onPointerDown={(event) => pointer.move(event.clientX, event.clientY)}
       onPointerMove={(event) => pointer.move(event.clientX, event.clientY)}
       onPointerLeave={() => pointer.leave()}
     >

@@ -9,14 +9,16 @@ type Box = Point & { width: number; height: number }
 const FAR = 520
 
 export class ToyboxTorchPom extends BasePage {
-  async verifyBeamFollowsThePointer(): Promise<void> {
+  async verifyBeamFollowsThePointer(by: 'mouse' | 'finger' = 'mouse'): Promise<void> {
+    const point = (at: Point) =>
+      by === 'mouse' ? this.pointAt(at) : this.page.touchscreen.tap(at.x, at.y)
     const [spot, away] = await this.floorSpotsApart()
-    await this.pointAt(spot)
+    await point(spot)
     const lit = await this.brightnessAt(spot)
-    await this.pointAt(away)
+    await point(away)
     await expect.poll(() => this.brightnessAt(spot)).toBeLessThan(lit * 0.7)
     const dark = await this.brightnessAt(spot)
-    await this.pointAt(spot)
+    await point(spot)
     await expect.poll(() => this.brightnessAt(spot)).toBeGreaterThan(dark / 0.7)
   }
 
