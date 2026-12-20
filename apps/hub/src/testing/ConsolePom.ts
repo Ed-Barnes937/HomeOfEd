@@ -147,6 +147,47 @@ export class ConsolePom {
     }
   }
 
+  async verifyBlurbReadsClearlyOnEveryScreen(apps: readonly AppEntry[]): Promise<void> {
+    await this.press('Home')
+    for (const [i, app] of apps.entries()) {
+      if (i > 0) await this.press('ArrowRight')
+      await this.verifyFocused(app)
+      await expect(async () => {
+        const { ratio, colours } = await this.blurbContrast()
+        expect(ratio, `${app.name}: ${colours}`).toBeGreaterThanOrEqual(4.5)
+      }).toPass({ timeout: 3000 })
+    }
+  }
+
+  async toggleTheme(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Toggle light/dark theme' }).click()
+  }
+
+  private blurbContrast(): Promise<{ ratio: number; colours: string }> {
+    return this.home().evaluate((home) => {
+      const solid = (css: string): number[] => {
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 1
+        const ctx = canvas.getContext('2d')!
+        ctx.fillStyle = css
+        ctx.fillRect(0, 0, 1, 1)
+        return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3), (v) => v / 255)
+      }
+      const luminance = (css: string): number => {
+        const [r, g, b] = solid(css).map((c) =>
+          c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+        )
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+      }
+      const blurb = home.querySelector('[data-hero] h1 + p')!
+      const screen = home.querySelector('[data-skin][data-on]')!
+      const ink = getComputedStyle(blurb).color
+      const paper = getComputedStyle(screen).backgroundColor
+      const [hi, lo] = [luminance(ink), luminance(paper)].sort((a, b) => b - a)
+      return { ratio: (hi! + 0.05) / (lo! + 0.05), colours: `${ink} on ${paper}` }
+    })
+  }
+
   async verifyHeroIsAsleep(app: AppEntry): Promise<void> {
     await expect(this.hero().getByText("Shh... it's asleep")).toBeVisible()
     await expect(this.hero().getByText(app.blurb, { exact: true })).toBeAttached()

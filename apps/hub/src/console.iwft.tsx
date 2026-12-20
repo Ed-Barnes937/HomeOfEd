@@ -173,6 +173,19 @@ test('the not-yet-released app gets a sleepy hero with its registry blurb and no
   await console.verifyHeroIsAsleep(heig)
 })
 
+test("the hero blurb reads clearly on every app's screen, in the light and the dark theme", async ({
+  page,
+  mountApp,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await HomePagePom.givenAnotherApp(page, KITE)
+  const console = await mountConsole(mountApp, page)
+
+  await console.verifyBlurbReadsClearlyOnEveryScreen([...APPS, KITE])
+  await console.toggleTheme()
+  await console.verifyBlurbReadsClearlyOnEveryScreen([...APPS, KITE])
+})
+
 const silt = appDates('silt')
 const siltApp = APPS.find((app) => app.id === 'silt')!
 const daysAfter = (iso: string | undefined, days: number): Date =>

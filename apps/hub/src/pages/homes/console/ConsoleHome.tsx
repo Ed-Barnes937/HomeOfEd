@@ -18,7 +18,7 @@ import { MoonIcon, PlayIcon, SleepyFace, SunIcon } from './ConsoleArt.tsx'
 import styles from './ConsoleHome.module.scss'
 import { fittedNameSize, largestNameSize } from './fitName.ts'
 import { type FocusMove, initialFocus, moveFocus } from './focus.ts'
-import { lookFor } from './looks.ts'
+import { blurbInkFor, lookFor } from './looks.ts'
 import { useConsolePreviews } from './useConsolePreviews.ts'
 
 const WIDE = '(min-width: 900px)'
@@ -42,9 +42,9 @@ const isWide = (): boolean => window.matchMedia(WIDE).matches
 const prefersReducedMotion = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function screenColours(app: AppEntry): CSSProperties {
+function screenColours(app: AppEntry, theme: Theme): CSSProperties {
   const look = lookFor(app)
-  return { '--c': look.c, '--ink': look.ink } as CSSProperties
+  return { '--c': look.c, '--ink': look.ink, '--blurb': blurbInkFor(app, theme) } as CSSProperties
 }
 
 function useArriving(): boolean {
@@ -237,7 +237,7 @@ export default function ConsoleHome({ theme, setTheme }: HomeProps) {
       data-home="console"
       data-skin={focused.id}
       data-arriving={arriving ? '' : undefined}
-      style={screenColours(focused)}
+      style={screenColours(focused, theme)}
     >
       <div className={styles.backdrops} aria-hidden="true">
         {apps.map((app, i) => (
