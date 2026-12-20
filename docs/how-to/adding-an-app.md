@@ -243,6 +243,9 @@ play-first `blurb`. Use `href: null` and `status: 'SOON'` for an app that is not
 released yet. The app then appears in all four homepage homes with a generic
 fallback toy; a bespoke toy for the Sandbox and Toy box homes is an optional
 follow-up. See [ADR 0147](../adr/0147-hub-homepage-homes.md).
+A bespoke Sandbox toy must implement `resize(slot)` (required by
+`ToyInstance` in `pages/homes/sandbox/toy.ts`) so it follows its slot when the
+sandbox relays out.
 
 ---
 

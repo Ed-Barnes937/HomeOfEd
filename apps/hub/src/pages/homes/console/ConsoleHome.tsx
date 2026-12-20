@@ -44,6 +44,13 @@ const isWide = (): boolean => window.matchMedia(WIDE).matches
 const prefersReducedMotion = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+function wholeInView(tile: HTMLElement, row: HTMLElement | null): boolean {
+  if (!row) return false
+  const box = row.getBoundingClientRect()
+  const { left, right } = tile.getBoundingClientRect()
+  return left >= box.left && right <= box.right
+}
+
 function screenColours(app: AppEntry, theme: Theme): CSSProperties {
   const look = lookFor(app)
   return { '--c': look.c, '--ink': look.ink, '--blurb': blurbInkFor(app, theme) } as CSSProperties
@@ -141,11 +148,12 @@ export default function ConsoleHome({ theme, setTheme }: HomeProps) {
     const tile = tileRefs.current[focus.index]
     if (!tile || followingRow.current) return
     steeringUntil.current = performance.now() + STEERING_MS
-    tile.scrollIntoView({
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-      inline: isWide() ? 'nearest' : 'center',
-      block: 'nearest',
-    })
+    if (!isWide() || !wholeInView(tile, rowRef.current))
+      tile.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        inline: isWide() ? 'nearest' : 'center',
+        block: 'nearest',
+      })
     if (rowRef.current?.contains(document.activeElement)) tile.focus({ preventScroll: true })
   }, [focus.index])
 

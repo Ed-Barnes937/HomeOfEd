@@ -120,6 +120,58 @@ export class ToyboxTorchPom extends BasePage {
       expect(contrast(ink, paper), `"${text}" ink ${ink} on ${paper}`).toBeGreaterThanOrEqual(ratio)
   }
 
+  async verifyHintReadsAtLeastOnEveryBoard(ratio: number): Promise<void> {
+    const { ink, boards } = await this.hint().evaluate((hint) => {
+      const floor = document.querySelector('[data-scene="floor"]')!
+      const probe = document.createElement('span')
+      document.body.append(probe)
+      const boards = ['--board-a', '--board-b', '--board-c'].map((board) => {
+        probe.style.color = getComputedStyle(floor).getPropertyValue(board)
+        return { board, paper: getComputedStyle(probe).color }
+      })
+      probe.remove()
+      return { ink: getComputedStyle(hint).color, boards }
+    })
+    for (const { board, paper } of boards)
+      expect(
+        contrast(ink, paper),
+        `the hint ink ${ink} on ${board} ${paper}`,
+      ).toBeGreaterThanOrEqual(ratio)
+  }
+
+  async verifyAFingerDraggedAcrossTheFloorCarriesTheBeam(): Promise<void> {
+    const [spot, away] = await this.floorSpotsApart()
+    await this.home().evaluate((home) => {
+      ;(window as unknown as { cancels: number }).cancels = 0
+      home.addEventListener('pointercancel', () => {
+        ;(window as unknown as { cancels: number }).cancels++
+      })
+    })
+    const finger = await this.page.context().newCDPSession(this.page)
+    const at = (x: number, y: number) => [{ x, y, id: 1 }]
+    await finger.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: at(spot.x, spot.y),
+    })
+    await this.page.waitForTimeout(300)
+    const dim = await this.brightnessAt(away)
+    for (let step = 1; step <= 12; step++)
+      await finger.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: at(
+          spot.x + ((away.x - spot.x) * step) / 12,
+          spot.y + ((away.y - spot.y) * step) / 12,
+        ),
+      })
+    await expect.poll(() => this.brightnessAt(away)).toBeGreaterThan(dim / 0.7)
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await finger.detach()
+    expect(
+      await this.page.evaluate(() => (window as unknown as { cancels: number }).cancels),
+      'pointercancels while the finger crossed the floor',
+    ).toBe(0)
+  }
+
   async switchToDark(): Promise<void> {
     await this.toggle().click()
     await expect(this.home()).toHaveAttribute('data-theme', 'dark')
