@@ -10,25 +10,40 @@ test.beforeEach(async ({ page }) => {
   await HomePagePom.givenSavedHome(page, 'toybox')
 })
 
-test('in the dark a torch beam follows the pointer', async ({ page, mountApp }) => {
+test('in the dark a torch beam follows the pointer, with no control pressed', async ({
+  page,
+  mountApp,
+}) => {
   await mountApp()
   await new ToyboxPom(page).verifyIsShown()
 
   await new ToyboxTorchPom(page).verifyBeamFollowsThePointer()
 })
 
-test('the torch switches off by keyboard, leaving the dark room evenly lit, and back on', async ({
-  page,
-  mountApp,
-}) => {
+for (const { name, width, height } of [
+  { name: 'desktop', width: 1440, height: 800 },
+  { name: 'phone', width: 390, height: 844 },
+]) {
+  test(`before any pointer the beam rests where the prototype rests it, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await mountApp()
+    await new ToyboxPom(page).verifyIsShown()
+
+    await new ToyboxTorchPom(page).verifyBeamRestsWhereThePrototypeRestsIt()
+  })
+}
+
+test('there is no Torch button, in the dark or the light', async ({ page, mountApp }) => {
   await mountApp()
   await new ToyboxPom(page).verifyIsShown()
   const torch = new ToyboxTorchPom(page)
 
-  await torch.switchTorchOffByKeyboard()
-  await torch.verifyRoomEvenlyLit()
-  await torch.switchTorchOn()
-  await torch.verifyBeamFollowsThePointer()
+  await torch.verifyNoTorchButton()
+  await torch.switchToLight()
+  await torch.verifyNoTorchButton()
 })
 
 test('a toy reached by keyboard is lit, however dark the room', async ({ page, mountApp }) => {
@@ -65,9 +80,20 @@ for (const { name, width, height } of [
 
     await torch.pointFarFromTheChrome()
     const withTorch = await torch.settledBrightnessOfChrome()
-    await torch.switchTorchOffByKeyboard()
-    const withoutTorch = await torch.settledBrightnessOfChrome()
-    withoutTorch.forEach((brightness, i) => expect(brightness).toBeCloseTo(withTorch[i]!, -1))
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const evenlyLit = await torch.settledBrightnessOfChrome()
+    evenlyLit.forEach((brightness, i) => expect(brightness).toBeCloseTo(withTorch[i]!, -1))
+  })
+
+  test(`the top-left corner keeps clear only the theme toggle and the hint, on a ${name}`, async ({
+    page,
+    mountApp,
+  }) => {
+    await page.setViewportSize({ width, height })
+    await mountApp()
+    await new ToyboxPom(page).verifyIsShown()
+
+    await new ToyboxTorchPom(page).verifyCornerKeepsClearOnlyTheToggleAndTheHint()
   })
 }
 
@@ -91,17 +117,13 @@ test.describe('under reduced motion', () => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
   })
 
-  test('a room switched to dark is evenly lit, with no beam and no Torch button', async ({
-    page,
-    mountApp,
-  }) => {
+  test('a room switched to dark is evenly lit, with no beam', async ({ page, mountApp }) => {
     await mountApp()
     await new ToyboxPom(page).verifyIsShown()
     const torch = new ToyboxTorchPom(page)
 
     await torch.switchToDark()
     await torch.verifyRoomEvenlyLit()
-    await torch.verifyNoTorchButton()
   })
 })
 
