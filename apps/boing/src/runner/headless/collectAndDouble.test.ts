@@ -66,7 +66,7 @@ describe('a collector', () => {
     expect(snapshot.pools).toEqual([0, 1])
   })
 
-  it('keeps a marble on its side wherever it rolls, and any collector serves it', async () => {
+  it('feeds the side of the collector that eats it, whichever side the marble came from', async () => {
     const map: BoardMap = {
       parts: [
         part(1, 'dropper', 50, 2),
@@ -84,8 +84,8 @@ describe('a collector', () => {
 
     const [collected] = momentsOf(moments, 'marbleCollected', 1)
     expect(collected!.at.x).toBeGreaterThan(60)
-    expect(collected!.side).toBe(0)
-    expect(snapshot.pools).toEqual([1, 0])
+    expect(collected!.side).toBe(1)
+    expect(snapshot.pools).toEqual([0, 1])
   })
 })
 

@@ -1,9 +1,10 @@
 import { expect } from '@playwright/experimental-ct-react'
 
 import { DOUBLER_LOOP_STARTER, FORTRESS_STARTER } from './maps/index.ts'
+import { type Box, type HomePagePom } from './testing/HomePagePom.ts'
 import { test } from './testing/iwftTest.tsx'
 
-test('the shelf shows the three starters, the empty arena, the open map and new, each named and with no words', async ({
+test('the shelf shows the three starters, the empty arena, the open map and new, each named, under two headings and with no other words', async ({
   mountApp,
 }) => {
   const { root } = await mountApp()
@@ -20,10 +21,12 @@ test('the shelf shows the three starters, the empty arena, the open map and new,
     'Empty arena',
     'Map 1',
     'Save map 1',
+    'Name map 1',
     'New map',
     'Load maps',
   ])
-  await expect(root.shelf).toHaveText('')
+  await expect(root.shelf).toHaveText('Premade mapsSaves')
+  await expect(root.shelf.getByRole('heading', { level: 2 })).toHaveText(['Premade maps', 'Saves'])
   await expect(root.shelfMap('Map 1')).toHaveAttribute('aria-current', 'true')
 })
 
@@ -127,8 +130,10 @@ test('the empty arena and new each start an empty map, and the map that was open
     'Map 1',
     'Save map 1',
     'Bin map 1',
+    'Name map 1',
     'Map 2',
     'Save map 2',
+    'Name map 2',
     'New map',
     'Load maps',
   ])
@@ -204,6 +209,7 @@ test('a bin asks with a tick and a cross: the cross keeps the map, the tick bins
     'Empty arena',
     'Map 1',
     'Save map 1',
+    'Name map 1',
     'New map',
     'Load maps',
   ])
@@ -239,3 +245,164 @@ test('with six maps, new, the starter and the empty arena are refused: the shelf
     await expect.poll(() => root.motionsNow(root.shelf)).toEqual([])
   }
 })
+
+test('a child names an own map in the field under it, renames it later, and the name stays through undo, a reload and its file', async ({
+  mountApp,
+  page,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.pressPart('Peg')
+  await root.tapArena(21, 61)
+  await expect.poll(() => root.savedParts()).toContainEqual(expect.objectContaining({ x: 21 }))
+  await root.openShelf()
+
+  await root.shelfNameTag(1).click()
+  await expect(root.shelfNameField(1)).toBeFocused()
+  await page.keyboard.type('Castle')
+  await root.shelf.getByRole('heading', { name: 'Saves' }).click()
+  await expect(root.shelfNameField(1)).toBeHidden()
+  await expect(root.shelfMap('Map 1, Castle')).toBeVisible()
+
+  await root.shelfNameTag(1).click()
+  await expect(root.shelfNameField(1)).toHaveValue('Castle')
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('  Big red castle on a hill and more')
+  await page.keyboard.press('Enter')
+  await expect(root.shelfNameField(1)).toBeHidden()
+  await expect(root.shelfMap('Map 1, Big red castle on a hi')).toBeVisible()
+  expect(await root.savedParts()).toContainEqual(expect.objectContaining({ x: 21 }))
+
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(() => root.savedParts()).not.toContainEqual(expect.objectContaining({ x: 21 }))
+  await root.reopen()
+  await root.openShelf()
+
+  await expect(root.shelfMap('Map 1, Big red castle on a hi')).toBeVisible()
+  await expect(root.shelfNameTag(1)).toHaveText('Big red castle on a hi')
+  const { fileName, text } = await root.downloadMapFile('Save map 1')
+  expect(fileName).toBe('Big red castle on a hi.json')
+  expect(JSON.parse(text)).toMatchObject({ name: 'Big red castle on a hi' })
+})
+
+const SHELF_VIEWPORTS = [
+  { width: 1440, height: 900 },
+  { width: 844, height: 390 },
+]
+
+const PLANTED_NAMES = ['Big red castle on a hill', undefined, 'Fort', undefined, 'Zoom zoom']
+
+async function plantFiveNamedAndUnnamedMaps(root: HomePagePom): Promise<void> {
+  for (const [at, name] of PLANTED_NAMES.entries()) {
+    const map = { format: 2, mode: 'coreDestruction', mirrorLink: true, parts: [], name }
+    await root.plantInStorage(at + 2, JSON.stringify(map))
+  }
+}
+
+function crossing(some: readonly Box[], others: readonly Box[]): [number, number][] {
+  return some.flatMap((a, i) =>
+    others.flatMap((b, j): [number, number][] =>
+      a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom ? [[i, j]] : [],
+    ),
+  )
+}
+
+function overlapping(boxes: readonly Box[]): [number, number][] {
+  const pairs: [number, number][] = []
+  boxes.forEach((a, i) =>
+    boxes.slice(i + 1).forEach((b, j) => {
+      if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+        pairs.push([i, i + 1 + j])
+    }),
+  )
+  return pairs
+}
+
+for (const viewport of SHELF_VIEWPORTS) {
+  test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport })
+
+    test('the save and bin buttons of neighbouring own maps never overlap, nor do the tick and cross, and the name tags cross none of them', async ({
+      mountApp,
+    }) => {
+      const { root } = await mountApp()
+      await root.verifyIsShown()
+      await plantFiveNamedAndUnnamedMaps(root)
+      await root.openShelf()
+
+      const own = await root.shelfRoundButtonBoxes()
+      expect(own).toHaveLength(11)
+      expect(overlapping(own)).toEqual([])
+      const tags = await root.shelfBoxesLabelled(/^Name map/)
+      expect(tags).toHaveLength(6)
+      expect(crossing(tags, own)).toEqual([])
+
+      await root.shelfMap('Bin map 2').click()
+      await expect(root.shelfMap('Bin it')).toBeVisible()
+      expect(overlapping(await root.shelfRoundButtonBoxes())).toEqual([])
+    })
+  })
+}
+
+const THEME_NAMES = ['Toy box', 'Cardboard and paper', 'Neon', 'Pixels']
+const READABLE = 4.5
+
+for (const viewport of SHELF_VIEWPORTS) {
+  for (const theme of THEME_NAMES) {
+    test.describe(`at ${viewport.width}x${viewport.height}`, () => {
+      test.use({ viewport })
+
+      test(`${theme}: each shelf heading is readable on its own plate, and the shelf still fits the arena`, async ({
+        mountApp,
+        page,
+      }) => {
+        const { root } = await mountApp()
+        await root.verifyIsShown()
+        await root.paintbrush.click()
+        await root.themePicture(theme).check()
+        await root.paintbrush.click()
+        await plantFiveNamedAndUnnamedMaps(root)
+        await root.openShelf()
+        await expect(root.shelfMap('Map 2, Big red castle on a hill')).toBeVisible()
+
+        const contrasts = await root.shelf
+          .getByRole('heading', { level: 2 })
+          .evaluateAll((headings) => {
+            const pixel = document
+              .createElement('canvas')
+              .getContext('2d', { willReadFrequently: true })!
+            const rgbOf = (colour: string) => {
+              pixel.clearRect(0, 0, 1, 1)
+              pixel.fillStyle = colour
+              pixel.fillRect(0, 0, 1, 1)
+              return Array.from(pixel.getImageData(0, 0, 1, 1).data)
+            }
+            const luminance = ([r, g, b]: number[]) => {
+              const [lr, lg, lb] = [r, g, b].map((channel) => {
+                const unit = channel! / 255
+                return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4
+              })
+              return 0.2126 * lr! + 0.7152 * lg! + 0.0722 * lb!
+            }
+            return headings.map((heading) => {
+              let behind: Element | null = heading
+              while (behind && rgbOf(getComputedStyle(behind).backgroundColor)[3] === 0)
+                behind = behind.parentElement
+              const text = luminance(rgbOf(getComputedStyle(heading).color))
+              const ground = luminance(rgbOf(getComputedStyle(behind!).backgroundColor))
+              return (Math.max(text, ground) + 0.05) / (Math.min(text, ground) + 0.05)
+            })
+          })
+        expect(contrasts).toHaveLength(2)
+        for (const contrast of contrasts) expect(contrast).toBeGreaterThanOrEqual(READABLE)
+
+        const arena = (await page.getByTestId('arena').boundingBox())!
+        const shelf = (await root.shelf.boundingBox())!
+        expect(shelf.height).toBeCloseTo(arena.height, 0)
+        expect(
+          await root.shelf.evaluate((el) => el.scrollHeight - el.clientHeight),
+        ).toBeLessThanOrEqual(0)
+      })
+    })
+  }
+}

@@ -9,6 +9,16 @@ export interface TakenFiles {
   readonly refused: number
 }
 
+const NOT_IN_FILE_NAMES = /[<>:"/\\|?*\p{Cc}]/gu
+
+export function mapFileName(map: SavedMap, position: number): string {
+  const safe = (map.name ?? '')
+    .replace(NOT_IN_FILE_NAMES, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s.]+|[\s.]+$/g, '')
+  return safe === '' ? `boing-map-${position}.json` : `${safe}.json`
+}
+
 export function mapFileText(map: SavedMap): string {
   return JSON.stringify(map)
 }

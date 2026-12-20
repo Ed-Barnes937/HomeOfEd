@@ -431,8 +431,9 @@ class MarbleEngine implements Engine {
   }
 
   #collect(marble: Marble, by: PlacedPart): void {
-    this.#pools[marble.side] = (this.#pools[marble.side] ?? 0) + marble.value
-    this.#takeOut(marble, 'marbleCollected', by.at)
+    const side = this.#partsById.get(by.id)!.side
+    this.#pools[side] = (this.#pools[side] ?? 0) + marble.value
+    this.#takeOut(marble, 'marbleCollected', by.at, marble.value, side)
   }
 
   #sendBack(marble: Marble, by: PlacedPart): void {
@@ -448,10 +449,16 @@ class MarbleEngine implements Engine {
     this.#takeOut(marble, 'marbleDoubled', by.at, value)
   }
 
-  #takeOut(marble: Marble, kind: MarbleMomentKind, at: Point, value = marble.value): void {
+  #takeOut(
+    marble: Marble,
+    kind: MarbleMomentKind,
+    at: Point,
+    value = marble.value,
+    side = marble.side,
+  ): void {
     this.#physics.remove(marble.body)
     marble.gone = true
-    this.#emit(kind, marble, at, value)
+    this.#emit(kind, marble, at, value, side)
   }
 
   #servedByAPart(marble: Marble): boolean {
@@ -490,11 +497,17 @@ class MarbleEngine implements Engine {
     this.#marbles = kept
   }
 
-  #emit(kind: MarbleMomentKind, marble: Marble, at: Point, value = marble.value): void {
+  #emit(
+    kind: MarbleMomentKind,
+    marble: Marble,
+    at: Point,
+    value = marble.value,
+    side = marble.side,
+  ): void {
     this.#moments.push({
       step: this.#step,
       kind,
-      side: marble.side,
+      side,
       at,
       marble: marble.id,
       value,

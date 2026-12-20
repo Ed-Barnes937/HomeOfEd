@@ -45,6 +45,12 @@
   justify-self: end;
 }
 
+.playerBar {
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: start;
+}
+
 .trayColumn {
   position: relative;
 }

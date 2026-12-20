@@ -170,6 +170,43 @@ test('with none left for a side the tray picture shakes and nothing is placed th
   await expect.poll(() => root.partsSince(full)).toMatchObject([{ kind: 'core', x: 90, y: 60 }])
 })
 
+test('a part with none left on either side is greyed but still shakes when tapped, and clears when one is undone or binned', async ({
+  mountApp,
+}) => {
+  const { root } = await mountApp()
+  await root.verifyIsShown()
+  await root.unlink()
+  const core = root.trayPart('Core')
+  await expect(core).not.toHaveAttribute('data-used-up')
+
+  await root.pressPart('Core')
+  await root.tapArena(30, 40)
+  await root.tapArena(30, 50)
+  await root.tapArena(90, 40)
+  await expect(core).not.toHaveAttribute('data-used-up')
+  await root.tapArena(90, 50)
+  await expect(core).toHaveAttribute('data-used-up', 'true')
+  await expect(core).toHaveAttribute('aria-description', 'None left')
+  await expect(core).toBeEnabled()
+  await expect(root.trayPart('Peg')).not.toHaveAttribute('data-used-up')
+  await expect(core).toHaveAttribute('aria-pressed', 'true')
+
+  await root.tapArena(30, 60)
+  await expect.poll(() => root.motionStarts(core, 'shake')).toBe(1)
+
+  await root.undo.click()
+  await expect(core).not.toHaveAttribute('data-used-up')
+  await expect(core).not.toHaveAttribute('aria-description')
+
+  await root.tapArena(90, 50)
+  await expect(core).toHaveAttribute('data-used-up', 'true')
+  await root.pressPart('Core')
+  await expect(core).toHaveAttribute('aria-pressed', 'false')
+  await root.tapArena(90, 50)
+  await root.pressRing('Bin')
+  await expect(core).not.toHaveAttribute('data-used-up')
+})
+
 test('every refusal of a full part shakes the tray picture again', async ({ mountApp }) => {
   const { root } = await mountApp()
   await root.verifyIsShown()

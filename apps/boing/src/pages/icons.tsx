@@ -105,8 +105,9 @@ export function TurnIcon({ way, ...props }: IconProps & { way: 'left' | 'right' 
   return (
     <Icon {...props}>
       <g transform={way === 'left' ? 'matrix(-1 0 0 1 24 0)' : undefined}>
-        <path d="M6.4 16.6A6.6 6.6 0 1 1 17.4 15" fill="none" strokeWidth="2.6" />
-        <path d="M20.2 12.2l-2.4 6-5-3.8z" strokeWidth="1.4" />
+        <path d="M5.6 15.4l12.8 4.2" fill="none" strokeWidth="3.8" />
+        <path d="M3.92 11.06A8.6 8.6 0 0 1 19.79 10.37" fill="none" strokeWidth="2.4" />
+        <path d="M21.23 13.45l1.19-4.31-5.25 2.45z" strokeWidth="1.2" />
       </g>
     </Icon>
   )
@@ -145,8 +146,9 @@ export function NewIcon(props: IconProps) {
 export function LongerIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M6 12h12" fill="none" strokeWidth="2.6" />
-      <path d="M2.5 12l5-4v8zM21.5 12l-5-4v8z" strokeWidth="1.4" />
+      <path d="M9.6 17.5h4.8" fill="none" strokeWidth="4.4" />
+      <path d="M10.2 7.5H6M13.8 7.5H18" fill="none" strokeWidth="2.6" />
+      <path d="M1.6 7.5l5-4v8zM22.4 7.5l-5-4v8z" strokeWidth="1.2" />
     </Icon>
   )
 }
@@ -154,17 +156,29 @@ export function LongerIcon(props: IconProps) {
 export function ShorterIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M2.5 12h5M16.5 12h5" fill="none" strokeWidth="2.6" />
-      <path d="M11 12l-5-4v8zM13 12l5-4v8z" strokeWidth="1.4" />
+      <path d="M3.6 17.5h16.8" fill="none" strokeWidth="4.4" />
+      <path d="M1.8 7.5h4M22.2 7.5h-4" fill="none" strokeWidth="2.6" />
+      <path d="M11 7.5l-5-4v8zM13 7.5l5-4v8z" strokeWidth="1.2" />
     </Icon>
   )
 }
 
-export function ShieldIcon({ on, ...props }: IconProps & { on: boolean }) {
+export function StopsShotsIcon({ on, ...props }: IconProps & { on: boolean }) {
   return (
-    <Icon {...props} fill={on ? 'currentColor' : 'none'}>
-      <path d="M12 3.2l7 2.6v5.4c0 4.4-3 7.8-7 9.6-4-1.8-7-5.2-7-9.6V5.8z" strokeWidth="2.2" />
-      {!on && <path d="M4.5 19.5l15-15" strokeWidth="2.4" />}
+    <Icon {...props}>
+      {on ? (
+        <>
+          <path d="M18.6 3.6v16.8" fill="none" strokeWidth="4.4" />
+          <circle cx="11.6" cy="12" r="3.8" strokeWidth="0.8" />
+          <path d="M2.2 8.6h3.6M1.4 12h4.2M2.2 15.4h3.6" fill="none" strokeWidth="2" />
+        </>
+      ) : (
+        <>
+          <path d="M15 2.6v2.2M15 19.2v2.2" fill="none" strokeWidth="4.4" />
+          <circle cx="15" cy="12" r="3.8" strokeWidth="0.8" />
+          <path d="M3.4 8.6h4.4M2.4 12h5M3.4 15.4h4.4" fill="none" strokeWidth="2" />
+        </>
+      )}
     </Icon>
   )
 }
@@ -173,8 +187,12 @@ export function SpinIcon({ clockwise, ...props }: IconProps & { clockwise: boole
   return (
     <Icon {...props}>
       <g transform={clockwise ? undefined : 'matrix(-1 0 0 1 24 0)'}>
-        <path d="M12 4.6A7.4 7.4 0 1 1 5.2 9.2" fill="none" strokeWidth="2.6" />
-        <path d="M12 1.2v7l4.4-3.5z" strokeWidth="1.4" />
+        <path d="M7.4 14.6l9.2-5.2" fill="none" strokeWidth="4" />
+        <circle cx="12" cy="12" r="2.8" strokeWidth="0.8" />
+        <path d="M3.73 8.99A8.8 8.8 0 0 1 15.01 3.73" fill="none" strokeWidth="2.4" />
+        <path d="M18.02 4.83l-2.05-3.73-1.92 5.26z" strokeWidth="1.2" />
+        <path d="M20.27 15.01A8.8 8.8 0 0 1 8.99 20.27" fill="none" strokeWidth="2.4" />
+        <path d="M5.98 19.17l2.05 3.73 1.92-5.26z" strokeWidth="1.2" />
       </g>
     </Icon>
   )
@@ -203,6 +221,15 @@ export function BinIcon(props: IconProps) {
     <Icon {...props}>
       <path d="M4.5 7h15M9.5 7V4.8h5V7" fill="none" strokeWidth="2" />
       <path d="M6.5 9.5l1 10h9l1-10z" strokeWidth="1.6" />
+    </Icon>
+  )
+}
+
+export function PencilIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M15.5 4.5l4 4L9 19l-5 1 1-5z" fill="none" strokeWidth="2" />
+      <path d="M13.5 6.5l4 4" fill="none" strokeWidth="2" />
     </Icon>
   )
 }
@@ -249,6 +276,15 @@ export function ArrowInIcon(props: IconProps) {
     <Icon {...props} fill="none">
       <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5" strokeWidth="2.8" />
       <path d="M5 14v5h14v-5" strokeWidth="2.8" />
+    </Icon>
+  )
+}
+
+export function HomeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3.5 11.5L12 4l8.5 7.5" fill="none" strokeWidth="2.6" />
+      <path d="M6 10.5V20h4.5v-5.5h3V20H18v-9.5L12 5.5z" strokeWidth="1.4" />
     </Icon>
   )
 }

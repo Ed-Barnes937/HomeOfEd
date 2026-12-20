@@ -1,6 +1,6 @@
 import { type BoardMap, type PartKind } from '../engine/index.ts'
 
-export const CURRENT_FORMAT = 1
+export const CURRENT_FORMAT = 2
 
 export const CORE_DESTRUCTION = 'coreDestruction'
 
@@ -8,6 +8,7 @@ export interface SavedMap extends BoardMap {
   readonly format: number
   readonly mode: string
   readonly mirrorLink: boolean
+  readonly name?: string
 }
 
 export interface MapContext {

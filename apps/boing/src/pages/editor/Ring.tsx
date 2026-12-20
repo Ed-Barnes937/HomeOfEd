@@ -1,26 +1,31 @@
 import {
   type CSSProperties,
+  type PointerEvent,
   type ReactNode,
   type Ref,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
 
 import { ARENA, type MapPart, type PartKind, type PartSettings } from '../../engine/index.ts'
-import { BinIcon, LongerIcon, ShieldIcon, ShorterIcon, SpinIcon, TurnIcon } from '../icons.tsx'
+import { BinIcon, LongerIcon, ShorterIcon, SpinIcon, StopsShotsIcon, TurnIcon } from '../icons.tsx'
 import { gapTo, type RingButton } from './build.ts'
 import styles from './Ring.module.scss'
+import { bubbleSpot, type BubbleSpot, type ScreenBox } from './ringBubble.ts'
 import { ringLayout } from './ringLayout.ts'
 
 const SHAKE_MS = 400
+const WORD_STAYS_MS = 1000
+const BUBBLE_GAP_PX = 6
 const DEGREES_PER_SLOT = 60
 
 interface RingProps {
   readonly ref: Ref<HTMLDivElement>
-  readonly part: MapPart
+  readonly openedOn: MapPart
   readonly kind: PartKind
   readonly buttons: readonly RingButton[]
   readonly settings: PartSettings
@@ -37,6 +42,7 @@ interface Face {
 
 interface Measured {
   readonly arena: number
+  readonly arenaHeight: number
   readonly button: number
 }
 
@@ -45,13 +51,37 @@ interface Refusal {
   readonly count: number
 }
 
-export function Ring({ ref, part, kind, buttons, settings, onPress }: RingProps) {
+export function Ring({ ref, openedOn, kind, buttons, settings, onPress }: RingProps) {
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const [measured, setMeasured] = useState<Measured | null>(null)
+  const [named, setNamed] = useState<string | null>(null)
+  const [bubbleAt, setBubbleAt] = useState<BubbleSpot | null>(null)
   const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const wordRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const groupRef = useRef<HTMLDivElement>(null)
+  const bubbleRef = useRef<HTMLDivElement>(null)
   useImperativeHandle(ref, () => groupRef.current!, [])
-  useEffect(() => () => clearTimeout(refusalRef.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(refusalRef.current)
+      clearTimeout(wordRef.current)
+    },
+    [],
+  )
+
+  function name(key: string) {
+    clearTimeout(wordRef.current)
+    setNamed(key)
+  }
+
+  function unname(key: string) {
+    setNamed((was) => (was === key ? null : was))
+  }
+
+  function unnameSoon(key: string) {
+    clearTimeout(wordRef.current)
+    wordRef.current = setTimeout(() => unname(key), WORD_STAYS_MS)
+  }
 
   useLayoutEffect(() => {
     const group = groupRef.current
@@ -60,6 +90,7 @@ export function Ring({ ref, part, kind, buttons, settings, onPress }: RingProps)
     const measure = () =>
       setMeasured({
         arena: arena.clientWidth,
+        arenaHeight: arena.clientHeight,
         button: group.querySelector('button')?.offsetWidth ?? 0,
       })
     measure()
@@ -76,21 +107,56 @@ export function Ring({ ref, part, kind, buttons, settings, onPress }: RingProps)
   }
 
   const at = {
-    '--ring-x': `${(part.x / ARENA.width) * 100}%`,
-    '--ring-y': `${(part.y / ARENA.height) * 100}%`,
+    '--ring-x': `${(openedOn.x / ARENA.width) * 100}%`,
+    '--ring-y': `${(openedOn.y / ARENA.height) * 100}%`,
   } as CSSProperties
 
   const faces = buttons.map((button) => faceOf(button, settings))
   const perUnit = measured ? measured.arena / ARENA.width : 0
-  const spots =
-    measured && measured.button > 0
-      ? ringLayout({
-          at: part,
-          button: measured.button / perUnit,
-          angles: faces.map((face) => face.slot * DEGREES_PER_SLOT),
-          gapToPart: (spot) => gapTo(kind, part, spot),
-        })
-      : null
+  const button = perUnit > 0 ? measured!.button / perUnit : 0
+  const slots = faces.map((face) => face.slot).join()
+  const spots = useMemo(
+    () =>
+      button > 0
+        ? ringLayout({
+            at: openedOn,
+            button,
+            angles: slots.split(',').map((slot) => Number(slot) * DEGREES_PER_SLOT),
+            gapToPart: (spot) => gapTo(kind, openedOn, spot),
+          })
+        : null,
+    [openedOn, kind, button, slots],
+  )
+  const namedAt = named === null ? -1 : faces.findIndex((face) => face.key === named)
+
+  useLayoutEffect(() => {
+    const group = groupRef.current
+    const bubble = bubbleRef.current
+    const arena = group?.parentElement
+    if (!group || !bubble || !arena || !spots || !measured || namedAt < 0) {
+      setBubbleAt(null)
+      return
+    }
+    const centre = {
+      x: (openedOn.x / ARENA.width) * measured.arena,
+      y: (openedOn.y / ARENA.height) * measured.arenaHeight,
+    }
+    const half = measured.button / 2
+    const boxes = spots.map((spot) => {
+      const x = centre.x + spot.x * perUnit
+      const y = centre.y + spot.y * perUnit
+      return { left: x - half, top: y - half, right: x + half, bottom: y + half }
+    })
+    const at = bubbleSpot({
+      arena: { width: measured.arena, height: measured.arenaHeight },
+      button: boxes[namedAt]!,
+      buttons: boxes,
+      avoid: furnitureBoxes(arena, group),
+      size: { width: bubble.offsetWidth, height: bubble.offsetHeight },
+      gap: BUBBLE_GAP_PX,
+    })
+    setBubbleAt({ left: at.left - centre.x, top: at.top - centre.y })
+  }, [spots, measured, namedAt, perUnit, openedOn])
 
   return (
     <div
@@ -121,6 +187,25 @@ export function Ring({ ref, part, kind, buttons, settings, onPress }: RingProps)
               } as CSSProperties)
             }
             onClick={() => press(button, face.key)}
+            onPointerEnter={(event) => {
+              if (!byFinger(event)) name(face.key)
+            }}
+            onPointerLeave={(event) => {
+              if (!byFinger(event)) unname(face.key)
+            }}
+            onPointerDown={(event) => {
+              if (byFinger(event)) name(face.key)
+            }}
+            onPointerUp={(event) => {
+              if (byFinger(event)) unnameSoon(face.key)
+            }}
+            onPointerCancel={(event) => {
+              if (byFinger(event)) unnameSoon(face.key)
+            }}
+            onFocus={(event) => {
+              if (event.currentTarget.matches(':focus-visible')) name(face.key)
+            }}
+            onBlur={() => unname(face.key)}
           >
             <span key={refused ? refusal.count : 0} className={styles.icon}>
               {face.icon}
@@ -128,8 +213,44 @@ export function Ring({ ref, part, kind, buttons, settings, onPress }: RingProps)
           </button>
         )
       })}
+      {namedAt >= 0 && (
+        <div
+          key={named}
+          ref={bubbleRef}
+          data-testid="ring-bubble"
+          aria-hidden="true"
+          className={styles.bubble}
+          data-placed={bubbleAt !== null || undefined}
+          style={
+            bubbleAt
+              ? ({ '--bx': `${bubbleAt.left}px`, '--by': `${bubbleAt.top}px` } as CSSProperties)
+              : undefined
+          }
+        >
+          {faces[namedAt]!.name}
+        </div>
+      )}
     </div>
   )
+}
+
+function byFinger(event: PointerEvent): boolean {
+  return event.pointerType !== 'mouse'
+}
+
+function furnitureBoxes(arena: HTMLElement, ring: HTMLElement): ScreenBox[] {
+  const origin = arena.getBoundingClientRect()
+  return [...arena.querySelectorAll('button')]
+    .filter((other) => !ring.contains(other))
+    .map((other) => {
+      const { left, top, right, bottom } = other.getBoundingClientRect()
+      return {
+        left: left - origin.left,
+        top: top - origin.top,
+        right: right - origin.left,
+        bottom: bottom - origin.top,
+      }
+    })
 }
 
 function faceOf(button: RingButton, settings: PartSettings): Face {
@@ -152,7 +273,13 @@ function faceOf(button: RingButton, settings: PartSettings): Face {
 function settingFaceOf(setting: string, value: PartSettings[string] | undefined): Face {
   if (setting === 'stopsShots') {
     const on = value === true
-    return { key: setting, name: 'Stops shots', slot: 4, pressed: on, icon: <ShieldIcon on={on} /> }
+    return {
+      key: setting,
+      name: 'Stops shots',
+      slot: 4,
+      pressed: on,
+      icon: <StopsShotsIcon on={on} />,
+    }
   }
   if (setting === 'direction') {
     const clockwise = value !== -1

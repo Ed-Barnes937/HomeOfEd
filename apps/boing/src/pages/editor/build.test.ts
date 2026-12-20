@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { type BoardMap } from '../../engine/index.ts'
 import { coreDestruction } from '../../modes/index.ts'
 import { partKindsFor } from '../../parts/index.ts'
-import { change, keepInside, move, stamp } from './build.ts'
+import { canStampAnywhere, change, keepInside, move, stamp } from './build.ts'
 
 const EMPTY_SPOT = { x: 60, y: 70 }
 
@@ -246,5 +246,34 @@ describe('twins', () => {
       { id: 1, x: 100, y: 60 },
       { id: 2, x: 20, y: 60 },
     ])
+  })
+})
+
+describe('whether a kind can be stamped anywhere', () => {
+  const mode = coreDestruction()
+  const coresOn = (...xs: number[]): BoardMap => ({
+    parts: xs.map((x, i) => ({ id: i + 1, kind: 'core', x, y: 10 + i * 10, turn: 0, size: 0 })),
+  })
+
+  it('is true while any side has one left, and false once every side is used up', () => {
+    expect(canStampAnywhere(coresOn(), mode, 'core')).toBe(true)
+    expect(canStampAnywhere(coresOn(10, 20, 30), mode, 'core')).toBe(true)
+    expect(canStampAnywhere(coresOn(10, 20, 30, 90, 100, 110), mode, 'core')).toBe(false)
+    expect(canStampAnywhere(coresOn(10, 20, 30, 90, 100), mode, 'core')).toBe(true)
+  })
+
+  it('is false for a map over the limit on every side, and true again once under', () => {
+    expect(canStampAnywhere(coresOn(10, 20, 30, 40, 90, 100, 110, 120), mode, 'core')).toBe(false)
+    expect(canStampAnywhere(coresOn(10, 20, 30, 90, 100), mode, 'core')).toBe(true)
+  })
+
+  it('is true for a kind with no limit until the overall cap is reached, then false for every kind', () => {
+    const capped = coreDestruction({ caps: { parts: 3 } })
+
+    expect(canStampAnywhere(pegs(2), capped, 'peg')).toBe(true)
+    expect(canStampAnywhere(pegs(3), capped, 'peg')).toBe(false)
+    expect(canStampAnywhere(pegs(3), capped, 'core')).toBe(false)
+    expect(canStampAnywhere(pegs(499), mode, 'peg')).toBe(true)
+    expect(canStampAnywhere(pegs(500), mode, 'peg')).toBe(false)
   })
 })

@@ -44,3 +44,16 @@
     outline-offset: 0.4vmin;
   }
 }
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@mixin pop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pop 0.15s var(--motion-easing);
+  }
+}

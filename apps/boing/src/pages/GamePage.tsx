@@ -1,3 +1,4 @@
+import { readFamilySession, reloadOnPlayerChange } from '@hoe/accounts'
 import { type PointerEvent, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type MapPart, type Point, type Snapshot } from '../engine/index.ts'
@@ -6,7 +7,9 @@ import {
   DOUBLER_LOOP_STARTER,
   EMPTY_ARENA,
   FORTRESS_STARTER,
+  mapFileName,
   mapFileText,
+  named,
   openOnShelf,
   PLAIN_STARTER,
   readMapFileText,
@@ -37,6 +40,7 @@ import {
   type RingButton,
   ringOf,
   stamp,
+  canStampAnywhere,
   supplyOf,
 } from './editor/build.ts'
 import { ChainButton } from './editor/ChainButton.tsx'
@@ -50,6 +54,7 @@ import styles from './GamePage.module.scss'
 import { PaintbrushIcon, ShelfIcon } from './icons.tsx'
 import { MatchResult } from './MatchResult.tsx'
 import { PaintPanel } from './PaintPanel.tsx'
+import { PlayerBar } from './PlayerBar.tsx'
 import { type Phase, RunControls } from './RunControls.tsx'
 import { SeedContext } from './seed.ts'
 import { type OwnMap, Shelf, SHELF_ID, type ShelfStarter } from './shelf/Shelf.tsx'
@@ -81,8 +86,10 @@ export function GamePage() {
   const speedRef = useRef<Speed>(1)
   const pausedRef = useRef(false)
   const nextSeed = useContext(SeedContext)
+  const [session] = useState(readFamilySession)
+  const player = session?.sub ?? null
   const injectedShelf = useContext(ShelfContext)
-  const [shelf] = useState(() => injectedShelf ?? browserShelf())
+  const [shelf] = useState(() => injectedShelf ?? browserShelf(player))
   const injectedSound = useContext(SoundContext)
   const [sound] = useState(() => injectedSound ?? browserSound())
   const [muted, setMuted] = useState(() => shelf.device().muted)
@@ -105,7 +112,7 @@ export function GamePage() {
   const [history, setHistory] = useState<readonly SavedMap[]>([])
   const [askingClear, setAskingClear] = useState(false)
   const [armed, setArmed] = useState<string | null>(null)
-  const [ringed, setRinged] = useState<number | null>(null)
+  const [ringed, setRinged] = useState<MapPart | null>(null)
   const ringRef = useRef<HTMLDivElement | null>(null)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -126,8 +133,9 @@ export function GamePage() {
     const kinds = hintedKinds(build, mode, playedAMatch)
     return blockedPlay === null ? kinds : new Set([...kinds, 'core'])
   }, [build, mode, playedAMatch, blockedPlay])
-  const ringedPart = build.parts.find((part) => part.id === ringed)
+  const ringedPart = ringed && build.parts.find((part) => part.id === ringed.id)
   const ringedKind = ringedPart && kinds.get(ringedPart.kind)
+  const parts = build.parts
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -151,7 +159,7 @@ export function GamePage() {
     if (!canvas || !stage) return
     const board = {
       canvas,
-      map: build,
+      map: { parts },
       draw: (snapshot: Snapshot) => stage.draw(snapshot),
     }
     let left = false
@@ -194,7 +202,7 @@ export function GamePage() {
       left = true
       stop?.()
     }
-  }, [play, build, sound])
+  }, [play, parts, sound])
 
   useEffect(
     () => () => {
@@ -204,6 +212,8 @@ export function GamePage() {
     },
     [],
   )
+
+  useEffect(() => reloadOnPlayerChange(player), [player])
 
   useEffect(() => sound.setMuted(muted), [sound, muted])
 
@@ -250,7 +260,7 @@ export function GamePage() {
     if (phase !== 'build') return
     const picked = slid && !armedKind ? partAt(build, kinds, from) : null
     if (picked) return moveTo(picked, at)
-    if (!armedKind) return setRinged(partAt(build, kinds, at)?.id ?? null)
+    if (!armedKind) return setRinged(partAt(build, kinds, at))
     const next = stamp(build, armedKind, at, mode, build.mirrorLink)
     if (next) {
       sound.press('stamp')
@@ -263,7 +273,7 @@ export function GamePage() {
 
   function moveTo(part: MapPart, at: Point) {
     const next = move(build, kinds, mode, part.id, at)
-    if (next === build) return setRinged(part.id)
+    if (next === build) return setRinged(part)
     if (!next) {
       sound.press('noneLeft')
       refuse(part.kind)
@@ -275,7 +285,7 @@ export function GamePage() {
 
   function onRing(button: RingButton): boolean {
     if (ringed === null || phase !== 'build') return false
-    const next = change(build, kinds, { ...button, part: ringed })
+    const next = change(build, kinds, { ...button, part: ringed.id })
     if (!next) {
       sound.press('noneLeft')
       return false
@@ -311,7 +321,7 @@ export function GamePage() {
     sound.press('click')
     setHistory(history.slice(0, -1))
     setRinged(null)
-    keep(last)
+    keep(named(last, build.name))
     return true
   }
 
@@ -371,11 +381,21 @@ export function GamePage() {
     setOwnMaps(ownMapsOn(shelf.slots()))
   }
 
+  function rename(id: string, typed: string) {
+    const map = id === openId ? build : ownMaps.find((own) => own.id === id)?.map
+    if (!map) return
+    const next = named(map, typed)
+    if (next.name === map.name) return
+    if (id === openId) setBuild(next)
+    shelf.save(id, next)
+    setOwnMaps((was) => was.map((own) => (own.id === id ? { ...own, map: next } : own)))
+  }
+
   function saveToFile(map: SavedMap, position: number) {
     const link = document.createElement('a')
     const url = URL.createObjectURL(new Blob([mapFileText(map)], { type: 'application/json' }))
     link.href = url
-    link.download = `boing-map-${position}.json`
+    link.download = mapFileName(map, position)
     link.click()
     URL.revokeObjectURL(url)
   }
@@ -477,7 +497,11 @@ export function GamePage() {
     >
       <div className={styles.trayColumn}>
         <Tray
-          parts={mode.parts.map((kind) => ({ kind, supply: supplyOf(build, mode, kind) }))}
+          parts={mode.parts.map((kind) => ({
+            kind,
+            supply: supplyOf(build, mode, kind),
+            usedUp: !canStampAnywhere(build, mode, kind),
+          }))}
           icons={icons}
           sides={sides}
           armed={armed}
@@ -517,10 +541,10 @@ export function GamePage() {
       <div className={styles.arenaBox}>
         <canvas data-testid="arena" ref={canvasRef} className={styles.arena} {...press} />
         {phase === 'build' && <ChainButton linked={build.mirrorLink} onToggle={onChain} />}
-        {phase === 'build' && ringedPart && ringedKind && (
+        {phase === 'build' && ringed && ringedPart && ringedKind && (
           <Ring
             ref={ringRef}
-            part={ringedPart}
+            openedOn={ringed}
             kind={ringedKind}
             buttons={ringOf(ringedKind)}
             settings={{ ...ringedKind.settings, ...ringedPart.setting }}
@@ -547,6 +571,7 @@ export function GamePage() {
             onNew={() => startFrom(EMPTY_ARENA)}
             onBin={bin}
             onSave={saveToFile}
+            onName={rename}
             onLoad={(files) => void loadFromFiles(files)}
             onPress={() => sound.press('click')}
           />
@@ -584,6 +609,9 @@ export function GamePage() {
             onClearAll={onClearAll}
             onAnswer={onClearAnswer}
           />
+        </div>
+        <div className={styles.playerBar}>
+          <PlayerBar name={session?.name ?? null} />
         </div>
       </div>
     </main>

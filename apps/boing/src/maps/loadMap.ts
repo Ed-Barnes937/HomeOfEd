@@ -13,6 +13,7 @@ import {
   type SavedMap,
   type Unreadable,
 } from './savedMap.ts'
+import { checkedName } from './mapName.ts'
 import { CURRENT_LOADING } from './upgradeSteps.ts'
 
 type Raw = Record<string, unknown>
@@ -81,7 +82,15 @@ function checked(map: Raw, context: MapContext, format: number): LoadResult {
     parts.push(part)
   }
   if (new Set(parts.map((part) => part.id)).size !== parts.length) return refused('damaged')
-  const saved: SavedMap = { format, mode: context.mode, mirrorLink: map.mirrorLink, parts }
+  const name = checkedName(map.name)
+  if (name === null) return refused('damaged')
+  const saved: SavedMap = {
+    format,
+    mode: context.mode,
+    mirrorLink: map.mirrorLink,
+    parts,
+    ...(name !== undefined && { name }),
+  }
   return { ok: true, map: { ...saved, parts: withAgreedTwins(parts) }, upgraded: false }
 }
 

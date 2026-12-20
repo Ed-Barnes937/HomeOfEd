@@ -61,10 +61,9 @@ describe('loading a map', () => {
     expect(loaded(raw)).toEqual(raw)
   })
 
-  it('keeps only what a map holds: no side, tuning, theme, colour, name, seed or picture', () => {
+  it('keeps only what a map holds: no side, tuning, theme, colour, seed or picture', () => {
     const raw = mapOf([part(1, { side: 1, colour: 'red', health: 99 })], {
       theme: 'toyBox',
-      name: 'Mine',
       seed: 7,
       picture: 'data:...',
       rules: { coreHealth: 1 },
@@ -209,6 +208,49 @@ describe('twins in a loaded map', () => {
       { id: 3, x: 10, y: 10 },
     ])
     expect(after.filter((p) => p.twin !== undefined).map((p) => p.id)).toEqual([2, 3])
+  })
+})
+
+describe('a map name', () => {
+  it('keeps a name, trimmed', () => {
+    expect(loaded(mapOf([part(1)], { name: '  Castle  ' }))).toEqual(
+      mapOf([part(1)], { name: 'Castle' }),
+    )
+  })
+
+  it('keeps a name of 24 characters, counting each emoji as one', () => {
+    const longest = 'Big red castle on a hill'
+    const emoji = '🏰'.repeat(24)
+
+    expect(loaded(mapOf([], { name: longest })).name).toBe(longest)
+    expect(loaded(mapOf([], { name: emoji })).name).toBe(emoji)
+  })
+
+  it('loads a blank name as no name', () => {
+    expect(loaded(mapOf([], { name: '   ' }))).toEqual(mapOf([]))
+  })
+
+  it.each([
+    ['a number', 7],
+    ['a list', ['Castle']],
+    ['25 characters', 'Big red castle on a hills'],
+    ['a new line', 'Big\ncastle'],
+    ['a nul character', 'Castle\u0000'],
+    ['an escape character', '\u001b[31mCastle'],
+  ])('calls a map whose name is %s damaged', (_name, name) => {
+    expect(loadMap(mapOf([], { name }), context)).toEqual({ ok: false, reason: 'damaged' })
+  })
+
+  it('brings a map from before names forward with none, whatever stray name it carried', () => {
+    const before = { format: 1, mode: 'coreDestruction', mirrorLink: true, parts: [part(1)] }
+
+    for (const stray of [{}, { name: 'Mine' }, { name: 7 }, { name: 'x'.repeat(99) }]) {
+      expect(loadMap({ ...before, ...stray }, context)).toEqual({
+        ok: true,
+        upgraded: true,
+        map: { ...before, format: CURRENT_FORMAT },
+      })
+    }
   })
 })
 

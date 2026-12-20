@@ -1,5 +1,6 @@
 import { expect } from '@playwright/experimental-ct-react'
 
+import { CURRENT_FORMAT } from './maps/index.ts'
 import { test } from './testing/iwftTest.tsx'
 
 const PEG = { kind: 'peg', turn: 0, size: 0 }
@@ -50,11 +51,12 @@ test('the arrow out saves one own map as one file in the saved shape, and starte
     'Empty arena',
     'Map 1',
     'Save map 1',
+    'Name map 1',
     'New map',
     'Load maps',
   ])
   const file: unknown = JSON.parse(await root.saveMapFile('Save map 1'))
-  expect(file).toMatchObject({ format: 1, mode: 'coreDestruction', parts: saved })
+  expect(file).toMatchObject({ format: CURRENT_FORMAT, mode: 'coreDestruction', parts: saved })
   expect(await root.ownMapIds()).toHaveLength(1)
 })
 

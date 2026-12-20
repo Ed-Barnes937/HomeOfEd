@@ -18,7 +18,7 @@ const PICTURE_SIDES = [
 
 export type Side = 'Left' | 'Right'
 
-const MOTIONS = ['shake', 'wiggle'] as const
+const MOTIONS = ['shake', 'wiggle', 'pop'] as const
 
 export type Motion = (typeof MOTIONS)[number]
 
@@ -80,6 +80,7 @@ export class HomePagePom extends BasePage {
   readonly resultMark = this.result.getByTestId('result-mark')
   readonly tray = this.page.getByRole('group', { name: 'Parts' })
   readonly ring = this.page.getByRole('group', { name: 'Ring' })
+  readonly ringBubble = this.ring.getByTestId('ring-bubble')
   readonly shelfButton = this.page.getByRole('button', { name: 'Shelf', exact: true })
   readonly shelf = this.page.getByRole('group', { name: 'Shelf' })
   readonly undo = this.page.getByRole('button', { name: 'Undo', exact: true })
@@ -91,9 +92,26 @@ export class HomePagePom extends BasePage {
   readonly keepEverything = this.page.getByRole('button', { name: 'Keep everything', exact: true })
   readonly bareHalf = this.page.getByTestId('bare-half')
   readonly chain = this.page.getByRole('button', { name: 'Mirror link', exact: true })
+  readonly home = this.page.getByRole('link', { name: 'Home', exact: true })
+  readonly player = this.page.getByTestId('player')
+  readonly runControls = this.page.getByRole('group', { name: 'Run controls' })
+  readonly editTools = this.page.getByRole('group', { name: 'Edit' })
+
+  async boxOf(owner: Locator): Promise<Box> {
+    const { x, y, width, height } = (await owner.boundingBox())!
+    return { left: x, top: y, right: x + width, bottom: y + height }
+  }
 
   shelfMap(name: string) {
     return this.shelf.getByRole('button', { name, exact: true })
+  }
+
+  shelfNameTag(position: number) {
+    return this.shelf.getByRole('button', { name: new RegExp(`^Name map ${position}(,|$)`) })
+  }
+
+  shelfNameField(position: number) {
+    return this.shelf.getByRole('textbox', { name: `Name map ${position}`, exact: true })
   }
 
   async openShelf(): Promise<void> {
@@ -105,6 +123,34 @@ export class HomePagePom extends BasePage {
     return this.shelf
       .getByRole('button')
       .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')))
+  }
+
+  async ownMapNames(): Promise<(string | null)[]> {
+    return (await this.shelfNames()).filter((name) => /^Map \d+$/.test(name ?? ''))
+  }
+
+  async shelfRoundButtonBoxes(): Promise<Box[]> {
+    return this.shelf.getByRole('button').evaluateAll((buttons) =>
+      buttons
+        .filter((button) => /^(Save map|Bin map|Bin it|Keep it)/.test(button.ariaLabel ?? ''))
+        .map((button) => {
+          const { left, top, right, bottom } = button.getBoundingClientRect()
+          return { left, top, right, bottom }
+        }),
+    )
+  }
+
+  async shelfBoxesLabelled(pattern: RegExp): Promise<Box[]> {
+    return this.shelf.locator('[aria-label]').evaluateAll(
+      (labelled, source) =>
+        labelled
+          .filter((element) => new RegExp(source).test(element.ariaLabel ?? ''))
+          .map((element) => {
+            const { left, top, right, bottom } = element.getBoundingClientRect()
+            return { left, top, right, bottom }
+          }),
+      pattern.source,
+    )
   }
 
   async pictureColours(name: string): Promise<PictureColours | null> {
@@ -168,10 +214,17 @@ export class HomePagePom extends BasePage {
   }
 
   async saveMapFile(name: string): Promise<string> {
-    const download = this.page.waitForEvent('download')
+    return (await this.downloadMapFile(name)).text
+  }
+
+  async downloadMapFile(name: string): Promise<{ fileName: string; text: string }> {
+    const waiting = this.page.waitForEvent('download')
     await this.shelfMap(name).click()
-    const path = await (await download).path()
-    return readFile(path, 'utf8')
+    const download = await waiting
+    return {
+      fileName: download.suggestedFilename(),
+      text: await readFile(await download.path(), 'utf8'),
+    }
   }
 
   async openMapId(): Promise<string | null> {
@@ -294,6 +347,21 @@ export class HomePagePom extends BasePage {
 
   async pressRing(name: RingButtonName, times = 1): Promise<void> {
     for (let press = 0; press < times; press++) await this.ringButton(name).click()
+  }
+
+  async ringButtonCentre(name: RingButtonName): Promise<{ x: number; y: number }> {
+    const box = (await this.ringButton(name).boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+
+  async touchRingButton(name: RingButtonName): Promise<void> {
+    const centre = await this.ringButtonCentre(name)
+    this.pointer = centre
+    await this.touchEvent('touchStart', centre)
+  }
+
+  async tapScreenSpot(spot: { x: number; y: number }, times = 1): Promise<void> {
+    for (let tap = 0; tap < times; tap++) await this.page.mouse.click(spot.x, spot.y)
   }
 
   async buildPart(id: number): Promise<MapPart | undefined> {

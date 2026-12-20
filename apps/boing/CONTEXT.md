@@ -30,7 +30,7 @@ _Avoid_: Score, points
 A side's shared store of marble value, drawn on by its cannons.
 
 **Collector**:
-A part that eats a marble and adds its value to its own side's pool.
+A part that eats a marble and adds its value to the pool of the side the collector sits in, whichever side the marble came from.
 
 **Doubler**:
 A part that doubles a marble and sends it back to the dropper it started from.
@@ -109,7 +109,7 @@ The always-on-screen button that takes back the last editor action, one at a tim
 Remove every part, after a tick to confirm; undo brings them back.
 
 **Ring**:
-The buttons around a placed part: turn, longer, shorter, its setting, bin. It shows only what that part can do.
+The buttons around a placed part: turn, longer, shorter, its setting, bin. It shows only what that part can do. Its buttons hold their places while it stays open, even as the part turns or grows; reopening it lays them out afresh. Its buttons are pictures with no words; one bubble names the button in use (pointer over it, keyboard focus, or a finger on it), and goes a moment after the finger lifts.
 
 **Mirror link**:
 The centre-line switch that builds the other side for you. It is editor and map data; the engine does not know it.
@@ -134,13 +134,18 @@ The map with no parts, on the shelf beside the starters. "New" opens a copy of i
 
 **Own map**:
 One of up to six maps of the child's own, saved as they are built. The open map is one of them.
-Arrow out saves one as a single file in the saved shape; arrow in takes several files, each checked by the map loader, and adds as many as fit.
+Its tag on the tile shows its name, or a pencil when it has none; tapping the tag opens the name field at the top of the shelf (ADR 0150). A copy of a starter starts unnamed.
+Arrow out saves one as a single file in the saved shape, called after its name when it has one; arrow in takes several files, each checked by the map loader, and adds as many as fit.
 
 **Shelf**:
-The pictures of the starters, the empty arena and the own maps, and the interface over the maps kept on the device, one localStorage entry each, with a device-state entry beside them.
+Two rows under two headings, "Premade maps" over the starters and the empty arena and "Saves" over the own maps, with the pictures, and the interface over the signed-in child's maps, kept per child on the device, one localStorage entry each, with a device-state entry beside them (ADR 0149).
+
+**Signed-in child**:
+The family profile the page opened for. The shelf and the device state are theirs; the page reloads when another child signs in. Signed out (local dev without the gate), the shelf is the device's own.
+_Avoid_: Player (a side is never a player), user
 
 **Map**:
-A saved document of whole numbers: a format number, its mode, whether its mirror link is on, and a list of parts. It holds no side, tuning, theme, colour, name, seed or picture.
+A saved document: a format number, its mode, whether its mirror link is on, a list of parts in whole numbers and, from format 2, an optional name of at most 24 characters (ADR 0150). It holds no side, tuning, theme, colour, seed or picture. The name never reaches the engine.
 
 **Format number**:
 The version of the saved shape, one per map.
@@ -152,7 +157,7 @@ A small function that brings a map from one format number to the next on load.
 One map in the saved shape, loaded through the same checks as a stored map.
 
 **Own map**:
-One of a child's up to six saved maps.
+One of a child's up to six saved maps, with an optional name.
 
 **Wiggle**:
 A hint.
@@ -183,6 +188,9 @@ Everything a theme must supply (the `Theme` interface); no default for anything.
 
 **Page furniture**:
 The tray, ring, shelf and buttons: restyled by a theme, not drawn by it.
+
+**Home button and player circle**:
+Left of the run controls: the home button leads to hub, and the circle shows the signed-in child's initial and leads to hub's account page to switch child. Signed out, the home button alone.
 
 **Damage stage**:
 Whole, cracked or nearly gone: how a part that can be hurt is drawn as it takes damage.
@@ -231,7 +239,7 @@ A hash of the whole engine state, taken every few hundred steps and at the end.
 The deployed version; determinism holds within one release only.
 
 **Map**:
-A format number, a mode, the mirror link flag and a list of parts. Whole counts of steps only.
+A format number, a mode, the mirror link flag, a list of parts in whole counts of steps, and an optional name.
 
 **Format number**:
 The version of the map shape.

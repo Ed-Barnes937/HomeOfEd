@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { ENGINE_CAPS } from '../engine/index.ts'
 import { coreDestructionMapContext } from './coreDestructionContext.ts'
 import { loadMapText } from './loadMap.ts'
-import { MAP_FILE_MAX_BYTES, mapFileText, readMapFileText, takeMapFiles } from './mapFiles.ts'
+import {
+  MAP_FILE_MAX_BYTES,
+  mapFileName,
+  mapFileText,
+  readMapFileText,
+  takeMapFiles,
+} from './mapFiles.ts'
 import { inMemoryShelf } from './memoryStorage.ts'
 import { CURRENT_FORMAT, type SavedMap } from './savedMap.ts'
 import { OWN_MAP_ROOM } from './shelf.ts'
@@ -37,6 +43,21 @@ describe('a map file', () => {
 
     expect(JSON.parse(text)).toEqual(PLAIN_STARTER)
     expect(loadMapText(text, context)).toEqual({ ok: true, upgraded: false, map: PLAIN_STARTER })
+  })
+})
+
+describe('the name of a map file', () => {
+  it('is the map name when it has one, else its place on the shelf', () => {
+    expect(mapFileName({ ...pegs(1), name: 'Big castle' }, 2)).toBe('Big castle.json')
+    expect(mapFileName({ ...pegs(1), name: '🏰 fort' }, 2)).toBe('🏰 fort.json')
+    expect(mapFileName(pegs(1), 2)).toBe('boing-map-2.json')
+  })
+
+  it('leaves out what a file name cannot hold, and falls back when nothing is left', () => {
+    expect(mapFileName({ ...pegs(1), name: 'a/b\\c:d*e?f"g<h>i|j' }, 3)).toBe('abcdefghij.json')
+    expect(mapFileName({ ...pegs(1), name: '.hidden.' }, 3)).toBe('hidden.json')
+    expect(mapFileName({ ...pegs(1), name: '../..' }, 3)).toBe('boing-map-3.json')
+    expect(mapFileName({ ...pegs(1), name: '???' }, 3)).toBe('boing-map-3.json')
   })
 })
 
