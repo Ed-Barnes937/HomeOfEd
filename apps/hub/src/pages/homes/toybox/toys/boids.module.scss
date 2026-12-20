@@ -1,0 +1,39 @@
+@keyframes sway {
+  from {
+    transform: rotate(-5deg);
+  }
+
+  to {
+    transform: rotate(5deg);
+  }
+}
+
+.bird {
+  transform-box: view-box;
+}
+
+.wing {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bird {
+    animation: sway 4.6s ease-in-out infinite alternate;
+  }
+
+  .b2 {
+    animation-duration: 5.4s;
+    animation-delay: -2s;
+  }
+
+  .b3 {
+    animation-duration: 3.9s;
+    animation-delay: -1s;
+  }
+
+  .b4 {
+    animation-duration: 6.1s;
+    animation-delay: -3s;
+  }
+}

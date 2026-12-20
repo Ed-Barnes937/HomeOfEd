@@ -55,12 +55,14 @@ export class ToyboxPom extends BasePage {
 
   async verifyToysStartInTheBox(tumbling: number): Promise<void> {
     await expect(this.labels().first()).toBeAttached()
-    expect(await this.runningAnimations()).toBe(tumbling)
+    expect(await this.runningToyAnimations()).toBe(tumbling)
     await this.page.evaluate(() =>
-      document.getAnimations().forEach((animation) => {
-        animation.pause()
-        animation.currentTime = 0
-      }),
+      [...document.querySelectorAll('[data-app-id]')]
+        .flatMap((toy) => toy.getAnimations())
+        .forEach((animation) => {
+          animation.pause()
+          animation.currentTime = 0
+        }),
     )
     const box = (await this.page.locator('[data-toy-box="back"]').boundingBox())!
     const inBox = (at: { x: number; y: number }) =>
@@ -75,17 +77,21 @@ export class ToyboxPom extends BasePage {
 
   async verifyTumbleEndsAtRest(): Promise<void> {
     await this.page.evaluate(() =>
-      document.getAnimations().forEach((animation) => {
-        const { delay = 0, duration = 0 } = animation.effect!.getTiming()
-        animation.pause()
-        animation.currentTime = delay + Number(duration) - 1
-      }),
+      [...document.querySelectorAll('[data-app-id]')]
+        .flatMap((toy) => toy.getAnimations())
+        .forEach((animation) => {
+          const { delay = 0, duration = 0 } = animation.effect!.getTiming()
+          animation.pause()
+          animation.currentTime = delay + Number(duration) - 1
+        }),
     )
     const ending = await this.centres('[data-toy-body]')
     await this.page.evaluate(() =>
-      document.getAnimations().forEach((animation) => animation.finish()),
+      [...document.querySelectorAll('[data-app-id]')]
+        .flatMap((toy) => toy.getAnimations())
+        .forEach((animation) => animation.finish()),
     )
-    expect(await this.runningAnimations()).toBe(0)
+    expect(await this.runningToyAnimations()).toBe(0)
     const resting = await this.centres('[data-toy-body]')
     expect(Object.keys(ending)).toEqual(Object.keys(resting))
     for (const [id, at] of Object.entries(resting)) {
@@ -230,10 +236,12 @@ export class ToyboxPom extends BasePage {
 
   async tapToyMidTumble(name: string): Promise<void> {
     await this.page.evaluate(() =>
-      document.getAnimations().forEach((animation) => {
-        animation.pause()
-        animation.currentTime = 600
-      }),
+      [...document.querySelectorAll('[data-app-id]')]
+        .flatMap((toy) => toy.getAnimations())
+        .forEach((animation) => {
+          animation.pause()
+          animation.currentTime = 600
+        }),
     )
     await this.toyButton(name).dispatchEvent('click')
     await expect(this.card()).toBeVisible()
@@ -454,8 +462,17 @@ export class ToyboxPom extends BasePage {
     )
   }
 
+  private runningToyAnimations(): Promise<number> {
+    return this.home().evaluate(
+      (home) =>
+        [...home.querySelectorAll('[data-app-id]')]
+          .flatMap((toy) => toy.getAnimations())
+          .filter((animation) => animation.playState !== 'finished').length,
+    )
+  }
+
   private async waitForToysAtRest(): Promise<void> {
-    await expect.poll(() => this.runningAnimations(), { timeout: 5000 }).toBe(0)
+    await expect.poll(() => this.runningToyAnimations(), { timeout: 5000 }).toBe(0)
   }
 
   private centres(selector: string): Promise<Centres> {
