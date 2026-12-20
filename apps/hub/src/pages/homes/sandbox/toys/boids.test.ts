@@ -380,6 +380,21 @@ describe('Boids toy', () => {
     expect(instance.birds()[0]).toEqual({ ...bird, y: bird.y - 3 * CELL })
   })
 
+  it('lands only on bare letter tops, never on sand piled there while it flew', () => {
+    const world = fakeWorld()
+    const instance = make(world)
+    const buried = instance.birds()[5]!
+    instance.poke(buried.x, buried.y)
+    for (let y = buried.y - 3 * CELL; y < buried.y; y += CELL)
+      for (let x = buried.x - 2 * CELL; x <= buried.x + 2 * CELL; x += CELL)
+        world.sand[world.cellAt(x, y)] = 1
+
+    run(instance, 0, 14000)
+
+    expect(instance.state()).toBe('perched')
+    for (const bird of instance.birds()) expect(onTopEdge(world, bird)).toBe(true)
+  })
+
   it('follows the pointer while it moves over the stage, and settles on the wordmark once it rests', () => {
     const world = fakeWorld()
     const instance = make(world)

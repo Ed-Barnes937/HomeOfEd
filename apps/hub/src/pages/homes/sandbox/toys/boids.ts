@@ -192,7 +192,9 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
 
     const assignPerches = (): void => {
       const birds = [...Array(flock.count).keys()].sort((a, b) => flock.x[a]! - flock.x[b]!)
-      const spots = [...perches.keys()].sort((a, b) => perches[a]!.x - perches[b]!.x)
+      const all = [...perches.keys()]
+      const bare = all.filter((spot) => surfaceAt(perches[spot]!) === perches[spot]!.y)
+      const spots = (bare.length > 0 ? bare : all).sort((a, b) => perches[a]!.x - perches[b]!.x)
       birds.forEach((bird, rank) => {
         perchOf[bird] = spots[Math.floor((rank * spots.length) / flock.count)]!
       })
