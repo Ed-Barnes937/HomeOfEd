@@ -71,14 +71,21 @@ export class ConsolePom {
   async swipeRowLeft(distance: number): Promise<void> {
     const box = (await this.row().boundingBox())!
     const session = await this.page.context().newCDPSession(this.page)
-    await session.send('Input.synthesizeScrollGesture', {
-      x: Math.round(box.x + box.width / 2),
-      y: Math.round(box.y + box.height / 2),
-      xDistance: -distance,
-      yDistance: 0,
-      speed: 1200,
-      gestureSourceType: 'touch',
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    const steps = 12
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y }],
     })
+    for (let step = 1; step <= steps; step++) {
+      await this.page.waitForTimeout(16)
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: x - (distance * step) / steps, y }],
+      })
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await session.detach()
   }
 
