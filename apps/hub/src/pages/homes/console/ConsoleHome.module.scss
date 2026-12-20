@@ -1,0 +1,136 @@
+@use '../../paperTokens' as paper;
+
+.console {
+  @include paper.paperTokens;
+
+  --bar: 92px;
+  --side: 16px;
+  --tile: 136px;
+
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hero {
+  display: grid;
+  grid-template-areas: 'window window' 'name play';
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px 12px;
+  min-height: 0;
+  padding: var(--bar) var(--side) 0;
+}
+
+.name {
+  grid-area: name;
+  align-self: center;
+  margin: 0;
+  font-size: 40px;
+  line-height: 1;
+}
+
+.play {
+  grid-area: play;
+  align-self: center;
+  padding: 14px 28px;
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--fg);
+  font-size: 22px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.window {
+  grid-area: window;
+  display: block;
+  min-height: 0;
+  border-radius: 30px;
+  background: var(--card-bg);
+}
+
+.row {
+  display: flex;
+  gap: 18px;
+  padding: 22px calc(50% - var(--tile) / 2) 18px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+.tile {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: var(--tile);
+  color: var(--fg);
+  text-decoration: none;
+  scroll-snap-align: center;
+  cursor: pointer;
+}
+
+.square {
+  width: var(--tile);
+  height: var(--tile);
+  border: 3px solid var(--card-border);
+  border-radius: 30px;
+  background: var(--card-bg);
+}
+
+.tile[aria-current='true'] .square {
+  border-color: var(--accent);
+}
+
+.label {
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .console {
+    --bar: 104px;
+    --side: 56px;
+    --tile: 168px;
+  }
+
+  .hero {
+    grid-template-areas: 'name window' 'play window';
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 22px 56px;
+  }
+
+  .name {
+    align-self: end;
+    font-size: 84px;
+  }
+
+  .play {
+    align-self: start;
+    justify-self: start;
+  }
+
+  .row {
+    gap: 26px;
+    padding: 30px var(--side) 12px;
+    scroll-padding-inline: var(--side);
+  }
+
+  .tile {
+    scroll-snap-align: start;
+  }
+}
