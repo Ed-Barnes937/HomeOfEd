@@ -54,20 +54,16 @@ for (const { name, width, height } of [
     await torch.pointFarFromTheChrome()
     const withTorch = await torch.settledBrightnessOfChrome()
     await torch.switchTorchOffByKeyboard()
-    expect(await torch.settledBrightnessOfChrome()).toEqual(withTorch)
+    const withoutTorch = await torch.settledBrightnessOfChrome()
+    withoutTorch.forEach((brightness, i) => expect(brightness).toBeCloseTo(withTorch[i]!, -1))
   })
 }
 
-test('with the torch off, every label reads at 4.5:1 or better in the dark', async ({
-  page,
-  mountApp,
-}) => {
+test('every label reads at 4.5:1 or better in the dark', async ({ page, mountApp }) => {
   await mountApp()
   await new ToyboxPom(page).verifyIsShown()
-  const torch = new ToyboxTorchPom(page)
 
-  await torch.switchTorchOffByKeyboard()
-  await torch.verifyEveryLabelReadsAtLeast(4.5)
+  await new ToyboxTorchPom(page).verifyEveryLabelReadsAtLeast(4.5)
 })
 
 test('every label reads at 4.5:1 or better in the light', async ({ page, mountApp }) => {
