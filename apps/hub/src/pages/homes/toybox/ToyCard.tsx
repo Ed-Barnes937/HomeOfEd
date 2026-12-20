@@ -5,15 +5,18 @@ import type { AppEntry } from '../../appRegistry.ts'
 import { pillFor } from '../../pillFor.ts'
 import type { Toy } from './toy.ts'
 import styles from './ToyCard.module.scss'
+import { useCardPreview } from './useCardPreview.ts'
 
 interface ToyCardProps {
   app: AppEntry
   toy: Toy
+  theme: string
   onClose: () => void
 }
 
-export function ToyCard({ app, toy, onClose }: ToyCardProps) {
+export function ToyCard({ app, toy, theme, onClose }: ToyCardProps) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const preview = useRef<HTMLCanvasElement>(null)
   const title = useId()
   const pill = pillFor(appDates(app.pkg), new Date())
   const { Art, size } = toy
@@ -21,6 +24,7 @@ export function ToyCard({ app, toy, onClose }: ToyCardProps) {
   useLayoutEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal()
   }, [])
+  useCardPreview(preview, app.kind, theme)
 
   const close = () => dialog.current?.close()
 
@@ -46,6 +50,7 @@ export function ToyCard({ app, toy, onClose }: ToyCardProps) {
           {app.name}
         </h2>
         <p className={styles.blurb}>{app.blurb}</p>
+        <canvas ref={preview} className={styles.window} aria-hidden="true" data-toy-preview="" />
         <div className={styles.go}>
           <button type="button" className={styles.putDown} onClick={close}>
             put it down

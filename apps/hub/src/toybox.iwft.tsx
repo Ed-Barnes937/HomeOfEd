@@ -172,6 +172,45 @@ test('a tap on a toy mid-tumble finishes its tumble and opens its card', async (
   await toybox.verifyToyAtRest('Boids')
 })
 
+test('the open card runs a live preview of the app, which stops when the card closes', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  const scheduled = await ToyboxPom.countScheduledMotion(page)
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+  await toybox.verifyMotionScheduledWhile(scheduled, false)
+
+  await toybox.openCardByTapping('Boids')
+  await toybox.verifyCardShowsPreview()
+  await toybox.verifyMotionScheduledWhile(scheduled, true)
+  await toybox.closeCardWithEscape()
+  await toybox.verifyCardClosedAndFocusBackOn('Boids')
+  await toybox.verifyMotionScheduledWhile(scheduled, false)
+})
+
+test('under reduced motion an open card shows a still preview and schedules nothing', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  const scheduled = await ToyboxPom.countScheduledMotion(page)
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  for (const name of ['Boids', unreleasedApps()[0]!.name]) {
+    await toybox.openCardByTapping(name)
+    await toybox.verifyCardShowsPreview()
+    await toybox.closeCardWithEscape()
+  }
+  expect(await scheduled()).toBe(0)
+})
+
 test('under reduced motion the toy box starts at rest, schedules nothing and repaints on a theme toggle', async ({
   page,
   mountApp,

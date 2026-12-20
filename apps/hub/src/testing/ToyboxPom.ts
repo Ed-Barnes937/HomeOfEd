@@ -145,6 +145,25 @@ export class ToyboxPom extends BasePage {
     await expect(this.card().getByText(pill, { exact: true })).toBeVisible()
   }
 
+  async verifyCardShowsPreview(): Promise<void> {
+    const preview = this.card().locator('canvas[data-toy-preview]')
+    await expect(preview).toBeVisible()
+    await expect
+      .poll(() => preview.evaluate((canvas: HTMLCanvasElement) => canvas.width))
+      .toBeGreaterThan(0)
+  }
+
+  async verifyMotionScheduledWhile(
+    scheduled: () => Promise<number>,
+    running: boolean,
+  ): Promise<void> {
+    const before = await scheduled()
+    await this.page.waitForTimeout(300)
+    const after = await scheduled()
+    if (running) expect(after).toBeGreaterThan(before)
+    else expect(after).toBe(before)
+  }
+
   async closeCardWithEscape(): Promise<void> {
     await this.page.keyboard.press('Escape')
   }

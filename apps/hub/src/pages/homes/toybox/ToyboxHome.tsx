@@ -19,6 +19,7 @@ interface ToysOnRugProps {
   apps: readonly AppEntry[]
   layout: ToyLayout
   mouth: Point
+  theme: string
 }
 
 interface OpenCard {
@@ -26,7 +27,7 @@ interface OpenCard {
   opener: HTMLElement
 }
 
-function ToysOnRug({ apps, layout, mouth }: ToysOnRugProps) {
+function ToysOnRug({ apps, layout, mouth, theme }: ToysOnRugProps) {
   const positions = useToyPositions(layout)
   const toys = useRef<HTMLElement>(null)
   const [card, setCard] = useState<OpenCard | null>(null)
@@ -62,7 +63,7 @@ function ToysOnRug({ apps, layout, mouth }: ToysOnRugProps) {
           )
         })}
       </nav>
-      {card && <ToyCard app={card.app} toy={toyFor(card.app).toy} onClose={close} />}
+      {card && <ToyCard app={card.app} toy={toyFor(card.app).toy} theme={theme} onClose={close} />}
     </>
   )
 }
@@ -94,7 +95,14 @@ export default function ToyboxHome({ theme, setTheme }: HomeProps) {
         </button>
       </div>
       <ToyPointerProvider value={pointer}>
-        {resting && <ToysOnRug apps={apps} layout={resting.layout} mouth={resting.scene.mouth} />}
+        {resting && (
+          <ToysOnRug
+            apps={apps}
+            layout={resting.layout}
+            mouth={resting.scene.mouth}
+            theme={theme}
+          />
+        )}
       </ToyPointerProvider>
     </main>
   )
