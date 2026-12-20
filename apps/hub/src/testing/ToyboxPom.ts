@@ -658,11 +658,35 @@ export class ToyboxPom extends BasePage {
 
   async throwToy(name: string, by: Point): Promise<Point> {
     const from = (await this.toyPlace(name)).body
-    await this.page.mouse.move(from.x, from.y)
-    await this.page.mouse.down()
-    await this.page.mouse.move(from.x + by.x, from.y + by.y, { steps: 6 })
-    const released = (await this.toyPlace(name)).body
-    await this.page.mouse.up()
+    const released = { x: from.x + by.x, y: from.y + by.y }
+    const hand = await this.page.context().newCDPSession(this.page)
+    const startedAt = Date.now() / 1000
+    const send = (
+      type: 'mouseMoved' | 'mousePressed' | 'mouseReleased',
+      at: Point,
+      frame: number,
+      buttons: number,
+    ) =>
+      hand.send('Input.dispatchMouseEvent', {
+        type,
+        x: at.x,
+        y: at.y,
+        button: 'left',
+        buttons,
+        clickCount: 1,
+        timestamp: startedAt + frame / 60,
+      })
+    await send('mouseMoved', from, 0, 0)
+    await send('mousePressed', from, 0, 1)
+    for (let frame = 1; frame <= 6; frame++)
+      await send(
+        'mouseMoved',
+        { x: from.x + (by.x * frame) / 6, y: from.y + (by.y * frame) / 6 },
+        frame,
+        1,
+      )
+    await send('mouseReleased', released, 7, 0)
+    await hand.detach()
     return released
   }
 
