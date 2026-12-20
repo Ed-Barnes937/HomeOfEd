@@ -470,6 +470,69 @@ test('hovering the not-yet-released parcel rattles it and pops a question mark, 
   await toybox.verifyPartDrawn(parcel, 'question', false)
 })
 
+test('hovering Boids flaps every wing and quickens the sway, which slows back to its own pace when the pointer leaves', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+  await toybox.verifyPartStill('Boids', 'wing')
+
+  await toybox.hoverToy('Boids')
+  await toybox.verifyPartKeepsMoving('Boids', 'wing')
+  await toybox.verifyPartLoopsEvery('Boids', 'bird', [1100, 1100, 1100, 1100])
+  await toybox.moveMouseOffTheToys()
+  await toybox.verifyPartStill('Boids', 'wing')
+  await toybox.verifyPartLoopsEvery('Boids', 'bird', [3900, 4600, 5400, 6100])
+})
+
+test('hovering espy blinks its eyes, and the fridge magnets hop one after another', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.hoverToy('espy')
+  await toybox.verifyPartReacts('espy', 'eye')
+  await toybox.verifyPartStill('espy', 'eye')
+
+  await toybox.hoverToy('fridge magnets')
+  await toybox.verifyPartReacts('fridge magnets', 'magnet')
+  await toybox.verifyPartStill('fridge magnets', 'magnet')
+})
+
+test('hovering WOTD tilts its page and lifts the curl, and karesansui draws its rake and widens the ring, each settling back after', async ({
+  page,
+  mountApp,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await HomePagePom.givenSavedHome(page, 'toybox')
+  await mountApp()
+  const toybox = new ToyboxPom(page)
+  await toybox.verifyIsShown()
+
+  await toybox.hoverToy('WOTD')
+  await toybox.verifyPartReacts('WOTD', 'page')
+  await toybox.verifyPartReacts('WOTD', 'curl')
+  await toybox.moveMouseOffTheToys()
+  await toybox.verifyPartStill('WOTD', 'page')
+  await toybox.verifyPartStill('WOTD', 'curl')
+
+  await toybox.hoverToy('karesansui')
+  await toybox.verifyPartReacts('karesansui', 'rake')
+  await toybox.verifyPartReacts('karesansui', 'ring')
+  await toybox.moveMouseOffTheToys()
+  await toybox.verifyPartStill('karesansui', 'rake')
+  await toybox.verifyPartStill('karesansui', 'ring')
+})
+
 test('the toy on a card is drawn hot, its reaction playing while the card is open', async ({
   page,
   mountApp,
@@ -503,7 +566,17 @@ test('under reduced motion a hot toy animates nothing and schedules nothing', as
   await toybox.hoverToy('boing')
   await toybox.verifyHot('boing', true)
   await toybox.verifyAtRest()
-  for (const name of ['Armoury', 'boop', 'Fleet', unreleasedApps()[0]!.name]) {
+  for (const name of [
+    'Armoury',
+    'boop',
+    'Fleet',
+    'Boids',
+    'espy',
+    'fridge magnets',
+    'WOTD',
+    'karesansui',
+    unreleasedApps()[0]!.name,
+  ]) {
     await toybox.hoverToy(name)
     await toybox.verifyHot(name, true)
     await toybox.verifyAtRest()

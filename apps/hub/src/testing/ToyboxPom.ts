@@ -308,10 +308,27 @@ export class ToyboxPom extends BasePage {
   async verifyPartReacts(name: string, part: string): Promise<void> {
     const moving = this.toyNamed(name).locator(`[data-part="${part}"]`)
     await expect
-      .poll(() => moving.evaluate((el) => el.getAnimations().length), {
-        message: `${name}'s ${part} moves while hot`,
-      })
-      .toBeGreaterThan(0)
+      .poll(
+        () => moving.evaluateAll((parts) => parts.some((el) => el.getAnimations().length > 0)),
+        { message: `${name}'s ${part} moves while hot` },
+      )
+      .toBe(true)
+  }
+
+  async verifyPartLoopsEvery(name: string, part: string, periods: number[]): Promise<void> {
+    const looping = this.toyNamed(name).locator(`[data-part="${part}"]`)
+    await expect
+      .poll(() =>
+        looping.evaluateAll((parts) =>
+          parts
+            .flatMap((el) => el.getAnimations())
+            .map((animation) => animation.effect!.getTiming())
+            .filter((timing) => timing.iterations === Infinity)
+            .map((timing) => Number(timing.duration))
+            .sort((a, b) => a - b),
+        ),
+      )
+      .toEqual(periods)
   }
 
   async verifyPartStill(name: string, part: string): Promise<void> {

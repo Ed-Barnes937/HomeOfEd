@@ -1,15 +1,15 @@
 import { useId } from 'react'
 
 import { INK, stroke } from '../ink.ts'
-import type { Toy } from '../toy.ts'
+import type { Toy, ToyArtProps } from '../toy.ts'
 import styles from './karesansui.module.scss'
 
 const FURROWS =
   'M10 34 Q88 26 170 34 M10 41 Q88 33 170 41 M10 48 Q88 40 170 48 M10 55 Q88 47 170 55 M10 62 Q88 54 170 62 M10 69 Q88 61 170 69 M10 76 Q88 68 170 76'
 
-function Rake() {
+function Rake({ hot }: { hot: boolean }) {
   return (
-    <g className={styles.rake}>
+    <g data-part="rake" className={hot ? `${styles.rake} ${styles.hot}` : styles.rake}>
       <line x1="124" y1="98" x2="186" y2="64" stroke={INK} strokeWidth="6" strokeLinecap="round" />
       <line
         x1="124"
@@ -32,7 +32,7 @@ function Rake() {
   )
 }
 
-function SandTray() {
+function SandTray({ hot = false }: ToyArtProps) {
   const sand = useId()
   const furrows = useId()
   return (
@@ -54,7 +54,7 @@ function SandTray() {
         <g mask={`url(#${furrows})`}>
           <path d={FURROWS} />
         </g>
-        <g className={styles.ring}>
+        <g data-part="ring" className={hot ? `${styles.ring} ${styles.hot}` : styles.ring}>
           <ellipse cx="114" cy="52" rx="18" ry="7.5" />
           <ellipse cx="114" cy="52" rx="27" ry="11" />
           <ellipse cx="114" cy="52" rx="36" ry="14.5" />
@@ -83,7 +83,7 @@ function SandTray() {
         fill="#8a847b"
         {...stroke(1.3)}
       />
-      <Rake />
+      <Rake hot={hot} />
     </>
   )
 }

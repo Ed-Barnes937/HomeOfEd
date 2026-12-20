@@ -7,3 +7,21 @@
   transform-box: fill-box;
   transform-origin: 100% 100%;
 }
+
+.page.hot {
+  transform: rotate(-4deg) skewX(-3deg);
+}
+
+.curl.hot {
+  transform: scale(1.6);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page {
+    transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .curl {
+    transition: transform 0.4s;
+  }
+}
