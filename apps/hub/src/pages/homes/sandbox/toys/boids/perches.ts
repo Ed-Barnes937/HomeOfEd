@@ -5,6 +5,13 @@ export interface Perch {
   y: number
 }
 
+export interface KeepOut {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
 export type PerchField = Pick<World, 'wordmark' | 'cell' | 'columns' | 'rows' | 'solid'>
 
 const linesOf = (field: PerchField): { baseline: number; left: number; right: number }[] => {
@@ -52,8 +59,12 @@ export function placePerches(
   count: number,
   spacing: number,
   phase: number,
+  keepOut: readonly KeepOut[] = [],
 ): Perch[] {
-  const edges = topEdges(field)
+  const edges = topEdges(field).filter(
+    ({ x, y }) =>
+      !keepOut.some((box) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom),
+  )
   if (edges.length === 0 || count === 0) return []
   const stride = edges.length / Math.min(count, edges.length)
   const perches: Perch[] = []

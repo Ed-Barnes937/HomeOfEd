@@ -9,7 +9,8 @@ import {
   scatter,
   stepFlock,
 } from './boids/flock.ts'
-import { type Perch, placePerches } from './boids/perches.ts'
+import { slotsFor } from '../slots.ts'
+import { type KeepOut, type Perch, placePerches } from './boids/perches.ts'
 
 export type FlockState = 'perched' | 'flying' | 'landing'
 
@@ -41,6 +42,29 @@ const PHONE_PATCH = 18
 const BOB = 30
 const PHONE_BOB = 14
 const BIRD_LENGTH = 11
+
+const SWORD_REACH = 0.35
+const PILE_REACH = 1.5
+
+const keepOutOf = (world: World): KeepOut[] => {
+  const slots = slotsFor(['armoury', 'silt'], world)
+  const sword = slots.get('armoury')!
+  const spout = slots.get('silt')!
+  return [
+    {
+      left: sword.x - sword.size * SWORD_REACH,
+      right: sword.x + sword.size * SWORD_REACH,
+      top: sword.y - sword.size,
+      bottom: sword.y + sword.size,
+    },
+    {
+      left: spout.x - spout.size * PILE_REACH,
+      right: spout.x + spout.size * PILE_REACH,
+      top: spout.y,
+      bottom: world.wordmark.segments[0]!.baseline,
+    },
+  ]
+}
 
 const seed = (flock: Flock, home: Slot, world: World, random: () => number): void => {
   for (let i = 0; i < flock.count; i++) {
@@ -188,7 +212,7 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
     }
 
     const placeAndSettle = (): void => {
-      perches = placePerches(world, flock.count, spacing, perchPhase)
+      perches = placePerches(world, flock.count, spacing, perchPhase, keepOutOf(world))
       if (perches.length > 0) settle()
     }
 
@@ -284,7 +308,7 @@ export const createBoidsToy = (random: () => number = Math.random): BoidsToy => 
 
       resize(next) {
         home = next
-        perches = placePerches(world, flock.count, spacing, perchPhase)
+        perches = placePerches(world, flock.count, spacing, perchPhase, keepOutOf(world))
         if (perches.length === 0) takeOff()
         else if (state === 'perched' || reducedMotion) settle()
         else if (state === 'landing') assignPerches()

@@ -229,6 +229,19 @@ describe('Boids toy', () => {
     })
   })
 
+  it('keeps its perches clear of the Armoury sword and of the Silt pile, on a phone too', () => {
+    const desktop = make(fakeWorld()).birds()
+    const phone = make(fakeWorld({ width: 400, height: 800, phone: true })).birds()
+    const near = (birds: { x: number; y: number }[], x: number, reach: number, below = Infinity) =>
+      birds.filter((bird) => Math.abs(bird.x - x) < reach && bird.y < below)
+
+    expect(near(desktop, 690, 30)).toEqual([])
+    expect(near(desktop, 377, 60)).toEqual([])
+    expect(near(phone, 51, 20)).toEqual([])
+    expect(near(phone, 242, 50, 340)).toEqual([])
+    expect(near(phone, 242, 50).length).toBeGreaterThan(0)
+  })
+
   it('never moves its perched birds under reduced motion, even when poked', () => {
     const world = fakeWorld()
     const instance = make(world, true)
