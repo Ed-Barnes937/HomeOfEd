@@ -348,6 +348,15 @@ export class HomePagePom extends BasePage {
     for (let press = 0; press < times; press++) await this.ringButton(name).click()
   }
 
+  async ringButtonCentre(name: RingButtonName): Promise<{ x: number; y: number }> {
+    const box = (await this.ringButton(name).boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+
+  async tapScreenSpot(spot: { x: number; y: number }, times = 1): Promise<void> {
+    for (let tap = 0; tap < times; tap++) await this.page.mouse.click(spot.x, spot.y)
+  }
+
   async buildPart(id: number): Promise<MapPart | undefined> {
     await this.hookIsSet()
     return this.arena.evaluate(

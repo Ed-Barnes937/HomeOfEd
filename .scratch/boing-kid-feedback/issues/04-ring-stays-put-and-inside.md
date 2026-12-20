@@ -1,6 +1,6 @@
 # 04 - The ring: turning a wall to 90 degrees, no surprise shrink, never outside the arena
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: 06
 

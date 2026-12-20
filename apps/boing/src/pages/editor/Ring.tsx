@@ -20,7 +20,7 @@ const DEGREES_PER_SLOT = 60
 
 interface RingProps {
   readonly ref: Ref<HTMLDivElement>
-  readonly part: MapPart
+  readonly openedOn: MapPart
   readonly kind: PartKind
   readonly buttons: readonly RingButton[]
   readonly settings: PartSettings
@@ -45,7 +45,7 @@ interface Refusal {
   readonly count: number
 }
 
-export function Ring({ ref, part, kind, buttons, settings, onPress }: RingProps) {
+export function Ring({ ref, openedOn, kind, buttons, settings, onPress }: RingProps) {
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const [measured, setMeasured] = useState<Measured | null>(null)
   const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -76,8 +76,8 @@ export function Ring({ ref, part, kind, buttons, settings, onPress }: RingProps)
   }
 
   const at = {
-    '--ring-x': `${(part.x / ARENA.width) * 100}%`,
-    '--ring-y': `${(part.y / ARENA.height) * 100}%`,
+    '--ring-x': `${(openedOn.x / ARENA.width) * 100}%`,
+    '--ring-y': `${(openedOn.y / ARENA.height) * 100}%`,
   } as CSSProperties
 
   const faces = buttons.map((button) => faceOf(button, settings))
@@ -85,10 +85,10 @@ export function Ring({ ref, part, kind, buttons, settings, onPress }: RingProps)
   const spots =
     measured && measured.button > 0
       ? ringLayout({
-          at: part,
+          at: openedOn,
           button: measured.button / perUnit,
           angles: faces.map((face) => face.slot * DEGREES_PER_SLOT),
-          gapToPart: (spot) => gapTo(kind, part, spot),
+          gapToPart: (spot) => gapTo(kind, openedOn, spot),
         })
       : null
 

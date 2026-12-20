@@ -9,6 +9,9 @@ const SPINNER_SPOT = { x: 90, y: 62 }
 const DOUBLER_SPOT = { x: 60, y: 64 }
 const CORNER_CANNON = { x: 2, y: 2 }
 const EMPTY_SPOT = { x: 60, y: 50 }
+const MID_SPOT = { x: 60, y: 30 }
+const TOP_EDGE_SPOT = { x: 30, y: 1 }
+const WALL_HALF_THICKNESS = 0.3
 const LEFT_CANNON = { id: 9, x: 10, y: 48 }
 const LEFT_CORE = { id: 10, x: 10, y: 21 }
 const COLLECTOR = { id: 8, x: 30, y: 32 }
@@ -121,6 +124,64 @@ test('turning wraps round a whole circle in 24 steps either way', async ({ mount
   await expect.poll(() => root.buildPart(wall)).toMatchObject({ turn: 1 })
 })
 
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 844, height: 390 },
+]) {
+  test.describe(`tapping one spot at ${viewport.width}x${viewport.height}`, () => {
+    test.use({ viewport })
+
+    for (const { where, spot, way, quarter } of [
+      { where: 'mid-arena', spot: MID_SPOT, way: 'Turn right', quarter: 6 },
+      { where: 'at the top edge', spot: TOP_EDGE_SPOT, way: 'Turn left', quarter: 18 },
+    ] as const) {
+      test(`six taps on ${way} turn a wall ${where} a quarter round and keep its length`, async ({
+        mountApp,
+      }) => {
+        const { root } = await mountApp()
+        await newMap(root)
+        const wall = await placed(root, 'Wall', spot)
+        const { size } = (await root.buildPart(wall))!
+
+        await root.tapArena(spot.x, spot.y)
+        const turn = await root.ringButtonCentre(way)
+        await root.tapScreenSpot(turn, 6)
+
+        await expect.poll(() => root.buildPart(wall)).toMatchObject({ turn: quarter, size })
+        expect(await root.ringButtonCentre(way)).toEqual(turn)
+
+        const upright = (await root.buildPart(wall))!
+        await root.tapArena(EMPTY_SPOT.x, EMPTY_SPOT.y)
+        await root.tapArena(upright.x, upright.y)
+        await expect(root.ringButton('Bin')).toBeVisible()
+        const drawn = await root.onScreen({
+          left: upright.x - WALL_HALF_THICKNESS,
+          top: upright.y - size / 2,
+          right: upright.x + WALL_HALF_THICKNESS,
+          bottom: upright.y + size / 2,
+        })
+        for (const button of await root.ringButtonBoxes())
+          expect(overlaps(button, drawn)).toBe(false)
+      })
+    }
+
+    test('three taps on one spot of Longer lengthen a turned wall three steps', async ({
+      mountApp,
+    }) => {
+      const { root } = await mountApp()
+      await newMap(root)
+      const wall = await placed(root, 'Wall', MID_SPOT)
+
+      await root.tapArena(MID_SPOT.x, MID_SPOT.y)
+      await root.pressRing('Turn right', 3)
+      const longer = await root.ringButtonCentre('Longer')
+      await root.tapScreenSpot(longer, 3)
+
+      await expect.poll(() => root.buildPart(wall)).toMatchObject({ turn: 3, size: 28 })
+    })
+  })
+}
+
 test('longer and shorter go in steps; at the shortest the button shakes and nothing changes', async ({
   mountApp,
   page,
@@ -230,6 +291,13 @@ for (const viewport of [
       }
     })
   })
+}
+
+async function newMap(root: HomePagePom): Promise<void> {
+  await root.verifyIsShown()
+  await root.openShelf()
+  await root.shelfMap('New map').click()
+  await root.unlink()
 }
 
 async function placed(

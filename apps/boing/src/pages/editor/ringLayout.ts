@@ -4,6 +4,7 @@ const FIRST_REACH = 1.15
 const LAST_REACH = 3
 const REACH_STEP = 0.1
 const BUTTONS_APART = 1.05
+const SPACING_SLACK_DEGREES = 1
 const SQUARE_SAMPLES = [-1, -0.5, 0, 0.5, 1]
 const EDGE_CLEARANCE = 0.25
 const WIDEST_SPACING = 60
@@ -24,28 +25,37 @@ interface Arc {
   readonly width: number
 }
 
-export function ringLayout({ at, button, angles, gapToPart }: RingLayoutInput): Point[] {
+export function ringLayout(input: RingLayoutInput): Point[] {
+  const { at, button, angles, gapToPart } = input
   const half = button / 2
+  let packed: Point[] | null | undefined
+  const packedOnce = () => (packed === undefined ? (packed = pack(input)) : packed)
   for (let reach = FIRST_REACH; reach <= LAST_REACH; reach += REACH_STEP) {
     const radius = reach * button
+    if (reach > PACK_BEYOND) {
+      const close = packedOnce()
+      if (close && farthest(close) < radius) return close
+    }
     const fits = (angle: number) => isOpen(around(at, radius, angle), half, gapToPart)
     const spacing = 2 * Math.asin(Math.min(1, (BUTTONS_APART * button) / (2 * radius)))
     const placed = angles.every(fits)
       ? angles
       : spread(angles, openArcs(fits), spacing / RADIANS_PER_DEGREE)
-    if (!placed) continue
-    const fanned = placed.map((angle) => offset(radius, angle))
-    if (reach <= PACK_BEYOND) return fanned
-    const packed = pack({ at, button, angles, gapToPart })
-    return packed && farthest(packed) < radius ? packed : fanned
-  }
-  return angles.map((angle) => {
-    const spot = around(at, FIRST_REACH * button, angle)
-    return {
-      x: clamp(spot.x, half, ARENA.width - half) - at.x,
-      y: clamp(spot.y, half, ARENA.height - half) - at.y,
+    if (placed && spacedApart(placed, spacing / RADIANS_PER_DEGREE)) {
+      return placed.map((angle) => offset(radius, angle))
     }
-  })
+  }
+  const inset = half + EDGE_CLEARANCE
+  return (
+    packedOnce() ??
+    angles.map((angle) => {
+      const spot = around(at, FIRST_REACH * button, angle)
+      return {
+        x: clamp(spot.x, inset, ARENA.width - inset) - at.x,
+        y: clamp(spot.y, inset, ARENA.height - inset) - at.y,
+      }
+    })
+  )
 }
 
 function pack({ at, button, angles, gapToPart }: RingLayoutInput): Point[] | null {
@@ -77,6 +87,12 @@ function pack({ at, button, angles, gapToPart }: RingLayoutInput): Point[] | nul
     picked.map((spot) => Math.atan2(spot.y, spot.x) / RADIANS_PER_DEGREE),
   )
   return order.map((which) => picked[which]!)
+}
+
+function spacedApart(placed: readonly number[], spacing: number): boolean {
+  return placed.every((angle, i) =>
+    placed.every((other, j) => i === j || apart(angle, other) >= spacing - SPACING_SLACK_DEGREES),
+  )
 }
 
 function farthest(spots: readonly Point[]): number {

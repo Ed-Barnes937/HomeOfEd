@@ -109,7 +109,7 @@ The always-on-screen button that takes back the last editor action, one at a tim
 Remove every part, after a tick to confirm; undo brings them back.
 
 **Ring**:
-The buttons around a placed part: turn, longer, shorter, its setting, bin. It shows only what that part can do.
+The buttons around a placed part: turn, longer, shorter, its setting, bin. It shows only what that part can do. Its buttons hold their places while it stays open, even as the part turns or grows; reopening it lays them out afresh.
 
 **Mirror link**:
 The centre-line switch that builds the other side for you. It is editor and map data; the engine does not know it.

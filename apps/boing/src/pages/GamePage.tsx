@@ -112,7 +112,7 @@ export function GamePage() {
   const [history, setHistory] = useState<readonly SavedMap[]>([])
   const [askingClear, setAskingClear] = useState(false)
   const [armed, setArmed] = useState<string | null>(null)
-  const [ringed, setRinged] = useState<number | null>(null)
+  const [ringed, setRinged] = useState<MapPart | null>(null)
   const ringRef = useRef<HTMLDivElement | null>(null)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const refusalRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -133,7 +133,7 @@ export function GamePage() {
     const kinds = hintedKinds(build, mode, playedAMatch)
     return blockedPlay === null ? kinds : new Set([...kinds, 'core'])
   }, [build, mode, playedAMatch, blockedPlay])
-  const ringedPart = build.parts.find((part) => part.id === ringed)
+  const ringedPart = ringed && build.parts.find((part) => part.id === ringed.id)
   const ringedKind = ringedPart && kinds.get(ringedPart.kind)
   const parts = build.parts
 
@@ -260,7 +260,7 @@ export function GamePage() {
     if (phase !== 'build') return
     const picked = slid && !armedKind ? partAt(build, kinds, from) : null
     if (picked) return moveTo(picked, at)
-    if (!armedKind) return setRinged(partAt(build, kinds, at)?.id ?? null)
+    if (!armedKind) return setRinged(partAt(build, kinds, at))
     const next = stamp(build, armedKind, at, mode, build.mirrorLink)
     if (next) {
       sound.press('stamp')
@@ -273,7 +273,7 @@ export function GamePage() {
 
   function moveTo(part: MapPart, at: Point) {
     const next = move(build, kinds, mode, part.id, at)
-    if (next === build) return setRinged(part.id)
+    if (next === build) return setRinged(part)
     if (!next) {
       sound.press('noneLeft')
       refuse(part.kind)
@@ -285,7 +285,7 @@ export function GamePage() {
 
   function onRing(button: RingButton): boolean {
     if (ringed === null || phase !== 'build') return false
-    const next = change(build, kinds, { ...button, part: ringed })
+    const next = change(build, kinds, { ...button, part: ringed.id })
     if (!next) {
       sound.press('noneLeft')
       return false
@@ -541,10 +541,10 @@ export function GamePage() {
       <div className={styles.arenaBox}>
         <canvas data-testid="arena" ref={canvasRef} className={styles.arena} {...press} />
         {phase === 'build' && <ChainButton linked={build.mirrorLink} onToggle={onChain} />}
-        {phase === 'build' && ringedPart && ringedKind && (
+        {phase === 'build' && ringed && ringedPart && ringedKind && (
           <Ring
             ref={ringRef}
-            part={ringedPart}
+            openedOn={ringed}
             kind={ringedKind}
             buttons={ringOf(ringedKind)}
             settings={{ ...ringedKind.settings, ...ringedPart.setting }}
