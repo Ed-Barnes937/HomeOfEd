@@ -9,6 +9,8 @@ export interface StageGeometry {
 
 export const floorBand = (phone: boolean): number => (phone ? 56 : 64)
 
+export const wotdRoom = (phone: boolean): number => (phone ? 240 : 300)
+
 type SlotTable = Record<string, Slot>
 
 const desktopSlots = ({ width: W, height: H, wordmark }: StageGeometry): SlotTable => {
@@ -19,7 +21,7 @@ const desktopSlots = ({ width: W, height: H, wordmark }: StageGeometry): SlotTab
   return {
     boids: { x: W * 0.5, y: H * 0.14, size: 160 },
     fridge: { x: W * 0.64, y: H * 0.17, size: 140 },
-    wotd: { x: W / 2, y: wordmark.lastBaseline + fs * 0.36, size: 300 },
+    wotd: { x: W / 2, y: wordmark.lastBaseline + fs * 0.36, size: wotdRoom(false) },
     espy: { x: W * 0.075, y: H * 0.56, size: 80 },
     karesansui: { x: W * 0.87, y: floorY - Math.min(110, H * 0.15), size: 148 },
     boop: { x: W * 0.5, y: floorY + floorBand(false) / 2, size: 48 },
@@ -38,7 +40,7 @@ const phoneSlots = ({ width: W, height: H, wordmark }: StageGeometry): SlotTable
   return {
     boids: { x: W * 0.44, y: H * 0.215, size: 120 },
     fridge: { x: W * 0.27, y: H * 0.67, size: 110 },
-    wotd: { x: W / 2, y: wordmark.lastBaseline + fs * 0.42, size: 240 },
+    wotd: { x: W / 2, y: wordmark.lastBaseline + fs * 0.42, size: wotdRoom(true) },
     espy: { x: W * 0.27, y: H * 0.785, size: 60 },
     karesansui: { x: W * 0.81, y: H * 0.69, size: 80 },
     boop: { x: W * 0.5, y: floorY + floorBand(true) / 2, size: 40 },
