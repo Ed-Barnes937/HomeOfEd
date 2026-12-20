@@ -392,6 +392,42 @@ describe('Boids toy', () => {
     expect(near(instance.birds())).toBeLessThan(crowdBefore / 2)
   })
 
+  it('flies no faster than 144px a second near the pointer it chases, scattered by a poke there, and on its way home', () => {
+    const world = fakeWorld()
+    const instance = make(world)
+    const fastest = { flying: 0, landing: 0 }
+    let before = instance.birds()
+    const stepAndMeasure = (now: number): void => {
+      instance.step(now, 1)
+      const birds = instance.birds()
+      const state = instance.state()
+      const { x, y } = world.pointer
+      if (state !== 'perched')
+        birds.forEach((bird, i) => {
+          if (state === 'flying' && Math.hypot(before[i]!.x - x, before[i]!.y - y) > 120) return
+          const moved = Math.hypot(bird.x - before[i]!.x, bird.y - before[i]!.y)
+          fastest[state] = Math.max(fastest[state], moved)
+        })
+      before = birds
+    }
+
+    for (let now = 0; now < 4000; now += STEP_MS) {
+      moveOver(world, { x: 420, y: 180 }, now)
+      stepAndMeasure(now)
+    }
+    const fromPointer = (bird: { x: number; y: number }): number =>
+      Math.hypot(bird.x - world.pointer.x, bird.y - world.pointer.y)
+    const nearest = instance.birds().sort((a, b) => fromPointer(a) - fromPointer(b))[0]!
+    expect(fromPointer(nearest)).toBeLessThan(60)
+    instance.poke(nearest.x, nearest.y)
+    for (let now = 4000; now < 16000; now += STEP_MS) stepAndMeasure(now)
+
+    expect(instance.state()).toBe('perched')
+    expect(fastest.flying).toBeGreaterThan(2)
+    expect(fastest.flying).toBeLessThan(2.401)
+    expect(fastest.landing).toBeLessThan(2.401)
+  })
+
   it('flies back and settles on the wordmark about 2.5s after the last input', () => {
     const world = fakeWorld()
     const instance = make(world)
@@ -659,7 +695,7 @@ describe('Boids toy', () => {
     })
     const pointer = { x: 720, y: 40 }
     let highest = Infinity
-    for (let now = 0; now < 3000; now += STEP_MS) {
+    for (let now = 0; now < 5000; now += STEP_MS) {
       moveOver(world, pointer, now)
       instance.step(now, 1)
       highest = Math.min(highest, birdsCentre(birdsDrawn(instance)).y)
