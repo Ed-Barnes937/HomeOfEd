@@ -229,7 +229,9 @@ export class HomePagePom extends BasePage {
     await expect(circle).toHaveAttribute('href', '/account')
     await expect(this.page.getByText(/playing as/i)).toHaveCount(0)
     await expect(
-      this.page.getByRole('navigation', { name: 'apps' }).getByRole('link', { name: /^Playing as / }),
+      this.page
+        .getByRole('navigation', { name: 'apps' })
+        .getByRole('link', { name: /^Playing as / }),
     ).toHaveCount(0)
   }
 
@@ -240,7 +242,9 @@ export class HomePagePom extends BasePage {
   /** A 44px target in the top band, right of the theme toggle and clear of the wordmark. */
   async verifyPlayerCircleSitsTopRight(): Promise<void> {
     const circle = (await this.anyPlayerCircle().boundingBox())!
-    const toggle = (await this.page.getByRole('button', { name: 'Toggle light/dark theme' }).boundingBox())!
+    const toggle = (await this.page
+      .getByRole('button', { name: 'Toggle light/dark theme' })
+      .boundingBox())!
     const wordmark = (await this.page.getByRole('heading', { name: 'home of ed' }).boundingBox())!
     expect(circle.width).toBeGreaterThanOrEqual(44)
     expect(circle.height).toBeGreaterThanOrEqual(44)
