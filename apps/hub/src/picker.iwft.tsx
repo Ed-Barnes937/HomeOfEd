@@ -6,7 +6,6 @@ test('choosing a home swaps it in place, and the choice survives a remount', asy
   page,
   mountApp,
 }) => {
-  await HomePagePom.givenExtraHomes(page)
   await HomePagePom.givenSavedHome(page, 'polish')
   const { root } = await mountApp()
   await root.verifyHomeIsShown('polish')
@@ -14,26 +13,25 @@ test('choosing a home swaps it in place, and the choice survives a remount', asy
 
   await root.openHomePicker()
   await root.chooseHome('Console')
-  await root.verifyHomeIsShown('test-console')
+  await root.verifyHomeIsShown('console')
   await root.verifyPageWasNotReloaded()
 
   await root.openWhosPlayingChip('Sign in')
   await root.verifyOnAccountPage()
   await root.goBackInHistory()
-  await root.verifyHomeIsShown('test-console')
+  await root.verifyHomeIsShown('console')
 })
 
 test('the picker lists every registered home and marks the current one for a screen reader', async ({
   page,
   mountApp,
 }) => {
-  await HomePagePom.givenExtraHomes(page)
   await HomePagePom.givenSavedHome(page, 'polish')
   const { root } = await mountApp()
   await root.verifyIsShown()
 
   await root.openHomePicker()
-  await root.verifyHomeOptionsAre(['Cards', 'Sandbox', 'Toy box', 'Console'])
+  await root.verifyHomeOptionsAre(['Cards', 'Sandbox', 'Console', 'Toy box'])
   await root.verifyHomeIsMarked('Cards')
   await root.verifyHomeOptionsAreTouchSized()
 })
@@ -42,7 +40,6 @@ test('the picker works by keyboard alone, and Escape returns focus to the button
   page,
   mountApp,
 }) => {
-  await HomePagePom.givenExtraHomes(page)
   await HomePagePom.givenSavedHome(page, 'polish')
   const { root } = await mountApp()
   await root.verifyIsShown()
@@ -57,18 +54,18 @@ test('the picker works by keyboard alone, and Escape returns focus to the button
   await page.keyboard.press('ArrowRight')
   await root.verifyHomeOptionHasFocus('Cards')
   await page.keyboard.press('ArrowLeft')
-  await root.verifyHomeOptionHasFocus('Console')
+  await root.verifyHomeOptionHasFocus('Toy box')
   await page.keyboard.press('Space')
-  await root.verifyHomeIsShown('test-console')
+  await root.verifyHomeIsShown('toybox')
   await root.verifyHomeSheetIsClosed()
   await root.verifyHomesButtonHasFocus()
 
   await page.keyboard.press('Space')
-  await root.verifyHomeIsMarked('Console')
+  await root.verifyHomeIsMarked('Toy box')
   await page.keyboard.press('Escape')
   await root.verifyHomeSheetIsClosed()
   await root.verifyHomesButtonHasFocus()
-  await root.verifyHomeIsShown('test-console')
+  await root.verifyHomeIsShown('toybox')
 })
 
 test('the sheet opens with no animation under reduced motion, and with one otherwise', async ({
