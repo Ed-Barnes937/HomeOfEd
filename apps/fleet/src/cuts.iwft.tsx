@@ -1,4 +1,5 @@
 import type { MountApp } from '@hoe/test-kit'
+import { expect } from '@playwright/experimental-ct-react'
 import type { Page } from '@playwright/test'
 
 import type { Level, ReadoutForm } from './game/game.ts'
@@ -33,6 +34,34 @@ async function selectedEighths(
   await root.tapPlanet(HOME)
   return root
 }
+
+test('shift+click picks the whole planet, ctrl or cmd+click picks half, and a click sends it', async ({
+  mountApp,
+  page,
+}) => {
+  const root = await selectedEighths(page, mountApp, 'ships', 20)
+  await root.tapEmptySpace()
+
+  await root.clickPlanetHolding('Shift', HOME)
+  await root.verifySelection({ selected: HOME, pick: [0, 1, 2, 3, 4, 5, 6, 7] })
+  await root.clickPlanetHolding('Control', HOME)
+  await root.verifySelection({ selected: HOME, pick: [0, 1, 2, 3] })
+  await root.clickPlanetHolding('Shift', HOME)
+  await root.clickPlanetHolding('Meta', HOME)
+  await root.verifySelection({ selected: HOME, pick: [0, 1, 2, 3] })
+
+  await root.tapPlanet(1)
+  await root.verifyFleets([{ from: HOME, to: 1, owner: 'you', ships: 10 }])
+})
+
+test('a ctrl+click that asks for the context menu does not open it', async ({ mountApp, page }) => {
+  const root = await selectedEighths(page, mountApp, 'ships', 20)
+  const menusPrevented = await root.watchContextMenu()
+  await root.openContextMenuHolding('Control', HOME)
+  await root.verifySelection({ selected: HOME, pick: [0, 1, 2, 3] })
+  await root.openContextMenuHolding(null, HOME)
+  expect(await menusPrevented()).toEqual([true, false])
+})
 
 test.use({ viewport: { width: 1180, height: 820 } })
 

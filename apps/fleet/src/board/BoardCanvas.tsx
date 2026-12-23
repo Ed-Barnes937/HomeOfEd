@@ -4,7 +4,7 @@ import { createGame, type Level, type Outcome } from '../game/game.ts'
 import { refusalProgress } from '../game/readout.ts'
 import { hitTest } from '../game/hitTest.ts'
 import { pickModeFor, type PickMode } from '../game/pickMode.ts'
-import { PickController } from '../game/pickController.ts'
+import { PickController, type PickShortcut } from '../game/pickController.ts'
 import { HintGuide } from '../hints/hintGuide.ts'
 import { handPath, handPose } from '../hints/handPath.ts'
 import type { HintsSave } from '../hints/hintsSave.ts'
@@ -21,6 +21,11 @@ import { TEST_HOOK_KEY, type FleetTestHook, type HookHint } from './testHook.ts'
 const LONGEST_FRAME_SECONDS = 0.1
 const LONGEST_READY_WAIT_MS = 3000
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+
+function pickShortcutFor(event: PointerEvent): PickShortcut | undefined {
+  if (event.shiftKey) return 'all'
+  return event.ctrlKey || event.metaKey ? 'half' : undefined
+}
 
 export interface BoardHints {
   save: HintsSave
@@ -123,6 +128,7 @@ export function BoardCanvas({
       const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }
       const result = picker.tap(
         hitTest(screenDiscs(view(), game.planets), point, picker.selected, game.cut),
+        pickShortcutFor(event),
       )
       playEvents()
       if (result === 'sent') guide?.sent(picker.mode)
@@ -132,6 +138,12 @@ export function BoardCanvas({
       }
     }
     canvas.addEventListener('pointerdown', onPointerDown)
+
+    // macOS turns ctrl+click into a right click.
+    const onContextMenu = (event: MouseEvent) => {
+      if (event.ctrlKey) event.preventDefault()
+    }
+    canvas.addEventListener('contextmenu', onContextMenu)
 
     const onVisibilityChange = () => {
       if (document.visibilityState === 'hidden' && game.outcome === 'playing') setPause(true)
@@ -192,6 +204,7 @@ export function BoardCanvas({
       if (frameId !== null) cancelAnimationFrame(frameId)
       window.removeEventListener('resize', fitToWindow)
       canvas.removeEventListener('pointerdown', onPointerDown)
+      canvas.removeEventListener('contextmenu', onContextMenu)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
   }, [theme, newSeed, level, sound, attempt, setPause, hints])

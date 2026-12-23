@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { foePresets } from './foePresets.ts'
 import { createGame } from './game.ts'
-import type { PlanetId } from './game.ts'
+import type { Cut, PlanetId } from './game.ts'
 import { PickController } from './pickController.ts'
 import type { Tap, TapResult } from './pickController.ts'
 
@@ -12,10 +12,10 @@ const NEUTRAL = 2
 const FOE = 3
 const ONE_SHIP = 4
 
-function board() {
+function board(cut: Cut = 4) {
   return createGame(
     {
-      cut: 4,
+      cut,
       readout: 'ships',
       planets: [
         { x: 0.1, y: 0.2, radius: 16, owner: 'you', ships: 20 },
@@ -383,5 +383,65 @@ describe('count-up picking', () => {
     expect(picker.pick).toEqual([])
     expect(picker.tap(planet(A, 1))).toBe('toggled')
     expect(picker.pick).toEqual([1])
+  })
+})
+
+describe.each(['toggle', 'count-up'] as const)('pick shortcuts in %s picking', (mode) => {
+  it.each([
+    { cut: 2, half: [0] },
+    { cut: 3, half: [0, 1] },
+    { cut: 4, half: [0, 1] },
+    { cut: 8, half: [0, 1, 2, 3] },
+  ] as const)('half of cut $cut rounds up to whole slices: $half', ({ cut, half }) => {
+    const picker = new PickController(board(cut), mode)
+
+    expect(picker.tap(planet(A), 'half')).toBe('selected')
+    expect(picker.selected).toBe(A)
+    expect(picker.pick).toEqual(half)
+  })
+
+  it('all picks every slice in one tap, ready to send', () => {
+    const game = board()
+    const picker = new PickController(game, mode)
+
+    expect(picker.tap(planet(A), 'all')).toBe('selected')
+    expect(picker.pick).toEqual([0, 1, 2, 3])
+    expect(picker.tap(planet(FOE))).toBe('sent')
+    expect(game.fleets.map(({ ships }) => ships)).toEqual([20])
+  })
+
+  it('replaces the pick on the selected planet, and repeating it changes nothing', () => {
+    const picker = new PickController(board(), mode)
+    picker.tap(planet(A))
+    picker.tap(planet(A, 3))
+
+    expect(picker.tap(planet(A, 3), 'half')).toBe('toggled')
+    expect(picker.pick).toEqual([0, 1])
+    picker.tap(planet(A, 3), 'half')
+    expect(picker.pick).toEqual([0, 1])
+    picker.tap(planet(A, 3), 'all')
+    expect(picker.pick).toEqual([0, 1, 2, 3])
+  })
+
+  it('moves to your other planet instead of reinforcing it', () => {
+    const game = board()
+    const picker = new PickController(game, mode)
+    picker.tap(planet(A), 'all')
+
+    expect(picker.tap(planet(B), 'all')).toBe('switched')
+    expect(picker.selected).toBe(B)
+    expect(picker.pick).toEqual([0, 1, 2, 3])
+    expect(game.fleets).toEqual([])
+  })
+
+  it('is a plain tap on a planet that is not yours, and on empty space', () => {
+    const game = board()
+    const picker = new PickController(game, mode)
+
+    expect(picker.tap(planet(FOE), 'all')).toBe('ignored')
+    picker.tap(planet(A), 'half')
+    expect(picker.tap(planet(FOE), 'all')).toBe('sent')
+    expect(game.fleets.map(({ ships }) => ships)).toEqual([10])
+    expect(picker.tap(space, 'all')).toBe('deselected')
   })
 })

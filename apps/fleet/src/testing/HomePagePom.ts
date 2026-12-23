@@ -217,6 +217,30 @@ export class HomePagePom extends BasePage {
     await this.tapAt(planet.x, planet.y)
   }
 
+  async clickPlanetHolding(key: 'Shift' | 'Control' | 'Meta', id: PlanetId): Promise<void> {
+    await this.page.keyboard.down(key)
+    await this.tapPlanet(id)
+    await this.page.keyboard.up(key)
+  }
+
+  async watchContextMenu(): Promise<() => Promise<boolean[]>> {
+    const prevented = await this.page.evaluateHandle(() => {
+      const seen: boolean[] = []
+      window.addEventListener('contextmenu', (event) => seen.push(event.defaultPrevented))
+      return seen
+    })
+    return () => prevented.jsonValue()
+  }
+
+  async openContextMenuHolding(key: 'Control' | null, id: PlanetId): Promise<void> {
+    const planet = await this.planet(id)
+    await this.board.click({
+      button: 'right',
+      position: { x: planet.x, y: planet.y },
+      modifiers: key ? [key] : [],
+    })
+  }
+
   async tapSlice(id: PlanetId, slice: number): Promise<void> {
     const [planet, cut] = await Promise.all([this.planet(id), this.read('cut')])
     const angle = -Math.PI / 2 + ((slice + 0.5) * Math.PI * 2) / cut

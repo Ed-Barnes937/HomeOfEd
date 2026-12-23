@@ -3,6 +3,8 @@ import type { PickMode } from './pickMode.ts'
 
 export type Tap = { kind: 'planet'; planet: PlanetId; slice?: number } | { kind: 'space' }
 
+export type PickShortcut = 'all' | 'half'
+
 export type TapResult =
   'selected' | 'toggled' | 'sent' | 'refused' | 'switched' | 'deselected' | 'ignored'
 
@@ -55,10 +57,11 @@ export class PickController {
     }
   }
 
-  tap(tap: Tap): TapResult {
+  tap(tap: Tap, shortcut?: PickShortcut): TapResult {
     this.#dropLostSelection()
     if (tap.kind === 'space') return this.#deselect()
     const yours = this.#game.planet(tap.planet).owner === 'you'
+    if (yours && shortcut) return this.#pickShortcut(tap.planet, shortcut)
     if (this.#selected === null) return yours ? this.#select(tap.planet, 'selected') : 'ignored'
     if (tap.planet === this.#selected)
       return this.#mode === 'count-up' ? this.#countUp() : this.#toggle(tap.slice)
@@ -72,6 +75,15 @@ export class PickController {
     return result
   }
 
+  #pickShortcut(planet: PlanetId, shortcut: PickShortcut): TapResult {
+    const before = this.#selected
+    this.#selected = planet
+    const { cut } = this.#game
+    this.#pick = firstSlices(shortcut === 'all' ? cut : Math.ceil(cut / 2))
+    if (before === planet) return 'toggled'
+    return before === null ? 'selected' : 'switched'
+  }
+
   #deselect(): TapResult {
     if (this.#selected === null) return 'ignored'
     this.#selected = null
@@ -81,7 +93,7 @@ export class PickController {
 
   #countUp(): TapResult {
     const next = this.#pick.size + 1
-    this.#pick = new Set(next > this.#game.cut ? [] : Array.from({ length: next }, (_, i) => i))
+    this.#pick = firstSlices(next > this.#game.cut ? 0 : next)
     return 'toggled'
   }
 
@@ -97,4 +109,8 @@ export class PickController {
     if (result === 'sent') this.#pick = new Set()
     return result
   }
+}
+
+function firstSlices(count: number): Set<number> {
+  return new Set(Array.from({ length: count }, (_, i) => i))
 }
