@@ -21,7 +21,8 @@ Progress is kept in browser storage per signed-in player (one shared key when si
 out) and follows a player change; refused storage just means progress lasts the visit.
 
 A level plays on one full-window `<canvas>` (`src/board/BoardCanvas.tsx`) whose
-resolution follows the window, with toggle picking, or count-up on phones. Level 2
+resolution follows the window, with toggle picking, or count-up on phones. Shift+click on a planet
+of yours picks all of it, ctrl or cmd+click half (2/3 of thirds). Level 2
 brings a seeded foe that makes one move per cycle, each level with its own habit (homebody,
 greedy, hoarder) and a shorter cycle up the ladder to level 9 (ADR 0145). The pure game core (`src/game/`) runs in map units, and the
 board, journey and menus draw through the active theme (`src/themes/`; the registry lists all

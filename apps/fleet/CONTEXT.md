@@ -89,6 +89,10 @@ Making a pick by tapping slices on and off in any combination; used on tablets a
 Making a pick by tapping the selected planet to add one slice at a time, wrapping to none after the whole; used on phones.
 _Avoid_: Tap-to-add
 
+**Pick shortcut**:
+A click with a key held on a planet of yours that selects it and sets its whole pick at once: shift for every slice, ctrl or cmd for half, rounded up to whole slices (2/3 of thirds).
+_Avoid_: Quick select, keybind
+
 ### Progress
 
 **Level**:
